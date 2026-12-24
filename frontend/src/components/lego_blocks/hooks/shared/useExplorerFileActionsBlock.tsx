@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useAskFolderBlock } from '@/components/lego_blocks/hooks/shared/useAskFolderBlock'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import LinkUrlPromptBlock from '@/components/lego_blocks/units/LinkUrlPromptBlock'
 import type { VaultExplorerBlockProps } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
-import { PickDialogBlock, type PickOptionBlock } from '@/components/lego_blocks/units/ui/PickDialogBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 import { hapticBlock } from '@/services/lego_blocks/units/hapticBlock'
@@ -20,7 +20,6 @@ import {
   deleteVaultPathOrch,
   duplicateFileOrch,
   listFolderEntries,
-  listFolders,
   trashVaultPathOrch,
   getAbsolutePathForClipboardOrch,
   moveVaultPathOrch,
@@ -79,8 +78,7 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
 }): { actions: ExplorerFileActionsBlock; dialogs: ReactNode } {
   const { confirm, confirmDialog } = useConfirmDialogBlock()
   const [askingForLink, setAskingForLink] = useState(false)
-  const [askingWhere, setAskingWhere] = useState<{ path: string; folders: PickOptionBlock[] } | null>(null)
-  const answerWhereRef = useRef<((folder: string | null) => void) | null>(null)
+  const { askFolder, folderDialog } = useAskFolderBlock()
   const answerLinkRef = useRef<((url: string | null) => void) | null>(null)
 
   const actions = useMemo<ExplorerFileActionsBlock>(() => {
@@ -111,22 +109,6 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
         tellAppOfFileChange()
       }
       return next
-    }
-    const askWhere = async (path: string, kind: 'file' | 'folder') => {
-      const from = folderOf(path)
-      const inside = (folder: string) => kind === 'folder' && (folder === path || folder.startsWith(`${path}/`))
-      // Those with notes in them, and the ones close by though still empty: a folder just made is made to move things into
-      const [known, atTop, beside] = await Promise.all([listFolders(), listFolderEntries(''), from ? listFolderEntries(from) : null])
-      const near = [...atTop.folders, ...(beside?.folders ?? []).map(name => `${from}/${name}`)]
-      // The top folders first, as the list has them; one deeper down is found by typing
-      const depthOf = (folder: string) => folder.split('/').length
-      const folders = ['', ...new Set([...known, ...near])].sort((a, b) => depthOf(a) - depthOf(b) || a.localeCompare(b)).filter(folder => folder !== from && !inside(folder))
-      const picked = await new Promise<string | null>((resolve) => {
-        answerWhereRef.current = resolve
-        setAskingWhere({ path, folders: folders.map(folder => ({ value: folder, label: folder ? leafNameOf(folder) : 'The top of your space', detail: folderOf(folder) || undefined })) })
-      })
-      setAskingWhere(null)
-      return picked
     }
     /** Into the system's Trash, with the way back while the line shows. */
     const trash = async (path: string) => {
@@ -182,7 +164,7 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
         return move(sourcePath, targetFolderPath)
       },
       onMoveTo: !byFinger ? undefined : async (path, kind) => {
-        const folder = await askWhere(path, kind)
+        const folder = await askFolder(path, kind)
         if (folder === null) return false
         const next = await move(path, folder)
         const undo = () => { move(next, folderOf(path)).catch(error => showTabErrorNoticeBlock('Not moved back', error)) }
@@ -214,16 +196,11 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
         return true
       },
     }
-  }, [confirm, dropDeleted, followMove, openFile])
+  }, [askFolder, confirm, dropDeleted, followMove, openFile])
 
   const answerLink = (url: string | null) => {
     answerLinkRef.current?.(url)
     answerLinkRef.current = null
-  }
-
-  const answerWhere = (folder: string | null) => {
-    answerWhereRef.current?.(folder)
-    answerWhereRef.current = null
   }
 
   return {
@@ -232,15 +209,7 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
       <>
         {confirmDialog}
         {!isElectron() && <TabNoticeHostBlock />}
-        {askingWhere && (
-          <PickDialogBlock
-            title={`Move “${shownFileNameBlock(leafNameOf(askingWhere.path))}” to`}
-            placeholder="Find a folder"
-            options={askingWhere.folders}
-            onPick={answerWhere}
-            onClose={() => answerWhere(null)}
-          />
-        )}
+        {folderDialog}
         {askingForLink && <LinkUrlPromptBlock onSubmit={answerLink} onCancel={() => answerLink(null)} />}
       </>
     ),
