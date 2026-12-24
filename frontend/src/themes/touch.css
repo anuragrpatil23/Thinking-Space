@@ -99,8 +99,8 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
 }
 
 /* An upright iPad has no room for a list and a page that is read: the list has it all until something is opened, and
-   what is opened lies over the list, which keeps its place. `data-reading` on the grid says something is open. */
-@container (max-width: 900px) {
+   what is opened lies over the list, which keeps its place. By its shape, not a width: a 13-inch one is 1032 wide. `data-reading` on the grid says something is open. */
+@media (orientation: portrait) {
   html[data-ltm-ios] .ltm-list-beside-page {
     grid-template-columns: minmax(0, 1fr);
     > * { grid-area: 1 / 1; }
