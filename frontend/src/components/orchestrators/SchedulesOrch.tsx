@@ -129,7 +129,7 @@ function DesktopSchedulesOrch({ active = true }: SchedulesOrchProps) {
 
           <div className="mb-6 space-y-3">
             <BannerBlock tone="warn" title="Heads up">
-              Scheduled jobs run through Thinking Space itself, so the app needs to be running at the scheduled time. Quitting the app pauses your schedules.
+              Schedules run on this Mac, also when Thinking Space is closed. To stop one, turn it off here.
             </BannerBlock>
             {error && <BannerBlock tone="bad" title="The schedules could not be loaded">{error}</BannerBlock>}
           </div>
