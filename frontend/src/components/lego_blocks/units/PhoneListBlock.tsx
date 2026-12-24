@@ -90,10 +90,13 @@ export function PhoneListRowBlock({
     >
       {icon}
       {/* A name goes on over a second line: a phone has no hover to show the rest of it. */}
-      <span className={cn('min-w-0 flex-1', typeof label === 'string' ? 'line-clamp-2 leading-snug' : 'truncate')}>{label}</span>
-      {trailing !== undefined && trailing !== null && (
-        <span className="shrink-0 text-title tabular-nums text-muted-foreground">{trailing}</span>
-      )}
+      {/* With the system's largest text a value that does not fit beside its name goes under it. */}
+      <span className="contents largest-text:flex largest-text:min-w-0 largest-text:flex-1 largest-text:flex-wrap largest-text:gap-x-3">
+        <span className={cn('min-w-0 flex-1 largest-text:flex-auto', typeof label === 'string' ? 'line-clamp-2 leading-snug' : 'truncate')}>{label}</span>
+        {trailing !== undefined && trailing !== null && (
+          <span className="shrink-0 text-title tabular-nums text-muted-foreground">{trailing}</span>
+        )}
+      </span>
       {showChevron && (
         <ChevronRight className="-mr-1 h-4 w-4 shrink-0 text-muted-foreground/45" />
       )}

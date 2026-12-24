@@ -128,8 +128,8 @@ export default function ProjectWorkRowBlock({
         aria-expanded={open}
         className="group -mx-2 block w-[calc(100%+1rem)] rounded-control px-2 py-1.5 text-left transition-colors hover:bg-foreground/[0.03]"
       >
-        <div className="flex items-center gap-3">
-          <span className="flex w-36 shrink-0 items-center gap-2 truncate text-label font-medium max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
+        <div className="flex items-center gap-3 largest-text:flex-wrap largest-text:justify-end">
+          <span className="flex w-36 shrink-0 items-center gap-2 truncate text-label font-medium max-sm:w-auto max-sm:min-w-0 max-sm:flex-1 largest-text:!basis-full">
             {working ? (
               <span role="img" aria-label="Summarizing" title="Summarizing now" className="flex" style={{ color }}><SpinnerBlock className="h-2.5 w-2.5" /></span>
             ) : hasArcs ? (
@@ -175,10 +175,10 @@ export default function ProjectWorkRowBlock({
               )
             })}
           </span>
-          <span className="w-14 shrink-0 text-right text-label tabular-nums text-foreground/80">
+          <span className="w-[calc(3.5rem*var(--grow-small,1))] shrink-0 text-right text-label tabular-nums text-foreground/80">
             {fmtDurationMsBlock(durationMs)}
           </span>
-          <span className="w-10 shrink-0 text-right text-caption tabular-nums text-muted-foreground">
+          <span className="w-[calc(2.5rem*var(--grow-small,1))] shrink-0 text-right text-caption tabular-nums text-muted-foreground">
             {fmtPct(share)}
           </span>
           <ChevronRight
@@ -195,11 +195,11 @@ export default function ProjectWorkRowBlock({
                 are dimmed and carry their measured duration. */}
             {shownRows.map(row => (
               <div key={row.title}>
-                <div className="flex items-baseline gap-3">
+                <div className="flex items-baseline gap-3 largest-text:flex-wrap largest-text:justify-end">
                   <span className="mt-2.5 h-1 w-1 shrink-0 self-start rounded-full bg-foreground/25" />
                   <span
                     className={cn(
-                      'min-w-0 flex-1 truncate text-body leading-6',
+                      'min-w-0 flex-1 truncate text-body leading-6 largest-text:basis-[calc(100%-1.5rem)]',
                       hasArcs ? 'text-foreground/85' : 'text-muted-foreground',
                     )}
                   >
@@ -215,12 +215,12 @@ export default function ProjectWorkRowBlock({
                   ) : (
                     <>
                       <span className="w-[60px] shrink-0 max-sm:hidden" aria-hidden />
-                      <span className="w-14 shrink-0 text-right text-caption tabular-nums text-muted-foreground">
+                      <span className="w-[calc(3.5rem*var(--grow-small,1))] shrink-0 text-right text-caption tabular-nums text-muted-foreground">
                         {row.dur}
                       </span>
                     </>
                   )}
-                  <span className="w-10 shrink-0 text-right text-caption tabular-nums text-muted-foreground">
+                  <span className="w-[calc(2.5rem*var(--grow-small,1))] shrink-0 text-right text-caption tabular-nums text-muted-foreground">
                     {row.pct}
                   </span>
                   <span className="w-3.5 shrink-0" aria-hidden />

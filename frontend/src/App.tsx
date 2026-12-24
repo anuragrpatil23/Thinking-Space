@@ -169,7 +169,7 @@ function App() {
   const { compactNav, keyboardVisible, topInset, drawerBottomInset, mainStageStyle, commandPaletteTopPadding, commandPaletteBottomPadding, drawerTriggerStyle } = useShellInsetsBlock(layout, useNativeTopChrome)
   const showCapacitorTopChromeMenu = compactNav && !drawerOpen && isCapacitorSurface && !useNativeTopChrome
   const { topChromeLeftContentRef, syncToolsRef, topChromeMenuRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, phoneMode, readingSidebarChromeState, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showSchedulesSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, schedulesSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
-  useShellDocumentBlock({ iPhoneHandsetMode, iPadNarrowMode, isElectronDesktopSurface })
+  useShellDocumentBlock({ iPhoneHandsetMode, iPadNarrowMode, isElectronDesktopSurface, useNativeTopChrome })
 
   const openCommandPalette = useCallback(() => {
     setCommandPaletteOpenCount(count => count + 1)

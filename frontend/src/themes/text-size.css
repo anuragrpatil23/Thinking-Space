@@ -1,0 +1,77 @@
+/* The text size chosen in the iPhone's and iPad's own Settings (useSystemTextSizeBlock). What is read
+   grows with it all the way, the pages' words about half as much, labels and controls a little and to
+   a limit. Rows get taller instead of cutting words. Never a zoom: spacing, icons and pictures stay.
+   At the usual size, and on the Mac, `data-ltm-text` is absent and nothing here holds. */
+
+[data-ltm-system-text] {
+  font: -apple-system-body;
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html:is([data-ltm-text='large'], [data-ltm-text='largest']) {
+  --type-caption: calc(11px * var(--grow-small));
+  --type-label: calc(12px * var(--grow-small));
+  --type-xs: calc(12px * var(--grow-small));
+  --type-body: calc(13px * var(--grow-text));
+  --type-reading: calc(14px * var(--grow-text));
+  --type-title: calc(15px * var(--grow-text));
+  --type-lead: calc(16px * var(--grow-text));
+  --type-section: calc(17px * var(--grow-text));
+  --type-heading: calc(20px * var(--grow-title));
+  --type-page: calc(24px * var(--grow-title));
+  --type-display: calc(26px * var(--grow-title));
+  --type-hero: calc(40px * var(--grow-title));
+  /* The fixed line heights (leading-4, -5, -6) go with the words in them. */
+  --grow-line: var(--grow-text);
+
+  &[data-ltm-ios-phone='true'] {
+    --type-caption: calc(13px * var(--grow-small));
+    --type-label: calc(13px * var(--grow-small));
+    --type-xs: calc(13px * var(--grow-small));
+  }
+
+  /* What stands on a control grows as a label does. */
+  .rounded-press {
+    --type-body: calc(13px * var(--grow-small));
+    height: auto;
+    min-height: 2.75rem;
+  }
+}
+
+html[data-ltm-text='largest'] {
+  /* A heading in a note is large enough beside words this size; one and a half times would break it. */
+  --heading-1: 1.2em;
+  --heading-2: 1.12em;
+  --heading-3: 1.06em;
+
+  .truncate {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* An excerpt stays one, but of four lines: two of these hold a handful of words. */
+  [class*='line-clamp-'] {
+    -webkit-line-clamp: 4;
+  }
+}
+
+/* A note as it is read: its headings and code have sizes of their own (styles/reading.css). */
+html[data-ltm-text] .prose {
+  & h1 { font-size: calc(24px * var(--grow-read)); line-height: 1.35; }
+  & h2 { font-size: calc(20px * var(--grow-read)); line-height: 1.35; }
+  & h3 { font-size: calc(18px * var(--grow-read)); line-height: 1.4; }
+  & h4 { font-size: calc(16px * var(--grow-read)); line-height: 1.4; }
+  & :is(ul, ol) { padding-left: 1.25em; }
+  & code { font-size: calc(14px * var(--grow-read)); line-height: 1.45; }
+}
+html[data-ltm-text='largest'] .prose {
+  & h1 { font-size: 1.2em; }
+  & h2 { font-size: 1.12em; }
+  & h3 { font-size: 1.06em; }
+  & h4 { font-size: 1em; }
+  & code { font-size: 0.8em; }
+}
+/* A table in it keeps its columns and goes on sideways: words broken in the middle read worse. */
+html[data-ltm-text='largest'] .ltm-table-card[data-in-text] :is(th, td) { min-width: 5em; overflow-wrap: normal; word-break: normal; }

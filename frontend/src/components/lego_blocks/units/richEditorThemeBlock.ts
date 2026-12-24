@@ -49,7 +49,7 @@ export function richEditorThemeBlock({ compactMobile, focusProfile, isIphoneRunt
         fontFamily: proseEditing
           ? DOCUMENT_FONT_STACKS_BLOCK[readMarkdownEditorSettingsBlock().documentFontFamily]
           : 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-        fontSize: proseEditing ? `${readMarkdownEditorSettingsBlock().documentFontSizePx}px` : '13px',
+        fontSize: proseEditing ? `calc(${readMarkdownEditorSettingsBlock().documentFontSizePx}px * var(--grow-read, 1))` : '13px',
         lineHeight: proseEditing ? '1.75' : '1.5',
       }),
     },

@@ -199,11 +199,11 @@ function ShareOfUsable({ section, usableHours }: { section: Section; usableHours
   const today = isoLocalDateBlock(Date.now())
   const daysSoFar = section.days.filter(d => d <= today).length
   const usableMs = daysSoFar * usableHours * 3_600_000
-  if (usableMs <= 0) return <span className="w-10" aria-hidden />
+  if (usableMs <= 0) return <span className="w-[calc(2.5rem*var(--grow-small,1))]" aria-hidden />
   const pct = Math.round((section.totalMs / usableMs) * 100)
   return (
     <span
-      className="w-10 text-right text-caption tabular-nums text-muted-foreground"
+      className="w-[calc(2.5rem*var(--grow-small,1))] text-right text-caption tabular-nums text-muted-foreground"
       title={`${section.summary.durLabel} of ${fmtDurationMsBlock(usableMs)} usable (${daysSoFar} day${daysSoFar === 1 ? '' : 's'} × ${usableHours}h · Settings ▸ AI Activity)`}
     >
       {pct}%
@@ -235,7 +235,7 @@ function DigestSection({ section, isFirst, usableHours, isDark }: { section: Sec
           // the set total sits right above the project times.
           <span className="flex items-baseline gap-3">
             <span
-              className="w-14 text-right text-label tabular-nums text-foreground/80"
+              className="w-[calc(3.5rem*var(--grow-small,1))] text-right text-label tabular-nums text-foreground/80"
               title={`${formatTabCountBlock(section.summary.chains, 'chain')} · ${formatTabCountBlock(section.summary.msgs, 'message')}`}
             >
               {section.summary.durLabel}
@@ -347,8 +347,8 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
           // In the time column the set lines and project rows use, so all the
           // hours on the card sit right-aligned on one line.
           <span className="flex items-baseline gap-3">
-            <strong className="min-w-14 whitespace-nowrap text-right text-label leading-4 tabular-nums text-foreground/85">{totalDurLabel}</strong>
-            <span className="w-10" aria-hidden />
+            <strong className="min-w-[calc(3.5rem*var(--grow-small,1))] whitespace-nowrap text-right text-label leading-4 tabular-nums text-foreground/85">{totalDurLabel}</strong>
+            <span className="w-[calc(2.5rem*var(--grow-small,1))]" aria-hidden />
             <span className="w-3.5" aria-hidden />
           </span>
         )}

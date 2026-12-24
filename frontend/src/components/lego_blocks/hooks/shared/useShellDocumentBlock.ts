@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
+import { useSystemTextSizeBlock } from '@/components/lego_blocks/hooks/shared/useSystemTextSizeBlock'
 
-/** What the shell sets on the page around it: no pinch zoom on an iPhone, and a see-through page in the desktop window. */
-export function useShellDocumentBlock({ iPhoneHandsetMode, iPadNarrowMode, isElectronDesktopSurface }: { iPhoneHandsetMode: boolean; iPadNarrowMode: boolean; isElectronDesktopSurface: boolean }) {
+/** What the shell sets on the page around it: no pinch zoom on an iPhone, the system's text size there and on the iPad, and a see-through page in the desktop window. */
+export function useShellDocumentBlock({ iPhoneHandsetMode, iPadNarrowMode, isElectronDesktopSurface, useNativeTopChrome }: { iPhoneHandsetMode: boolean; iPadNarrowMode: boolean; isElectronDesktopSurface: boolean; useNativeTopChrome: boolean }) {
+  useSystemTextSizeBlock(useNativeTopChrome)
   useEffect(() => {
     if (typeof document === 'undefined') return
     const viewportMeta = document.querySelector('meta[name="viewport"]')

@@ -10,7 +10,7 @@ import { SETTINGS_PANE_WIDTH_BLOCK } from '@/components/lego_blocks/units/Settin
 // number with less and more, and the line under a page that says where a related choice is.
 // All sit inside a SettingsGroupBlock, except the link.
 
-const ROW_CLASS = 'flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/50 active:bg-muted max-sm:min-h-[52px]'
+const ROW_CLASS = 'flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/50 active:bg-muted max-sm:min-h-[52px] largest-text:flex-wrap'
 
 function RowTextBlock({ label, description }: { label: ReactNode; description?: ReactNode }) {
   return (
@@ -41,13 +41,13 @@ export function SettingsOpenRowBlock({ label, description, leading, value, contr
     <>
       {leading}
       <RowTextBlock label={label} description={description} />
-      {value !== undefined && <span className="max-w-[45%] shrink-0 truncate text-body text-muted-foreground">{value}</span>}
+      {value !== undefined && <span className="max-w-[45%] shrink-0 truncate text-body text-muted-foreground largest-text:order-last largest-text:max-w-none largest-text:basis-full">{value}</span>}
     </>
   )
   if (!control) return <button type="button" onClick={onOpen} data-settings-label={words} className={ROW_CLASS}>{body}{arrow}</button>
   return (
     <div data-settings-label={words} className="flex items-center gap-3 pr-3.5 transition-colors hover:bg-muted/50">
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3.5 text-left max-sm:min-h-[52px]">{body}</button>
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3.5 text-left max-sm:min-h-[52px] largest-text:flex-wrap">{body}</button>
       {control}
       {/* The row's button already says and does this; the arrow only shows it. */}
       <button type="button" tabIndex={-1} aria-hidden onClick={onOpen} className="-mr-2 p-2">{arrow}</button>
