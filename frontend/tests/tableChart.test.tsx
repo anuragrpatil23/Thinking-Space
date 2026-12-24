@@ -45,6 +45,13 @@ describe('the sums behind the chart', () => {
     expect(bars.map(bar => [bar.parts, bar.totals[0]])).toEqual([[['North', 'Growing'], 4], [['North', 'Picked'], 3], [['South', 'Picked'], 1]])
   })
 
+  it('has no average for a month without amounts: a line must not fall to 0 there', () => {
+    const { bars } = tableChartDataBlock({ rows: PLANTS, x: [field('sown')], y: [kg, count], split: null, how: 'average' })
+    expect(bars.map(bar => [bar.id, bar.values, bar.totals])).toEqual([
+      ['2026-03', [[2.5], [2]], [2.5, 2]], ['2026-04', [[null], [0]], [null, 0]], ['2026-05', [[3], [2]], [3, 2]],
+    ])
+  })
+
   it('keeps months in the order of time, with an empty one in its place', () => {
     const { bars } = tableChartDataBlock({ rows: PLANTS, x: [field('sown')], y: [kg], split: null, how: 'sum' })
     expect(bars.map(bar => [bar.id, bar.totals[0]])).toEqual([['2026-03', 5], ['2026-04', 0], ['2026-05', 3]])
