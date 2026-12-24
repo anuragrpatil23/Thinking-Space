@@ -536,6 +536,7 @@ public class FolderPickerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
 
         let accessing = url.startAccessingSecurityScopedResource()
         VaultFolder.choose(url)
+        TabPictures.clear()
 
         do {
             let bookmarkData = try url.bookmarkData(

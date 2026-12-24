@@ -1,3 +1,4 @@
+import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPathBlock'
 import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 import { feedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
 import { HOME_SECTION_PAGES_BLOCK } from '@/services/lego_blocks/units/homeSectionPagesBlock'
@@ -168,6 +169,19 @@ export function getTabLabel(route: string, labelByPath: Map<string, string>): st
   const homeSection = Object.values(HOME_SECTION_PAGES_BLOCK).find(page => page.path === pathname)
   return homeSection?.title ?? labelByPath.get(pathname) ?? 'Thinking Space'
 }
+
+/** What a tab card draws an icon for: the page's address, or the kind of the open file. */
+export function tabPlaceBlock(route: string): string {
+  const { pathname, search } = parseTabRoute(route)
+  const file = pathname === '/thinking-space' ? safeDecodeURIComponent(search.get('file')?.trim() ?? '').toLowerCase() : ''
+  if (!file) return pathname
+  if (isExcalidrawPathBlock(file)) return 'file:drawing'
+  const kind = /\.(pdf|epub|png|jpe?g|gif|webp|svg|heic)$/.exec(file)?.[1]
+  return !kind ? 'file:note' : kind === 'pdf' || kind === 'epub' ? `file:${kind}` : 'file:image'
+}
+
+/** What a tab's card is known by, beside its name. */
+export const tabCardBlock = (tab: AppWorkspaceTab) => ({ id: tab.id, place: tabPlaceBlock(tab.route) })
 
 export function resolvePreferredSameRouteTabLabel(cachedLabel: string | undefined, derivedLabel: string): string {
   // A tab saved before 2026-12-23 can still carry the word every page without a name had.

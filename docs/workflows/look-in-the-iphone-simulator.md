@@ -33,7 +33,7 @@ A page is a route, then steps, each after an `@`. A picture is kept after each.
 | `Label` | taps what reads Label |
 | `tap:x,y` `hold:Label` `double:Label` | in points, or as a share of the screen (`tap:0.5,0.3`) |
 | `scroll:down` `flick:down` | slow and lifted at rest; quick and let go. Also up, left, right, and how far: `scroll:down 0.3` |
-| `drag:x,y>x,y` `pinch:0.5` `edge` | `edge` is the swipe from the left side |
+| `drag:x,y>x,y` `pinch:0.5` `edge` | from one place to the other; `drag:x,y>x,y,3000` is let go while it moves, at that many points a second; `edge` is the swipe from the left side |
 | `type:words` `Dismiss keyboard` | types; the second is the blue tick |
 | `key:cmd+k` | presses it, as a keyboard on an iPad does; also `tab`, `shift+tab`, `escape`, `return`, `space`, `up`, `down`, `left`, `right`, `f6`. The page hears them only while a text field has the focus (`heard` in steps.jsonl): WebKit drops made-up presses elsewhere, though the web view holds the keys. Tab and arrows on a page: `npm run look -- PAGE --pad --keys`, or a real keyboard. Neither the list that holding ⌘ shows nor the iPad's menu bar comes up this way: those need a real keyboard |
 | `see:words` `gone:words` `wait:2` | waits |

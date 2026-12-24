@@ -9,22 +9,25 @@ enum NativeTabGridMetrics {
     static let gridSpacing: CGFloat = 14
     static let rowSpacing: CGFloat = 20
     static let activeRingWidth: CGFloat = 2.5
+    /// As wide as a card gets on any device, in points.
+    static let pictureWidth: CGFloat = 170
 }
 
 private func nativeTabCardShape() -> RoundedRectangle {
     RoundedRectangle(cornerRadius: NativeTabGridMetrics.cardCornerRadius, style: .continuous)
 }
 
-/// One tab card: live snapshot (or a monogram placeholder until the tab has
-/// been visited), accent ring on the active tab, floating ✕, label beneath.
+/// One tab card: a small picture of its page (or its icon until there is one), accent ring on the active tab, floating ✕, label beneath.
 private struct NativeTabCardView: View {
     let tab: TopChromeTabItem
-    let snapshot: UIImage?
+    let picture: TabPictures.Picture?
     let showClose: Bool
     let onSelect: () -> Void
     let onClose: () -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
+
+    private var icon: RailIcon { RailState.icon(ofPlace: tab.place) }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -32,15 +35,17 @@ private struct NativeTabCardView: View {
                 Button(action: onSelect) {
                     Color.clear
                         .aspectRatio(NativeTabGridMetrics.cardAspectRatio, contentMode: .fit)
-                        .overlay {
-                            if let snapshot {
-                                Image(uiImage: snapshot)
+                        // From the page's top, at its full width: the heading is what one knows a page by.
+                        .overlay(alignment: .top) {
+                            if let picture {
+                                Image(uiImage: picture.image)
                                     .resizable()
-                                    .scaledToFill()
+                                    .scaledToFit()
                             } else {
-                                monogramPlaceholder
+                                iconCard
                             }
                         }
+                        .background(picture?.ground ?? .clear)
                         .clipShape(nativeTabCardShape())
                         .contentShape(nativeTabCardShape())
                 }
@@ -76,28 +81,23 @@ private struct NativeTabCardView: View {
             }
             .shadow(color: Color.black.opacity(0.18), radius: 12, x: 0, y: 6)
 
-            Text(tab.label)
-                .font(.system(size: 13, weight: tab.active ? .semibold : .medium))
-                .foregroundStyle(tab.active ? Color.primary : Color.secondary)
-                .lineLimit(1)
+            HStack(spacing: 5) {
+                RailIconView(icon: icon, tint: tab.active ? .primary : .secondary, scale: 0.68)
+                Text(tab.label)
+                    .font(.system(size: 13, weight: tab.active ? .semibold : .medium))
+                    .foregroundStyle(tab.active ? Color.primary : Color.secondary)
+                    .lineLimit(1)
+            }
                 .padding(.horizontal, 4)
                 .accessibilityHidden(true) // the card's own name
         }
     }
 
-    /// Un-visited tabs have no snapshot yet — show a soft glass card with the
-    /// tab's initial instead of a generic icon, so cards stay tellable apart.
-    private var monogramPlaceholder: some View {
+    /// No picture (yet), or only one in another look: the page's own icon.
+    private var iconCard: some View {
         ZStack {
             Rectangle().fill(.ultraThinMaterial)
-            LinearGradient(
-                colors: [Color.white.opacity(0.10), Color.white.opacity(0.02)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            Text(String(tab.label.prefix(1)).uppercased())
-                .font(.system(size: 42, weight: .semibold, design: .rounded))
-                .foregroundStyle(Color.primary.opacity(0.22))
+            RailIconView(icon: icon, tint: .secondary, scale: 1.8)
         }
     }
 }
@@ -105,6 +105,7 @@ private struct NativeTabCardView: View {
 struct NativeTabSwitcherSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var state: TopChromeState
+    @ObservedObject var pictures: TabPictures
 
     /// Popover mode (iPad pill): no title row, cards at a fixed compact
     /// size — the host sizes the popover frame to the card count. The
@@ -154,7 +155,7 @@ struct NativeTabSwitcherSheetView: View {
                     ForEach(state.tabs) { tab in
                         NativeTabCardView(
                             tab: tab,
-                            snapshot: state.tabSnapshots[tab.id],
+                            picture: pictures.shown[tab.id],
                             showClose: state.tabs.count > 1,
                             onSelect: { onSelectTab(tab.id) },
                             onClose: { onCloseTab(tab.id) }
@@ -170,6 +171,8 @@ struct NativeTabSwitcherSheetView: View {
                 .animation(.spring(response: 0.34, dampingFraction: 0.86), value: state.tabs)
             }
         }
+        .onAppear { pictures.cardsOpened(tabs: state.tabs, look: state.pageLook) }
+        .onDisappear { pictures.cardsClosed() }
     }
 
     private var newTabCard: some View {

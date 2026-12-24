@@ -47,7 +47,7 @@ import { PRELOADED_PAGES } from '@/pages/appPagesBlock'
 import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { readSchedulerSettingsBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
 import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
-import { getTabLabel, getPlaceLabelBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { getTabLabel, getPlaceLabelBlock, tabCardBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { onAppRequestBlock } from '@/services/lego_blocks/units/appRequestsBlock'
 import { deriveAppSurfaceBlock } from '@/services/lego_blocks/units/appSurfaceBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
@@ -161,7 +161,7 @@ function App() {
   const shellTabLabel = namesPlaces ? getPlaceLabelBlock(currentRoute, placeLabelByPath) : activeWorkspaceTabLabel
   const workspaceTabItems = useMemo<AppWorkspaceTabBlockModel[]>(
     () => workspaceTabs.map(tab => ({
-      id: tab.id,
+      ...tabCardBlock(tab),
       label: tab.id === activeWorkspaceTabId
         ? shellTabLabel
         : (typeof tab.label === 'string' && tab.label.trim().length > 0

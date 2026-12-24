@@ -16,6 +16,8 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "popNavigation", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "didCommitNavigation", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setNavigationStack", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "leavingTab", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "forgetTabPicture", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
     ]
 
@@ -26,6 +28,9 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
     /// Forwarded to RootShellViewController to drive PushNavigationCoordinator.
     var onPushRequest: ((String) -> Void)?
     var onPopRequest: (() -> Void)?
+    /// A tab is about to go from the front: its id, and whether something of the page's own lies over it.
+    /// True when its picture was taken only now.
+    var onLeavingTab: ((String, Bool) -> Bool)?
     var onSetNavigationStack: (([String]) -> Void)?
 
     /// Pending completion stored between `requestRender` (Swift→React event)
@@ -59,6 +64,7 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
         let sidebarToggleActive = call.getBool("sidebarToggleActive")
         let sidebarToggleLabel = call.getString("sidebarToggleLabel")
         let tabsPayload = call.getString("tabsPayload")
+        let pageLook = call.getString("pageLook")
         let bottomBarHidden = call.getBool("bottomBarHidden")
         let canRefresh = call.getBool("canRefresh")
         let syncActive = call.getBool("syncActive")
@@ -117,8 +123,10 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
             if let sidebarToggleLabel, !sidebarToggleLabel.isEmpty {
                 state.sidebarToggleLabel = sidebarToggleLabel
             }
+            if let pageLook { state.pageLook = pageLook }
             if let tabsPayload {
                 state.tabs = self.decodeTabs(from: tabsPayload)
+                state.tabPictures.keepOnly(state.tabs)
             }
             if let bottomBarHidden {
                 state.isBottomBarHidden = bottomBarHidden
@@ -164,6 +172,25 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
             case "delete": UINotificationFeedbackGenerator().notificationOccurred(.success)
             default: break
             }
+            call.resolve()
+        }
+    }
+
+    /// Answers with the time the picture was taken, in the page's own clock (`Date.now()`): one taken
+    /// after the next tab was drawn is not of this tab, and the page then has it forgotten. 0 when there was nothing left to take.
+    @objc func leavingTab(_ call: CAPPluginCall) {
+        guard let tabId = call.getString("tabId") else { return call.reject("tabId is required") }
+        let covered = call.getBool("covered") ?? false
+        DispatchQueue.main.async {
+            let takenNow = self.onLeavingTab?(tabId, covered) ?? false
+            call.resolve(["at": takenNow ? Date().timeIntervalSince1970 * 1000 : 0])
+        }
+    }
+
+    @objc func forgetTabPicture(_ call: CAPPluginCall) {
+        guard let tabId = call.getString("tabId") else { return call.reject("tabId is required") }
+        DispatchQueue.main.async {
+            self.chromeState?.tabPictures.forget(tabId)
             call.resolve()
         }
     }
