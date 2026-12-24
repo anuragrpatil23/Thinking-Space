@@ -81,7 +81,7 @@ Posts with who, when and what: messages, a discussion, what AI sessions said to 
 
 ### What the chart can do
 
-A chart names itself to a screen reader from its series' labels and its first and last point, so give each series a `label` that says what it is. The arrow keys move along it and Enter does what a click does (`onPick`). A ring is one picture with every slice in its name: what `onPick` opens from it must be in a list beside it too.
+A chart names itself to a screen reader from its series' labels and its first and last point, so give each series a `label` that says what it is. The arrow keys move along it and Enter does what a click does (`onPick`). A ring is one picture with every slice in its name: what `onPick` opens must be in a list beside it too.
 
 On `ChartBlock`, beyond `kind`, `data`, `xKey` and `series`:
 
@@ -99,7 +99,7 @@ On `ChartBlock`, beyond `kind`, `data`, `xKey` and `series`:
 | name many bars | `x={{ tilt: true }}` writes every label on a slant; `x={{ hide: true }}` when a chart right below has the same ones |
 | write a stack's total over it | a mark `{ kind: 'dot', x, y: total, size: 0, label }`, never a label on its top part, which goes astray where that part is empty |
 | fill parts of one sum as areas | `solid` on each series, their amounts added up beforehand, the largest first |
-| say more in the tooltip | `tooltip` |
+| say more on hover, empty points too | `tooltip` |
 | go somewhere on a click | `onPick` |
 | draw it in a panel of your own | `bare`, with a `ChartLegendBlock`; `height="fill"` |
 
