@@ -3,8 +3,9 @@
 
 import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react'
 
-import { buildFrontmatterMetaState, frontmatterObjectToBlock, frontmatterSourceBlock, parseFrontmatterObject, yamlTextToFrontmatterBlock } from '@/services/lego_blocks/units/frontmatterTextBlock'
+import { buildFrontmatterMetaState, frontmatterBlockToYamlText, frontmatterObjectToBlock, frontmatterSourceBlock, parseFrontmatterObject, yamlTextToFrontmatterBlock } from '@/services/lego_blocks/units/frontmatterTextBlock'
 import { restoreLineEndingsBlock, editorLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
+import { changedPropertiesTextBlock } from '@/services/lego_blocks/units/noteRewriteBlock'
 import { splitNoteContentExactBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { readMemorizedSessions } from '@/services/lego_blocks/units/memorizedSessionsBlock'
 import type { StewardMetadataSuggestion } from '@/services/orchestrators/stewardMetadataOrch'
@@ -18,7 +19,8 @@ function withFrontmatter(current: string, frontmatter: string): string {
 /** The note with an accepted suggestion in its properties; its body stays as it is. */
 function withStewardSuggestion(current: string, suggestion: StewardMetadataSuggestion): string {
   const { frontmatter } = splitNoteContentExactBlock(current)
-  const next = parseFrontmatterObject(frontmatter)
+  const before = parseFrontmatterObject(frontmatter)
+  const next = { ...before }
   const now = new Date().toISOString()
   const summary = suggestion.summary.trim()
   const suggestionParent = suggestion.suggestedIdeaKey || suggestion.suggestedEpicKey
@@ -78,7 +80,8 @@ function withStewardSuggestion(current: string, suggestion: StewardMetadataSugge
   }
   next.ai_suggestions = aiSuggestions
 
-  return withFrontmatter(current, frontmatterObjectToBlock(next))
+  const kept = changedPropertiesTextBlock(frontmatterBlockToYamlText(frontmatter), before, next)
+  return withFrontmatter(current, kept === null ? frontmatterObjectToBlock(next) : yamlTextToFrontmatterBlock(kept))
 }
 
 export function useDocumentPropertiesBlock({ content, draft, isEditing, setDraft }: {

@@ -6,9 +6,9 @@ import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileCha
 import { isInBackupFolderBlock } from '@/services/lego_blocks/units/backupFolderBlock'
 import { NoAnswerError, withinReadLimit } from '@/services/lego_blocks/units/readLimitBlock'
 import { getPlatformName, type VaultFS, type VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
+import { rewriteNoteBlock } from '@/services/lego_blocks/units/noteRewriteBlock'
 import {
   parseNote,
-  stringifyNote,
   hasFrontmatter,
   type YAMLFrontmatter,
   type YAMLNote,
@@ -580,7 +580,7 @@ export async function healWikiLinksForNote(
   if (!changed) return undefined
 
   note.frontmatter = nextFrontmatter as YAMLFrontmatter
-  const rewritten = stringifyNote(note)
+  const rewritten = rewriteNoteBlock(content, note)
   try {
     await fs.write(filePath, rewritten, { expected: content })
   } catch (error) {

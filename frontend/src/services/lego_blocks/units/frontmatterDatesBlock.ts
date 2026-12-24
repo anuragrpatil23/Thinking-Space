@@ -15,7 +15,11 @@ const UPDATED_KEYS = ['updated_at', 'updated', 'last_modified', 'modified', 'dat
 
 function coerceToDateValue(value: unknown): Date | null {
   if (value === null || value === undefined || value === '') return null
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return value
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    // A day alone is read as midnight in London, which in America is the evening before: it is that day here
+    const isDay = value.getTime() % 86_400_000 === 0
+    return isDay ? new Date(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()) : value
+  }
   if (typeof value === 'number') {
     // Heuristic: seconds vs ms.
     const ms = value > 10_000_000_000 ? value : value * 1000
@@ -25,7 +29,7 @@ function coerceToDateValue(value: unknown): Date | null {
   if (typeof value === 'string') {
     const trimmed = value.trim()
     if (!trimmed) return null
-    const d = new Date(trimmed)
+    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? `${trimmed}T00:00:00` : trimmed)
     return Number.isNaN(d.getTime()) ? null : d
   }
   return null

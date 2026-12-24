@@ -4,6 +4,7 @@
 
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { rewriteNoteBlock } from '@/services/lego_blocks/units/noteRewriteBlock'
 import {
   ALLOWED_RECORD_KINDS,
   createNote,
@@ -199,7 +200,7 @@ export async function renameYamlNode(
   note.frontmatter.title = newTitle
   note.frontmatter.updated_at = new Date().toISOString()
 
-  const written = stringifyNote(note)
+  const written = rewriteNoteBlock(content, note)
   await vaultFs.write(record.filePath, written, { expected: content })
   await syncSingleFile(record.filePath, vaultFs)
 
@@ -284,7 +285,7 @@ export async function updateYamlNode(
   }
   note.frontmatter.updated_at = new Date().toISOString()
 
-  const written = stringifyNote(note)
+  const written = rewriteNoteBlock(content, note)
   await vaultFs.write(record.filePath, written, { expected: content })
   await syncSingleFile(record.filePath, vaultFs)
 
@@ -348,7 +349,7 @@ export async function moveYamlNode(
 
   note.frontmatter.updated_at = new Date().toISOString()
 
-  const written = stringifyNote(note)
+  const written = rewriteNoteBlock(content, note)
   await vaultFs.write(record.filePath, written, { expected: content })
   await syncSingleFile(record.filePath, vaultFs)
 
