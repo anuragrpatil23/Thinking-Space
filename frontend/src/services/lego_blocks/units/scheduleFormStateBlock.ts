@@ -20,7 +20,8 @@ export interface ScheduleFormStateBlock {
   description: string
   enabled: boolean
   triggerKind: TriggerKind
-  calendarEntries: Array<{ hour: number; minute: number }>
+  /** `weekdays`: a time with days of its own, in a schedule whose times do not share them. Choosing days for all takes their place. */
+  calendarEntries: Array<{ hour: number; minute: number; weekdays?: number[] }>
   // Weekdays apply uniformly to every calendar entry. Empty = every day.
   calendarWeekdays: number[]
   intervalSeconds: number
@@ -80,9 +81,7 @@ export function scheduleFormOfBlock(spec: ScheduleSpecBlock): ScheduleFormStateB
   base.enabled = spec.enabled
   if (spec.schedule.kind === 'calendar') {
     base.triggerKind = 'calendar'
-    // Collapse per-entry weekdays into a uniform global set if all entries
-    // agree; otherwise drop and warn (rare; happens only for hand-edited JSON
-    // with heterogeneous weekday configuration).
+    // Per-entry weekdays become one set for all where the entries agree, and stay with their time where not.
     const uniqueTimes = new Map<string, { hour: number; minute: number; weekdays: Set<number> }>()
     for (const e of spec.schedule.entries) {
       const key = `${e.hour}:${e.minute}`
@@ -90,10 +89,12 @@ export function scheduleFormOfBlock(spec: ScheduleSpecBlock): ScheduleFormStateB
       if (typeof e.weekday === 'number') slot.weekdays.add(e.weekday)
       uniqueTimes.set(key, slot)
     }
-    base.calendarEntries = Array.from(uniqueTimes.values()).map((s) => ({ hour: s.hour, minute: s.minute }))
     const weekdaySets = Array.from(uniqueTimes.values()).map((s) => Array.from(s.weekdays).sort().join(','))
     const allMatch = weekdaySets.every((s) => s === weekdaySets[0])
     base.calendarWeekdays = allMatch && weekdaySets[0] ? weekdaySets[0].split(',').map(Number) : []
+    base.calendarEntries = Array.from(uniqueTimes.values()).map((s) => ({
+      hour: s.hour, minute: s.minute, ...(!allMatch && s.weekdays.size > 0 ? { weekdays: Array.from(s.weekdays) } : {}),
+    }))
   } else if (spec.schedule.kind === 'interval') {
     base.triggerKind = 'interval'
     base.intervalSeconds = spec.schedule.seconds
@@ -155,17 +156,20 @@ export function scheduleFormProblemBlock(s: ScheduleFormStateBlock): string | nu
   return null
 }
 
-/** The schedule the form describes. */
-export function scheduleOfFormBlock(s: ScheduleFormStateBlock, originalCreatedAt?: string): ScheduleSpecBlock {
+const linesOf = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean)
+
+/** The schedule the form describes. `original` is the one it was opened with: what the form does not show
+ *  (settings, Telegram, a label of its own, an argument of several lines) stays as it was. */
+export function scheduleOfFormBlock(s: ScheduleFormStateBlock, original?: ScheduleSpecBlock): ScheduleSpecBlock {
   const now = new Date().toISOString()
   let schedule: ScheduleTriggerSpecBlock
   if (s.triggerKind === 'calendar') {
-    const days = s.calendarWeekdays
-    const entries = s.calendarEntries.flatMap((e) =>
-      days.length === 0
+    const entries = s.calendarEntries.flatMap((e) => {
+      const days = s.calendarWeekdays.length > 0 ? s.calendarWeekdays : e.weekdays ?? []
+      return days.length === 0
         ? [{ hour: e.hour, minute: e.minute }]
-        : days.map((wd) => ({ hour: e.hour, minute: e.minute, weekday: wd })),
-    )
+        : days.map((wd) => ({ hour: e.hour, minute: e.minute, weekday: wd }))
+    })
     schedule = { kind: 'calendar', entries }
   } else if (s.triggerKind === 'interval') {
     schedule = { kind: 'interval', seconds: s.intervalSeconds }
@@ -178,14 +182,17 @@ export function scheduleOfFormBlock(s: ScheduleFormStateBlock, originalCreatedAt
     }
   }
 
+  const before = original?.execution
   const execution: ScheduleExecutionSpecBlock = s.executionKind === 'shell'
     ? {
+      ...(before?.kind === 'shell' ? before : {}),
       kind: 'shell',
       command: s.shellCommand.trim(),
-      args: s.shellArgsText.split('\n').map((line) => line.trim()).filter(Boolean),
+      args: before?.kind === 'shell' && before.args.join('\n') === s.shellArgsText ? before.args : linesOf(s.shellArgsText),
       cwd: s.shellCwd.trim() || null,
     }
     : {
+      ...(before?.kind === 'claude-code' ? before : {}),
       kind: 'claude-code',
       prompt: s.ccPrompt,
       cwd: s.ccCwd.trim(),
@@ -197,14 +204,14 @@ export function scheduleOfFormBlock(s: ScheduleFormStateBlock, originalCreatedAt
 
   return {
     key: s.key.trim(),
-    label: `${SCHEDULE_LABEL_PREFIX_BLOCK}${s.key.trim()}`,
+    label: original?.label ?? `${SCHEDULE_LABEL_PREFIX_BLOCK}${s.key.trim()}`,
     title: s.title.trim(),
     description: s.description.trim() || undefined,
     enabled: s.enabled,
     schedule,
     execution,
-    managedBy: 'thinking-space',
-    createdAt: originalCreatedAt ?? now,
+    managedBy: original?.managedBy ?? 'thinking-space',
+    createdAt: original?.createdAt ?? now,
     updatedAt: now,
   }
 }

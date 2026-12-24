@@ -6,6 +6,7 @@
 // and `queue` for what the person decided, and what the person decided is never
 // changed again from here. Contract: docs/contracts/ASSIGNMENT.md.
 
+import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 import type { AssignmentProposalBlock } from '@/services/lego_blocks/units/assignmentProposalBlock'
 import type { AssignmentVerdictBlock } from '@/services/lego_blocks/units/assignmentVerdictBlock'
 import type { UndertakingComment, UndertakingRecord } from '@/services/lego_blocks/units/aiActivityUndertakingBlock'
@@ -17,7 +18,7 @@ import {
 import { listProjectSessionDigestsBlock, readProjectSessionDigestsBlock, listSessionProjectsBlock, patchSessionUndertakingBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
-const todayOf = (): string => new Date().toISOString().slice(0, 10)
+const todayOf = (): string => isoDayLocalBlock(new Date())
 const union = (...lists: Array<string[] | undefined>): string[] => [...new Set(lists.flatMap(list => list ?? []))]
 
 let last: Promise<unknown> = Promise.resolve()

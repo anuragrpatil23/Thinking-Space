@@ -1,3 +1,4 @@
+import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 import {
   applyTagsBlock,
   extendVocabularyBlock,
@@ -290,7 +291,7 @@ export async function updateUndertakingHeadOrch(
   const next: UndertakingRecord = {
     ...record,
     head: head.trim(),
-    updatedAt: new Date().toISOString().slice(0, 10),
+    updatedAt: isoDayLocalBlock(new Date()),
   }
   return { path: await writeUndertakingBlock(projectId, next), record: next }
 }
@@ -314,7 +315,7 @@ export async function addUndertakingCommentOrch(
   if (!trimmed) throw new Error('Empty comment')
   const record = await getUndertakingBlock(projectId, key)
   if (!record) throw new Error(`Undertaking not found: ${key}`)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = isoDayLocalBlock(new Date())
   const comment: UndertakingComment = { date: today, author: author.trim(), text: trimmed }
   const next: UndertakingRecord = {
     ...record,
@@ -355,7 +356,7 @@ export async function updateUndertakingFieldsOrch(
     ...(patch.produced !== undefined ? { produced: patch.produced } : {}),
     // Changed by the person, so they have seen it.
     isNew: false,
-    updatedAt: new Date().toISOString().slice(0, 10),
+    updatedAt: isoDayLocalBlock(new Date()),
   }
   return { path: await writeUndertakingBlock(projectId, next), record: next }
 }
@@ -478,7 +479,7 @@ export async function tagUndertakingOrch(
     ...record,
     tags: result.tags,
     proposedTags: result.proposedTags,
-    updatedAt: new Date().toISOString().slice(0, 10),
+    updatedAt: isoDayLocalBlock(new Date()),
   }
   const path = await writeUndertakingBlock(projectId, next)
 

@@ -3,19 +3,19 @@ import { X, ChevronLeft } from 'lucide-react'
 import CanvasWebRegionPickerBlock, { PREVIEW_WIDTH, type WebRegionSpec } from '@/components/lego_blocks/integrations/CanvasWebRegionPickerBlock'
 import { useCanvasThemeBlock, type CanvasThemeTokens } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 import type { WebSiteBlock } from '@/services/lego_blocks/units/webSiteBlock'
-import { readWebSitePreferencesOrch } from '@/services/orchestrators/webSiteOrch'
+import { useWebSitesBlock, WEB_SITES_UNREADABLE_BLOCK } from '@/components/lego_blocks/hooks/shared/useWebSitesBlock'
 
 interface Props {
   onPick: (spec: WebRegionSpec) => void
   onClose: () => void
 }
 
-function SiteList({ sites, theme, onChoose }: { sites: WebSiteBlock[]; theme: CanvasThemeTokens; onChoose: (site: WebSiteBlock) => void }) {
+function SiteList({ sites, whenEmpty, theme, onChoose }: { sites: WebSiteBlock[]; whenEmpty: string; theme: CanvasThemeTokens; onChoose: (site: WebSiteBlock) => void }) {
   return (
     <div style={{ padding: 12, maxHeight: '70vh', overflowY: 'auto' }}>
       {sites.length === 0 ? (
         <div style={{ padding: 16, color: theme.popoverTextMuted, fontSize: 12 }}>
-          No Web tab sites yet. Open the Web tab and add a bookmark first.
+          {whenEmpty}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -52,19 +52,9 @@ function SiteList({ sites, theme, onChoose }: { sites: WebSiteBlock[]; theme: Ca
 
 export default function CanvasWebWidgetPickerBlock({ onPick, onClose }: Props) {
   const theme = useCanvasThemeBlock()
-  const [sites, setSites] = useState<WebSiteBlock[]>([])
+  const { prefs, isUnreadable } = useWebSitesBlock()
+  const whenEmpty = isUnreadable ? WEB_SITES_UNREADABLE_BLOCK : prefs ? 'No sites yet. Add one in Settings ▸ Home.' : 'Reading the sites…'
   const [site, setSite] = useState<WebSiteBlock | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    void readWebSitePreferencesOrch().then(prefs => {
-      if (cancelled) return
-      setSites(prefs.bookmarks)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -159,7 +149,7 @@ export default function CanvasWebWidgetPickerBlock({ onPick, onClose }: Props) {
 
         {site
           ? <CanvasWebRegionPickerBlock site={site} theme={theme} onPick={onPick} />
-          : <SiteList sites={sites} theme={theme} onChoose={setSite} />}
+          : <SiteList sites={prefs?.bookmarks ?? []} whenEmpty={whenEmpty} theme={theme} onChoose={setSite} />}
       </div>
     </div>
   )

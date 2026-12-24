@@ -21,6 +21,7 @@ import {
 import { parseRssFeedBlock } from '@/services/lego_blocks/units/rssFeedParseBlock'
 import { fillRssItemFileBlock, patchRssItemFileBlock, serializeRssItemFileBlock } from '@/services/lego_blocks/units/rssItemFileBlock'
 import { getRssRetentionDaysBlock } from '@/services/lego_blocks/units/rssRetentionBlock'
+import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem } from '@/services/lego_blocks/units/storageKeyBlock'
 
 // ---------------------------------------------------------------------------
@@ -63,6 +64,16 @@ async function writeRssFeedPreferencesOrch(prefs: RssFeedPreferencesBlock): Prom
   await writeKeepingUnknownBlock(getVaultFS(), RSS_FILE, normalizeRssFeedPreferencesBlock, prefs, raw => (Array.isArray(raw) ? { feeds: raw } : raw))
 }
 
+/** Changes the file as it is on disk now, one change after another, in every window: two at once would each keep the other's old list. */
+function changePrefsOrch<T>(change: (prefs: RssFeedPreferencesBlock) => T): Promise<T> {
+  return inTurnBlock(RSS_FILE, async () => {
+    const prefs = await prefsToChangeOrch()
+    const result = change(prefs)
+    await writeRssFeedPreferencesOrch(prefs)
+    return result
+  })
+}
+
 export async function readRssFeedConfigsOrch(): Promise<RssFeedConfigBlock[]> {
   const prefs = await readRssFeedPreferencesOrch()
   return prefs.feeds
@@ -73,15 +84,13 @@ export async function addRssFeedOrch(
   title?: string,
   groupId?: string | null,
 ): Promise<RssFeedConfigBlock> {
-  const prefs = await prefsToChangeOrch()
   const entry: RssFeedConfigBlock = {
     id: generateFeedIdBlock(),
     url: url.trim(),
     title: title?.trim() || domainLabel(url),
     groupId: groupId ?? null,
   }
-  prefs.feeds.push(entry)
-  await writeRssFeedPreferencesOrch(prefs)
+  await changePrefsOrch((prefs) => { prefs.feeds.push(entry) })
   await ensureRssArticleDirBlock(entry.id)
   return entry
 }
@@ -92,10 +101,11 @@ export async function addRssFeedOrch(
  * its cache and never fetches the URL.
  */
 export async function ensureExternalRssFeedOrch(id: string, url: string, title: string): Promise<void> {
-  const prefs = await prefsToChangeOrch()
-  if (!prefs.feeds.some(f => f.id === id)) {
-    prefs.feeds.push({ id, url, title, groupId: null, fetchedExternally: true, inMergedViews: 'show' })
-    await writeRssFeedPreferencesOrch(prefs)
+  const isThere = (prefs: RssFeedPreferencesBlock) => prefs.feeds.some(f => f.id === id)
+  if (!isThere(await prefsToChangeOrch())) {
+    await changePrefsOrch((prefs) => {
+      if (!isThere(prefs)) prefs.feeds.push({ id, url, title, groupId: null, fetchedExternally: true, inMergedViews: 'show' })
+    })
   }
   await ensureRssArticleDirBlock(id)
 }
@@ -118,75 +128,73 @@ export async function writeExternalRssItemsOrch(feedId: string, feedTitle: strin
 }
 
 export async function removeRssFeedOrch(feedId: string): Promise<void> {
-  const prefs = await prefsToChangeOrch()
-  prefs.feeds = prefs.feeds.filter(c => c.id !== feedId)
-  await writeRssFeedPreferencesOrch(prefs)
+  await changePrefsOrch((prefs) => {
+    prefs.feeds = prefs.feeds.filter(c => c.id !== feedId)
+  })
 }
 
 export async function updateRssFeedOrch(
   feedId: string,
   patch: Partial<Pick<RssFeedConfigBlock, 'url' | 'title' | 'groupId' | 'inMergedViews' | 'trust'>>,
 ): Promise<void> {
-  const prefs = await prefsToChangeOrch()
-  prefs.feeds = prefs.feeds.map(c =>
-    c.id === feedId ? { ...c, ...patch } : c,
-  )
-  await writeRssFeedPreferencesOrch(prefs)
+  await changePrefsOrch((prefs) => {
+    prefs.feeds = prefs.feeds.map(c =>
+      c.id === feedId ? { ...c, ...patch } : c,
+    )
+  })
 }
 
 export async function addRssFeedGroupOrch(
   name: string,
   parentGroupId?: string | null,
 ): Promise<RssFeedGroupBlock> {
-  const prefs = await prefsToChangeOrch()
   const group: RssFeedGroupBlock = {
     id: generateGroupIdBlock(),
     name: name.trim(),
     parentGroupId: parentGroupId ?? null,
   }
-  prefs.groups.push(group)
-  await writeRssFeedPreferencesOrch(prefs)
+  await changePrefsOrch((prefs) => { prefs.groups.push(group) })
   return group
 }
 
 export async function removeRssFeedGroupOrch(groupId: string): Promise<void> {
-  const prefs = await prefsToChangeOrch()
-  // Collect group + all descendant groups
-  const idsToRemove = new Set<string>()
-  function collect(id: string) {
-    idsToRemove.add(id)
-    for (const g of prefs.groups) {
-      if (g.parentGroupId === id) collect(g.id)
+  await changePrefsOrch((prefs) => {
+    // Collect group + all descendant groups
+    const idsToRemove = new Set<string>()
+    function collect(id: string) {
+      idsToRemove.add(id)
+      for (const g of prefs.groups) {
+        if (g.parentGroupId === id) collect(g.id)
+      }
     }
-  }
-  collect(groupId)
-  prefs.groups = prefs.groups.filter(g => !idsToRemove.has(g.id))
-  // Ungroup feeds that were in removed groups
-  prefs.feeds = prefs.feeds.map(f =>
-    f.groupId && idsToRemove.has(f.groupId) ? { ...f, groupId: null } : f,
-  )
-  await writeRssFeedPreferencesOrch(prefs)
+    collect(groupId)
+    prefs.groups = prefs.groups.filter(g => !idsToRemove.has(g.id))
+    // Ungroup feeds that were in removed groups
+    prefs.feeds = prefs.feeds.map(f =>
+      f.groupId && idsToRemove.has(f.groupId) ? { ...f, groupId: null } : f,
+    )
+  })
 }
 
 export async function updateRssFeedGroupOrch(
   groupId: string,
   patch: Partial<Pick<RssFeedGroupBlock, 'name' | 'parentGroupId'>>,
 ): Promise<void> {
-  const prefs = await prefsToChangeOrch()
-  prefs.groups = prefs.groups.map(g =>
-    g.id === groupId ? { ...g, ...patch } : g,
-  )
-  await writeRssFeedPreferencesOrch(prefs)
+  await changePrefsOrch((prefs) => {
+    prefs.groups = prefs.groups.map(g =>
+      g.id === groupId ? { ...g, ...patch } : g,
+    )
+  })
 }
 
 export async function updateRssPresetTagsOrch(
   presetTags: string[],
   tagColors: Record<string, string>,
 ): Promise<void> {
-  const prefs = await prefsToChangeOrch()
-  prefs.presetTags = presetTags
-  prefs.tagColors = tagColors
-  await writeRssFeedPreferencesOrch(prefs)
+  await changePrefsOrch((prefs) => {
+    prefs.presetTags = presetTags
+    prefs.tagColors = tagColors
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -201,6 +209,11 @@ async function patchRssItemFrontmatterOrch(
   patch: Record<string, unknown>,
   story?: RssFeedItemBlock,
 ): Promise<void> {
+  // One after another: a story is saved while it is being marked as seen, and its file may take seconds to come down.
+  await inTurnBlock(rssItemPathBlock(itemId), () => patchInTurnOrch(itemId, patch, story))
+}
+
+async function patchInTurnOrch(itemId: string, patch: Record<string, unknown>, story?: RssFeedItemBlock): Promise<void> {
   const fs = getVaultFS()
   const path = rssItemPathBlock(itemId)
   try {
@@ -238,16 +251,18 @@ async function patchRssItemFrontmatterOrch(
 export async function setRssItemFullTextOrch(itemId: string, text: string): Promise<boolean> {
   const fs = getVaultFS()
   const path = rssItemPathBlock(itemId)
-  let content: string
-  try {
-    content = await fs.read(path)
-  } catch {
-    return false
-  }
-  const filled = fillRssItemFileBlock(content, text)
-  if (filled === null) return false
-  await fs.write(path, filled, { expected: content })
-  return true
+  return inTurnBlock(path, async () => {
+    let content: string
+    try {
+      content = await fs.read(path)
+    } catch {
+      return false
+    }
+    const filled = fillRssItemFileBlock(content, text)
+    if (filled === null) return false
+    await fs.write(path, filled, { expected: content })
+    return true
+  })
 }
 
 /** Record the AI's summary of a cached article in its frontmatter. */
@@ -324,7 +339,8 @@ export async function moveRssArticleToVaultOrch(
 export async function removeRssItemsOrch(itemIds: string[]): Promise<void> {
   const fs = getVaultFS()
   await Promise.all(itemIds.map(async itemId => {
-    try { await fs.delete(rssItemPathBlock(itemId)) } catch { /* already gone */ }
+    const path = rssItemPathBlock(itemId)
+    await inTurnBlock(path, () => fs.delete(path)).catch(() => undefined) // already gone
   }))
 }
 

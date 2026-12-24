@@ -2,6 +2,7 @@
 // where each pill lies. Pure; AiActivityDayTimelineBlock draws it.
 
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import { clockHoursSinceBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 const MIN_PILL_PX = 8
 /** What a session with no length of its own is drawn as. */
@@ -112,8 +113,8 @@ export function dayStripHoursBlock({ pills, dayStartMs, fitActive, nowHour }: {
   if (pills.length === 0) return { startHour: 0, endHour: 24 }
   let latestHourFractional = 24
   for (const p of pills) {
-    const startedH = (Date.parse(p.startedIso) - dayStartMs) / 3_600_000
-    const endedH = (Date.parse(p.endedIso) - dayStartMs) / 3_600_000
+    const startedH = clockHoursSinceBlock(Date.parse(p.startedIso), dayStartMs)
+    const endedH = clockHoursSinceBlock(Date.parse(p.endedIso), dayStartMs)
     const lastTouched = Math.max(startedH, endedH) + PILL_DEFAULT_DURATION_MIN / 60
     if (lastTouched > latestHourFractional) latestHourFractional = lastTouched
   }
@@ -122,8 +123,8 @@ export function dayStripHoursBlock({ pills, dayStartMs, fitActive, nowHour }: {
   let first = 24
   let last = 0
   for (const p of pills) {
-    const startedH = (Date.parse(p.startedIso) - dayStartMs) / 3_600_000
-    const endedH = (Date.parse(p.endedIso) - dayStartMs) / 3_600_000
+    const startedH = clockHoursSinceBlock(Date.parse(p.startedIso), dayStartMs)
+    const endedH = clockHoursSinceBlock(Date.parse(p.endedIso), dayStartMs)
     first = Math.min(first, startedH)
     last = Math.max(last, startedH + PILL_DEFAULT_DURATION_MIN / 60, endedH)
   }
@@ -151,8 +152,8 @@ export function placeDayPillsBlock({ pills, dayStartMs, startHour, endHour, pxPe
   const rowEnds: number[] = []
   const out: PlacedDayPillBlock[] = []
   for (const c of sorted) {
-    const rawStartedH = (Date.parse(c.startedIso) - dayStartMs) / 3_600_000
-    let rawEndedH = (Date.parse(c.endedIso) - dayStartMs) / 3_600_000
+    const rawStartedH = clockHoursSinceBlock(Date.parse(c.startedIso), dayStartMs)
+    let rawEndedH = clockHoursSinceBlock(Date.parse(c.endedIso), dayStartMs)
     if (rawEndedH < rawStartedH + PILL_DEFAULT_DURATION_MIN / 60) {
       rawEndedH = rawStartedH + PILL_DEFAULT_DURATION_MIN / 60
     }
@@ -168,7 +169,7 @@ export function placeDayPillsBlock({ pills, dayStartMs, startHour, endHour, pxPe
     // A wait's dotted tail shares the pill's row, so the row is reserved to
     // the end of the latest wait — otherwise a later pill packs on top of it.
     const waitEndH = c.waits.reduce(
-      (m, w) => Math.max(m, Math.min((w.endMs - dayStartMs) / 3_600_000, endHour)),
+      (m, w) => Math.max(m, Math.min(clockHoursSinceBlock(w.endMs, dayStartMs), endHour)),
       0,
     )
     const extentPx = Math.max(leftPx + widthPx, (waitEndH - startHour) * pxPerHour)

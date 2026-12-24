@@ -118,6 +118,20 @@ describe('the home board', () => {
     expect(texts()).toEqual(['mine', 'early'])
   })
 
+  it('stays empty when everything on it was removed: the starter tiles do not come back', async () => {
+    start(tile('a', 'mine'))
+    const first = openBoard()
+    await pass(1000)
+    act(() => first.result.current.removeTile('a'))
+    await pass(1000)
+    first.unmount()
+    await pass(100)
+    const again = openBoard()
+    await pass(1000)
+    expect(again.result.current.tiles).toEqual([])
+    expect(texts()).toEqual([])
+  })
+
   it('tries a failed write again', async () => {
     start(tile('a', 'mine'))
     const { result } = openBoard()

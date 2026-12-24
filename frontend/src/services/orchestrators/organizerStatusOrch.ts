@@ -1,6 +1,7 @@
 // Keeps a node's type, record kind and task status saying the same thing, and an
 // epic's status in step with the tasks under it.
 
+import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
@@ -193,7 +194,7 @@ function collectDescendantTaskStatuses(
 }
 
 function currentDateStamp(): string {
-  return new Date().toISOString().slice(0, 10)
+  return isoDayLocalBlock(new Date())
 }
 
 function normalizeEpicCompletedDate(value: string | undefined): string | undefined {

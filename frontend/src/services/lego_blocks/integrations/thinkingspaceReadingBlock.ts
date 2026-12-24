@@ -315,10 +315,14 @@ export async function loadThinkingspaceReadingSessions(
     const todayKey = readingDayKeyBlock(Date.now())
     const isLive = (name: string) => name.startsWith(`${todayKey}.`)
     const cold = names.filter(name => isLive(name) || !_dayCache.has(name))
+    // A file that cannot be read just now is not an empty day: nothing is kept for it, so the next load asks again.
     const texts = await Promise.all(
-      cold.map(name => fs.read(`${READING_DIR}/${name}`).catch(() => '')),
+      cold.map(name => fs.read(`${READING_DIR}/${name}`).catch(() => null)),
     )
-    cold.forEach((name, i) => { _dayCache.set(name, parseLogText(texts[i])) })
+    cold.forEach((name, i) => {
+      const text = texts[i]
+      if (text !== null) _dayCache.set(name, parseLogText(text))
+    })
 
     const records: ThinkingspaceReadingRecord[] = []
     for (const name of names) records.push(...(_dayCache.get(name) ?? []))

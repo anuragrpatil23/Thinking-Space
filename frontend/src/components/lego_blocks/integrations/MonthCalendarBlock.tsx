@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTodayIsoBlock } from '@/components/lego_blocks/hooks/shared/useTodayIsoBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
@@ -83,7 +84,7 @@ export default function MonthCalendar({
     return cells
   }, [year, month])
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = useTodayIsoBlock()
 
   const maxY = maxMonth?.year ?? new Date().getFullYear()
   const maxM = maxMonth?.month ?? (new Date().getMonth() + 1)

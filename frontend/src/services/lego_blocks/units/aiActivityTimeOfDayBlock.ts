@@ -7,12 +7,13 @@
 // Sessions, not chains: a chain stitches windows across idle gaps, so its
 // start→end span would paint the gaps as work.
 
+import { clockHoursSinceBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 
 const DAY_MIN = 24 * 60
 
 export interface TimeOfDaySegmentBlock {
-  /** Minutes after local midnight, clamped to the day. */
+  /** Minutes on the clock after local midnight, clamped to the day. */
   startMin: number
   endMin: number
   project: string
@@ -62,9 +63,11 @@ export function timeOfDaySegmentsBlock(
       const midnight = new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime()
       const nextMidnight = new Date(at.getFullYear(), at.getMonth(), at.getDate() + 1).getTime()
       const to = Math.min(end, nextMidnight)
+      const startMin = Math.min(DAY_MIN, clockHoursSinceBlock(from, midnight) * 60)
       row.push({
-        startMin: Math.min(DAY_MIN, (from - midnight) / 60_000),
-        endMin: Math.min(DAY_MIN, (to - midnight) / 60_000),
+        startMin,
+        // Never before its start: in the hour the clocks go back, a session can end on an earlier time.
+        endMin: Math.max(startMin, Math.min(DAY_MIN, clockHoursSinceBlock(to, midnight) * 60)),
         project: s.project,
         topic: s.topic,
         startIso: s.startedIso,
@@ -124,6 +127,12 @@ export function packTimeOfDayRowBlock(
 
 /** The whole session in minutes, not its place on the clock: a long day passes the same hour twice. */
 const spanOf = (s: TimeOfDaySegmentBlock): [number, number] => [Date.parse(s.startIso) / 60_000, Date.parse(s.endIso) / 60_000]
+
+/** How long it took, in minutes: not `endMin - startMin`, which is its width on the clock. */
+export const segmentMinutesBlock = (s: TimeOfDaySegmentBlock): number => {
+  const [from, to] = spanOf(s)
+  return to - from
+}
 
 /** Minutes covered by a set of intervals, overlaps counted once. */
 function unionMinutes(intervals: Array<[number, number]>): number {

@@ -40,12 +40,32 @@ export async function saveOpenFilesBlock(path: string): Promise<string[]> {
   return edited
 }
 
-/** Hears of every file and folder this window renames or moves, once it is at its new place. */
+const tell: MovedBlock = (from, to, edited) => { for (const listener of [...listeners]) listener(from, to, edited) }
+
+/** The app's other windows: a file one of them renames can be open in this one. */
+let otherWindows: BroadcastChannel | null = null
+function hearOtherWindows(): void {
+  if (otherWindows || typeof BroadcastChannel === 'undefined') return
+  otherWindows = new BroadcastChannel('thinkspc:file-moved')
+  otherWindows.onmessage = ({ data: { from, to } }: MessageEvent<{ from: string; to: string }>) => {
+    const files = [...open].map(ask => ask())
+    tell(from, to, files.flatMap(({ path, isEditing }) => (path !== null && isEditing && isSameOrChildPathBlock(path, from) ? [path] : [])))
+  }
+}
+
+/** Hears of every file and folder the app renames or moves, in this window or another, once it is at its new place. */
 export function onFileMovedBlock(listener: MovedBlock): () => void {
   listeners.add(listener)
-  return () => { listeners.delete(listener) }
+  hearOtherWindows()
+  return () => {
+    listeners.delete(listener)
+    if (listeners.size > 0) return
+    otherWindows?.close()
+    otherWindows = null
+  }
 }
 
 export function tellFileMovedBlock(from: string, to: string, edited: string[] = []): void {
-  for (const listener of [...listeners]) listener(from, to, edited)
+  tell(from, to, edited)
+  otherWindows?.postMessage({ from, to })
 }

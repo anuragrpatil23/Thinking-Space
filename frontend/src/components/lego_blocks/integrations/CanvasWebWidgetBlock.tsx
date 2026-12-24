@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import type { CanvasWebWidgetTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
-import type { WebSiteBlock } from '@/services/lego_blocks/units/webSiteBlock'
-import { readWebSitePreferencesOrch } from '@/services/orchestrators/webSiteOrch'
+import { useWebSitesBlock, WEB_SITES_UNREADABLE_BLOCK } from '@/components/lego_blocks/hooks/shared/useWebSitesBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 
 interface Props {
@@ -20,8 +19,8 @@ const HEIGHT_BUFFER_PX = 200
 
 export default function CanvasWebWidgetBlock({ tile, suspended, reloadKey }: Props) {
   const theme = useCanvasThemeBlock()
-  const [site, setSite] = useState<WebSiteBlock | null>(null)
-  const [siteLookupFailed, setSiteLookupFailed] = useState(false)
+  const { prefs, isUnreadable } = useWebSitesBlock()
+  const site = prefs?.bookmarks.find(b => b.id === tile.siteId) ?? null
   const [autoTick, setAutoTick] = useState(0)
 
   // Auto-refresh interval. Skipped when the tile is offscreen (suspended)
@@ -43,25 +42,7 @@ export default function CanvasWebWidgetBlock({ tile, suspended, reloadKey }: Pro
     })
   }, [tile.refreshSec])
 
-  useEffect(() => {
-    let cancelled = false
-    void readWebSitePreferencesOrch()
-      .then(prefs => {
-        if (cancelled) return
-        const match = prefs.bookmarks.find(b => b.id === tile.siteId) ?? null
-        setSite(match)
-        setSiteLookupFailed(match === null)
-      })
-      .catch(() => {
-        if (cancelled) return
-        setSiteLookupFailed(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [tile.siteId])
-
-  if (siteLookupFailed || !site) {
+  if (!site) {
     return (
       <div
         style={{
@@ -76,9 +57,11 @@ export default function CanvasWebWidgetBlock({ tile, suspended, reloadKey }: Pro
           textAlign: 'center',
         }}
       >
-        {siteLookupFailed
-          ? 'This widget points at a Web tab site that no longer exists.'
-          : 'Opening the site…'}
+        {isUnreadable
+          ? WEB_SITES_UNREADABLE_BLOCK
+          : prefs
+            ? 'The site of this card is no longer in Settings ▸ Home.'
+            : 'Opening the site…'}
       </div>
     )
   }
