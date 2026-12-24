@@ -33,6 +33,12 @@ it('counts files not committed, and commits neither on main nor with the coordin
   expect(await left(code, 'w-one')).toMatchObject({ unmergedCommits: 1 })
 })
 
+it('has nothing to say against a worktree deleted after the merge, and does not know of a disk that is not there', async () => {
+  const code = make('code')
+  expect(await left(join(code, '.claude/worktrees/w-gone/frontend'))).toEqual({ unsavedFiles: 0, unmergedCommits: 0 })
+  expect(await left(join(root, 'no-disk/code'))).toEqual({ unsavedFiles: null, unmergedCommits: null })
+})
+
 it('looks into a repository inside that the outer one ignores', async () => {
   const code = make('code')
   writeFileSync(join(code, '.gitignore'), 'private/\n')

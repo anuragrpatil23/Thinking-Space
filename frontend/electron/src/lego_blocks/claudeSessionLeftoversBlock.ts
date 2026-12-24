@@ -52,13 +52,25 @@ const isNoRepository = (error: unknown): boolean => /not a git repository/i.test
 const unsavedIn = (repository: string, git: RunGitBlock): Promise<number | null> =>
   git(repository, ['status', '--porcelain', '--no-renames', '-z']).then(countOf, () => null);
 
+/** Deleted, as a finished worker does with its worktree: the nearest folder above it is still in a repository. Above a disk that is not there no repository stands, and that is not knowing. */
+async function isRemoved(folder: string, git: RunGitBlock): Promise<boolean> {
+  let at = folder;
+  for (;;) {
+    const code = await fs.lstat(at).then(() => 'there', (error: NodeJS.ErrnoException) => error.code);
+    if (code === 'there') break;
+    if (code !== 'ENOENT' || path.dirname(at) === at) return false;
+    at = path.dirname(at);
+  }
+  return at !== folder && git(at, ['rev-parse', '--show-toplevel']).then(() => true, () => false);
+}
+
 /** `startedBy`: the session that started it, whose branch bears its name. `onProblem`: git failed at the commits, which is not the same as having no main branch. */
 export async function claudeSessionFilesLeftBlock(folder: string, startedBy: string | null, git: RunGitBlock, onProblem: () => void = () => undefined): Promise<Pick<ClaudeSessionLeftoversBlock, 'unsavedFiles' | 'unmergedCommits'>> {
   let repositories: string[];
   try {
     repositories = await repositoriesOf(folder, git);
   } catch (error) {
-    return isNoRepository(error) ? { unsavedFiles: 0, unmergedCommits: 0 } : { unsavedFiles: null, unmergedCommits: null };
+    return isNoRepository(error) || await isRemoved(folder, git) ? { unsavedFiles: 0, unmergedCommits: 0 } : { unsavedFiles: null, unmergedCommits: null };
   }
   const each = await Promise.all(repositories.map(async repository => ({
     unsaved: await unsavedIn(repository, git),
@@ -73,7 +85,7 @@ export async function claudeSessionUnsavedFilesBlock(folder: string, git: RunGit
     const repositories = await repositoriesOf(folder, git);
     return sum(await Promise.all(repositories.map(repository => unsavedIn(repository, git))));
   } catch (error) {
-    return isNoRepository(error) ? 0 : null;
+    return isNoRepository(error) || await isRemoved(folder, git) ? 0 : null;
   }
 }
 
