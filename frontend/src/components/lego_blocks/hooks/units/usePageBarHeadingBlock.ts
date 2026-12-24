@@ -27,6 +27,16 @@ export function watchPassedBlock(scroller: HTMLElement, onPassed: (element: Elem
   }, { root: scroller, rootMargin: `-${height}px 0px 1000000px 0px` })
 }
 
+/** A heading's own words: what it says first, without a quieter note beside it (hours, a count, a badge). */
+export function headingWordsBlock(heading: Node): string {
+  const nodes = [...heading.childNodes]
+  const first = nodes.findIndex(node => node.textContent?.trim())
+  if (first < 0) return ''
+  if (nodes[first].nodeType !== Node.TEXT_NODE) return headingWordsBlock(nodes[first])
+  const end = nodes.findIndex((node, at) => at > first && node.nodeType !== Node.TEXT_NODE)
+  return nodes.slice(first, end < 0 ? undefined : end).map(node => node.textContent).join('').trim()
+}
+
 export interface PageBarPlaces { add: (element: Element, kind: 'title' | 'section') => () => void }
 export const PageBarContext = createContext<PageBarPlaces | null>(null)
 

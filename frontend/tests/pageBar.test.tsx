@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { headingWordsBlock } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import { HeadingBlock, PageBarBlock, PageBarRowBlock, TabSectionBlock } from '@/kit/UIKit'
 
 // The browser's own watcher, told by hand which headings have gone up under the bar.
@@ -70,4 +71,13 @@ it('keeps one row under the small title, there only once the bar has come', () =
   expect(screen.queryByText('Kitchen only')).toBeNull()
   tell('Plants', true)
   expect(screen.getByTitle('To the top').parentElement!.contains(screen.getByText('Kitchen only'))).toBe(true)
+})
+
+it("takes a heading's own words, without the note beside them", () => {
+  const words = (html: string) => { const heading = document.createElement('h2'); heading.innerHTML = html; return headingWordsBlock(heading) }
+  expect(words('This week<span class="ml-2">12h 5m</span>')).toBe('This week')
+  expect(words('<i></i><span>Kitchen</span><span>3</span>')).toBe('Kitchen')
+  const split = document.createElement('h2')
+  split.append('3', ' plants', document.createElement('b'))
+  expect(headingWordsBlock(split)).toBe('3 plants')
 })

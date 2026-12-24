@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { PAGE_BAR_HEIGHT_BLOCK, PageBarContext, scrollerOfBlock, watchPassedBlock, type PageBarPlaces } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
+import { PAGE_BAR_HEIGHT_BLOCK, PageBarContext, headingWordsBlock, scrollerOfBlock, watchPassedBlock, type PageBarPlaces } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { cn } from '@/lib/utils'
 import '@/themes/page-bar.css'
@@ -53,7 +53,7 @@ export function PageBarBlock({ title, ground = 'bg-ground', children }: {
     if (titleGone) setNeeded(true)
     const last = gone.filter(element => kinds.current.get(element) === 'section')
       .reduce<Element | null>((at, element) => !at || at.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING ? element : at, null)
-    setSection(last?.textContent?.trim() || null)
+    setSection(last ? headingWordsBlock(last) || null : null)
   }, [])
 
   const watch = useCallback((element: Element) => {
