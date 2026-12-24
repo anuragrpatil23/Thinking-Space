@@ -9,6 +9,7 @@
 //   useNoteJournalsBlock      the second copy of what is typed
 //   useNoteSavingBlock        when and how it is saved
 //   useNoteHuskCleanupBlock   no empty file left behind
+//   useNoteMoveBlock          another folder, and the note with it
 //   useNoteDraftRestoreBlock  putting an unsaved draft back
 // The order counts: the journal must see the text the file hook swapped in, and
 // on the way out the save comes before the cleanup. See docs/contracts/DURABILITY.md.
@@ -21,6 +22,8 @@ import { useNoteDraftRestoreBlock, type RestoredNoteBlock } from '@/components/l
 import { useNoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
 import { useNoteHuskCleanupBlock } from '@/components/lego_blocks/hooks/shared/useNoteHuskCleanupBlock'
 import { useNoteJournalsBlock } from '@/components/lego_blocks/hooks/shared/useNoteJournalsBlock'
+import { useNoteMoveBlock } from '@/components/lego_blocks/hooks/shared/useNoteMoveBlock'
+import { useNoteNoticesBlock } from '@/components/lego_blocks/hooks/shared/useNoteNoticesBlock'
 import { useNoteSavingBlock } from '@/components/lego_blocks/hooks/shared/useNoteSavingBlock'
 import { useNoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
@@ -45,7 +48,6 @@ import {
 import { normalizeSegmentsBlock, type ProjectDestinationBlock } from '@/services/lego_blocks/units/noteDestinationsBlock'
 import type { NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
 import { tasksWithDraftBlock } from '@/services/lego_blocks/units/noteDraftRestoreBlock'
-import { moveNoteOrch } from '@/services/orchestrators/moveNoteOrch'
 
 export interface NoteComposerOrch {
   // --- destination ---
@@ -89,6 +91,8 @@ export interface NoteComposerOrch {
   readyForTyping: boolean
   error: string | null
   message: string | null
+  /** It is to be read: it does not go by itself. */
+  messageStays: boolean
   canSave: boolean
   saveFeedbackVisible: boolean
   /** Drives the ambient editing badge in place of a Save button. */
@@ -134,8 +138,8 @@ export interface NoteComposerOrch {
 }
 
 export function useNoteComposerOrch(): NoteComposerOrch {
-  const [error, setError] = useState<string | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
+  const notices = useNoteNoticesBlock()
+  const { error, message, setError, setMessage } = notices
 
   // --- which note ---
   const [noteKind, setNoteKindState] = useState<NoteKindBlock>(
@@ -159,15 +163,15 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   const file = useNoteFileBlock({ text, targetPath, isTodo, onError: setError })
   const journals = useNoteJournalsBlock({ text, file, targetPath, isTodo })
   const recovery = useNoteDraftRecoveryBlock({ own: [journals.note.draftId, journals.tasks.draftId] })
+  const note = { kind: noteKind, targetPath, filename: normalizedFilename, todoDate: todoDateStr, emotions, tags }
   const saving = useNoteSavingBlock({
-    note: { kind: noteKind, targetPath, filename: normalizedFilename, todoDate: todoDateStr, emotions, tags },
+    note,
     text,
     file,
     journals,
     destination,
     setFilename,
-    setError,
-    setMessage,
+    notices,
   })
   useNoteHuskCleanupBlock({ text, file, saving, targetPath, isTodo, forgetDraft: journals.note.resolve })
 
@@ -180,66 +184,9 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     setMessage(null)
   }
 
-  const [moving, setMoving] = useState(false)
-  const moveNote = async (base: string[], byHand: boolean, kind: Exclude<NoteKindBlock, 'todo'>) => {
-    if (moving) return
-    setMoving(true)
-    setError(null)
-    setMessage(null)
-    try {
-      const folder = byHand ? base : destination.under(base)
-      const moved = await moveNoteOrch({
-        content: contentRef.current,
-        folder: folder.join('/'),
-        filename: normalizedFilename,
-        kind,
-        emotions,
-        tags,
-        origin: {
-          path: targetPath,
-          lastWritten: savedRef.current,
-          sessionStart: file.foundRef.current,
-          createdHere: file.createdHereRef.current,
-        },
-      })
-      setBase(base, byHand)
-      setFilename(moved.filename)
-      file.arrive(moved.path, moved.file, moved.file.content, true)
-      saving.forgetFailures()
-      journals.note.resolve()
-      destination.rememberUse(folder)
-      setMessage(`Moved to ${moved.path}.${moved.originNote}`)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not move the note')
-    } finally {
-      setMoving(false)
-    }
-  }
-
-  /** With text on screen, another folder moves this note; without, it opens the
-   *  note of that folder. It never asks: starting a new one is New note's job. */
-  const goTo = async (base: string[], byHand: boolean) => {
-    if (!(await journals.keepNow())) {
-      setError(
-        'Could not put this note anywhere safe yet, so nothing was moved or cleared. '
-        + 'Your text is still here — check that the vault is reachable.',
-      )
-      return
-    }
-    const hasText = contentRef.current.trim().length > 0
-    // Tasks are added to a list, so there is no file of theirs to move.
-    if (!hasText || noteKind === 'todo' || base.join('/') === destination.base.join('/')) setBase(base, byHand)
-    else await moveNote(base, byHand, noteKind)
-  }
-
-  const applyDestinationPath = async (path: string) => {
-    const base = normalizeSegmentsBlock(path)
-    if (base.length > 0) await goTo(base, true)
-  }
-
-  const selectProject = (projectKey: string | null) => (
-    goTo(destination.projects.find(({ key }) => key === projectKey)?.segments ?? [], false)
-  )
+  const { moving, applyDestinationPath, selectProject } = useNoteMoveBlock({
+    note, text, file, journals, saving, destination, setBase, setFilename, notices,
+  })
 
   const { setKindFolder } = destination
   const setNoteKind = useCallback((kind: NoteKindBlock) => {
@@ -247,7 +194,8 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     writeJsonStorageBlock(NOTE_KIND_PREF_KEY_BLOCK, kind)
     const folder = noteKindFolderBlock(kind)
     if (folder) setKindFolder([folder])
-  }, [setKindFolder])
+    setMessage(null)
+  }, [setKindFolder, setMessage])
 
   // --- a new one ---
 
@@ -377,6 +325,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     readyForTyping: file.isRead,
     error,
     message,
+    messageStays: notices.messageStays,
     canSave: saving.canSave,
     saveFeedbackVisible: saving.tasksJustSaved,
     saveState: saving.state,

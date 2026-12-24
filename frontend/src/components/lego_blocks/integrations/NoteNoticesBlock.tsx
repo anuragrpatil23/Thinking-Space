@@ -7,8 +7,10 @@ const MESSAGE_SHOWN_MS = 6000
 
 /** What New Note has to say, under its title bar. A message goes by itself; an
  *  error stays until the next action clears it. */
-export default function NoteNoticesBlock({ message, error, onDismiss }: {
+export default function NoteNoticesBlock({ message, messageStays, error, onDismiss }: {
   message: string | null
+  /** This one is to be read: only a person takes it away. */
+  messageStays: boolean
   error: string | null
   /** Takes the message away. */
   onDismiss: () => void
@@ -16,10 +18,10 @@ export default function NoteNoticesBlock({ message, error, onDismiss }: {
   const dismissRef = useRef(onDismiss)
   dismissRef.current = onDismiss
   useEffect(() => {
-    if (!message) return
+    if (!message || messageStays) return
     const timer = window.setTimeout(() => dismissRef.current(), MESSAGE_SHOWN_MS)
     return () => window.clearTimeout(timer)
-  }, [message])
+  }, [message, messageStays])
 
   if (!message && !error) return null
   return (

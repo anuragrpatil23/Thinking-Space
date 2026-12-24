@@ -17,7 +17,8 @@ Part of the [key blocks reference](README.md). **Open when:** touching post-its,
   | when it is saved by itself | `useNoteSaveTimesBlock` |
   | how it is saved, and what happens when that fails | `useNoteSavingBlock`, over `writeNoteOrch` (`thoughts.create`, or `saveThoughtEdit` with its version check) |
   | the empty file a deleted letter leaves | `useNoteHuskCleanupBlock`, `reapNoteHuskBlock` |
-  | moving a note to another folder | `moveNoteOrch` |
+  | moving a note to another folder | `useNoteMoveBlock` (when), `moveNoteOrch` (how) |
+  | what the page says, and how long | `useNoteNoticesBlock` |
   | putting an unsaved draft back | `useNoteDraftRestoreBlock`, `useNoteDraftRecoveryBlock` |
 
   What holds it: `noteComposerFiling`, `noteComposerRestore`, `noteComposerSlowRead` and `editorOwnText` in `frontend/tests/`.
@@ -33,6 +34,8 @@ Part of the [key blocks reference](README.md). **Open when:** touching post-its,
   | its text, between the page and CodeMirror | `useEditorTextBlock` |
   | type, measure, caret, gutters | `richEditorThemeBlock` |
   | the `/` menu; the list that opens on `[[` | `useEditorSlashMenuBlock`; `useWikilinkPickerBlock`, `EditorWikilinkPickerBlock` |
+  | find; undo, formatting, jumping to a heading | `useEditorFindBlock`; `useEditorActionsBlock` |
+  | live preview; links, right-click and pictures in the text | `richEditorExtensionsBlock` |
   | an AI suggestion reviewed in the text | `useInlineDiffReviewBlock` (what a decision does), `inlineDiffWidgetBlock` (the boxes) |
   | the AI panel; the formatting bar; AI, Mindmap and Formatting in a title bar; the right-click menu | `EditorAiPanelBlock`, `EditorFormattingBarBlock`, `EditorHeaderControlsBlock`, `EditorContextMenuBlock` |
   | a pasted picture; Paste as Table; where a click in the read page lands | `pastePictureBlock`, `usePasteAsTableBlock`, `editorCursorHintBlock` |
