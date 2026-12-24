@@ -1,6 +1,6 @@
 /* Mouse text selection for a raw pdf.js `TextLayer`.
 
-   `PdfPageCanvasBlock` builds `TextLayer` directly rather than going through
+   `usePdfTextLayerBlock` builds `TextLayer` directly rather than going through
    pdf.js's `TextLayerBuilder`, which is the right call — the builder drags in
    the whole default viewer — but selection is the one behaviour the builder
    owned that the layer itself does not.

@@ -1,3 +1,4 @@
+import type { NotebookTocViewMode } from '@/components/lego_blocks/hooks/shared/useNotebookPagesBlock'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Folder, FileText, File, GripVertical, LayoutGrid, List, ChevronDown } from 'lucide-react'
@@ -24,8 +25,6 @@ function getEntryIconColor(entry: NotebookEntry): string {
   if (isPdfDocumentPathBlock(entry.path)) return 'text-destructive-vivid'
   return 'text-muted-foreground'
 }
-
-export type NotebookTocViewMode = 'list' | 'grid'
 
 type DropEdge = 'before' | 'after'
 

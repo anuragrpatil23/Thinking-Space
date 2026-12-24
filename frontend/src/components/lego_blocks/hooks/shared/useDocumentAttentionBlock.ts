@@ -4,7 +4,8 @@
 
 import { useCallback, useMemo, useState, type RefObject } from 'react'
 
-import { useReadingAttentionBlock, type CanvasSamplersBlock } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
+import { useReadingAttentionBlock } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
+import type { CanvasSamplersBlock } from '@/components/lego_blocks/units/readingWhereBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useScreenWakeLockBlock } from '@/components/lego_blocks/hooks/useScreenWakeLockBlock'
 import type { DocumentKindBlock } from '@/components/lego_blocks/units/documentKindBlock'

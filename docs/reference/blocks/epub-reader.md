@@ -8,7 +8,8 @@ the book (`guardEpubBookBlock` stays in it: the security contract names the file
 tones, margins); `useEpubLookBlock` holds the choices. `epubBookShapeBlock` decides how large the
 book is and whether it lies open at two pages; `EpubBookFrameBlock` draws it on the desk (page
 edges, spine, live places); `useEpubSlotsBlock` measures those places. `useEpubPageTurnBlock` is the
-turn, asked for by `useEpubTurnGesturesBlock` (trackpad, finger), `useEpubKeysBlock` and
+turn (its leaf: `epubPageFlipBlock`, with `epubPageCopiesBlock`, `epubSpreadTurnBlock` for two pages
+and `epubSinglePageTurnBlock` for one), asked for by `useEpubTurnGesturesBlock` (trackpad, finger), `useEpubKeysBlock` and
 `EpubToolbarBlock`, the controls. `useEpubLocationBlock` knows where the reader is,
 `useEpubBackPlacesBlock` the ways back, `useEpubAttentionBlock` measures the reading. Highlights and ink:
 [reading-marks-ink-and-position.md](reading-marks-ink-and-position.md).
@@ -29,7 +30,7 @@ turn, asked for by `useEpubTurnGesturesBlock` (trackpad, finger), `useEpubKeysBl
   facing page the view slides across the spine, no leaf. No perspective on a
   single page — a book-wide leaf in perspective balloons and is clipped.
   This pairing was reached after four other shapes the same day (see the
-  comment on `buildSingleBlock`); do not swap the slide for a leaf again.
+  comment on `buildEpubSinglePageTurnBlock`); do not swap the slide for a leaf again.
 - EPUB live slots (2026-11-27): something live (a textbook's interactive
   page) is never put inside a book section, which runs no script. The book
   reserves an element; `useEpubSlotsBlock` (`slotSelector` / `renderSlot` of the reader)

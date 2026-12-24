@@ -7,7 +7,7 @@ import { type SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocat
 import { type ParsedExcalidrawScene } from '@/services/lego_blocks/units/excalidrawSceneReadBlock'
 import { type ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
-import { type CanvasSamplersBlock } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
+import type { CanvasSamplersBlock } from '@/components/lego_blocks/units/readingWhereBlock'
 import { ExcalidrawDocumentBlock } from '@/components/lego_blocks/integrations/ExcalidrawDocumentLoaderBlock'
 
 /** An Excalidraw drawing edited full screen. Moved out of MarkdownDocumentBlock.tsx unchanged (2026-12-18). */

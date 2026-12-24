@@ -5,7 +5,7 @@ import {
   EPUB_SPINE_BAND_PX_BLOCK,
   EPUB_TURN_HIDDEN_ATTR_BLOCK,
   epubSpineGradientBlock,
-} from '@/components/lego_blocks/units/epubPageFlipBlock'
+} from '@/components/lego_blocks/units/epubSpineBlock'
 import { PDF_PAPER_THEME_BACKGROUNDS_BLOCK, type PdfPaperThemeBlock } from '@/services/lego_blocks/units/pdfPaperThemeBlock'
 
 const PAGE_EDGE_BLOCK: Record<PdfPaperThemeBlock, string> = {
