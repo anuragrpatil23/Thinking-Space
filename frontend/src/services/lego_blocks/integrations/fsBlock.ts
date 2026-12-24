@@ -57,6 +57,12 @@ export interface VaultFS {
   isMissing?(path: string): Promise<boolean>
   mkdir(path: string): Promise<void>
   delete(path: string): Promise<void>
+  /** The iPhone and iPad, through the shell's own file calls; the desktop has its own. Never over a file that is there. */
+  rename?(path: string, newPath: string): Promise<void>
+  copy?(path: string, newPath: string): Promise<void>
+  /** Absent where the system has no Trash. Gives what `untrash` needs to put it back, or null when it cannot be. */
+  trash?(path: string): Promise<string | null>
+  untrash?(path: string, trashedAt: string): Promise<void>
   process(path: string, fn: (data: string) => string): Promise<void>
 }
 

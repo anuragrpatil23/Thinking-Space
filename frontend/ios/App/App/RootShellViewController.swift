@@ -117,24 +117,24 @@ final class RootShellViewController: UIViewController {
         rootView: BottomChromeView(
             state: chromeState,
             padLayout: isPadChrome,
-            onDrawerToggleTap: { [weak self] in self?.toggleDrawer() },
-            onSidebarToggleTap: { [weak self] in self?.chromePlugin?.emitSidebarToggleTap() },
-            onBackTap: { [weak self] in _ = self?.popNavigation() },
-            onSearchTap: { [weak self] in self?.chromePlugin?.emitSearchTap() },
-            onCreateTap: { [weak self] in self?.chromePlugin?.emitCreateTap() },
-            onExpandTap: { [weak self] in self?.chromePlugin?.emitExpandBottomTap() },
-            onTabSwitcherWillPresent: { [weak self] in self?.captureActiveTabSnapshot() },
-            onSelectTab: { [weak self] tabId in self?.chromePlugin?.emitSelectTab(tabId: tabId) },
-            onCloseTab: { [weak self] tabId in self?.chromePlugin?.emitCloseTab(tabId: tabId) },
-            onDebugTap: { [weak self] in self?.chromePlugin?.emitOpenDebugTap() },
-            onRefreshTap: { [weak self] in self?.chromePlugin?.emitRefreshTap() },
-            onSyncTap: { [weak self] in self?.chromePlugin?.emitSyncTap() },
-            onRebuildTap: { [weak self] in self?.chromePlugin?.emitRebuildTap() },
-            onGitCommitTap: { [weak self] in self?.chromePlugin?.emitGitCommitTap() },
-            onGitPushTap: { [weak self] in self?.chromePlugin?.emitGitPushTap() },
-            onHeaderToggleTap: { [weak self] in self?.chromePlugin?.emitHeaderToggleTap() }
+            actions: ChromeActions(
+                onDrawerToggleTap: { [weak self] in self?.toggleDrawer() },
+                onSidebarToggleTap: { [weak self] in self?.chromePlugin?.emitSidebarToggleTap() },
+                onBackTap: { [weak self] in _ = self?.popNavigation() },
+                onSearchTap: { [weak self] in self?.chromePlugin?.emitSearchTap() },
+                onCreateTap: { [weak self] in self?.chromePlugin?.emitCreateTap() },
+                onExpandTap: { [weak self] in self?.chromePlugin?.emitExpandBottomTap() },
+                onTabSwitcherWillPresent: { [weak self] in self?.captureActiveTabSnapshot() },
+                onSelectTab: { [weak self] tabId in self?.chromePlugin?.emitSelectTab(tabId: tabId) },
+                onCloseTab: { [weak self] tabId in self?.chromePlugin?.emitCloseTab(tabId: tabId) },
+                onRefreshTap: { [weak self] in self?.chromePlugin?.emitRefreshTap() }
+            )
         )
     )
+
+    func runInPage(_ script: String) {
+        bridgeVC.webView?.evaluateJavaScript(script, completionHandler: nil)
+    }
 
     /// Snapshot the WKWebView for the currently active tab, downscaled for
     /// the tab-grid thumbnails. Called right before the tab switcher
@@ -231,6 +231,7 @@ final class RootShellViewController: UIViewController {
                     self.view.window?.overrideUserInterfaceStyle = dark ? .dark : .light
                     self.setNeedsStatusBarAppearanceUpdate()
                 }
+                self.bridgeVC.keyboardFollowsPage()
             }
     }
 

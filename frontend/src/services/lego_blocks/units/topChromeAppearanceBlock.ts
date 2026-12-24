@@ -1,12 +1,9 @@
 /**
- * topChromeAppearanceBlock — lets a page surface tell the native iPhone shell
- * that the area under the status bar is currently dark (e.g. Home's night
- * time-of-day backdrop), so the native status-bar glyphs and the progressive
- * top scrim can flip to their dark appearance instead of rendering a light
- * frosted band over a dark canvas.
+ * Lets a page tell the native shell that what stands under the status bar is dark (Home's night sky,
+ * the reels' photos), so that the clock, the bars, the drawer and the keyboard go dark with it.
  *
- * Same window-event pattern as the sidebar chrome blocks: the page dispatches,
- * App.tsx subscribes and forwards through the TopChrome plugin state push.
+ * A claim, not a switch: places stay loaded while another is in front, and two pages change in the
+ * same moment. Dark is what somebody holds; a page lets go while it is hidden (`useDarkTopBlock`).
  */
 
 export const TOP_CHROME_APPEARANCE_EVENT_BLOCK = 'ltm-top-chrome-appearance'
@@ -16,15 +13,22 @@ export interface TopChromeAppearanceStateBlock {
   dark: boolean
 }
 
-let lastState: TopChromeAppearanceStateBlock = { dark: false }
+const claims = new Set<symbol>()
 
-export function dispatchTopChromeAppearanceBlock(state: TopChromeAppearanceStateBlock): void {
-  lastState = state
+function tell(): void {
   if (typeof window === 'undefined') return
-  window.dispatchEvent(new CustomEvent(TOP_CHROME_APPEARANCE_EVENT_BLOCK, { detail: state }))
+  window.dispatchEvent(new CustomEvent(TOP_CHROME_APPEARANCE_EVENT_BLOCK, { detail: getTopChromeAppearanceBlock() }))
 }
 
-/** Snapshot for subscribers that mount after the page already dispatched. */
+/** Dark until the returned function is called. */
+export function claimDarkTopBlock(): () => void {
+  const claim = Symbol('dark top')
+  claims.add(claim)
+  tell()
+  return () => { if (claims.delete(claim)) tell() }
+}
+
+/** Snapshot for subscribers that mount after the page already claimed. */
 export function getTopChromeAppearanceBlock(): TopChromeAppearanceStateBlock {
-  return lastState
+  return { dark: claims.size > 0 }
 }

@@ -26,15 +26,9 @@ export function useNativeChromeBridgeBlock({
   appShellRef,
   compactNav,
   currentRoute,
-  debugUnreadCount,
   drawerOpen,
-  gitActionRunning,
-  gitSyncToolsSupported,
   handleCloseWorkspaceTab,
   handleGlobalRefresh,
-  handleNativeGitPush,
-  handleNativeRebuild,
-  handleNativeSync,
   handleSelectWorkspaceTab,
   iPhoneMode,
   isCapacitorSurface,
@@ -45,8 +39,6 @@ export function useNativeChromeBridgeBlock({
   navigate,
   needsVaultSetup,
   openCommandPalette,
-  openDebugPanel,
-  openGitCommitDialog,
   openNativeCreateSurface,
   refreshRunning,
   resolveWorkspaceNavigationRoute,
@@ -54,9 +46,7 @@ export function useNativeChromeBridgeBlock({
   settingsSidebarChromeState,
   showGoogleWorkspaceChromeControls,
   showSettingsSidebarChromeControl,
-  showThinkingSpaceHeaderToggle,
   showWorkspaceTabSidebarChromeControl,
-  syncActionRunning,
   thinkingSpaceGoogleWorkspaceChromeState,
   useNativeTopChrome,
   workspaceTabItems,
@@ -70,15 +60,9 @@ export function useNativeChromeBridgeBlock({
   appShellRef: MutableRefObject<HTMLDivElement | null>
   compactNav: boolean
   currentRoute: string
-  debugUnreadCount: number
   drawerOpen: boolean
-  gitActionRunning: "push" | "commit" | null
-  gitSyncToolsSupported: boolean
   handleCloseWorkspaceTab: (tabId: string) => void
   handleGlobalRefresh: () => void
-  handleNativeGitPush: () => void
-  handleNativeRebuild: () => void
-  handleNativeSync: () => void
   handleSelectWorkspaceTab: (tabId: string) => void
   iPhoneMode: boolean
   isCapacitorSurface: boolean
@@ -89,8 +73,6 @@ export function useNativeChromeBridgeBlock({
   navigate: NavigateFunction
   needsVaultSetup: boolean
   openCommandPalette: () => void
-  openDebugPanel: () => void
-  openGitCommitDialog: () => void
   openNativeCreateSurface: () => void
   refreshRunning: boolean
   resolveWorkspaceNavigationRoute: (route: string) => string
@@ -98,9 +80,7 @@ export function useNativeChromeBridgeBlock({
   settingsSidebarChromeState: SettingsSidebarChromeStateBlock
   showGoogleWorkspaceChromeControls: boolean
   showSettingsSidebarChromeControl: boolean
-  showThinkingSpaceHeaderToggle: boolean
   showWorkspaceTabSidebarChromeControl: boolean
-  syncActionRunning: "sync" | "rebuild" | null
   thinkingSpaceGoogleWorkspaceChromeState: ThinkingSpaceGoogleWorkspaceChromeStateBlock
   useNativeTopChrome: boolean
   workspaceTabItems: AppWorkspaceTabBlockModel[]
@@ -200,23 +180,6 @@ export function useNativeChromeBridgeBlock({
     settingsSidebarChromeState.collapsed,
     thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed,
   ])
-  const nativeHeaderToolControl = useMemo(() => {
-    if (showThinkingSpaceHeaderToggle) {
-      return {
-        kind: 'thinking-space-header',
-        enabled: true,
-        label: thinkingSpaceGoogleWorkspaceChromeState.headerVisible ? 'Hide URL bar' : 'Show URL bar',
-      }
-    }
-    return {
-      kind: 'none',
-      enabled: false,
-      label: 'Show or hide header',
-    }
-  }, [
-    showThinkingSpaceHeaderToggle,
-    thinkingSpaceGoogleWorkspaceChromeState.headerVisible,
-  ])
   const handleNativeTopDrawerNavItemTap = useCallback((navItemId: string) => {
     switch (navItemId) {
       case '/':
@@ -259,15 +222,6 @@ export function useNativeChromeBridgeBlock({
     }
   }, [nativeSidebarControl.kind, setDrawerOpen])
 
-  const handleNativeHeaderToggle = useCallback(() => {
-    switch (nativeHeaderToolControl.kind) {
-      case 'thinking-space-header':
-        thinkingSpaceGoogleWorkspaceChromeBlock.dispatchToggleHeader()
-        return
-      default:
-        return
-    }
-  }, [nativeHeaderToolControl.kind])
   useEffect(() => {
     if (!useNativeTopChrome) {
       setNativeTopBarCollapsed(false)
@@ -305,23 +259,15 @@ export function useNativeChromeBridgeBlock({
     topScrimHidden,
     bottomBarCollapsed: nativeBottomBarCollapsed,
     showSearch: true,
-    showTools: true,
-    toolsBadgeCount: debugUnreadCount,
     canToggleSidebar: nativeSidebarControl.enabled,
     sidebarToggleActive: nativeSidebarControl.active,
     sidebarToggleLabel: nativeSidebarControl.label,
-    canToggleHeader: nativeHeaderToolControl.enabled,
-    headerToggleLabel: nativeHeaderToolControl.label,
     tabs: nativeTabItems,
     bottomBarHidden: nativeBottomBarHidden || keyboardVisible,
     canRefresh: !refreshRunning && !needsVaultSetup,
     syncActive: ambientSyncRunning || refreshRunning,
     syncCompleted: ambientSyncCompleted ?? 0,
     syncTotal: ambientSyncTotal ?? 0,
-    canSync: !syncActionRunning && !gitActionRunning && !needsVaultSetup,
-    canRebuild: !syncActionRunning && !gitActionRunning && !needsVaultSetup,
-    canGitCommit: !syncActionRunning && !gitActionRunning && !needsVaultSetup && gitSyncToolsSupported,
-    canGitPush: !syncActionRunning && !gitActionRunning && !needsVaultSetup && gitSyncToolsSupported,
     optionalNavItemIds: NATIVE_OPTIONAL_NAV_ITEM_IDS,
     personalTabs: nativePersonalTabs,
     onMenuTap: () => {
@@ -333,13 +279,7 @@ export function useNativeChromeBridgeBlock({
     },
     onNavItemTap: handleNativeTopDrawerNavItemTap,
     onSearchTap: openCommandPalette,
-    onOpenDebugTap: openDebugPanel,
     onRefreshTap: handleGlobalRefresh,
-    onSyncTap: handleNativeSync,
-    onRebuildTap: handleNativeRebuild,
-    onGitCommitTap: openGitCommitDialog,
-    onGitPushTap: handleNativeGitPush,
-    onHeaderToggleTap: handleNativeHeaderToggle,
     onSidebarToggleTap: handleNativeSidebarToggle,
     onCreateTap: openNativeCreateSurface,
     onExpandBottomTap: () => setNativeBottomBarCollapsed(false),

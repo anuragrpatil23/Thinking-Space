@@ -10,6 +10,7 @@
 // bundler, so every module runs exactly as it was published.
 
 import { init as readLexer, parse as readImports } from 'es-module-lexer'
+import { pageFileMimeBlock as mimeOf } from '@/services/lego_blocks/units/pageFileMimeBlock'
 
 export interface DrawingPackageFile { name: string; version: string; path: string }
 export interface DrawingPackSource {
@@ -37,12 +38,6 @@ type Place = { kind: 'local'; path: string } | ({ kind: 'package' } & DrawingPac
 const DATA_FILE = 'data.json'
 const MARK = '<~kit~'
 const text = (b: Uint8Array) => new TextDecoder().decode(b)
-const MIME: Record<string, string> = {
-  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', ico: 'image/x-icon',
-  woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf', json: 'application/json', csv: 'text/csv', txt: 'text/plain', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript',
-  glb: 'model/gltf-binary', gltf: 'model/gltf+json', wasm: 'application/wasm', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm',
-}
-const mimeOf = (path: string) => MIME[path.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream'
 const dataUrl = (path: string, bytes: Uint8Array) => {
   let s = ''
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))

@@ -5,6 +5,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
+import { shownFileNameBlock, typedFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { renameVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
 
@@ -20,6 +22,8 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
   /** What the file is, for the person: "this note". */
   what?: string
 }) {
+  const onIos = useUILayoutBlock().layout.surface === 'capacitor-ios'
+  const shownName = onIos ? shownFileNameBlock(filename) : filename
   const [filenameDraft, setFilenameDraft] = useState('')
   const [isHeaderRenameActive, setIsHeaderRenameActive] = useState(false)
   const [renaming, setRenaming] = useState(false)
@@ -29,11 +33,11 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
   const doneRef = useRef(false)
 
   useEffect(() => {
-    setFilenameDraft(filename)
+    setFilenameDraft(shownName)
     setRenameError(null)
     setRenaming(false)
     setIsHeaderRenameActive(false)
-  }, [filename])
+  }, [shownName])
 
   useEffect(() => {
     if (isEditing) return
@@ -51,9 +55,10 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
   const commitHeaderRename = useCallback(async (typed?: string) => {
     if (doneRef.current || !isEditing || !canRenameInHeader || renaming) return
     doneRef.current = true
-    const nextName = (typed ?? filenameDraft).trim()
+    const said = (typed ?? filenameDraft).trim()
+    const nextName = onIos ? typedFileNameBlock(said, filename) : said
     if (!nextName || nextName === filename) {
-      setFilenameDraft(filename)
+      setFilenameDraft(shownName)
       setIsHeaderRenameActive(false)
       return
     }
@@ -69,13 +74,13 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
       if (onOpenPathForEdit) onOpenPathForEdit(nextPath)
       else if (onOpenPath) onOpenPath(nextPath)
     } catch (err) {
-      setFilenameDraft(filename)
+      setFilenameDraft(shownName)
       setRenameError(err instanceof Error ? err.message : 'Failed to rename file')
       doneRef.current = false
     } finally {
       setRenaming(false)
     }
-  }, [canRenameInHeader, filename, filenameDraft, isEditing, onOpenPath, onOpenPathForEdit, path, renaming, saveAll, what])
+  }, [canRenameInHeader, filename, filenameDraft, isEditing, onIos, onOpenPath, onOpenPathForEdit, path, renaming, saveAll, shownName, what])
 
   const startHeaderRename = useCallback(() => {
     if (!isEditing || !canRenameInHeader || renaming) return

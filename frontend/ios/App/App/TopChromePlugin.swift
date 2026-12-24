@@ -16,6 +16,7 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "popNavigation", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "didCommitNavigation", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setNavigationStack", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
     ]
 
     var chromeState: TopChromeState?
@@ -54,23 +55,15 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
         let topScrimColor = call.getString("topScrimColor")
         let bottomBarCollapsed = call.getBool("bottomBarCollapsed")
         let showSearch = call.getBool("showSearch")
-        let showTools = call.getBool("showTools")
-        let toolsBadgeCount = call.getInt("toolsBadgeCount")
         let canToggleSidebar = call.getBool("canToggleSidebar")
         let sidebarToggleActive = call.getBool("sidebarToggleActive")
         let sidebarToggleLabel = call.getString("sidebarToggleLabel")
-        let canToggleHeader = call.getBool("canToggleHeader")
-        let headerToggleLabel = call.getString("headerToggleLabel")
         let tabsPayload = call.getString("tabsPayload")
         let bottomBarHidden = call.getBool("bottomBarHidden")
         let canRefresh = call.getBool("canRefresh")
         let syncActive = call.getBool("syncActive")
         let syncCompleted = call.getInt("syncCompleted")
         let syncTotal = call.getInt("syncTotal")
-        let canSync = call.getBool("canSync")
-        let canRebuild = call.getBool("canRebuild")
-        let canGitCommit = call.getBool("canGitCommit")
-        let canGitPush = call.getBool("canGitPush")
         let personalTabsPayload = call.getString("personalTabsPayload")
         let optionalNavItemIds = call.getString("optionalNavItemIds")
 
@@ -115,12 +108,6 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
             if let showSearch {
                 state.showSearch = showSearch
             }
-            if let showTools {
-                state.showTools = showTools
-            }
-            if let toolsBadgeCount {
-                state.toolsBadgeCount = max(0, toolsBadgeCount)
-            }
             if let canToggleSidebar {
                 state.canToggleSidebar = canToggleSidebar
             }
@@ -129,12 +116,6 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
             }
             if let sidebarToggleLabel, !sidebarToggleLabel.isEmpty {
                 state.sidebarToggleLabel = sidebarToggleLabel
-            }
-            if let canToggleHeader {
-                state.canToggleHeader = canToggleHeader
-            }
-            if let headerToggleLabel, !headerToggleLabel.isEmpty {
-                state.headerToggleLabel = headerToggleLabel
             }
             if let tabsPayload {
                 state.tabs = self.decodeTabs(from: tabsPayload)
@@ -154,18 +135,6 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
             if let syncTotal {
                 state.syncTotal = max(0, syncTotal)
             }
-            if let canSync {
-                state.canSync = canSync
-            }
-            if let canRebuild {
-                state.canRebuild = canRebuild
-            }
-            if let canGitCommit {
-                state.canGitCommit = canGitCommit
-            }
-            if let canGitPush {
-                state.canGitPush = canGitPush
-            }
             if let personalTabsPayload, state.personalTabsPayload != personalTabsPayload {
                 state.personalTabsPayload = personalTabsPayload
             }
@@ -181,6 +150,20 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             }
 
+            call.resolve()
+        }
+    }
+
+    /// What the page asks to be felt, by name (hapticBlock.ts). Anything else is silent.
+    @objc func haptic(_ call: CAPPluginCall) {
+        let kind = call.getString("kind")
+        DispatchQueue.main.async {
+            switch kind {
+            case "tick": UISelectionFeedbackGenerator().selectionChanged()
+            case "hold": UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            case "delete": UINotificationFeedbackGenerator().notificationOccurred(.success)
+            default: break
+            }
             call.resolve()
         }
     }
@@ -207,32 +190,8 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
         notifyListeners("topChromeSearchTap", data: [:])
     }
 
-    func emitOpenDebugTap() {
-        notifyListeners("topChromeOpenDebugTap", data: [:])
-    }
-
     func emitRefreshTap() {
         notifyListeners("topChromeRefreshTap", data: [:])
-    }
-
-    func emitSyncTap() {
-        notifyListeners("topChromeSyncTap", data: [:])
-    }
-
-    func emitRebuildTap() {
-        notifyListeners("topChromeRebuildTap", data: [:])
-    }
-
-    func emitGitCommitTap() {
-        notifyListeners("topChromeGitCommitTap", data: [:])
-    }
-
-    func emitGitPushTap() {
-        notifyListeners("topChromeGitPushTap", data: [:])
-    }
-
-    func emitHeaderToggleTap() {
-        notifyListeners("topChromeHeaderToggleTap", data: [:])
     }
 
     func emitSidebarToggleTap() {

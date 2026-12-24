@@ -10,10 +10,12 @@ Each line is a rule, and the design is locked. The whole of each: the bars, the 
 - The shell writes the safe areas into the page (`tellSafeArea`). CSS uses `--ltm-safe-*`, never `env(safe-area-inset-*)` and never a copy in pixels.
 - A native material can never blur web content. Do not bring back any of the four compensations that were tried.
 - Bottom chrome collapses Safari-style into one small centred chip; no half-pill fragments.
-- The iPad top bar is one row with a centred tab pill, 64pt high: keep its three places in sync. Sync is in ⋯.
+- The dock's right button is **Search**, one touch from every page with the keyboard up (Anurag, 2026-12-24). Neither bar has a ⋯ menu: its repairs are in Settings. Do not bring back the menu, nor a red count on a bar for what only a developer reads.
+- A sync that fails is said outside the bars: a folder that cannot be read by the banner over every page, files that cannot be read on Settings' Folder and sync row, and on its page by name.
+- The iPad top bar is one row with a centred tab pill, 64pt high: keep its three places in sync. Search and Refresh stand at its right.
 - iPad portrait and landscape reserve the bar's height in different places; do not unify them.
 - Tabs are switched in a card grid: a sheet on the phone, a popover off the pill on the iPad.
-- The side-panel button shows only where native chrome is the sole way to the panel. New Note has no side panel; ⋯ has no drawer entry.
+- The side-panel button shows only where native chrome is the sole way to the panel. New Note has no side panel.
 - A full-screen overlay or a modal sheet takes the immersion lease; it does not dodge the dock.
 
 ## The drawer and gestures
@@ -60,7 +62,7 @@ The refresh pill IS the sync indicator on every platform — sync never gets its
 - **Main-thread stalls spin the pill too** (2026-10-21; they were a "Working… Main thread is busy" banner, which read as an error). `mainThreadStallBlock` publishes `kind: 'stall'` on `ambient`; `useAmbientSyncActivityBlock` counts only `sync` and `stall` kinds, shows a stall at once (it already waited its own 350ms), and keeps progress counts from syncs alone. Other ambient work (the RSS reload, `kind: 'generic'`) is labelled only so a stall can name it, and never spins the pill. Each stall logs one `[stall] … during: …` info line to the debug console — that line, not the pill, is how a stall gets diagnosed.
 - `useAmbientSyncActivityBlock` (hooks) is the single source of truth: `running` turns true only after a sync has been in flight **500ms** (sub-threshold watcher churn shows nothing anywhere); exposes aggregate progress fraction + completed/total file counts.
 - Desktop: `SyncRefreshButtonBlock` (units) — icon-only pill (no "Refresh" word), click still = cheap UI refresh (`handleGlobalRefresh` does NOT sync; that separation is deliberate — sync fires from startup/watcher/manual rebuild). While syncing: icon spins, a small accent progress circle hugs the **icon** (not the capsule — survives the capsule widening), determinate syncs widen the pill with a tabular `completed/total` count, completion = circle closes + fades (min one ~650ms pulse).
-- iOS: same threshold/state rides the bridge as `syncActive`/`syncCompleted`/`syncTotal` (TopChromeStateBlock → TopChromePlugin → TopChromeState.syncProgress). `SyncSpinIconView` (TopChromeView.swift) draws the ringed spinning arrow; iPad = top-bar refresh button widens with count, iPhone = bottom pill shows ring+count in the full bar, ring only in the minimized chip.
+- iOS: same threshold/state rides the bridge as `syncActive`/`syncCompleted`/`syncTotal` (TopChromeStateBlock → TopChromePlugin → TopChromeState.syncProgress). `SyncSpinIconView` (ChromePieces.swift) draws the ringed spinning arrow; iPad = top-bar refresh button widens with count, iPhone = bottom pill shows ring+count in the full bar, ring only in the minimized chip.
 
 ### Cross-Device Settings Roaming (locked 2026-07-19)
 

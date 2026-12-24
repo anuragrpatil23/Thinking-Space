@@ -3,7 +3,7 @@ import InlineEditorBlock from '@/components/lego_blocks/units/ui/InlineEditorBlo
 import type { ExplorerRowsFromBlock } from '@/components/lego_blocks/units/explorerRowPartsBlock'
 
 /** The name being typed, in the row's own place. */
-export default function ExplorerRowRenameBlock({ from, value, label, className }: { from: ExplorerRowsFromBlock; value: string; label: string; className: string }) {
+export default function ExplorerRowRenameBlock({ from, value, label, className }: { from: Pick<ExplorerRowsFromBlock, 'setInlineRename' | 'renameJustOpenedRef' | 'commitInlineRename' | 'cancelInlineRename'>; value: string; label: string; className: string }) {
   const { setInlineRename, renameJustOpenedRef, commitInlineRename, cancelInlineRename } = from
   return (
     <InlineEditorBlock

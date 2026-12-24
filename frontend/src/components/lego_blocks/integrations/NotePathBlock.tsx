@@ -120,7 +120,7 @@ export default function NotePathBlock({
             <span className="truncate opacity-50">{folder}</span>
           )}
           {/* The folder gives way, the filename never does. */}
-          <span className="shrink-0">{name}</span>
+          <span className="shrink-0">{phone ? name.replace(/\.md$/i, '') : name}</span>
         </span>
         <ChevronDown
           className={cn(

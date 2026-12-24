@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { SwipeRowBlock } from '@/components/lego_blocks/units/ui/SwipeRowBlock'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { BannerBlock, EmptyStateBlock, ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
-import { BookOpenCheck, Highlighter, LibraryBig, type LucideIcon } from 'lucide-react'
+import { BookOpenCheck, Check, Highlighter, LibraryBig, TrendingDown, type LucideIcon } from 'lucide-react'
 import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
 import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 import ReadingMarkCardBlock, { readingMarkWhereBlock } from '@/components/lego_blocks/units/ReadingMarkCardBlock'
@@ -223,45 +224,36 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
 
             {current ? (
               <>
-                <WorkspacePanelBlock className="p-6 sm:p-8">
-                  <ReadingMarkCardBlock mark={current.mark} size="card" />
-                  <button
-                    type="button"
-                    onClick={() => openSourceOrch(navigate, current.source, current)}
-                    className="mt-6 block text-left text-body text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                  >
-                    {current.source.title || current.source.path}
-                    {readingMarkWhereBlock(current.mark) && ` · ${readingMarkWhereBlock(current.mark)}`}
-                  </button>
-                </WorkspacePanelBlock>
-                <div className="mt-5 flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    onClick={() => gradeOrch('keep')}
-                    size="lg"
-                  >
-                    Keep
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => gradeOrch('less')}
-                    variant="outline" size="lg"
-                  >
-                    Show less often
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => gradeOrch('never')}
-                    variant="outline" size="lg"
-                  >
-                    Don’t show again
-                  </Button>
+                {/* A finger answers on the card itself: right keeps it, left shows it less often. A mouse and a key have the buttons. */}
+                <SwipeRowBlock
+                  key={current.key}
+                  className="rounded-panel shadow-hairline"
+                  leading={{ key: 'keep', label: 'Keep', icon: <Check className="h-5 w-5" />, tone: 'accent', onAction: () => gradeOrch('keep') }}
+                  trailing={[{ key: 'less', label: 'Less often', icon: <TrendingDown className="h-5 w-5" />, tone: 'muted', onAction: () => gradeOrch('less') }]}
+                >
+                  <WorkspacePanelBlock className="p-6 sm:p-8">
+                    <ReadingMarkCardBlock mark={current.mark} size="card" />
+                    <button
+                      type="button"
+                      onClick={() => openSourceOrch(navigate, current.source, current)}
+                      className="mt-6 block text-left text-body text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    >
+                      {current.source.title || current.source.path}
+                      {readingMarkWhereBlock(current.mark) && ` · ${readingMarkWhereBlock(current.mark)}`}
+                    </button>
+                  </WorkspacePanelBlock>
+                </SwipeRowBlock>
+                {/* On the phone two and two, each as wide as the next. */}
+                <div className="mt-5 flex items-center gap-2 max-sm:grid max-sm:grid-cols-2">
+                  <Button type="button" onClick={() => gradeOrch('keep')} size="lg">Keep</Button>
+                  <Button type="button" onClick={() => gradeOrch('less')} variant="outline" size="lg">Show less often</Button>
+                  <Button type="button" onClick={() => gradeOrch('never')} variant="outline" size="lg">Don’t show again</Button>
                   <Button
                     type="button"
                     disabled={thought.busy}
                     onClick={() => void thought.makeThought(current.source, current.id, current.mark)}
                     variant="outline" size="lg"
-                    className="ml-auto"
+                    className="sm:ml-auto"
                   >
                     Make a thought
                   </Button>

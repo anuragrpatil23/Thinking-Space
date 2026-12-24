@@ -1,12 +1,13 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import { FileText } from 'lucide-react'
-import { useDocumentStageBlock } from '@/components/lego_blocks/hooks/shared/useDocumentStageBlock'
+import { usePhoneFilesStageBlock } from '@/components/lego_blocks/hooks/shared/usePhoneFilesStageBlock'
 import { useExplorerFileActionsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFileActionsBlock'
 import { useExplorerPaneBlock } from '@/components/lego_blocks/hooks/shared/useExplorerPaneBlock'
 import { useExplorerWidthBlock } from '@/components/lego_blocks/hooks/shared/useExplorerWidthBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useSessionTelemetryBlock } from '@/components/lego_blocks/hooks/units/useSessionTelemetryBlock'
 import ExplorerDrawerBlock from '@/components/lego_blocks/integrations/ExplorerDrawerBlock'
+import PhoneExplorerBlock from '@/components/lego_blocks/integrations/PhoneExplorerBlock'
 import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
 import type { PathGraphTarget } from '@/components/lego_blocks/integrations/PathGraphSlideOverBlock'
 import RuledNotebookDocumentBlock from '@/components/lego_blocks/integrations/RuledNotebookDocumentBlock'
@@ -46,9 +47,8 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   const { layout } = useUILayoutBlock()
   const onPhone = layout.surface === 'capacitor-ios' && layout.mode === 'phone'
 
-  const stage = useDocumentStageBlock({ onPhone, routeOverride })
-  const { file, notebook, ruledNotebook, documents, openFile, openFileFromList, openNotebook, openRuledNotebook, closeFile, closeAll } = stage
-  const documentOpen = Boolean(file || notebook || ruledNotebook)
+  const { stage, documentOpen, phonePlace } = usePhoneFilesStageBlock({ onPhone, routeOverride })
+  const { file, notebook, ruledNotebook, documents, openFile, openFileFromList, openMade, openNotebook, openRuledNotebook, closeFile, closeAll } = stage
   const stageEmpty = !ruledNotebook && !notebook && !(file && documents.length > 0)
 
   const { isPane, paneShown, roomBeside, drawerShown, closeDrawer, headerHidden } = useExplorerPaneBlock({ layout, documentOpen })
@@ -59,14 +59,13 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   const phoneDetailMode = onPhone && documentOpen
   const explorerAway = phoneDetailMode || (!phoneListMode && !paneShown)
 
-  const { actions, dialogs } = useExplorerFileActionsBlock(stage)
+  const { actions, dialogs } = useExplorerFileActionsBlock({ ...stage, openFile: openMade })
   const [graphTarget, setGraphTarget] = useState<PathGraphTarget | null>(null)
   // Latest-AI-session dots + count strip for the explorer trees.
   const sessionTelemetry = useSessionTelemetryBlock()
   const explorerRef = useRef<VaultExplorerHandle>(null)
   const explorerProps = useMemo(() => ({
     ...actions,
-    ref: explorerRef,
     loadEntries: listFolderEntries,
     sessionTelemetry,
     listenToGlobalSyncRefresh: true,
@@ -80,27 +79,21 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   // This window's vault root (per-profile). Read once: a profile or vault switch reloads the window.
   const [vaultRoot] = useState(() => getStorageItem(STORAGE_KEYS.vaultRoot))
   const footer = useMemo(() => (
-    onPhone ? null : <ExplorerVaultFooterBlock vaultRoot={vaultRoot} onCollapse={() => explorerRef.current?.collapseAll()} />
-  ), [onPhone, vaultRoot])
+    layout.surface === 'capacitor-ios' ? null : <ExplorerVaultFooterBlock vaultRoot={vaultRoot} onCollapse={() => explorerRef.current?.collapseAll()} />
+  ), [layout.surface, vaultRoot])
 
   // Kept as an element, so folding or dragging the pane does not draw the tree again.
-  const explorerPane = useMemo(() => (
-    <>
-      <div className="min-h-0 flex-1">
-        <VaultExplorerBlock
-          {...explorerProps}
-          selectedPath={ruledNotebook ?? file}
-          onOpenFile={openFileFromList}
-          onOpenFileAsRuledNotebook={openRuledNotebook}
-          onOpenFolderAsNotebook={openNotebook}
-          loadFileTags={loadFileTags}
-          phoneLargeTitle={onPhone ? 'Explorer' : ''}
-          calmHeader={!onPhone}
-        />
-      </div>
-      {footer}
-    </>
-  ), [explorerProps, file, footer, onPhone, openFileFromList, openNotebook, openRuledNotebook, ruledNotebook])
+  const explorerPane = useMemo(() => {
+    const list = { ...explorerProps, selectedPath: ruledNotebook ?? file, onOpenFile: openFileFromList, onOpenFileAsRuledNotebook: openRuledNotebook, onOpenFolderAsNotebook: openNotebook, loadFileTags }
+    return (
+      <>
+        <div className="min-h-0 flex-1">
+          {onPhone ? <PhoneExplorerBlock {...list} place={phonePlace} /> : <VaultExplorerBlock {...list} ref={explorerRef} calmHeader />}
+        </div>
+        {footer}
+      </>
+    )
+  }, [explorerProps, file, footer, onPhone, openFileFromList, openNotebook, openRuledNotebook, phonePlace, ruledNotebook])
 
   const openForEdit = useCallback((path: string) => openFile(path, 'edit'), [openFile])
   const openInPlace = useCallback((path: string) => openFile(path), [openFile])
@@ -202,6 +195,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
         <ExplorerDrawerBlock onClose={closeDrawer} footer={footer}>
           <VaultExplorerBlock
             {...explorerProps}
+            ref={explorerRef}
             selectedPath={file}
             onOpenFile={(path) => {
               openFile(path)

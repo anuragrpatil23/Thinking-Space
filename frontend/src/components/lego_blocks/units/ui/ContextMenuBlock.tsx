@@ -77,12 +77,12 @@ interface ContextMenuBlockProps {
 }
 
 /**
- * On the iPhone a disabled item is something this device cannot do (open in Finder, copy an
+ * On the iPhone and iPad a disabled item is something this device cannot do (open in Finder, copy an
  * absolute path), so it is left out, as an iOS menu leaves it out; separators that end up at an
  * edge or next to each other go with it.
  */
-export function entriesForThisDeviceBlock(entries: ContextMenuEntryBlock[], phone: boolean): ContextMenuEntryBlock[] {
-  if (!phone) return entries
+export function entriesForThisDeviceBlock(entries: ContextMenuEntryBlock[], ios: boolean): ContextMenuEntryBlock[] {
+  if (!ios) return entries
   const kept: ContextMenuEntryBlock[] = []
   for (const entry of entries) {
     const separator = isSeparatorBlock(entry)
@@ -95,14 +95,17 @@ export function entriesForThisDeviceBlock(entries: ContextMenuEntryBlock[], phon
 }
 
 export default function ContextMenuBlock({ entries: givenEntries, position, align, onClose, maxShare = 0.7 }: ContextMenuBlockProps) {
-  const phone = typeof document !== 'undefined' && document.documentElement.getAttribute('data-ltm-ios-phone') === 'true'
-  const entries = entriesForThisDeviceBlock(givenEntries, phone)
+  const ios = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-ltm-ios')
+  const entries = entriesForThisDeviceBlock(givenEntries, ios)
   const listRef = useRef<HTMLDivElement | null>(null)
   // Its place hidden behind another (a key switched places): closed, as a click elsewhere would.
   const shown = useRouteActivityBlock()
   useEffect(() => { if (!shown) onClose() }, [shown, onClose])
 
   const atPoint = !('current' in position)
+  /* The finger that held a row to open the menu lifts over it: that is not a press on what came up under it.
+     It made a new drawing in the folder of a file held near the bottom of the screen. */
+  const pressedHere = useRef(false)
   useEffect(() => {
     if (!atPoint) return
     /* The page moving under the menu leaves it pointing at nothing (one hung on a button follows
@@ -141,7 +144,7 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
       maxWidth={480}
       className="context-menu-surface min-w-[220px] rounded-control p-[5px]"
     >
-      <div ref={listRef}>
+      <div ref={listRef} onPointerDownCapture={() => { pressedHere.current = true }}>
       {entries.map((entry) => {
         if ('kind' in entry && entry.kind === 'separator') {
           return <div key={entry.key} className="context-menu-divider my-1 border-t border-border/70" />
@@ -179,7 +182,11 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
               !off && !item.destructive && 'text-foreground',
               !off && item.destructive && 'text-destructive',
             )}
-            onClick={() => { item.onClick(); onClose() }}
+            onClick={(event) => {
+              if (atPoint && event.detail > 0 && !pressedHere.current) return // detail 0: a key
+              item.onClick()
+              onClose()
+            }}
             data-label={item.label}
             onMouseDown={(e) => { if (!off) e.preventDefault() }}
             disabled={off}

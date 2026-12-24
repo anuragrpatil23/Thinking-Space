@@ -32,6 +32,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [science-chart.md](science-chart.md) | The chart to work with (`ScienceChartBlock`): its layers, its statistics, its colours, what draws again on what |
 | [shared-table.md](shared-table.md) | The shared table: what draws again on what, selecting cells, sorting, stored values, the remembered layout |
 | [epub-reader.md](epub-reader.md) | touching EPUB page turns, live slots, or the vendored reader |
+| [files-beside-a-page.md](files-beside-a-page.md) | touching how a vault HTML page loads a file that lies beside it, or why one loads on one device and not on another |
 | [feed-and-sync-engine.md](feed-and-sync-engine.md) | touching the Feed's reading notes and day log, where they are kept, or the engine that fetches things on a schedule |
 | [home-widgets.md](home-widgets.md) | adding a widget, or touching what a card on Home's canvas can hold |
 | [intelligence.md](intelligence.md) | adding or changing an internal AI task, the local engine, its cache, or the incognito Claude CLI provider |
@@ -51,6 +52,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [ui-words-and-waiting.md](ui-words-and-waiting.md) | touching how a table or list looks, a message, a date or count on screen, an empty or loading state, motion, headings or icons |
 | [ios-chrome.md](ios-chrome.md) | touching the native top or bottom bar, the tab switcher, the drawer, the edge swipe or the keyboard's bar on the iPhone or iPad |
 | [ios-phone-pages.md](ios-phone-pages.md) | touching how a page looks or scrolls on the iPhone: list pages, the large title, room for the dock, Home's tiles |
+| [ios-thought.md](ios-thought.md) | touching the dock's +, New Note on iOS, coming back after iOS ended the app, haptics, or the iPad's keyboard commands |
 | [training-picture.md](training-picture.md) | touching the picture of a real training run: its loop, Play, the numbers inside the model |
 | [vault-explorer-and-files.md](vault-explorer-and-files.md) | touching the explorer tree, reading or writing vault files on any platform, renaming, moving or deleting, or `_map.md` |
 | [vault-sync-search-and-graph.md](vault-sync-search-and-graph.md) | touching the YAML note block, the Dexie cache, vault sync, vault search, find-in-note, or the vault graph |

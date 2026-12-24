@@ -88,5 +88,5 @@ Multi-agent protocol: `reference/THINKSPC-CLI.md`; templates in `agents/`.
 ## Keeping these true
 
 When you learn something durable, write it in the doc where the next agent will look for it
-(`CLAUDE.md`, "Responsibility", says which). When a doc sent you the wrong way, fix that doc
+(`CLAUDE.md`, "Writing Things Down", says which). When a doc sent you the wrong way, fix that doc
 in the same change. Adding a doc means adding it to its folder's index (or here, for a doc outside those folders).

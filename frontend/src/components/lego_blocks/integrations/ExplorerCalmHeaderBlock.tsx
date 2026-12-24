@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { ChevronsDownUp, Plus } from 'lucide-react'
 import ExplorerGreetingBlock from '@/components/lego_blocks/units/ExplorerGreetingBlock'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
 import type { ExplorerHeaderPropsBlock } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
@@ -23,6 +23,9 @@ interface ExplorerCalmHeaderBlockProps extends ExplorerHeaderPropsBlock,
   calmSessionLine: boolean
   calmSearchFolded: boolean
   onToggleSearch: () => void
+  onIos: boolean
+  /** The iPad, while a folder is open: its list has no bar at the bottom to press for it. */
+  onCollapseAll?: () => void
 }
 
 /** The file list's header on the desktop and the iPad: the greeting, one ＋, one ⋯ and the line of recent AI sessions. */
@@ -30,7 +33,7 @@ export default function ExplorerCalmHeaderBlock({
   onCreateFile, onCreateFolder, onCreateDrawing, onCreateLink, runContextAction, parentPath,
   viewMode, setViewMode, folderLabelsAvailable, hideFolderLabels, setHideFolderLabels, canShowInfo, showInfoPanel, setShowInfoPanel,
   largeGreeting, helloNonce, sessionTelemetry, telemetrySession, telemetryFilterOn, telemetryListOpen, toggleTelemetryFilter, toggleTelemetryList, selectTelemetrySession,
-  calmSessionLine, calmSearchFolded, onToggleSearch,
+  calmSessionLine, calmSearchFolded, onToggleSearch, onIos, onCollapseAll,
 }: ExplorerCalmHeaderBlockProps) {
   const profile = useShownUserProfileBlock(useUserProfileBlock().profile)
   /* Re-renders the greeting as the day moves on (visibility-aware, 60s). */
@@ -89,6 +92,7 @@ export default function ExplorerCalmHeaderBlock({
       )}>
         <ExplorerGreetingBlock
           name={profile.name}
+          title={onIos ? 'Explorer' : undefined}
           large={largeGreeting}
           helloNonce={helloNonce}
           className="flex-1 pl-1"
@@ -108,6 +112,11 @@ export default function ExplorerCalmHeaderBlock({
             onClick={onToggleSearch}
           >
             <APP_ICONS.search />
+          </Button>
+        )}
+        {onCollapseAll && (
+          <Button type="button" square title="Collapse all folders" aria-label="Collapse all folders" onClick={onCollapseAll}>
+            <ChevronsDownUp strokeWidth={1.75} />
           </Button>
         )}
         <OverflowMenuButtonBlock icon={Plus} title="New…" entries={createEntries} />

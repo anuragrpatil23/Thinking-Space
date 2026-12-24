@@ -1,0 +1,16 @@
+[
+  { "id": "newNote", "menu": "file", "title": "New Note", "route": "/new-thought", "pad": { "key": "n", "request": "new-note" } },
+  { "id": "newTab", "menu": "file", "title": "New Tab", "key": "t", "code": "KeyT" },
+  { "id": "closeTab", "menu": "file", "title": "Close Tab", "key": "w", "code": "KeyW" },
+  { "id": "find", "menu": "edit", "title": "Find…", "key": "f", "code": "KeyF" },
+  { "id": "sidebar", "menu": "view", "title": "Show or Hide Sidebar", "key": "\\", "code": "Backslash" },
+  { "id": "refresh", "menu": "view", "title": "Refresh", "key": "r", "code": "KeyR" },
+  { "id": "back", "menu": "go", "title": "Back", "key": "[", "code": "BracketLeft" },
+  { "id": "forward", "menu": "go", "title": "Forward", "key": "]", "code": "BracketRight" },
+  { "id": "home", "menu": "go", "title": "Home", "route": "/", "key": "0" },
+  { "id": "thinkingSpace", "menu": "go", "title": "Thinking Space", "route": "/thinking-space" },
+  { "id": "reading", "menu": "go", "title": "Reading", "route": "/reading" },
+  { "id": "graph", "menu": "go", "title": "Graph", "route": "/vault-graph" },
+  { "id": "quickSearch", "menu": "go", "title": "Quick Search…", "key": "k", "code": "KeyK" },
+  { "id": "settings", "menu": "app", "title": "Settings…", "route": "/settings", "key": "," }
+]

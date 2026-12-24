@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
+import UnreadFilesBlock from '@/components/lego_blocks/units/UnreadFilesBlock'
 import StatusPartBlock from '@/components/lego_blocks/units/StatusPartBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { WorkspaceFactRowBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
@@ -9,8 +10,6 @@ import { shortFolderPathBlock } from '@/services/lego_blocks/units/shortFolderPa
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
-
-const ERRORS_SHOWN = 5
 
 function ProblemBlock({ children }: { children: ReactNode }) {
   return <div className="mt-1.5 space-y-1 break-words rounded-control bg-destructive-vivid/10 px-2.5 py-2 text-label text-destructive-strong">{children}</div>
@@ -75,10 +74,7 @@ export default function AppSyncStatusDetailsBlock({
         {(syncError || unread.length > 0) && (
           <ProblemBlock>
             {syncError && <p>{syncError}</p>}
-            {unread.slice(0, ERRORS_SHOWN).map((entry, index) => (
-              <p key={`${entry.path}-${index}`}><span className="font-medium">{entry.path}</span>: {entry.error}</p>
-            ))}
-            {unread.length > ERRORS_SHOWN && <p>and {(unread.length - ERRORS_SHOWN).toLocaleString()} more</p>}
+            <UnreadFilesBlock files={unread} />
           </ProblemBlock>
         )}
       </StatusPartBlock>

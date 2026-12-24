@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { setAppReportBlock } from '@/services/lego_blocks/units/appReportsBlock'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { addDebugLogListenerBlock, dispatchDebugLogBlock, installConsoleInterceptBlock, popsUpBlock, type DebugLogEntryBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { captureUnhandledRejectionReportBlock, captureWindowErrorReportBlock, isBenignWindowErrorBlock, createRuntimeErrorReportBlock, formatRuntimeErrorReportForClipboardBlock, formatRuntimeErrorReportsForClipboardBlock, type RuntimeErrorReportBlock } from '@/services/lego_blocks/units/runtimeErrorBlock'
@@ -85,14 +86,8 @@ export function useRuntimeErrorsAndDebugLogBlock({ currentRoute }: { currentRout
 
   useEffect(() => {
     return () => {
-      if (runtimeErrorCopyResetTimeoutRef.current !== null) {
-        window.clearTimeout(runtimeErrorCopyResetTimeoutRef.current)
-        runtimeErrorCopyResetTimeoutRef.current = null
-      }
-      if (debugToastTimerRef.current !== null) {
-        window.clearTimeout(debugToastTimerRef.current)
-        debugToastTimerRef.current = null
-      }
+      window.clearTimeout(runtimeErrorCopyResetTimeoutRef.current ?? undefined)
+      window.clearTimeout(debugToastTimerRef.current ?? undefined)
     }
   }, [])
 
@@ -148,6 +143,8 @@ export function useRuntimeErrorsAndDebugLogBlock({ currentRoute }: { currentRout
       }
     })
   }, [])
+
+  useEffect(() => { setAppReportBlock({ consoleNew: debugUnreadCount }) }, [debugUnreadCount])
 
   const openDebugPanel = useCallback(() => {
     setDebugPanelOpen(true)

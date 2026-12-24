@@ -28,22 +28,16 @@ function readColour(css: string): [number, number, number, number] | null {
 /**
  * `#rrggbb`, or undefined when nothing there has a colour of its own. Read in the corner: what fills
  * the screen shows there (a book's desk, a note's paper), and not a sheet of a PDF that scrolls by.
- * What a search or a side sheet lays over the page is a veil: the page's colour, dimmed by it. Over a
- * picture (`onPicture`, Home's sky) there is no colour to read under a veil.
+ * Undefined too under a veil that dims the page (search, a side sheet): the page behind it is inert, so
+ * it cannot be asked, and what is found below the veil is the window, not what shows through. The page's
+ * own word then counts, as before the veil came: Home's night sky keeps its light clock.
  */
-export function readPageTopColorBlock(onPicture = false): string | undefined {
-  const stack = document.elementsFromPoint(1, 1)
-  const coloured = stack.map(at => readColour(getComputedStyle(at).backgroundColor))
-  const top = coloured.findIndex(colour => !!colour && colour[3] > 0.05)
-  const veil = coloured[top]
-  const isVeil = !!veil && veil[3] <= 0.9
-  if (isVeil && onPicture) return undefined
-  const under = isVeil ? stack.slice(top + 1).find(at => !at.contains(stack[top])) : stack[0]
-  for (let at: Element | null = under ?? null; at; at = at.parentElement) {
-    const colour = readColour(getComputedStyle(at).backgroundColor)
-    if (!colour || colour[3] <= 0.9) continue
-    const seen = colour.slice(0, 3).map((part, i) => (isVeil ? Math.round(veil[i] * veil[3] + part * (1 - veil[3])) : part))
-    return `#${seen.map(part => part.toString(16).padStart(2, '0')).join('')}`
+export function readPageTopColorBlock(): string | undefined {
+  for (const at of document.elementsFromPoint(1, 1)) {
+    const style = getComputedStyle(at)
+    const colour = readColour(style.backgroundColor)
+    if (colour && colour[3] > 0.05 && colour[3] < 0.9 && style.position === 'fixed') return undefined
+    if (colour && colour[3] > 0.9) return `#${colour.slice(0, 3).map(part => part.toString(16).padStart(2, '0')).join('')}`
   }
   return undefined
 }

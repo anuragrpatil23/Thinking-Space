@@ -22,7 +22,7 @@ import HomeBoardFeedBlock from '@/components/lego_blocks/integrations/HomeBoardF
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
-import { dispatchTopChromeAppearanceBlock } from '@/services/lego_blocks/units/topChromeAppearanceBlock'
+import { useDarkTopBlock } from '@/components/lego_blocks/hooks/shared/useDarkTopBlock'
 import type { CanvasThemeTokens } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 
 // memo: Home redraws on every address change (useNavigate), and each redraw of the panel animated
@@ -242,13 +242,8 @@ export default function HomeFlatOrch() {
   // flip to readable dark values without touching the rest of the app.
   const scopeDark = theme.isDark && resolvedColorMode !== 'dark'
 
-  // Tell the native iPhone shell the status-bar area is dark while the night
-  // backdrop is up, so the clock glyphs go light and the top scrim renders in
-  // its dark appearance. Reset on unmount — other routes are light-surface.
-  useEffect(() => {
-    dispatchTopChromeAppearanceBlock({ dark: theme.isDark })
-    return () => dispatchTopChromeAppearanceBlock({ dark: false })
-  }, [theme.isDark])
+  // The night backdrop runs up under the clock.
+  useDarkTopBlock(theme.isDark)
 
   return (
     <div className={`relative isolate ltm-page ltm-page-edge-bleed${scopeDark ? ' dark' : ''}`}>

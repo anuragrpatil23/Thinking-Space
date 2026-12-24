@@ -27,8 +27,9 @@ async function firstWords(path: string, mtime: number): Promise<string> {
   return body
 }
 
-/** The notes changed last, newest first. The order comes from the index, with no walk of the vault. */
-export async function readLatestNotesOrch(limit: number): Promise<LatestNoteBlock[]> {
+/** The notes changed last, newest first. The order comes from the index, with no walk of the vault.
+ *  `fromIndexOnly`: a note the index has no words of is not opened for them (on the phone it may have to come from iCloud). */
+export async function readLatestNotesOrch(limit: number, fromIndexOnly = false): Promise<LatestNoteBlock[]> {
   const leftOut = readFileActivityIgnoredPaths()
   // A few more than asked for, since a session's record is known only from its row.
   const files = await getLatestVaultFileRecords(limit * 2, path => isOwnNotePathBlock(path, leftOut))
@@ -37,7 +38,7 @@ export async function readLatestNotesOrch(limit: number): Promise<LatestNoteBloc
     .filter(file => { const row = rows.get(file.path); return !row?.sessionId && !row?.runId })
     .slice(0, limit)
   return Promise.all(notes.map(async file => {
-    const words = rows.get(file.path)?.bodyExcerpt ?? await firstWords(file.path, file.mtime)
+    const words = rows.get(file.path)?.bodyExcerpt ?? (fromIndexOnly ? '' : await firstWords(file.path, file.mtime))
     const { title, excerpt } = linkPreviewExcerptBlock(file.path, words)
     return { path: file.path, title, excerpt, changedAt: file.mtime * 1000 }
   }))

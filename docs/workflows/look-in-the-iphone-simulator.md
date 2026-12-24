@@ -35,10 +35,20 @@ A page is a route, then steps, each after an `@`. A picture is kept after each.
 | `scroll:down` `flick:down` | slow and lifted at rest; quick and let go. Also up, left, right, and how far: `scroll:down 0.3` |
 | `drag:x,y>x,y` `pinch:0.5` `edge` | `edge` is the swipe from the left side |
 | `type:words` `Dismiss keyboard` | types; the second is the blue tick |
+| `key:cmd+k` | presses it, as a keyboard on an iPad does. Neither the list that holding ⌘ shows nor the iPad's menu bar comes up this way: those need a real keyboard |
 | `see:words` `gone:words` `wait:2` | waits |
-| `turn:landscape` `leave:2` `again` | turns it; goes to the home screen and back; ends the app and starts it |
+| `turn:landscape` `leave:2` `again` | turns it; goes to the home screen and back; ends the app in front and starts it |
+| `ended` | leaves the app, and starts it after iOS has ended it |
 | `go:/route` `set:key=value` | the address, or a setting in the web storage, without a finger |
 | `names` | writes what is on the screen, by name, to `frontend/.cache/look-ios/look.log` |
+
+## The thought, always
+
+After a change to the dock, the tabs or New Note: one touch must end in a note that takes typing, the second and third time too, and the note must be there again after iOS ended the app. `type` fails when nothing has the focus.
+
+```bash
+npm run look:ios -- --build "/@Create note@type:Milk@see:Milk@ended@see:Milk" "/settings@Create note@type:Bread@Dismiss keyboard@Create note@type:Rye@Dismiss keyboard@go:/@Create note@type:Oats"
+```
 
 ## How it is made
 
@@ -46,4 +56,4 @@ A page is a route, then steps, each after an `@`. A picture is kept after each.
 - `lookAskBlock.ts` is the page's half: it answers through two files in the app's own Documents, and only a build made with `VITE_LTM_LOOK_START=1` has it, which no ship sets.
 - `--build` writes over `frontend/ios/App/CapApp-SPM/Package.swift` and `frontend/src/data/aiModelPrices.json`, and puts them back. `--build-shell` builds only the Swift part.
 - A narrow iPad window: `drag:1027,1371>520,1371` takes the window by its corner; it grows and shrinks about its middle. The device remembers the size for the next run, so set it back at the end: a tap on the window's three small dots, then on the green one.
-- An unsigned build has no Keychain, so a red mark on the menu button is expected.
+- An unsigned build has no Keychain, so a few new messages in the debug console are expected.

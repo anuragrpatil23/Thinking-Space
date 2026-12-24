@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Plus, Save } from 'lucide-react'
 
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
+import { useSaveKeyBlock } from '@/components/lego_blocks/hooks/shared/useSaveKeyBlock'
+import { useStartNoteBlock } from '@/components/lego_blocks/hooks/shared/useStartNoteBlock'
 import { useTypingOnOpenBlock } from '@/components/lego_blocks/hooks/shared/useTypingOnOpenBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import DestinationPickerSheetBlock from '@/components/lego_blocks/integrations/DestinationPickerSheetBlock'
@@ -87,6 +89,7 @@ function NoteTitleBar({
   onNewNote: () => void
 }) {
   const [showMetaPanel, setShowMetaPanel] = useState(false)
+  const [moodOpen, setMoodOpen] = useState(false)
   const [tagsPopoverOpen, setTagsPopoverOpen] = useState(false)
   const titleBarRef = useRef<HTMLDivElement | null>(null)
   /** On a phone the bar's popovers centre under the bar. */
@@ -98,9 +101,10 @@ function NoteTitleBar({
   const saveStatusKind: SaveStatusKindBlock = isTodoMode
     ? 'idle'
     : composer.saveState === 'dirty' ? 'pending' : composer.saveState
+  // On a phone it is silent while all is well, and speaks up when a save failed.
   const saveStateBadgeBlock = (
     <SaveStatusBlock
-      status={saveStatusKind}
+      status={phone && saveStatusKind !== 'failed' ? 'idle' : saveStatusKind}
       savedAt={composer.lastSavedAt}
       failureReason={composer.saveError}
       onSaveNow={onSaveNow}
@@ -109,11 +113,6 @@ function NoteTitleBar({
       confirmToken={saveConfirmToken}
     />
   )
-
-  // 28px in a 44px bar with a cursor; on the phone the HIG's 44pt, which `lg` gives a finger. At ~28pt
-  // hitting mood instead of tags was routine (2026-08-01). The room comes from the status-bar strip,
-  // which the bar owns rather than sitting below.
-  const barButtonSize = phone ? 'lg' : 'sm'
 
   // Nothing to leave behind on an empty note, so no button; its room stays, so the others keep their place.
   const emptyNote = !composer.editorBody.trim()
@@ -197,13 +196,15 @@ function NoteTitleBar({
             controls was tried and read as a layout bug once Mindmap left the
             bar and only two tools remained (2026-10-29). */}
         {!isTodoMode && (
-          <NoteMoodButtonBlock emotions={composer.emotions} onChange={composer.setEmotions} phoneBar={phoneBar} buttonSize={barButtonSize} />
+          <NoteMoodButtonBlock emotions={composer.emotions} onChange={composer.setEmotions} open={moodOpen} onOpenChange={setMoodOpen} phoneBar={phoneBar} />
         )}
         <NoteTagsButtonBlock tags={composer.tags} onChange={composer.setTags} open={tagsPopoverOpen} onOpenChange={setTagsPopoverOpen} phoneBar={phoneBar} />
         {isTodoMode && <AddTasksButton composer={composer} />}
         <NoteMetadataButtonBlock counts={composer.contentMeta} yaml={composer.frontmatterPreview} open={showMetaPanel} onOpenChange={setShowMetaPanel} phoneBar={phoneBar} />
         {phone && (
           <NotePhoneMenuBlock
+            emotions={composer.emotions}
+            onToggleMood={isTodoMode ? undefined : () => setMoodOpen(open => !open)}
             tagCount={composer.tags.length}
             onToggleTags={() => setTagsPopoverOpen(open => !open)}
             onToggleMetadata={() => setShowMetaPanel(open => !open)}
@@ -234,11 +235,13 @@ export default function NewNoteOrch() {
   // the height the bottom dock occupies rather than guessing at it.
   const shell = deriveAdaptiveShellStateBlock(layout)
   const composer = useNoteComposerOrch()
-  // Not under a finger: the keyboard would come up over the page each time it is opened.
+  // Not under a finger: the keyboard would come up over the page each time it is opened. A new note asked for does.
   const typing = useTypingOnOpenBlock<MarkdownRichEditorBlockHandle>({
     ready: composer.readyForTyping,
     enabled: !isPhoneSurface && layout.surface !== 'capacitor-ios',
   })
+
+  const startNote = useStartNoteBlock({ isTodo: composer.makeThisTodo, startNewNote: composer.startNewNote, takeTyping: typing.takeTyping })
 
   // Note settings live behind the filename button in the title bar: the panel
   // is a popover on desktop, a bottom sheet on phone (the native bottom chrome
@@ -265,25 +268,7 @@ export default function NewNoteOrch() {
     composer.setMessage(`Opened ${relatedPath} in a new tab.`)
   }
 
-  // Window-level fallback for Cmd+S. The CM6 keymap covers the editor when it
-  // has focus; this covers everywhere else the caret can be — the filename
-  // field, the settings panel — so the shortcut means the same thing wherever
-  // you are on the page.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 's' && event.key !== 'S') return
-      const isSaveChord = navigator.platform.toLowerCase().includes('mac')
-        ? event.metaKey && !event.ctrlKey
-        : event.ctrlKey && !event.metaKey
-      if (!isSaveChord || event.altKey) return
-      // Unconditional: without it Electron opens its own save dialog over the
-      // note, and the browser does the same in the web build.
-      event.preventDefault()
-      void composer.requestSave()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [composer])
+  useSaveKeyBlock(composer.requestSave)
 
   // Full-bleed, with the toolbar collapsed behind its own toggle — the iA surface.
   const editorSurfaceBlock = (
@@ -396,7 +381,7 @@ export default function NewNoteOrch() {
           onEditorSlot={setEditorControlsSlot}
           onSaveNow={saveNow}
           saveConfirmToken={saveConfirmToken}
-          onNewNote={() => { void composer.startNewNote().then(typing.takeTyping) }}
+          onNewNote={startNote}
         />
         {/* The editor owns the whole area. Config floats over it
             (desktop pill) or arrives as a sheet (phone) — never a docked

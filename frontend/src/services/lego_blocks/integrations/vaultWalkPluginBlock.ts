@@ -21,6 +21,10 @@ interface VaultWalkPluginBlock {
     excludedPrefixes: string[]
   }): Promise<{ files: VaultWalkNativeFileBlock[] }>
   read(options: { root: string; path: string }): Promise<{ data: string }>
+  move(options: { root: string; path: string; newPath: string }): Promise<void>
+  copy(options: { root: string; path: string; newPath: string }): Promise<void>
+  trash(options: { root: string; path: string }): Promise<{ trashedAt: string | null }>
+  untrash(options: { root: string; path: string; trashedAt: string }): Promise<void>
 }
 // IMPORTANT: the Capacitor plugin proxy treats EVERY property access as a
 // native method — including `.then`. Resolving a Promise directly with the
@@ -60,6 +64,26 @@ export async function walkVaultNativeBlock(
     mtime: f.mtime,
     ctime: f.ctime || f.mtime,
   }))
+}
+
+/**
+ * Move, copy, trash and put back, through the shell's file coordination (VaultWalkPlugin.swift): iCloud and
+ * other apps know of the change, and nothing is ever replaced. Each may wait until iCloud has brought the
+ * file, beside the line of the other plugin calls. The words of a refusal are the person's to read.
+ */
+export async function changeVaultFileNativeBlock<K extends 'move' | 'copy' | 'trash' | 'untrash'>(
+  what: K,
+  options: Parameters<VaultWalkPluginBlock[K]>[0],
+): Promise<Awaited<ReturnType<VaultWalkPluginBlock[K]>>> {
+  const plugin = (await vaultWalkPluginBlock())?.plugin
+  if (!plugin) throw new Error('This works in the app on the iPhone and iPad.')
+  try {
+    return await (plugin[what] as (given: typeof options) => Promise<never>)(options)
+  } catch (error) {
+    const { code, message } = (error ?? {}) as { code?: string; message?: string }
+    if (code === 'EXISTS') throw new Error('Something with that name is there already.')
+    throw new Error(message || 'The file could not be changed.')
+  }
 }
 
 /** Reads the plugin has not answered yet. Each holds one of its few places until the file has come. */

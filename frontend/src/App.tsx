@@ -30,6 +30,8 @@ import { useTabSwitchTimingBlock } from '@/components/lego_blocks/hooks/shared/u
 import { useTopBarLayoutBlock } from '@/components/lego_blocks/hooks/shared/useTopBarLayoutBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useVaultBackgroundWorkBlock, useVaultSettingsInStepBlock } from '@/components/lego_blocks/hooks/shared/useVaultBackgroundWorkBlock'
+import { useNewNoteTabBlock } from '@/components/lego_blocks/hooks/shared/useNewNoteTabBlock'
+import { useLeftPlaceBlock } from '@/components/lego_blocks/hooks/shared/useLeftPlaceBlock'
 import { useVaultSetupGateBlock } from '@/components/lego_blocks/hooks/shared/useVaultSetupGateBlock'
 import { useVaultUiPreferencesBlock } from '@/components/lego_blocks/hooks/shared/useVaultUiPreferencesBlock'
 import { useAmbientSyncActivityBlock } from '@/components/lego_blocks/hooks/useAmbientSyncActivityBlock'
@@ -44,6 +46,7 @@ import { preloadWhenIdleBlock } from '@/components/lego_blocks/units/Preloadable
 import { PRELOADED_PAGES } from '@/pages/appPagesBlock'
 import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { readSchedulerSettingsBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
+import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 import { getTabLabel, getPlaceLabelBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { onAppRequestBlock } from '@/services/lego_blocks/units/appRequestsBlock'
 import { deriveAppSurfaceBlock } from '@/services/lego_blocks/units/appSurfaceBlock'
@@ -91,7 +94,7 @@ function App() {
   // Counts every ask to open ⌘K; asking while it is open clears what was typed.
   const [commandPaletteOpenCount, setCommandPaletteOpenCount] = useState(0)
   const [refreshRunning, setRefreshRunning] = useState(false)
-  const { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, schedulesSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showWorkspaceTabSidebarChromeControl, showSchedulesSidebarChromeControl, showSettingsSidebarChromeControl, showReadingSidebarChromeControl, tabOwnsSidebarSwipe, showLeftAlignedGoogleWorkspaceChromeControls, showThinkingSpaceHeaderToggle } = useSidebarChromeStatesBlock({ pathname: location.pathname, surface: layout.surface })
+  const { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, schedulesSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showWorkspaceTabSidebarChromeControl, showSchedulesSidebarChromeControl, showSettingsSidebarChromeControl, showReadingSidebarChromeControl, tabOwnsSidebarSwipe, showLeftAlignedGoogleWorkspaceChromeControls } = useSidebarChromeStatesBlock({ pathname: location.pathname, surface: layout.surface })
   const [syncPanelOpen, setSyncPanelOpen] = useState(false)
   const [schedulerSettings, setSchedulerSettings] = useState<SchedulerSettingsBlock>(
     () => readSchedulerSettingsBlock(),
@@ -130,6 +133,7 @@ function App() {
     pendingWorkspaceTabNavigationRef,
     tabSwitchPerfRef,
     handleCreateWorkspaceTab,
+    openPlaceInTab,
     handleSelectWorkspaceTab,
     handleCloseWorkspaceTab,
   } = useWorkspaceTabsOrch({
@@ -152,24 +156,25 @@ function App() {
   // (Reading opens on its textbooks where this build has them: led there straight, not by way of a redirect)
   const resolveWorkspaceNavigationRoute = useCallback((route: string) => keptTabRoutes[route] ?? (route === '/reading' && PrivateTextbooksBlock ? '/textbooks' : route), [keptTabRoutes])
 
-  // A phone shows one tab at a time, so its pill names the place on screen (getPlaceLabelBlock).
-  const shellTabLabel = layout.mode === 'phone' ? getPlaceLabelBlock(currentRoute, placeLabelByPath) : activeWorkspaceTabLabel
+  // A phone shows one tab at a time, so its pill names the place on screen (getPlaceLabelBlock); the iPad's pill does too.
+  const namesPlaces = layout.mode === 'phone' || layout.surface === 'capacitor-ios'
+  const shellTabLabel = namesPlaces ? getPlaceLabelBlock(currentRoute, placeLabelByPath) : activeWorkspaceTabLabel
   const workspaceTabItems = useMemo<AppWorkspaceTabBlockModel[]>(
     () => workspaceTabs.map(tab => ({
       id: tab.id,
       label: tab.id === activeWorkspaceTabId
         ? shellTabLabel
         : (typeof tab.label === 'string' && tab.label.trim().length > 0
-            ? tab.label
+            ? (namesPlaces ? shownFileNameBlock(tab.label.replace(/^Space · /, '')) : tab.label)
             : getTabLabel(tab.route, routeLabelByPath)),
     })),
-    [activeWorkspaceTabId, shellTabLabel, routeLabelByPath, workspaceTabs],
+    [activeWorkspaceTabId, namesPlaces, shellTabLabel, routeLabelByPath, workspaceTabs],
   )
 
   const { compactNav, keyboardVisible, topInset, drawerBottomInset, mainStageStyle, commandPaletteTopPadding, commandPaletteBottomPadding, drawerTriggerStyle } = useShellInsetsBlock(layout, useNativeTopChrome)
   const showCapacitorTopChromeMenu = compactNav && !drawerOpen && isCapacitorSurface && !useNativeTopChrome
   const { topChromeLeftContentRef, syncToolsRef, topChromeMenuRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, phoneMode, readingSidebarChromeState, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showSchedulesSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, schedulesSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
-  useShellDocumentBlock({ iPhoneHandsetMode, iPadNarrowMode, isElectronDesktopSurface, useNativeTopChrome })
+  useShellDocumentBlock({ isIos: layout.surface === 'capacitor-ios', iPhoneHandsetMode, iPadNarrowMode, isElectronDesktopSurface })
 
   const openCommandPalette = useCallback(() => {
     setCommandPaletteOpenCount(count => count + 1)
@@ -201,20 +206,17 @@ function App() {
     window.setTimeout(() => setRefreshRunning(false), 500)
   }, [refreshRunning])
 
-  const { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction, handleNativeGitPush } = useGitActionsBlock({ needsVaultSetup, gitSyncToolsSupported })
+  const { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction } = useGitActionsBlock({ needsVaultSetup, gitSyncToolsSupported })
 
-  const openNativeCreateSurface = useCallback(() => {
-    handleCreateWorkspaceTab()
-    // iPhone dock: the + means "create note". iPad pill: the + sits beside
-    // the tabs (Safari semantics) — plain new tab, which lands on Home.
-    if (iPhoneMode) {
-      navigate('/new-thought')
-    }
-  }, [handleCreateWorkspaceTab, iPhoneMode, navigate])
+  // iPhone dock: the + means "create note". iPad pill: the + sits beside the tabs (Safari
+  // semantics), a plain new tab, which lands on Home.
+  const openNewNote = useNewNoteTabBlock(openPlaceInTab)
+  const openNativeCreateSurface = iPhoneMode ? openNewNote : handleCreateWorkspaceTab
 
   useTabSwitchTimingBlock(location.pathname, tabSwitchPerfRef)
 
   useVaultSettingsInStepBlock(needsVaultSetup)
+  useLeftPlaceBlock({ currentRoute, navigate, needsVaultSetup })
 
   // After useVaultSetupGateBlock: effects run in order, and on iOS the first
   // sync can only read the vault once access to its folder is restored.
@@ -225,16 +227,13 @@ function App() {
     void runSyncAction('sync')
   }, [runSyncAction])
 
-  const handleNativeRebuild = useCallback(() => {
-    void runSyncAction('rebuild')
-  }, [runSyncAction])
-
   // What a page asks of the app around it (Settings: open AI Runs, the debug console, read the folder again).
   useEffect(() => onAppRequestBlock((request) => {
     if (request === 'ai-runs') setAiRunsOpen(true)
     else if (request === 'debug-console') openDebugPanel()
+    else if (request === 'new-note') { if (useNativeTopChrome) openNewNote(); else navigate('/new-thought') }
     else void runSyncAction('sync')
-  }), [openDebugPanel, runSyncAction])
+  }), [navigate, openDebugPanel, openNewNote, runSyncAction, useNativeTopChrome])
 
   const drawerSwipeAway = useDrawerGesturesBlock({ commandPaletteOpen, compactNav, currentRoute, drawerOpen, iPhoneMode, keyboardVisible, setCommandPaletteOpen, setDrawerOpen, tabOwnsSidebarSwipe, useNativeTopChrome })
 
@@ -259,7 +258,7 @@ function App() {
     totalCount: ambientSyncTotal,
   } = useAmbientSyncActivityBlock(useNativeTopChrome)
 
-  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel: shellTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showSettingsSidebarChromeControl, showThinkingSpaceHeaderToggle, showWorkspaceTabSidebarChromeControl, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
+  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel: shellTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, drawerOpen, handleCloseWorkspaceTab, handleGlobalRefresh, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openNativeCreateSurface, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showSettingsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
 
   useVaultBackgroundWorkBlock(!needsVaultSetup && windowContext.isBackgroundAuthority)
 

@@ -1,3 +1,4 @@
+import { useReaderPageMenuBlock } from '@/components/lego_blocks/hooks/shared/useReaderPageMenuBlock'
 import { usePaperTopInsetBlock } from '@/components/lego_blocks/hooks/shared/usePaperTopInsetBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -13,7 +14,6 @@ import { DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentSta
 import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
 import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
 import { cn } from '@/lib/utils'
-import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 
 import type { MarkdownDocumentBlockProps } from '@/components/lego_blocks/integrations/MarkdownDocumentBlock'
@@ -150,15 +150,8 @@ export function ReaderDocumentRuntimeBlock({
   usePaperTopInsetBlock(isIosPhone && active)
   const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
   const canClose = showCloseButton && !!onClose
-  const explorerRef = useRef<HTMLSpanElement | null>(null)
-  const menuEntries: ContextMenuEntryBlock[] = isIosPhone && canClose
-    ? [
-        ...pdfHeaderMenuEntries,
-        { key: 'phone-close-sep', kind: 'separator' },
-        ...(inSheet && !isLinkedDocumentPathBlock(path) && !isExternalDocumentPathBlock(path) ? [{ key: 'phone-explorer', label: 'Open in Explorer', onClick: () => explorerRef.current?.querySelector('button')?.click() }] : []),
-        { key: 'phone-close', label: 'Close', onClick: onClose },
-      ]
-    : pdfHeaderMenuEntries
+  const onIos = layout.surface === 'capacitor-ios'
+  const { explorerRef, shownName, menuEntries, fullPage } = useReaderPageMenuBlock({ path, filename, entries: pdfHeaderMenuEntries, onIos, isPhone: isIosPhone, canClose, onClose, inSheet, countsAsReading })
   return (
     <div ref={paneRef} className={cn('relative flex h-full min-h-0 flex-col overflow-hidden bg-paper p-2', className)}>
       {topBarHidden && !peeking && (
@@ -190,7 +183,7 @@ export function ReaderDocumentRuntimeBlock({
                 {isIosPhone ? null : format === 'epub'
                   ? <BookOpenText className="h-4 w-4 shrink-0 text-muted-foreground" />
                   : <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
-                <span className="truncate font-medium">{filename}</span>
+                <span className="truncate font-medium">{shownName}</span>
               </div>
               {breadcrumb && <div className="mt-0.5 truncate text-label leading-4 text-muted-foreground">{breadcrumb}</div>}
             </div>
@@ -242,7 +235,7 @@ export function ReaderDocumentRuntimeBlock({
       <div className="min-h-0 flex-1">
         {format === 'epub' ? (
           <Suspense fallback={null}>
-            <EpubDocumentBlock
+            <EpubDocumentBlock fullPage={fullPage}
               path={path}
               active={active}
               countsAsReading={countsAsReading && !isLinkedDocumentPathBlock(path)}
@@ -252,7 +245,7 @@ export function ReaderDocumentRuntimeBlock({
             />
           </Suspense>
         ) : (
-          <PdfDocumentBlock
+          <PdfDocumentBlock fullPage={fullPage}
             path={path}
             active={active}
             countsAsReading={countsAsReading && !isLinkedDocumentPathBlock(path)}

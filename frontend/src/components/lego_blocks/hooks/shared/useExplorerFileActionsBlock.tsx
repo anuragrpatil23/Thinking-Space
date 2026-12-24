@@ -1,15 +1,26 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useAskFolderBlock } from '@/components/lego_blocks/hooks/shared/useAskFolderBlock'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import LinkUrlPromptBlock from '@/components/lego_blocks/units/LinkUrlPromptBlock'
 import type { VaultExplorerBlockProps } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
+import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
+import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
+import { hapticBlock } from '@/services/lego_blocks/units/hapticBlock'
+import { moveToTrashLabelBlock, trashNameBlock } from '@/services/lego_blocks/integrations/trashNameBlock'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import {
+  canChangeVaultPathsOrch,
+  canDeleteVaultPathsOrch,
   createDrawingOrch,
   createFileOrch,
   createFolderOrch,
   deleteVaultPathOrch,
   duplicateFileOrch,
+  listFolderEntries,
+  trashVaultPathOrch,
   getAbsolutePathForClipboardOrch,
   moveVaultPathOrch,
   openFileInNewTabOrch,
@@ -22,7 +33,7 @@ import { createUrlShortcutOrch } from '@/services/orchestrators/urlShortcutOrch'
 type ExplorerFileActionsBlock = Pick<VaultExplorerBlockProps,
   | 'onCreateFolder' | 'onCreateFile' | 'onCreateCsvFile' | 'onCreateDrawing' | 'onCreateLink'
   | 'onCopyAbsolutePath' | 'onOpenInNewTab' | 'onOpenInNewWindow' | 'onOpenInFinder'
-  | 'onDuplicateFile' | 'onRenamePath' | 'onMovePath' | 'onDeleteFile' | 'onDeleteFolder'>
+  | 'onDuplicateFile' | 'onRenamePath' | 'onMovePath' | 'onMoveTo' | 'onDeleteFile' | 'onDeleteFolder'>
 
 function tellAppOfFileChange(): void {
   dispatchGlobalSyncRefreshBlock({
@@ -37,6 +48,24 @@ function leafNameOf(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1)
 }
 
+/** On the iPhone and iPad a file may have to come from iCloud first: after a moment that is said, not waited for in silence. */
+const SLOW_MS = 1500
+async function sayingSoWhenSlow<T>(path: string, work: Promise<T>): Promise<T> {
+  if (isElectron()) return work
+  const timer = window.setTimeout(() => { showTabNoticeBlock({ text: `Waiting for iCloud to bring “${shownFileNameBlock(leafNameOf(path))}”…`, durationMs: 6000 }) }, SLOW_MS)
+  return work.finally(() => window.clearTimeout(timer))
+}
+
+/** What goes along with a folder, as far as one look at it tells: "It holds 3 folders and 12 files." */
+async function whatIsIn(folder: string): Promise<string> {
+  const { folders, files } = await listFolderEntries(folder).catch(() => ({ folders: [], files: [] }))
+  const said = (count: number, one: string) => (count > 0 ? [`${count} ${one}${count === 1 ? '' : 's'}`] : [])
+  const holds = [...said(folders.length, 'folder'), ...said(files.length, 'file')].join(' and ')
+  return holds ? `It holds ${holds}. They go with it.` : 'Whatever is in it goes with it.'
+}
+
+const folderOf = (path: string) => path.split('/').slice(0, -1).join('/')
+
 /**
  * What a person can do to a file or folder from the explorer's rows: spread
  * `actions` on a VaultExplorerBlock and draw `dialogs` once. What was made
@@ -49,6 +78,7 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
 }): { actions: ExplorerFileActionsBlock; dialogs: ReactNode } {
   const { confirm, confirmDialog } = useConfirmDialogBlock()
   const [askingForLink, setAskingForLink] = useState(false)
+  const { askFolder, folderDialog } = useAskFolderBlock()
   const answerLinkRef = useRef<((url: string | null) => void) | null>(null)
 
   const actions = useMemo<ExplorerFileActionsBlock>(() => {
@@ -68,6 +98,27 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
       return url?.trim()
     }
 
+    const canChange = canChangeVaultPathsOrch()
+    const canDelete = canDeleteVaultPathsOrch()
+    // The Mac has the system's own ways (a drag, the Finder); these are the iPhone's and iPad's.
+    const byFinger = canChange && !isElectron()
+    const move = async (path: string, folder: string) => {
+      const next = await sayingSoWhenSlow(path, moveVaultPathOrch(path, folder))
+      if (next !== path) {
+        followMove(path, next)
+        tellAppOfFileChange()
+      }
+      return next
+    }
+    /** Into the system's Trash, with the way back while the line shows. */
+    const trash = async (path: string) => {
+      const putBack = await sayingSoWhenSlow(path, trashVaultPathOrch(path))
+      dropDeleted(path)
+      tellAppOfFileChange()
+      const undo = () => { putBack?.().then(tellAppOfFileChange, error => showTabErrorNoticeBlock('Not put back', error)) }
+      showTabNoticeBlock({ text: `“${shownFileNameBlock(leafNameOf(path))}” is in ${trashNameBlock()}`, action: putBack ? { label: 'Undo', run: undo } : undefined })
+      return true
+    }
     return {
       // No tellAppOfFileChange: the explorer reloads the parent itself, and the
       // app-wide refresh reads every loaded folder again, which froze the
@@ -80,8 +131,8 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
         const url = await askForLink()
         return url ? made(await createUrlShortcutOrch(parentPath, url)) : false
       },
-      onDuplicateFile: async (path) => {
-        made(await duplicateFileOrch(path))
+      onDuplicateFile: !canChange ? undefined : async (path) => {
+        made(await sayingSoWhenSlow(path, duplicateFileOrch(path)))
         return true
       },
       onCopyAbsolutePath: async (path) => {
@@ -103,35 +154,49 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
         await revealVaultPathOrch(path)
         return true
       },
-      onRenamePath: async (path, _kind, nextName) => {
-        const nextPath = await renameVaultPathOrch(path, nextName)
+      onRenamePath: !canChange ? undefined : async (path, _kind, nextName) => {
+        const nextPath = await sayingSoWhenSlow(path, renameVaultPathOrch(path, nextName))
         followMove(path, nextPath)
         tellAppOfFileChange()
         return nextPath
       },
-      onMovePath: async (sourcePath, _kind, targetFolderPath) => {
-        const nextPath = await moveVaultPathOrch(sourcePath, targetFolderPath)
-        if (nextPath === sourcePath) return sourcePath
-        followMove(sourcePath, nextPath)
-        tellAppOfFileChange()
-        return nextPath
+      onMovePath: !canChange ? undefined : async (sourcePath, _kind, targetFolderPath) => {
+        return move(sourcePath, targetFolderPath)
       },
-      onDeleteFile: async (path) => {
-        if (!await confirm({ title: `Delete file "${leafNameOf(path)}"?`, confirmLabel: 'Delete file', destructive: true })) return false
+      onMoveTo: !byFinger ? undefined : async (path, kind) => {
+        const folder = await askFolder(path, kind)
+        if (folder === null) return false
+        const next = await move(path, folder)
+        const undo = () => { move(next, folderOf(path)).catch(error => showTabErrorNoticeBlock('Not moved back', error)) }
+        showTabNoticeBlock({ text: `Moved to ${folder ? leafNameOf(folder) : 'the top of your space'}`, action: { label: 'Undo', run: undo } })
+        return true
+      },
+      onDeleteFile: !canDelete ? undefined : async (path) => {
+        if (!isElectron()) {
+          hapticBlock('delete') // nothing asks first, so no question is there to be felt
+          return trash(path)
+        }
+        if (!await confirm({ title: `Move “${leafNameOf(path)}” to ${trashNameBlock()}?`, confirmLabel: moveToTrashLabelBlock(), destructive: true })) return false
         await deleteVaultPathOrch(path)
         dropDeleted(path)
         tellAppOfFileChange()
         return true
       },
-      onDeleteFolder: async (path) => {
-        if (!await confirm({ title: `Delete folder "${leafNameOf(path)}" and all its contents?`, confirmLabel: 'Delete folder', destructive: true })) return false
+      onDeleteFolder: !canDelete ? undefined : async (path) => {
+        if (!await confirm({
+          title: `Move the folder “${leafNameOf(path)}” to ${trashNameBlock()}?`,
+          description: await whatIsIn(path),
+          confirmLabel: moveToTrashLabelBlock(),
+          destructive: true,
+        })) return false
+        if (!isElectron()) return trash(path)
         await deleteVaultPathOrch(path)
         dropDeleted(path)
         tellAppOfFileChange()
         return true
       },
     }
-  }, [confirm, dropDeleted, followMove, openFile])
+  }, [askFolder, confirm, dropDeleted, followMove, openFile])
 
   const answerLink = (url: string | null) => {
     answerLinkRef.current?.(url)
@@ -143,6 +208,8 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
     dialogs: (
       <>
         {confirmDialog}
+        {!isElectron() && <TabNoticeHostBlock />}
+        {folderDialog}
         {askingForLink && <LinkUrlPromptBlock onSubmit={answerLink} onCancel={() => answerLink(null)} />}
       </>
     ),

@@ -1,3 +1,5 @@
+import { useReaderFullPageBlock } from '@/components/lego_blocks/hooks/shared/useReaderFullPageBlock'
+import { FullPageWindowHandleBlock, type ReaderFullPageBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { EpubToolbarBlock } from '@/components/lego_blocks/integrations/EpubToolbarBlock'
 import { ReaderMarkBarsBlock } from '@/components/lego_blocks/integrations/ReaderMarkBarsBlock'
@@ -16,7 +18,6 @@ import { useEpubSlotsBlock } from '@/components/lego_blocks/hooks/shared/useEpub
 import { EPUB_TOUCH_EVENTS_BLOCK, useEpubTurnGesturesBlock } from '@/components/lego_blocks/hooks/shared/useEpubTurnGesturesBlock'
 import { useOpenEpubBlock } from '@/components/lego_blocks/hooks/shared/useOpenEpubBlock'
 import { useReaderMarkStyleBlock } from '@/components/lego_blocks/hooks/shared/useReaderChoicesBlock'
-import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { READING_PRESENCE_EVENT_BLOCK } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import DocumentFindBlock from '@/components/lego_blocks/units/DocumentFindBlock'
@@ -109,11 +110,13 @@ interface EpubDocumentBlockProps {
   /** Height of header chrome laid over the top of this area, in px. */
   topInset?: number
   className?: string
+  /** On the iPhone and iPad it opens as a full page, with one bar a finger's tap brings. */
+  fullPage?: ReaderFullPageBlock
 }
 
 export default function EpubDocumentBlock({
   path, loadFile, onExternalLink, slotSelector, renderSlot, active = true, countsAsReading = false,
-  toolbarHost = null, toolbarIsPill = false, topInset = 0, className,
+  toolbarHost = null, toolbarIsPill = false, topInset = 0, className, fullPage,
 }: EpubDocumentBlockProps) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const deskRef = useRef<HTMLDivElement | null>(null)
@@ -124,7 +127,6 @@ export default function EpubDocumentBlock({
   const { backPercent, rememberPlace, forgetPlaces, goBack } = useEpubBackPlacesBlock({ viewRef, place, getFraction })
   const { prefs, drawnPrefs, ease, applyPrefs, paperTheme, setPaperTheme, look, isDark, themeScopeRef } = useEpubLookBlock()
   const surfaceVisible = useRouteActivityBlock()
-  const { focusMode, toggleFocusMode, leaveFocusMode } = useReaderFocusModeBlock({ paper: look })
 
   /* What the Apple Pencil does (draw, highlight, erase), shared with the PDF
      reader: one choice for both formats. */
@@ -132,6 +134,8 @@ export default function EpubDocumentBlock({
   /* Off for a book assembled in memory (`loadFile`): it is rebuilt from its
      sources, and a mark's address would not survive the rebuild. */
   const marks = useEpubReadingMarksBlock({ path, enabled: !loadFile, getPlace: getHere, getPenStyle: () => markStyle })
+
+  const { focusMode, toggleFocusMode, leaveFocusMode, isFull, hear, bar } = useReaderFullPageBlock({ paper: look, showing: active && surfaceVisible, fullPage, marks, pageRef: deskRef })
 
   const deskSize = useElementSizeBlock(deskRef)
   const paged = prefs.flow === 'paginated'
@@ -184,6 +188,7 @@ export default function EpubDocumentBlock({
         for (const type of ['pointerdown', 'wheel', 'keydown'] as const) {
           doc.addEventListener(type, () => { place.touch(); signalPresence() }, { passive: true })
         }
+        for (const type of ['pointerdown', 'click'] as const) doc.addEventListener(type, hear)
         doc.addEventListener('keydown', (event) => sectionKeyRef.current(event))
       },
     },
@@ -221,12 +226,10 @@ export default function EpubDocumentBlock({
       /* On an iPhone or iPad the desk is what stands behind the clock: never white in a dark app. */
       style={{ background: DESK_BLOCK[isDark && !isElectron() ? 'night' : look] }}
     >
-      {/* The window still needs a handle while the book owns all of it. */}
-      {focusMode && isElectron() && (
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 z-10 h-9 [-webkit-app-region:drag]" />
-      )}
+      {focusMode && <FullPageWindowHandleBlock />}
       <ReaderToolbarBlock
         host={docked ? toolbarHost : null} safeTop={safeTop} onNight={look === 'night' && (!docked || toolbarIsPill)}
+        fullPage={bar(loading || error !== null)}
         end={<ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />}
       >
         <EpubToolbarBlock
@@ -247,7 +250,7 @@ export default function EpubDocumentBlock({
       <div
         ref={deskRef}
         className="relative flex min-h-0 flex-1 justify-center"
-        style={{ paddingTop: below(52 + DESK_PADDING_PX_BLOCK, DESK_PADDING_PX_BLOCK), paddingBottom: DESK_PADDING_PX_BLOCK }}
+        style={{ paddingTop: isFull ? `max(${safeTop}, ${DESK_PADDING_PX_BLOCK}px)` : below(52 + DESK_PADDING_PX_BLOCK, DESK_PADDING_PX_BLOCK), paddingBottom: DESK_PADDING_PX_BLOCK }}
       >
         <EpubBookFrameBlock {...{ bookRef, hostRef, look, spread, singleSide, slots, renderSlot }} width={bookWidth} hidden={error !== null} />
         <EpubOpeningBlock loading={loading} error={error} top={below(52)} />

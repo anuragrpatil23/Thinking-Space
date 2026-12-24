@@ -1,3 +1,5 @@
+import { useReaderFullPageBlock } from '@/components/lego_blocks/hooks/shared/useReaderFullPageBlock'
+import { FullPageWindowHandleBlock, type ReaderFullPageBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Document } from 'react-pdf'
 import { useDocumentFindBlock } from '@/components/lego_blocks/hooks/shared/useDocumentFindBlock'
@@ -15,7 +17,6 @@ import { usePdfReadingPositionBlock } from '@/components/lego_blocks/hooks/share
 import { usePdfZoomBlock } from '@/components/lego_blocks/hooks/shared/usePdfZoomBlock'
 import { useReaderChromeVisibilityBlock } from '@/components/lego_blocks/hooks/shared/useReaderChromeVisibilityBlock'
 import { useReaderPaperBlock } from '@/components/lego_blocks/hooks/shared/useReaderChoicesBlock'
-import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { useReadingAttentionBlock } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useScrollHidesTitleBlock } from '@/components/lego_blocks/hooks/shared/useScrollHidesTitleBlock'
@@ -66,6 +67,8 @@ interface PdfDocumentBlockProps {
   /** Scroll direction as a reader chrome signal: true once the reader scrolls
    *  down, false on scroll-up or back at the top — the markdown header rule. */
   onChromeHiddenChange?: (hidden: boolean) => void
+  /** On the iPhone and iPad it opens as a full page, with one bar a finger's tap brings. */
+  fullPage?: ReaderFullPageBlock
 }
 
 /* The PDF reader: the pages, and what each part of reading them is told.
@@ -79,6 +82,7 @@ export default function PdfDocumentBlock({
   toolbarHost = null, toolbarIsPill = false,
   topInset = 0,
   onChromeHiddenChange,
+  fullPage,
 }: PdfDocumentBlockProps) {
   const surfaceRef = useRef<HTMLDivElement | null>(null)
   const viewportRef = useRef<HTMLDivElement | null>(null)
@@ -164,11 +168,11 @@ export default function PdfDocumentBlock({
      never first require a scroll-up. Only the page scrubber along the bottom
      comes and goes. */
   const [paper, setPaper] = useReaderPaperBlock()
-  const { focusMode, toggleFocusMode } = useReaderFocusModeBlock({ paper })
+  const { focusMode, toggleFocusMode, isFull, controlsShown, bar } = useReaderFullPageBlock({ paper, showing, fullPage, marks: marking.bars, pageRef: viewportRef })
   const docked = toolbarHost !== null && !focusMode
   const { chromeVisible: scrubberVisible, toggleChrome: toggleScrubber } = useReaderChromeVisibilityBlock({
     scrollRef: viewportRef,
-    enabled: focusMode && readable,
+    enabled: focusMode && readable && !isFull,
   })
 
   const find = useDocumentFindBlock(showing && doc !== null && pdf.error === null, path)
@@ -221,16 +225,11 @@ export default function PdfDocumentBlock({
         className,
       )}
     >
-      {/* The window still needs a handle while the reader owns the whole
-          window, and the pill is too small to be one. A transparent strip
-          along the top edge takes that job — the same 2.25rem the traffic
-          lights sit in. */}
-      {focusMode && isElectron() && (
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 z-10 h-9 [-webkit-app-region:drag]" />
-      )}
+      {focusMode && <FullPageWindowHandleBlock />}
 
       <PdfToolbarBlock
         host={docked ? toolbarHost : null} onNight={paper === 'night' && (!docked || toolbarIsPill)}
+        fullPage={bar(!readable)}
         focusMode={focusMode}
         onToggleFocus={toggleFocusMode}
         path={path}
@@ -259,7 +258,7 @@ export default function PdfDocumentBlock({
           /* Clears the floating pill at the top of the scroll; after the first
              screen the pages run under it. The scroll padding does the same
              for page jumps. */
-          !docked && 'pt-14 scroll-pt-14',
+          !docked && !isFull && 'pt-14 scroll-pt-14',
         )}
         style={{
           touchAction: 'pan-x pan-y',
@@ -268,7 +267,7 @@ export default function PdfDocumentBlock({
         /* A tap on the page brings the scrubber back, the way every native
            reader behaves. Only while immersive — on desktop a click in the
            page is a selection gesture, not a chrome gesture. */
-        onClick={focusMode ? toggleScrubber : undefined}
+        onClick={focusMode && !isFull ? toggleScrubber : undefined}
       >
         {pdf.loading && <LoadingStateBlock shape="pane" label="Opening the PDF" />}
         {!pdf.loading && pdf.error && <DocumentFailedBlock what="This PDF" message={pdf.error} />}
@@ -372,7 +371,7 @@ export default function PdfDocumentBlock({
       )}
 
       {focusMode && readable && (
-        <PdfPageScrubberBlock pageNumber={pageNumber} numPages={numPages} visible={scrubberVisible} onSeek={goToPage} />
+        <PdfPageScrubberBlock pageNumber={pageNumber} numPages={numPages} visible={isFull ? controlsShown : scrubberVisible} onSeek={goToPage} />
       )}
     </div>
   )

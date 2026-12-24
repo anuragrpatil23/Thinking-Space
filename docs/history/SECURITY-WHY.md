@@ -115,7 +115,7 @@ Each heading is the rule a piece stood in.
 - asked for by Anurag 2026-12-17
 - Three handlers for sessions there are.
 - (2026-12-23)
-- This is not the embedded terminal that was removed (locked decision 13): the session stays in iTerm. macOS asks the person once whether the app may control iTerm (`NSAppleEventsUsageDescription`, and the apple-events entitlement for a hardened build).
+- This is not the embedded terminal that was removed (locked decision "No embedded terminal"): the session stays in iTerm. macOS asks the person once whether the app may control iTerm (`NSAppleEventsUsageDescription`, and the apple-events entitlement for a hardened build).
 
 ## The app can say which iTerm tabs an ended Claude Code session has left, and go to one, without reading what a tab shows
 

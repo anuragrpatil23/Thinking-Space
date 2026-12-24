@@ -19,6 +19,7 @@ import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/400-italic.css'
 import '@fontsource/ibm-plex-mono/600.css'
 import '@fontsource/ibm-plex-mono/600-italic.css'
+import { DOCUMENT_FONT_STACKS_BLOCK, readMarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
 import { cachedEditorThemeBlock } from './editorThemeCacheBlock'
 
 export type EditorTypographyProfileBlock = 'default' | 'focus'
@@ -46,6 +47,8 @@ export interface FocusTypographyOptionsBlock {
   /** Phone/compact surfaces drop the measure cap and shrink the padding —
    *  a 66ch column inside a 390px viewport reads as a narrow ribbon. */
   compact?: boolean
+  /** The face, size and leading a note is read in, as Settings has them. */
+  readingFace?: boolean
 }
 
 /** CM6 theme for the focus profile. Pairs with the `'dim'` marker mode in
@@ -54,13 +57,14 @@ export function createFocusTypographyThemeBlock(
   options: FocusTypographyOptionsBlock = {},
 ): Extension {
   const compact = options.compact ?? false
+  const reading = options.readingFace ? readMarkdownEditorSettingsBlock() : null
   const keyboardInset = `var(${FOCUS_KEYBOARD_INSET_VAR_BLOCK}, 0px)`
 
   return cachedEditorThemeBlock({
     '.cm-scroller': {
-      fontFamily: FOCUS_FONT_STACK_BLOCK,
-      fontSize: compact ? '16px' : '17px',
-      lineHeight: '1.8',
+      fontFamily: reading ? DOCUMENT_FONT_STACKS_BLOCK[reading.documentFontFamily] : FOCUS_FONT_STACK_BLOCK,
+      fontSize: reading ? `${reading.documentFontSizePx}px` : compact ? '16px' : '17px',
+      lineHeight: reading ? '1.75' : '1.8',
       // Plex Mono's default figures are fine, but disabling ligatures keeps
       // `->` and `!=` from fusing mid-sentence in prose.
       fontVariantLigatures: 'none',
@@ -72,7 +76,7 @@ export function createFocusTypographyThemeBlock(
       // characters of every line were unreachable (2026-08-01). The compact
       // flag still drops the cap outright; this is the guard for when a caller
       // forgets to set it.
-      maxWidth: compact ? '100%' : `min(${FOCUS_MEASURE_BLOCK}, 100%)`,
+      maxWidth: compact ? '100%' : `min(${reading ? '66ch' : FOCUS_MEASURE_BLOCK}, 100%)`,
       marginInline: 'auto',
       padding: compact
         ? `2rem 1.25rem calc(1.5rem + ${keyboardInset})`

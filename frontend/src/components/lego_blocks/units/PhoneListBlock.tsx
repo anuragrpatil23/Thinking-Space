@@ -128,8 +128,10 @@ export function PhoneListRowBlock({
  * `.ltm-app-main` by `--ltm-safe-top`, and padding here too stacked two status
  * bars' worth of dead space above the title.
  */
-export function PhoneLargeTitleBlock({ title, trailing, compactTitle, below }: {
+export function PhoneLargeTitleBlock({ title, leading, trailing, compactTitle, below }: {
   title: ReactNode
+  /** The way back, at the bar's leading edge, always visible. */
+  leading?: ReactNode
   /** Optional action rendered at the bar's trailing edge, always visible. */
   trailing?: ReactNode
   /** What the bar shows once the large title has gone under it, when that is
@@ -177,8 +179,10 @@ export function PhoneLargeTitleBlock({ title, trailing, compactTitle, below }: {
           )}
         />
         <div className="relative z-10 flex h-11 items-center justify-center px-4">
+          {leading && <div className="absolute left-1 flex max-w-[45%] items-center">{leading}</div>}
           <span className={cn(
             'truncate text-section font-semibold text-foreground',
+            leading && 'max-w-[45%]',
             'transition-opacity duration-150 ease-out',
             collapsed ? 'opacity-100' : 'opacity-0',
           )}>

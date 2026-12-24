@@ -578,6 +578,8 @@ async function runSmartSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<S
   } else {
     result = await runIncrementalSync(lastSync, fs, options)
   }
+  // Said in the debug console, for a phone too: whether a start read files or only compared their times.
+  console.info(`[sync] ${usedFullSync ? 'everything' : 'what changed'}: ${result.totalFiles} files compared, ${result.parsedNodes + result.skippedFiles + result.errors.length} read, ${result.deletedNodes} gone, ${result.durationMs} ms`)
   // After every sync, even a partial run or one that wrote nothing: listeners
   // also use it to look for what a walk cannot see (a search index that came
   // through iCloud). Search keeps its corpus when the cache was not written to.

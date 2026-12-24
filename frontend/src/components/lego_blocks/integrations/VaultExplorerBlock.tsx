@@ -11,7 +11,7 @@ import { useExplorerMenuBlock } from '@/components/lego_blocks/hooks/shared/useE
 import { useExplorerDropBlock } from '@/components/lego_blocks/hooks/shared/useExplorerDropBlock'
 import { useExplorerRowsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerRowsBlock'
 import { useExplorerGreetingBlock } from '@/components/lego_blocks/hooks/shared/useExplorerGreetingBlock'
-import { explorerRowMenuEntriesBlock } from '@/components/lego_blocks/units/explorerRowMenuBlock'
+import ExplorerOpenMenuBlock from '@/components/lego_blocks/units/ExplorerOpenMenuBlock'
 import ExplorerCalmHeaderBlock from '@/components/lego_blocks/integrations/ExplorerCalmHeaderBlock'
 import ExplorerToolbarBlock from '@/components/lego_blocks/integrations/ExplorerToolbarBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
@@ -22,12 +22,12 @@ import ExplorerGridBlock from '@/components/lego_blocks/integrations/ExplorerGri
 import { useExplorerFolderLabelsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFolderLabelsBlock'
 import SearchResultSummaryBlock from '@/components/lego_blocks/units/SearchResultSummaryBlock'
 import { WindowedRowsBlock } from '@/components/lego_blocks/units/WindowedRowsBlock'
+import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import { getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import type { VaultExplorerBlockProps, VaultExplorerHandle } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
-import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
 
 function VaultExplorerBlockInner({
@@ -50,6 +50,7 @@ function VaultExplorerBlockInner({
   collapseSearchToButton = false,
   calmHeader: calmHeaderProp = false,
   phoneLargeTitle = '',
+  phoneTitleTrailing,
   sessionTelemetry = null,
   ...handlers
 }: VaultExplorerBlockProps, ref: Ref<VaultExplorerHandle>) {
@@ -71,7 +72,8 @@ function VaultExplorerBlockInner({
   const numbersShown = useExplorerNumbersShownBlock()
   const { query, setQuery, normalizedQuery, filterActive, searchRanking, searchTokens, searchCollapsed, foldSearchBranch, isInMatchedFolder, searchListing, pathMatchesSearch } = useExplorerSearchBlock(listenToGlobalSyncRefresh)
 
-  const { pendingRename, setPendingRename, inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, beginInlineRename, cancelInlineRename, commitInlineRename } = useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePath })
+  const onIos = useUILayoutBlock().layout.surface === 'capacitor-ios'
+  const { pendingRename, setPendingRename, inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, beginInlineRename, cancelInlineRename, commitInlineRename } = useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePath, hideEndings: onIos })
 
   const treeScrollRef = useRef<HTMLDivElement | null>(null)
   useRevealOpenedFileBlock({ openedPath: selectedPath, selectedFilePath, onOpened: path => selectRow(path, 'file'), nodes, expandedPaths, setExpandedPaths, treeRef: treeScrollRef })
@@ -149,7 +151,7 @@ function VaultExplorerBlockInner({
 
   const { available: folderLabelsAvailable, folderLabel } = useExplorerFolderLabelsBlock(hideFolderLabels)
   const renderPath = useExplorerRowsBlock({
-    getNode, isExpanded, viewMode, numbersShown, folderLabel, selectedFilePath, selectedFolderPath, pickingFolder,
+    getNode, isExpanded, viewMode, numbersShown, hideEndings: onIos, folderLabel, selectedFilePath, selectedFolderPath, pickingFolder,
     filterActive, searchTokens, searchCollapsed, isInMatchedFolder, searchListing, telemetryFilterOn, activeTelemetry, describeTelemetryTouch,
     canDragFiles, canDragFolders, canDropOnRows, dropOverPath, setDropOverPath, handleDragOverTarget, handleDropOnTarget,
     inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, commitInlineRename, cancelInlineRename, setPendingRename,
@@ -200,7 +202,7 @@ function VaultExplorerBlockInner({
       hasLargeTitle && 'overflow-auto',
       className,
     )}>
-      {hasLargeTitle && <PhoneLargeTitleBlock title={largeTitle} />}
+      {hasLargeTitle && <PhoneLargeTitleBlock title={largeTitle} trailing={phoneTitleTrailing} />}
       <div className={cn(
         'ltm-vault-explorer-search-wrap px-3',
         // Second sticky row, parked directly under the compact bar's 44pt, so
@@ -222,6 +224,8 @@ function VaultExplorerBlockInner({
             {...viewProps}
             {...{ largeGreeting, helloNonce, sessionTelemetry, telemetrySession, telemetryFilterOn, telemetryListOpen, toggleTelemetryFilter, toggleTelemetryList, selectTelemetrySession, calmSessionLine, calmSearchFolded }}
             onToggleSearch={toggleSearch}
+            onIos={onIos}
+            onCollapseAll={onIos && expandedPaths.length > 1 ? collapseAll : undefined}
           />
         )}
 
@@ -308,13 +312,7 @@ function VaultExplorerBlockInner({
             </div>
           )}
       </div>
-      {contextMenu && (
-        <ContextMenuBlock
-          entries={explorerRowMenuEntriesBlock(contextMenu, { ...actions, runContextAction, beginInlineRename })}
-          position={{ x: contextMenu.x, y: contextMenu.y }}
-          onClose={() => setContextMenu(null)}
-        />
-      )}
+      <ExplorerOpenMenuBlock at={contextMenu} actions={{ ...actions, runContextAction, beginInlineRename }} onIos={onIos} onClose={() => setContextMenu(null)} />
     </div>
   )
 }

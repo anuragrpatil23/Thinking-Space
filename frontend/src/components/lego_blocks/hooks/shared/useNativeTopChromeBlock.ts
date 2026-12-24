@@ -19,13 +19,7 @@ interface UseNativeTopChromeOptions extends TopChromeStateBlock {
   onMenuTap: () => void
   onNavItemTap: (navItemId: string) => void
   onSearchTap: () => void
-  onOpenDebugTap: () => void
   onRefreshTap: () => void
-  onSyncTap: () => void
-  onRebuildTap: () => void
-  onGitCommitTap: () => void
-  onGitPushTap: () => void
-  onHeaderToggleTap: () => void
   onSidebarToggleTap: () => void
   onCreateTap: () => void
   onExpandBottomTap: () => void
@@ -37,13 +31,7 @@ interface NativeTopChromeCallbackRegistry {
   onMenuTap: () => void
   onNavItemTap: (navItemId: string) => void
   onSearchTap: () => void
-  onOpenDebugTap: () => void
   onRefreshTap: () => void
-  onSyncTap: () => void
-  onRebuildTap: () => void
-  onGitCommitTap: () => void
-  onGitPushTap: () => void
-  onHeaderToggleTap: () => void
   onSidebarToggleTap: () => void
   onCreateTap: () => void
   onExpandBottomTap: () => void
@@ -68,13 +56,7 @@ export function useNativeTopChromeBlock({
   onMenuTap,
   onNavItemTap,
   onSearchTap,
-  onOpenDebugTap,
   onRefreshTap,
-  onSyncTap,
-  onRebuildTap,
-  onGitCommitTap,
-  onGitPushTap,
-  onHeaderToggleTap,
   onSidebarToggleTap,
   onCreateTap,
   onExpandBottomTap,
@@ -89,23 +71,15 @@ export function useNativeTopChromeBlock({
   topScrimColor,
   bottomBarCollapsed,
   showSearch,
-  showTools,
-  toolsBadgeCount,
   canToggleSidebar,
   sidebarToggleActive,
   sidebarToggleLabel,
-  canToggleHeader,
-  headerToggleLabel,
   tabs,
   bottomBarHidden,
   canRefresh,
   syncActive,
   syncCompleted,
   syncTotal,
-  canSync,
-  canRebuild,
-  canGitCommit,
-  canGitPush,
   optionalNavItemIds,
   personalTabs,
 }: UseNativeTopChromeOptions): void {
@@ -113,13 +87,7 @@ export function useNativeTopChromeBlock({
     onMenuTap,
     onNavItemTap,
     onSearchTap,
-    onOpenDebugTap,
     onRefreshTap,
-    onSyncTap,
-    onRebuildTap,
-    onGitCommitTap,
-    onGitPushTap,
-    onHeaderToggleTap,
     onSidebarToggleTap,
     onCreateTap,
     onExpandBottomTap,
@@ -132,13 +100,7 @@ export function useNativeTopChromeBlock({
       onMenuTap,
       onNavItemTap,
       onSearchTap,
-      onOpenDebugTap,
       onRefreshTap,
-      onSyncTap,
-      onRebuildTap,
-      onGitCommitTap,
-      onGitPushTap,
-      onHeaderToggleTap,
       onSidebarToggleTap,
       onCreateTap,
       onExpandBottomTap,
@@ -148,19 +110,13 @@ export function useNativeTopChromeBlock({
   }, [
     onCloseTab,
     onCreateTap,
-    onGitCommitTap,
-    onGitPushTap,
-    onHeaderToggleTap,
     onMenuTap,
     onNavItemTap,
-    onOpenDebugTap,
     onExpandBottomTap,
-    onRebuildTap,
     onRefreshTap,
     onSearchTap,
     onSelectTab,
     onSidebarToggleTap,
-    onSyncTap,
   ])
 
   // Serialize tabs to a stable string so the dependency array uses a primitive
@@ -185,23 +141,15 @@ export function useNativeTopChromeBlock({
       topScrimColor,
       bottomBarCollapsed,
       showSearch,
-      showTools,
-      toolsBadgeCount,
       canToggleSidebar,
       sidebarToggleActive,
       sidebarToggleLabel,
-      canToggleHeader,
-      headerToggleLabel,
       tabs,
       bottomBarHidden,
       canRefresh,
       syncActive,
       syncCompleted,
       syncTotal,
-      canSync,
-      canRebuild,
-      canGitCommit,
-      canGitPush,
       optionalNavItemIds,
       personalTabs,
     }).catch((error: unknown) => {
@@ -210,10 +158,10 @@ export function useNativeTopChromeBlock({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- tabsJson and personalTabsJson are stable serializations of the lists
   }, [
     enabled, title, visible, activeNavItemId, topBarCollapsed, topBarDark, topScrimHidden, topScrimColor, bottomBarCollapsed,
-    showSearch, showTools, toolsBadgeCount,
+    showSearch, 
     canToggleSidebar, sidebarToggleActive, sidebarToggleLabel,
-    canToggleHeader, headerToggleLabel, tabsJson,
-    bottomBarHidden, canRefresh, syncActive, syncCompleted, syncTotal, canSync, canRebuild, canGitCommit, canGitPush,
+    tabsJson,
+    bottomBarHidden, canRefresh, syncActive, syncCompleted, syncTotal, 
     optionalNavItemIds, personalTabsJson,
   ])
 
@@ -232,13 +180,7 @@ export function useNativeTopChromeBlock({
             if (navItemId) callbackRegistryRef.current.onNavItemTap(navItemId)
           }),
           addTopChromeListenerBlock('topChromeSearchTap', () => callbackRegistryRef.current.onSearchTap()),
-          addTopChromeListenerBlock('topChromeOpenDebugTap', () => callbackRegistryRef.current.onOpenDebugTap()),
           addTopChromeListenerBlock('topChromeRefreshTap', () => callbackRegistryRef.current.onRefreshTap()),
-          addTopChromeListenerBlock('topChromeSyncTap', () => callbackRegistryRef.current.onSyncTap()),
-          addTopChromeListenerBlock('topChromeRebuildTap', () => callbackRegistryRef.current.onRebuildTap()),
-          addTopChromeListenerBlock('topChromeGitCommitTap', () => callbackRegistryRef.current.onGitCommitTap()),
-          addTopChromeListenerBlock('topChromeGitPushTap', () => callbackRegistryRef.current.onGitPushTap()),
-          addTopChromeListenerBlock('topChromeHeaderToggleTap', () => callbackRegistryRef.current.onHeaderToggleTap()),
           addTopChromeListenerBlock('topChromeSidebarToggleTap', () => callbackRegistryRef.current.onSidebarToggleTap()),
           addTopChromeListenerBlock('topChromeCreateTap', () => callbackRegistryRef.current.onCreateTap()),
           addTopChromeListenerBlock('topChromeExpandBottomTap', () => callbackRegistryRef.current.onExpandBottomTap()),

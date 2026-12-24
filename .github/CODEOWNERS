@@ -25,6 +25,9 @@
 /frontend/electron/src/lego_blocks/contentPolicyBlock.ts             @anuragrpatil23
 /frontend/electron/src/lego_blocks/widevineBlock.ts                  @anuragrpatil23
 /frontend/electron/src/lego_blocks/vaultPathGuardBlock.ts            @anuragrpatil23
+/frontend/src/services/lego_blocks/units/frameSiblingFilesBlock.ts   @anuragrpatil23
+/frontend/src/services/lego_blocks/integrations/frameSiblingReaderBlock.ts @anuragrpatil23
+/frontend/src/components/lego_blocks/hooks/integrations/useFrameSiblingFilesBlock.ts @anuragrpatil23
 /frontend/electron/src/lego_blocks/cspWhitelistBlock.ts              @anuragrpatil23
 /frontend/electron/src/lego_blocks/aiCredentialBlock.ts              @anuragrpatil23
 /frontend/electron/src/lego_blocks/aiKeysCoreBlock.ts                @anuragrpatil23

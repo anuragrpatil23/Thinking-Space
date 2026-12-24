@@ -3,7 +3,8 @@ import type { ExplorerMenuAtBlock, ExplorerPathKind, RunExplorerActionBlock, Vau
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPathBlock'
 
-type RowMenuActions = Pick<VaultExplorerBlockProps,
+/** What the menu can do: what the page gave, renaming in place, and how one of them is run. */
+export type ExplorerRowMenuActionsBlock = Pick<VaultExplorerBlockProps,
   | 'onOpenFileAsRuledNotebook'
   | 'onCreateFolder'
   | 'onCreateFile'
@@ -15,6 +16,7 @@ type RowMenuActions = Pick<VaultExplorerBlockProps,
   | 'onOpenInNewWindow'
   | 'onDuplicateFile'
   | 'onRenamePath'
+  | 'onMoveTo'
   | 'onDeleteFile'
   | 'onDeleteFolder'
   | 'onOpenInFinder'
@@ -22,12 +24,12 @@ type RowMenuActions = Pick<VaultExplorerBlockProps,
   | 'onShowInGraph'
 > & { runContextAction: RunExplorerActionBlock; beginInlineRename: (path: string, kind: ExplorerPathKind) => void }
 
-/** What the menu of a row in the file list offers. */
+/** What the menu of a row in the file list offers. `ios`: on the iPhone and iPad, fewer, and only what works there. */
 export function explorerRowMenuEntriesBlock(at: ExplorerMenuAtBlock, {
   onOpenFileAsRuledNotebook, onCreateFolder, onCreateFile, onCreateCsvFile, onCreateDrawing, onCreateLink, onCopyAbsolutePath, onOpenInNewTab,
-  onOpenInNewWindow, onDuplicateFile, onRenamePath, onDeleteFile, onDeleteFolder, onOpenInFinder, onOpenFolderAsNotebook, onShowInGraph,
+  onOpenInNewWindow, onDuplicateFile, onRenamePath, onMoveTo, onDeleteFile, onDeleteFolder, onOpenInFinder, onOpenFolderAsNotebook, onShowInGraph,
   runContextAction, beginInlineRename,
-}: RowMenuActions): ContextMenuEntryBlock[] {
+}: ExplorerRowMenuActionsBlock, ios = false): ContextMenuEntryBlock[] {
   const parentPath = at.kind === 'folder' ? at.path : getParentPath(at.path)
   const filePath = at.path
   const showFileActions = at.kind === 'file'
@@ -41,6 +43,7 @@ export function explorerRowMenuEntriesBlock(at: ExplorerMenuAtBlock, {
     { key: 'add-link', label: 'Add link here…', disabled: !onCreateLink, onClick: () => { void runContextAction(onCreateLink ? () => onCreateLink(parentPath) : undefined, { refreshPath: parentPath }) } },
     { key: 'copy-path', label: 'Copy path', disabled: !onCopyAbsolutePath, onClick: () => { void runContextAction(onCopyAbsolutePath ? () => onCopyAbsolutePath(filePath) : undefined) } },
     { key: 'rename', label: 'Rename', disabled: !onRenamePath, onClick: () => { beginInlineRename(filePath, at.kind) } },
+    ...(onMoveTo ? [{ key: 'move', label: 'Move to…', onClick: () => { void runContextAction(() => onMoveTo(filePath, at.kind), { refreshPath: getParentPath(filePath) }) } }] : []),
     { key: 'sep1', kind: 'separator' },
     ...(showFileActions ? [
       { key: 'open-tab', label: 'Open in new tab', disabled: !onOpenInNewTab, onClick: () => { void runContextAction(onOpenInNewTab ? () => onOpenInNewTab(filePath) : undefined) } },
@@ -55,5 +58,12 @@ export function explorerRowMenuEntriesBlock(at: ExplorerMenuAtBlock, {
     { key: 'sep2', kind: 'separator' },
     { key: 'delete', label: 'Delete', disabled: !onDelete, destructive: true, onClick: () => { void runContextAction(onDelete ? () => onDelete(filePath) : undefined, { refreshPath: getParentPath(filePath) }) } },
   ]
-  return entries
+  if (!ios) return entries
+  /* Under a finger: what is about this row, in three groups, and Delete last by itself. The rest is where it is
+     looked for: new things beside a file are in the list's own buttons, and a phone has no Finder and no path. */
+  const byKey = new Map(entries.map(entry => [entry.key, entry]))
+  return (showFileActions ? IOS_FILE_ROWS : IOS_FOLDER_ROWS).flatMap(key => byKey.get(key) ?? [])
 }
+
+const IOS_FILE_ROWS = ['open-tab', 'open-ruled-notebook', 'show-in-graph', 'sep1', 'rename', 'move', 'duplicate', 'sep2', 'delete']
+const IOS_FOLDER_ROWS = ['new-file', 'new-folder', 'new-csv', 'sep1', 'open-notebook', 'show-in-graph', 'rename', 'move', 'sep2', 'delete']

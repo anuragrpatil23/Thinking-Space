@@ -70,3 +70,14 @@ it('a page may name its tab, while it is the page in front', () => {
   act(() => result.current.tabs.syncActiveWorkspaceTabLabel('/feed', 'Moon news'))
   expect(result.current.tabs.workspaceTabs[0].label).toBe('Moon news')
 })
+
+it('the one place for a new note opens in its own tab, and is gone back to when a tab has it', () => {
+  const result = open('/settings')
+  act(() => result.current.tabs.openPlaceInTab('/new-thought'))
+  expect([result.current.path, routes(result)]).toEqual(['/new-thought', ['/settings', '/new-thought']])
+  act(() => result.current.tabs.openPlaceInTab('/new-thought'))
+  act(() => result.current.tabs.handleSelectWorkspaceTab(result.current.tabs.workspaceTabs[0].id))
+  expect(result.current.path).toBe('/settings')
+  act(() => result.current.tabs.openPlaceInTab('/new-thought'))
+  expect([result.current.path, routes(result)]).toEqual(['/new-thought', ['/settings', '/new-thought']])
+})
