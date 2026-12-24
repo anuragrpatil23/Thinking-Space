@@ -1,7 +1,15 @@
+import { formatTabMonthBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+
 // A table's filters by column heading, as Excel's AutoFilter: for each filtered
 // column, the values whose rows are shown. A column with no entry is not
 // filtered. An empty value is '' and is listed as (Blanks). Pure, so the table
 // and its tests share it (DataTableBlock).
+
+/** How a stored value of a column reads: the tab's own words, or a month for a day. */
+export function tableFilterWordsBlock(column: { filterLabel?: (value: string) => string; filterValue?: unknown } | undefined, kind: string | undefined): (value: string) => string {
+  if (column?.filterLabel) return column.filterLabel
+  return value => (kind === 'date' && !column?.filterValue && /^\d{4}-\d{2}$/.test(value) ? formatTabMonthBlock(`${value}-01`) : value)
+}
 
 /** By column key, the values ticked. A column absent here shows every row. */
 export type TableFiltersBlock = Readonly<Record<string, readonly string[]>>

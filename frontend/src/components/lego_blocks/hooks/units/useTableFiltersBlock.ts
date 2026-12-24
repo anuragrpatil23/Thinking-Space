@@ -2,8 +2,7 @@ import { useMemo } from 'react'
 import type { useTableViewBlock } from '@/components/lego_blocks/hooks/units/useTableViewBlock'
 import type { TableFilterPartBlock } from '@/components/lego_blocks/units/ui/DataTableFilterPartBlock'
 import type { TableFilterSaidBlock } from '@/components/lego_blocks/units/ui/DataTableFiltersOnBlock'
-import { formatTabMonthBlock } from '@/services/lego_blocks/units/tabFormatBlock'
-import { setTableFilterBlock, tableFilterChoicesBlock, type TableRangeBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
+import { setTableFilterBlock, tableFilterChoicesBlock, tableFilterWordsBlock, type TableRangeBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { tableColumnNameBlock, type TableColumnReadBlock, type TableValueColumnBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
 type Column<T> = TableValueColumnBlock<T> & { filterBy?: string; filterLabel?: (value: string) => string; filterValue?: unknown }
@@ -35,13 +34,7 @@ export function useTableFiltersBlock<T>({ view, columns, readOf, hasRanges, open
   })), [columns, filterColumns, readOf, hasRanges, all])
 
   const nameOf = (column: Column<T>) => column.filterBy ?? tableColumnNameBlock(column)
-  /** How a stored value reads: the tab's own words, or a month for a day. */
-  const sayValue = (key: string) => {
-    const column = columns.find(entry => entry.key === key)
-    if (column?.filterLabel) return column.filterLabel
-    return (value: string) => (/^\d{4}-\d{2}$/.test(value) && readOf.get(key)?.kind === 'date' && !column?.filterValue
-      ? formatTabMonthBlock(`${value}-01`) : value)
-  }
+  const sayValue = (key: string) => tableFilterWordsBlock(columns.find(entry => entry.key === key), readOf.get(key)?.kind)
   const isRanged = (key: string) => hasRanges && readOf.get(key)?.kind === 'number' && !filterColumns.some(column => column.key === key)
   const setFilter = (key: string, ticked: string[] | null) => view.setFilters(before => setTableFilterBlock(before, key, ticked, tableFilterChoicesBlock(all, filterColumns, before, key).map(choice => choice.value)))
   const setRange = (key: string, range: TableRangeBlock | null) => view.setRanges(({ [key]: _, ...others }) => (range && (range.more !== undefined || range.less !== undefined) ? { ...others, [key]: range } : others))

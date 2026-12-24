@@ -18,6 +18,8 @@ A plain list of rows is never turned into a list of lines (`tableLinesBlock.ts`)
 
 `useTableFiltersBlock.ts` holds what the headings' menus, the Filter menu and the line of filters share, so all three are one state. Only the open column's values are counted.
 
+`useTableGroupsBlock.ts` is the one place that says what the rows are divided by: the page's groups, a column the person picked (`tableGroupingBlock.ts`), or nothing. Whether a column has few values is judged on its first 2,000 rows, so that 100,000 cost nothing until one is picked. A group's id has the choice in it, so what is folded by business is not folded by year. A tree is made one list for it: a row under a parent of another kind would else stand in the wrong group.
+
 A look of the page's own (`looks`) is drawn in place of the rows, which are hidden, as behind the chart. Only the table and the chart turn over; a page's look changes at once. Which look it is in is kept with the layout.
 
 ## Rows under rows

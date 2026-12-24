@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DataTableFilterPartBlock, TABLE_MENU_ROW_CLASS_BLOCK, type TableFilterPartBlock } from '@/components/lego_blocks/units/ui/DataTableFilterPartBlock'
 import { tableSortWordsBlock } from '@/components/lego_blocks/units/ui/DataTableHeadingMenuBlock'
+import { MenuTickBlock, type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import type { TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import type { TableColumnKindBlock } from '@/services/lego_blocks/units/tableValuesBlock'
@@ -9,6 +10,7 @@ import { cn } from '@/lib/utils'
 
 /** The page of the menu that sorts, among those of the columns. */
 export const TABLE_SORT_PAGE_BLOCK = '#sort'
+const GROUP_PAGE = '#group'
 
 const Title = ({ children }: { children: ReactNode }) => <p className="px-2.5 pb-0.5 pt-1.5 text-caption font-semibold text-muted-foreground">{children}</p>
 
@@ -18,9 +20,9 @@ export interface TableSortChoiceBlock { key: string; name: string; kind: TableCo
 /**
  * What "Filter" on the bar opens: every column that can be filtered, with what
  * it is filtered by now; a press goes on to its values, in the same place. On a
- * phone it is a sheet from the bottom, and has the sort too.
+ * phone it is a sheet from the bottom, and has the sort and the groups too.
  */
-export function DataTableFilterMenuBlock({ anchor, columns, page, onPage, part, sorts, sort, onSort, onClose, asSheet }: {
+export function DataTableFilterMenuBlock({ anchor, columns, page, onPage, part, sorts, sort, onSort, groups, group, onClose, asSheet }: {
   anchor: Element
   /** In the person's order. `said` is what it is filtered by. */
   columns: Array<{ key: string; name: string; said?: string }>
@@ -31,6 +33,9 @@ export function DataTableFilterMenuBlock({ anchor, columns, page, onPage, part, 
   sorts?: TableSortChoiceBlock[]
   sort: TableSortBlock | null
   onSort: (sort: TableSortBlock | null) => void
+  /** What it can be divided by, and is now; on a phone, where Group has no place of its own. */
+  groups?: ContextMenuEntryBlock[]
+  group?: string
   onClose: () => void
   asSheet: boolean
 }) {
@@ -89,9 +94,19 @@ export function DataTableFilterMenuBlock({ anchor, columns, page, onPage, part, 
           </div>
           <button type="button" disabled={!sort} onClick={() => { onSort(null); onPage('') }} className={TABLE_MENU_ROW_CLASS_BLOCK}>Original order</button>
         </div>
+      ) : page === GROUP_PAGE && groups ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          {back('Group by')}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {groups.map(entry => (!('onClick' in entry) ? <hr key={entry.key} className="mx-2.5 my-1 border-border/70" /> : (
+              <button key={entry.key} type="button" aria-pressed={entry.checked} onClick={() => { entry.onClick(); onClose() }} className={TABLE_MENU_ROW_CLASS_BLOCK}><MenuTickBlock on={entry.checked} />{entry.label}</button>
+            )))}
+          </div>
+        </div>
       ) : (
         <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {sorts && sorts.length > 0 && row(TABLE_SORT_PAGE_BLOCK, 'Sort by', sorted?.name)}
+          {groups && row(GROUP_PAGE, 'Group by', group)}
           {columns.length > 0 && <Title>Filter by</Title>}
           {columns.map(column => row(column.key, column.name, column.said))}
         </div>
