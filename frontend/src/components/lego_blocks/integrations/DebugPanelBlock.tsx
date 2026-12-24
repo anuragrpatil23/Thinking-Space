@@ -17,6 +17,8 @@ import {
   listFrameRecordingsBlock,
   type FrameRecordingBlock,
 } from '@/services/lego_blocks/units/frameTimingBlock'
+import { DebugDiskBlock, DebugRunningBlock } from '@/components/lego_blocks/units/DebugHoldingsBlock'
+import { readWebSitePreferencesOrch } from '@/services/orchestrators/webSiteOrch'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import KeptSheetFocusBlock from '@/components/lego_blocks/units/KeptSheetFocusBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
@@ -420,12 +422,15 @@ function FrameRecorderSection() {
   )
 }
 
+/** Not every second: whatever is redrawn has the graphics part hold some 300 MB until all is still again, so a busy panel would mostly show itself. */
+const REFRESH_MS = 5000
+
 function PerformanceTab() {
-  const [tick, setTick] = useState(0)
+  const [, refresh] = useState(0)
+  useVisibleIntervalBlock(() => refresh(n => n + 1), REFRESH_MS)
   const [hostMetrics, setHostMetrics] = useState<DebugHostSnapshotBlock | null>(null)
   const [hostMetricsError, setHostMetricsError] = useState<string | null>(null)
 
-  useVisibleIntervalBlock(() => setTick(t => t + 1), 1000)
 
   const hasHostSnapshot = Boolean(window.electronAPI?.debugPerformanceSnapshot)
   const disposedRef = useRef(false)
@@ -465,8 +470,14 @@ function PerformanceTab() {
 
   useVisibleIntervalBlock(
     () => { void loadHostMetrics() },
-    hasHostSnapshot ? 1000 : null,
+    hasHostSnapshot ? REFRESH_MS : null,
   )
+
+  const [sites, setSites] = useState<ReadonlyMap<string, string>>(() => new Map())
+  useEffect(() => {
+    // Without the list a site is shown without its name.
+    void readWebSitePreferencesOrch().then(({ bookmarks }) => setSites(new Map(bookmarks.map(({ partition, name }) => [partition, name])))).catch(() => undefined)
+  }, [])
 
   const mem = perfMemory()
   const uptime = performance.now()
@@ -478,32 +489,17 @@ function PerformanceTab() {
 
   return (
     <div className="space-y-3 p-3">
-      <FrameRecorderSection />
       {hostMetrics && (
         <>
-          <MetricSection title="App health">
-            <MetricRow label="App CPU" value={fmtPercent(hostMetrics.appCpuPercent)} sub={`${hostMetrics.logicalCpuCount} logical cores`} />
-            <MetricRow label="App RAM used" value={fmtBytes(hostMetrics.appMemoryWorkingSetBytes)} sub={`${hostMetrics.processCount} processes`} />
-            <MetricRow label="App peak RAM" value={fmtBytes(hostMetrics.appMemoryPeakWorkingSetBytes)} />
-            <MetricRow label="Threads" value={hostMetrics.threadCount != null ? String(hostMetrics.threadCount) : 'Unavailable'} sub={`${hostMetrics.rendererProcessCount} renderer · ${hostMetrics.utilityProcessCount} utility`} />
+          <DebugRunningBlock parts={hostMetrics.parts} memoryBytes={hostMetrics.memoryBytes} isMemoryExact={hostMetrics.isMemoryExact} />
+          <DebugDiskBlock disk={hostMetrics.disk} sites={sites} />
+
+          <MetricSection title="Processor">
+            <MetricRow label="In use" value={fmtPercent(hostMetrics.appCpuPercent)} sub={`100% is one of ${hostMetrics.logicalCpuCount} cores`} />
+            {hostMetrics.threadCount != null && <MetricRow label="Threads" value={String(hostMetrics.threadCount)} />}
           </MetricSection>
 
-          <MetricSection title="App memory">
-            <MetricRow label="RAM Used" value={fmtBytes(hostMetrics.appMemoryWorkingSetBytes)} sub={`${hostMetrics.processCount} processes`} />
-            <MetricRow label="Peak RAM" value={fmtBytes(hostMetrics.appMemoryPeakWorkingSetBytes)} />
-            <div className="pb-1.5 pt-0.5">
-              <UsageBar
-                used={hostMetrics.appMemoryWorkingSetBytes}
-                total={Math.max(hostMetrics.appMemoryPeakWorkingSetBytes, hostMetrics.appMemoryWorkingSetBytes, 1)}
-                usedLabel={`${fmtBytes(hostMetrics.appMemoryWorkingSetBytes)} used`}
-                totalLabel={`peak ${fmtBytes(Math.max(hostMetrics.appMemoryPeakWorkingSetBytes, hostMetrics.appMemoryWorkingSetBytes))}`}
-              />
-            </div>
-          </MetricSection>
-
-          <MetricSection title="GPU">
-            <MetricRow label="GPU process CPU" value={hostMetrics.gpuProcessCpuPercent != null ? fmtPercent(hostMetrics.gpuProcessCpuPercent) : 'Unavailable'} />
-            <MetricRow label="GPU process RAM" value={hostMetrics.gpuProcessMemoryWorkingSetBytes != null ? fmtBytes(hostMetrics.gpuProcessMemoryWorkingSetBytes) : 'Unavailable'} sub={`${hostMetrics.gpuProcessCount} processes`} />
+          <MetricSection title="Graphics">
             <MetricRow label="GPU compositing" value={gpuCompositingStatus} />
             <MetricRow label="WebGL" value={gpuWebglStatus} />
             {(hostMetrics.gpuModel || hostMetrics.gpuRenderer) && (
@@ -513,26 +509,6 @@ function PerformanceTab() {
                 sub={hostMetrics.gpuModel && hostMetrics.gpuRenderer && hostMetrics.gpuRenderer !== hostMetrics.gpuModel ? hostMetrics.gpuRenderer : undefined}
               />
             )}
-          </MetricSection>
-
-          <MetricSection title="Top processes">
-            {hostMetrics.topProcesses.map((processMetric) => (
-              <div key={`${processMetric.pid}-${processMetric.type}`} className="flex items-start justify-between gap-3 py-1.5">
-                <div className="min-w-0">
-                  <p className="truncate text-label leading-4 text-foreground/90">
-                    {processMetric.name || processMetric.serviceName || processMetric.type}
-                  </p>
-                  <p className="font-mono text-micro text-muted-foreground/60">
-                    pid {processMetric.pid} · {processMetric.type}
-                    {processMetric.threads != null ? ` · ${processMetric.threads} threads` : ''}
-                  </p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="font-mono text-label leading-4 text-foreground/90">{fmtPercent(processMetric.cpuPercent)}</p>
-                  <p className="font-mono text-micro text-muted-foreground/60">{fmtBytes(processMetric.workingSetBytes)}</p>
-                </div>
-              </div>
-            ))}
           </MetricSection>
         </>
       )}
@@ -545,7 +521,7 @@ function PerformanceTab() {
 
       {/* Memory */}
       {mem ? (
-        <MetricSection title="Memory">
+        <MetricSection title="The page’s JavaScript">
           <MetricRow label="JS Heap Used" value={fmtBytes(mem.used)} sub={`/ ${fmtBytes(mem.total)} allocated`} />
           <MetricRow label="Heap limit" value={fmtBytes(mem.limit)} />
           <div className="pb-1.5 pt-0.5">
@@ -553,7 +529,7 @@ function PerformanceTab() {
           </div>
         </MetricSection>
       ) : (
-        <MetricSection title="Memory">
+        <MetricSection title="The page’s JavaScript">
           <div className="py-2 text-label leading-4 text-muted-foreground/50">Not available in this environment</div>
         </MetricSection>
       )}
@@ -562,8 +538,9 @@ function PerformanceTab() {
         <MetricSection title="Runtime">
           <MetricRow label="Uptime" value={fmtUptime(uptime)} />
           <MetricRow label="Resources loaded" value={String(resources.length)} sub={transferTotal > 0 ? fmtBytes(transferTotal) + ' transferred' : undefined} />
-          {hostMetrics && <MetricRow label="Browser process" value={String(hostMetrics.browserProcessCount)} sub={`${hostMetrics.processCount} total app processes`} />}
         </MetricSection>
+
+      <FrameRecorderSection />
 
       {/* Navigation timing */}
       {nav && (
@@ -577,7 +554,7 @@ function PerformanceTab() {
         </MetricSection>
       )}
 
-      <p className="text-right text-micro text-muted-foreground/40">Refreshes every second · tick {tick}</p>
+      <p className="text-right text-micro text-muted-foreground/40">Refreshes every {REFRESH_MS / 1000} seconds</p>
     </div>
   )
 }
@@ -662,8 +639,8 @@ export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear
         aria-label="Debug console"
         aria-hidden={!isOpen}
         data-ltm-sheet={isOpen ? '' : undefined} style={{ width: `min(96vw, ${sheet.width}px)` }}
-        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background/95 ${
-          isOpen ? 'animate-slide-in shadow-2xl backdrop-blur-xl' : 'translate-x-full'
+        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background ${
+          isOpen ? 'animate-slide-in shadow-2xl' : 'translate-x-full'
         }`}
       >
         {/* Header */}
