@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef } from 'react'
 import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
+import { canvasTileStopBlock } from '@/components/lego_blocks/hooks/shared/useCanvasKeysBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
 import CanvasWebWidgetBlock from './CanvasWebWidgetBlock'
@@ -149,7 +150,7 @@ function CanvasTileBlockImpl({
 
   return (
     <div
-      data-canvas-tile="true"
+      data-canvas-tile="true" {...canvasTileStopBlock(tile)}
       onMouseDown={handleBodyMouseDown}
       onMouseEnter={() => onHoverChange(tile.id)}
       onMouseLeave={() => onHoverChange(null)}
@@ -218,7 +219,7 @@ function CanvasTileBlockImpl({
           </div>
         )
       ) : tile.type === 'note' ? (
-        <NoteTileContent filePath={tile.filePath} fontSize={tile.fontSize ?? 'm'} />
+        <NoteTileContent filePath={tile.filePath} fontSize={tile.fontSize ?? 'm'} hasMark={Boolean(palette)} />
       ) : null}
 
       {/* Resize affordance — invisible hit-target at bottom-right corner. */}
@@ -245,9 +246,12 @@ function deriveNoteTitle(filePath: string): string {
 
 function NoteTileContent({
   filePath,
+  hasMark,
   fontSize,
 }: {
   filePath: string
+  /** A colour mark lies in the corner: the name begins beside it. */
+  hasMark: boolean
   fontSize: 's' | 'm' | 'l' | number
 }) {
   const theme = useCanvasThemeBlock()
@@ -275,7 +279,7 @@ function NoteTileContent({
       <div
         title={filePath}
         style={{
-          padding: '8px 14px',
+          padding: hasMark ? '8px 14px 8px 22px' : '8px 14px',
           borderBottom: `1px solid ${theme.tileBorder}`,
           background: theme.toolbarBg,
           color: theme.tileTextMuted,

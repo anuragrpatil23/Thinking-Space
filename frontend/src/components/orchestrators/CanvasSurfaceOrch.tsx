@@ -21,6 +21,7 @@ import CanvasEdgeGlowBlock, { type CanvasEdgeGlowHandle } from '@/components/leg
 import CanvasSkyBlock from '@/components/lego_blocks/units/CanvasSkyBlock'
 import { isOutsideBlock, toolbarPlaceBlock, visibleWorldBlock, worldPointBlock } from '@/components/lego_blocks/units/canvasViewBlock'
 import { useCanvasFocusLeavingBlock } from '@/components/lego_blocks/hooks/shared/useCanvasFocusLeavingBlock'
+import { useCanvasKeysBlock } from '@/components/lego_blocks/hooks/shared/useCanvasKeysBlock'
 import { useCanvasInboxBlock, type CanvasInboxBlock } from '@/components/lego_blocks/hooks/shared/useCanvasInboxBlock'
 import { useCanvasSettlingBlock } from '@/components/lego_blocks/hooks/shared/useCanvasSettlingBlock'
 import CanvasPopoversBlock, { type CanvasNoteSheet, type CanvasPopover } from '@/components/lego_blocks/integrations/CanvasPopoversBlock'
@@ -189,7 +190,7 @@ export default function CanvasSurfaceOrch({
   }
 
   useCanvasFocusLeavingBlock(board)
-
+  useCanvasKeysBlock({ containerRef, board, screenToWorld, centerOnWorld })
   const hold = useHoldForMenuBlock()
   const handleContextMenu = (e: React.MouseEvent) => {
     if (!isEmptySky(e)) return
