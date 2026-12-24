@@ -38,6 +38,9 @@
  "components/lego_blocks/integrations/RssFeedItemRowBlock.tsx": {
   "handMadeLabel": 1
  },
+ "components/lego_blocks/integrations/RssFeedPanelBlock.tsx": {
+  "handMadeButton": 3
+ },
  "components/lego_blocks/integrations/RssPhoneListBlock.tsx": {
   "handMadeButton": 1,
   "handMadeLabel": 1
@@ -49,12 +52,6 @@
   "handMadeLabel": 1
  },
  "components/lego_blocks/integrations/RssReelCardBlock.tsx": {
-  "handMadeButton": 1
- },
- "components/lego_blocks/integrations/RssReelsActionsBlock.tsx": {
-  "handMadeButton": 3
- },
- "components/lego_blocks/integrations/RssReelsBlock.tsx": {
   "handMadeButton": 1
  },
  "components/lego_blocks/integrations/WorkspaceProfilesSettingsBlock.tsx": {
@@ -70,7 +67,7 @@
   "handMadeButton": 1
  },
  "components/lego_blocks/units/CanvasTileToolbarBlock.tsx": {
-  "capitals": 3
+  "capitals": 1
  },
  "components/lego_blocks/units/ColorPaletteGridBlock.tsx": {
   "handMadeButton": 1
@@ -86,6 +83,9 @@
  },
  "components/lego_blocks/units/PdfMarkSettingsBlock.tsx": {
   "handMadeButton": 3
+ },
+ "components/lego_blocks/units/RssDeckCalendarBlock.tsx": {
+  "handMadeButton": 1
  },
  "components/lego_blocks/units/RssItemAnnotationMarksBlock.tsx": {
   "handMadeButton": 1

@@ -410,7 +410,7 @@ export default function NewNoteOrch() {
             isPhoneSurface ? 'pt-[calc(3.5rem+var(--ltm-safe-top))]' : 'pt-11',
           )}
         >
-          <NoteNoticesBlock message={composer.message} error={composer.error} onDismiss={() => composer.setMessage(null)} />
+          <NoteNoticesBlock message={composer.message} messageStays={composer.messageStays} error={composer.error} onDismiss={() => composer.setMessage(null)} />
           <div className="relative flex min-h-0 flex-1 flex-col">
             <NoteDraftBannerBlock
               drafts={composer.recoverableDrafts} besideFile={composer.draftsBesideFile} phone={isPhoneSurface}

@@ -192,7 +192,7 @@ Reaping rules:
   An empty file with *hand-written* frontmatter may be a deliberate stub.
 - **Never** delete while a journal entry claims unsaved text for that path.
 - **A board-inbox note is deleted only after a board write containing it
-  succeeds** (`boardInboxBlock`, `CanvasSurfaceOrch` `inbox`). The board is one
+  succeeds** (`boardInboxBlock`, `useCanvasInboxBlock`). The board is one
   file every holder overwrites whole, so phone notes never go into it directly,
   and only the desktop board pulls the inbox in — two pullers could each drop
   the other's placement and both delete the note's file.

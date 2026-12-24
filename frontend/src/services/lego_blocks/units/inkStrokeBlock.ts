@@ -172,3 +172,16 @@ export function deserializeInkStrokeBlock(
     createdAt: raw.createdAt,
   }
 }
+
+/** A pen's colour as the ink shows it. A colour that is not #rrggbb stays as it is. */
+export function inkColorWithOpacityBlock(color: string, opacity: number): string {
+  const alpha = Math.min(Math.max(Math.round(opacity), 1), 100) / 100
+  if (alpha >= 1) return color
+  const hex = color.replace('#', '')
+  if (hex.length !== 6) return color
+  const r = parseInt(hex.slice(0, 2), 16)
+  const g = parseInt(hex.slice(2, 4), 16)
+  const b = parseInt(hex.slice(4, 6), 16)
+  if ([r, g, b].some((n) => !Number.isFinite(n))) return color
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}

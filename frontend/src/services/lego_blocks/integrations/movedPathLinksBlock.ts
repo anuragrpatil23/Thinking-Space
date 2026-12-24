@@ -22,6 +22,27 @@ import {
 } from '@/services/lego_blocks/units/linkPathBlock'
 import { isSameOrChildPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 
+/** A move, and the note whose links are being read. Paths are clean. */
+interface MoveBlock {
+  /** Where the note was: its links were written there. */
+  notePath: string
+  /** Where it is now: the same, unless it moved along. */
+  notePathNow: string
+  sourcePath: string
+  targetPath: string
+  notesBefore: string[]
+  /** Every file before the move, for the links of a note that moved: only what leads to a file is a link. */
+  filesBefore: ReadonlySet<string>
+}
+
+const isDotted = (path: string): boolean => /^\.\.?\//.test(path.trim())
+
+function leadsToFile(path: string, files: ReadonlySet<string>): boolean {
+  const isThere = (one: string) => files.has(one) || files.has(`${one}.md`)
+  if (isThere(path)) return true
+  try { return isThere(decodeURIComponent(path)) } catch { return false } // a % that is a letter of the name
+}
+
 function formatWikilinkPathLikeOriginal(
   originalPath: string,
   currentPath: string,
@@ -81,19 +102,12 @@ function formatMarkdownLinkPathLikeOriginal(
   return rewritten
 }
 
-function resolveYamlScalarAbsolutePathBlock(
-  rawValue: string,
-  currentPath: string,
-  sourcePath: string,
-  candidatePathsBeforeMove: string[],
-): string | null {
+function resolveYamlScalarAbsolutePathBlock(rawValue: string, move: MoveBlock): string | null {
   const value = rawValue.trim()
   if (!isLikelyYamlPathScalarBlock(value)) return null
   if (value.startsWith('#') || hasUriSchemeBlock(value)) return null
 
-  const normalizedCurrentPath = normalizeLinkPathBlock(currentPath)
-  const normalizedSourcePath = normalizeLinkPathBlock(sourcePath)
-  const currentDir = dirnameLinkPathBlock(normalizedCurrentPath)
+  const currentDir = dirnameLinkPathBlock(move.notePath)
   const candidates: string[] = []
   const pushCandidate = (candidate: string) => {
     const normalized = normalizeLinkPathBlock(candidate)
@@ -102,9 +116,9 @@ function resolveYamlScalarAbsolutePathBlock(
   }
 
   const resolved = resolveWikilinkPathBlock({
-    currentPath: normalizedCurrentPath,
+    currentPath: move.notePath,
     target: value,
-    candidatePaths: candidatePathsBeforeMove,
+    candidatePaths: move.notesBefore,
   }).path
   if (resolved) pushCandidate(resolved)
 
@@ -121,18 +135,13 @@ function resolveYamlScalarAbsolutePathBlock(
   }
 
   for (const candidate of candidates) {
-    if (isSameOrChildPathBlock(candidate, normalizedSourcePath)) return candidate
+    if (isSameOrChildPathBlock(candidate, move.sourcePath)) return candidate
   }
-  return null
+  if (move.notePath === move.notePathNow || !isDotted(value)) return null
+  return candidates.find(candidate => leadsToFile(candidate, move.filesBefore)) ?? null
 }
 
-function rewriteYamlScalarValueBlock(
-  scalar: string,
-  currentPath: string,
-  sourcePath: string,
-  targetPath: string,
-  candidatePathsBeforeMove: string[],
-): string {
+function rewriteYamlScalarValueBlock(scalar: string, move: MoveBlock): string {
   const trimmed = scalar.trim()
   if (!trimmed) return scalar
 
@@ -142,15 +151,11 @@ function rewriteYamlScalarValueBlock(
       ? '\''
       : ''
   const unquoted = quote ? trimmed.slice(1, -1) : trimmed
-  const absolutePath = resolveYamlScalarAbsolutePathBlock(unquoted, currentPath, sourcePath, candidatePathsBeforeMove)
+  const absolutePath = resolveYamlScalarAbsolutePathBlock(unquoted, move)
   if (!absolutePath) return scalar
 
-  const movedAbsolutePath = remapPathAfterMoveBlock(
-    absolutePath,
-    normalizeLinkPathBlock(sourcePath),
-    normalizeLinkPathBlock(targetPath),
-  )
-  const rewrittenPath = formatWikilinkPathLikeOriginal(unquoted, remapPathAfterMoveBlock(currentPath, sourcePath, targetPath), movedAbsolutePath)
+  const movedAbsolutePath = remapPathAfterMoveBlock(absolutePath, move.sourcePath, move.targetPath)
+  const rewrittenPath = formatWikilinkPathLikeOriginal(unquoted, move.notePathNow, movedAbsolutePath)
   if (!rewrittenPath || rewrittenPath === unquoted) return scalar
 
   const rewrittenUnquoted = quote === '\''
@@ -161,13 +166,7 @@ function rewriteYamlScalarValueBlock(
   return quote ? `${quote}${rewrittenUnquoted}${quote}` : rewrittenUnquoted
 }
 
-function rewriteYamlFrontmatterPathScalarsBlock(
-  frontmatterBlock: string,
-  currentPath: string,
-  sourcePath: string,
-  targetPath: string,
-  candidatePathsBeforeMove: string[],
-): string {
+function rewriteYamlFrontmatterPathScalarsBlock(frontmatterBlock: string, move: MoveBlock): string {
   if (!frontmatterBlock) return frontmatterBlock
   const lineBreak = frontmatterBlock.includes('\r\n') ? '\r\n' : '\n'
   const lines = frontmatterBlock.split(/\r?\n/)
@@ -196,13 +195,7 @@ function rewriteYamlFrontmatterPathScalarsBlock(
     const commentSegment = commentStart >= 0 ? trimmedValue.slice(commentStart) : ''
     if (!scalarSegment) continue
 
-    const rewrittenScalar = rewriteYamlScalarValueBlock(
-      scalarSegment,
-      currentPath,
-      sourcePath,
-      targetPath,
-      candidatePathsBeforeMove,
-    )
+    const rewrittenScalar = rewriteYamlScalarValueBlock(scalarSegment, move)
     if (rewrittenScalar === scalarSegment) continue
 
     rewrittenLines[i] = `${prefix}${leadingValueWhitespace}${rewrittenScalar}${commentSegment ? ` ${commentSegment}` : ''}`
@@ -218,18 +211,20 @@ function rewriteYamlFrontmatterPathScalarsBlock(
 /** The note's text with every wikilink, markdown link and frontmatter path that led to `sourcePath`,
  *  or to something under it, leading to `targetPath`. Each keeps the form it was written in.
  *  `currentPath` is where the note was before the move: its links were written there. One that
- *  moved along gets them as they read from its new place. */
+ *  moved gets them as they read from its new place, also the ones to what stayed (`filesBefore`). */
 export function rewriteMovedPathsInMarkdownBlock(
   content: string,
   currentPath: string,
   sourcePath: string,
   targetPath: string,
   candidatePathsBeforeMove: string[],
+  filesBefore: ReadonlySet<string> = new Set(),
 ): string {
   const normalizedCurrentPath = normalizeLinkPathBlock(currentPath)
   const normalizedSourcePath = normalizeLinkPathBlock(sourcePath)
   const normalizedTargetPath = normalizeLinkPathBlock(targetPath)
   const pathAfterMove = remapPathAfterMoveBlock(normalizedCurrentPath, normalizedSourcePath, normalizedTargetPath)
+  const hasMoved = pathAfterMove !== normalizedCurrentPath
 
   const wikilinkTokens = splitTextByWikilinksBlock(content)
   const rewrittenWikilinks = wikilinkTokens.map((token) => {
@@ -242,7 +237,8 @@ export function rewriteMovedPathsInMarkdownBlock(
       target: token.target,
       candidatePaths: candidatePathsBeforeMove,
     })
-    if (!resolved.path || !isSameOrChildPathBlock(resolved.path, normalizedSourcePath)) return token.text
+    if (!resolved.path) return token.text
+    if (!isSameOrChildPathBlock(resolved.path, normalizedSourcePath) && !(hasMoved && isDotted(parsedTarget.path))) return token.text
 
     const movedResolvedPath = remapPathAfterMoveBlock(resolved.path, normalizedSourcePath, normalizedTargetPath)
     const rewrittenPath = formatWikilinkPathLikeOriginal(parsedTarget.path, pathAfterMove, movedResolvedPath)
@@ -281,7 +277,9 @@ export function rewriteMovedPathsInMarkdownBlock(
       const absoluteLinkPath = pathPart.startsWith('/')
         ? normalizeLinkPathBlock(pathPart.slice(1))
         : normalizeLinkPathBlock(joinLinkPathBlock(dirnameLinkPathBlock(normalizedCurrentPath), pathPart))
-      if (!absoluteLinkPath || !isSameOrChildPathBlock(absoluteLinkPath, normalizedSourcePath)) return full
+      if (!absoluteLinkPath) return full
+      if (!isSameOrChildPathBlock(absoluteLinkPath, normalizedSourcePath)
+        && !(hasMoved && !pathPart.startsWith('/') && leadsToFile(absoluteLinkPath, filesBefore))) return full
 
       const movedAbsolutePath = remapPathAfterMoveBlock(absoluteLinkPath, normalizedSourcePath, normalizedTargetPath)
       const rewrittenPath = formatMarkdownLinkPathLikeOriginal(pathPart, pathAfterMove, movedAbsolutePath)
@@ -293,13 +291,14 @@ export function rewriteMovedPathsInMarkdownBlock(
 
   const { frontmatter, body } = splitFrontmatterDocumentBlock(rewrittenLinks)
   if (!frontmatter) return rewrittenLinks
-  const rewrittenFrontmatter = rewriteYamlFrontmatterPathScalarsBlock(
-    frontmatter,
-    normalizedCurrentPath,
-    normalizedSourcePath,
-    normalizedTargetPath,
-    candidatePathsBeforeMove,
-  )
+  const rewrittenFrontmatter = rewriteYamlFrontmatterPathScalarsBlock(frontmatter, {
+    notePath: normalizedCurrentPath,
+    notePathNow: pathAfterMove,
+    sourcePath: normalizedSourcePath,
+    targetPath: normalizedTargetPath,
+    notesBefore: candidatePathsBeforeMove,
+    filesBefore,
+  })
   if (rewrittenFrontmatter === frontmatter) return rewrittenLinks
   return `${rewrittenFrontmatter}${body}`
 }

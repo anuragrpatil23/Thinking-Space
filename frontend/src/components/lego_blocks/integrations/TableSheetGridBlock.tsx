@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef } from 'react'
 import { DataSheetGrid, type DataSheetGridRef } from 'react-datasheet-grid'
 import 'react-datasheet-grid/dist/style.css'
 import '@/themes/tableGrid.css'
-import type { TableEditsBlock } from '@/components/lego_blocks/hooks/shared/useTableEditsBlock'
+import type { TableDocumentEditsBlock } from '@/components/lego_blocks/hooks/shared/useTableDocumentEditsBlock'
 import { useTableGridMenuBlock } from '@/components/lego_blocks/hooks/shared/useTableGridMenuBlock'
 import { tableGridColumnsBlock } from '@/components/lego_blocks/units/tableGridColumnsBlock'
 import TableGridFooterBlock from '@/components/lego_blocks/units/TableGridFooterBlock'
@@ -24,7 +24,7 @@ export function TableSheetGridBlock({ path, table, sheet, edits, isEditing, onOp
   path: string
   table: TableDocumentModelBlock
   sheet: TableSheetBlock
-  edits: TableEditsBlock
+  edits: TableDocumentEditsBlock
   isEditing: boolean
   /** Opens the file in Excel, or whatever opens it here. Not on the web. */
   onOpenOutside?: () => void

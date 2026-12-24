@@ -1,35 +1,15 @@
-import {
-  memo,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { memo, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import {
   ensureMarkdownFenceRenderersBlock,
 } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
-import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import { isUnsupportedFilePathBlock } from '@/services/lego_blocks/units/supportedTextFileBlock'
-import { useDocumentSaveBlock } from '@/components/lego_blocks/hooks/shared/useDocumentSaveBlock'
 import { useOpenNoteDraftsBlock } from '@/components/lego_blocks/hooks/shared/useOpenNoteDraftsBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useMarkdownHeaderMenuEntriesBlock } from '@/components/lego_blocks/hooks/useMarkdownHeaderMenuEntriesBlock'
 import type { EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
-import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
-import { buildObsidianOpenUrl } from '@/services/lego_blocks/integrations/obsidianLinkBlock'
-import { useDocumentLoadBlock } from '@/components/lego_blocks/hooks/shared/useDocumentLoadBlock'
-import { useOpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
-import { useDrawingSaveBlock } from '@/components/lego_blocks/hooks/shared/useDrawingSaveBlock'
 import { useDocumentRenameBlock } from '@/components/lego_blocks/hooks/shared/useDocumentRenameBlock'
-import {
-  getOpenInSystemLabelOrch,
-  openVaultPathInSystemOrch,
-} from '@/services/orchestrators/fileSystemOrch'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
-import { textReadingSourceOrch } from '@/services/orchestrators/readingMarksOrch'
 import { useDocumentHeaderHidingBlock } from '@/components/lego_blocks/hooks/shared/useDocumentHeaderHidingBlock'
 import { useHoldToEditBlock } from '@/components/lego_blocks/hooks/shared/useHoldToEditBlock'
 import { useDocumentMetaBlock } from '@/components/lego_blocks/hooks/shared/useDocumentMetaBlock'
@@ -40,9 +20,7 @@ import { isEpubDocumentPathBlock } from '@/services/lego_blocks/units/epubReader
 import GoogleDocDocumentBlock from '@/components/lego_blocks/integrations/GoogleDocDocumentBlock'
 import HtmlDocumentBlock from '@/components/lego_blocks/integrations/HtmlDocumentBlock'
 import MarkdownMiniNavBlock from '@/components/lego_blocks/integrations/MarkdownMiniNavBlock'
-import { preloadMarkdownRichEditorBlock } from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
-import { editorLanguageKindBlock } from '@/components/lego_blocks/units/editorLanguageKindBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { DocumentFailedBlock, DocumentOpeningBlock, DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
@@ -53,41 +31,35 @@ import {
   readMarkdownEditorSettingsBlock,
   type MarkdownEditorSettingsBlock,
 } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
-import { scheduleDeferredWork } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
-import { parseFrontmatterObject, splitFrontmatter } from '@/services/lego_blocks/units/frontmatterTextBlock'
-import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { useNoteFindBarBlock } from '@/components/lego_blocks/hooks/shared/useNoteFindBarBlock'
-import { useSessionTelemetryBlock } from '@/components/lego_blocks/hooks/units/useSessionTelemetryBlock'
 import { isTableDocumentPathBlock } from '@/services/lego_blocks/units/tableDocumentPathBlock'
 import { isPdfDocumentPathBlock } from '@/services/lego_blocks/units/pdfDocumentPathBlock'
 import { isGoogleDocDocumentPathBlock } from '@/services/lego_blocks/units/googleDocDocumentPathBlock'
 import { isImageDocumentPathBlock } from '@/services/lego_blocks/units/imageDocumentPathBlock'
-import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPathBlock'
 import { claimPageTopInsetBlock } from '@/services/lego_blocks/units/pageTopInsetBlock'
-import { isHtmlDocumentPathBlock } from '@/services/lego_blocks/units/htmlDocumentPathBlock'
-import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
-import { isLinkedCodeDocumentPathBlock, isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
-import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
-import { useScreenWakeLockBlock } from '@/components/lego_blocks/hooks/useScreenWakeLockBlock'
-import {
-  useReadingAttentionBlock,
-  type CanvasSamplersBlock,
-} from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
 import { UnsupportedFileDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/UnsupportedFileDocumentRuntimeBlock'
 import { ImageDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ImageDocumentRuntimeBlock'
 import { ReaderDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ReaderDocumentRuntimeBlock'
 import MarkdownDocumentEditPaneBlock from '@/components/lego_blocks/integrations/MarkdownDocumentEditPaneBlock'
-import ExcalidrawImmersiveEditBlock from '@/components/lego_blocks/integrations/ExcalidrawImmersiveEditBlock'
 import MarkdownDocumentHeaderBlock from '@/components/lego_blocks/integrations/MarkdownDocumentHeaderBlock'
-import { ExcalidrawDocumentBlock, ExcalidrawDocumentLazyBlock } from '@/components/lego_blocks/integrations/ExcalidrawDocumentLoaderBlock'
 import MarkdownDocumentViewPaneBlock from '@/components/lego_blocks/integrations/MarkdownDocumentViewPaneBlock'
 import { useMarkdownViewRenderingBlock } from '@/components/lego_blocks/hooks/shared/useMarkdownViewRenderingBlock'
+import { useDocumentAttentionBlock } from '@/components/lego_blocks/hooks/shared/useDocumentAttentionBlock'
+import { useDocumentEditingBlock } from '@/components/lego_blocks/hooks/shared/useDocumentEditingBlock'
+import { useNoteAiTouchBlock } from '@/components/lego_blocks/hooks/shared/useNoteAiTouchBlock'
+import CodeDocumentBodyBlock from '@/components/lego_blocks/integrations/CodeDocumentBodyBlock'
+import { CodeDocumentViewLazyBlock } from '@/components/lego_blocks/integrations/CodeDocumentViewLazyBlock'
+import { ExcalidrawDocumentLazyBlock } from '@/components/lego_blocks/integrations/ExcalidrawDocumentLoaderBlock'
+import { preloadMarkdownRichEditorBlock } from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
+import DocumentPaneFrameBlock from '@/components/lego_blocks/integrations/DocumentPaneFrameBlock'
+import DrawingDocumentBodyBlock from '@/components/lego_blocks/integrations/DrawingDocumentBodyBlock'
+import { scheduleDeferredWork } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { documentKindBlock, type DocumentKindBlock } from '@/components/lego_blocks/units/documentKindBlock'
 
 /* Opening a note must not load the machinery of every other kind of file
    (docs/reference/blocks/document-viewer-and-saving.md): each kind arrives when a file of
    that kind is opened, and the rich editor once the first note has settled. */
-const CodeDocumentViewBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/CodeDocumentViewBlock'))
 const TableDocumentBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/TableDocumentBlock'))
 
 export type MarkdownViewerMode = 'view' | 'edit'
@@ -119,6 +91,29 @@ export interface MarkdownDocumentBlockProps {
   topBarHidden?: boolean
 }
 
+/** Fetches the code an open file is about to need while the file is still being read. The editor waits until the
+ *  note is on screen: it costs the first paint nothing, and is there before anyone reaches the pencil. */
+function useDocumentPreloadBlock({ kind: { isExcalidrawDoc, isCodeDoc, isLinkedDocument }, isEditing, noteSettled }: {
+  kind: DocumentKindBlock
+  isEditing: boolean
+  /** The whole note is on screen. */
+  noteSettled: boolean
+}): void {
+  useEffect(() => {
+    if (isExcalidrawDoc) {
+      ExcalidrawDocumentLazyBlock.preload()
+      return
+    }
+    if (isCodeDoc) CodeDocumentViewLazyBlock.preload()
+    if (isLinkedDocument) return
+    if (isEditing) {
+      preloadMarkdownRichEditorBlock()
+      return
+    }
+    if (noteSettled) return scheduleDeferredWork(preloadMarkdownRichEditorBlock)
+  }, [isCodeDoc, isEditing, isExcalidrawDoc, isLinkedDocument, noteSettled])
+}
+
 function MarkdownTextDocumentRuntimeBlock({
   path,
   typographyProfile,
@@ -140,24 +135,13 @@ function MarkdownTextDocumentRuntimeBlock({
   const isIosSurface = layout.surface === 'capacitor-ios'
   const isElectronSurface = layout.surface === 'electron'
   const isIosPhone = isIosSurface && layout.mode === 'phone'
-  const [mode, setMode] = useState<MarkdownViewerMode>(initialMode)
-  const isEditing = mode === 'edit'
-  const file = useOpenFileBlock()
-  const {
-    content, setContent, draft, setDraft, typeDraft, showTyped, typedRef, hasTyped, draftTurn, baseMtime, setBaseMtime, baseCtime, setBaseHash, sizeBytes,
-    loading, error, saving, autoSaving, setAutoSaving, saveError, setSaveError, conflict, setConflict, lastSavedAt,
-  } = file
-  const [navigationError, setNavigationError] = useState<string | null>(null)
-  const [showAiPanel, setShowAiPanel] = useState(false)
+  const kind = documentKindBlock(path)
+  const { isExcalidrawDoc, isHtmlDoc, isCodeDoc, isProse, isLinkedDocument } = kind
   const [viewMindmapPanelOpen, setViewMindmapPanelOpen] = useState(false)
   const [readingToolsHost, setReadingToolsHost] = useState<HTMLElement | null>(null) // the header's place for Contents and Mindmap
-  const [editorSettings] = useState<MarkdownEditorSettingsBlock>(
-    () => readMarkdownEditorSettingsBlock(),
-  )
+  const [editorSettings] = useState<MarkdownEditorSettingsBlock>(() => readMarkdownEditorSettingsBlock())
   const [saveConfirmToken, setSaveConfirmToken] = useState(0)
-  const { meta, showMeta, setShowMeta } = useDocumentMetaBlock({ content, baseCtime, baseMtime, sizeBytes })
-  const isExcalidrawDoc = isExcalidrawPathBlock(path)
-  const readingSurfaceRef = useRef<HTMLDivElement | null>(null)
+  const surfaceRef = useRef<HTMLDivElement | null>(null)
   const contentScrollRef = useRef<HTMLDivElement | null>(null)
   // iPhone: this pane is card-white, so the shell's reserved status-bar inset
   // shows as a grey band above it. Ask for a paper-colored inset while we're
@@ -167,596 +151,141 @@ function MarkdownTextDocumentRuntimeBlock({
     if (!isIosPhone || !active) return
     return claimPageTopInsetBlock('paper')
   }, [isIosPhone, active])
-  const [excalidrawImmersive, setExcalidrawImmersive] = useState(false)
-  // While focus mode is up, the native iOS chrome hides so the fullscreen
-  // overlay owns the screen (it's a web-layer div — the native bar would
-  // cover its header otherwise).
-  useNativeChromeImmersionBlock(excalidrawImmersive)
-  const drawing = useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSurface, file, onSaved })
 
-  const hasTextChanges = isEditing && hasTyped
-  const hasChanges = isExcalidrawDoc ? (isEditing && drawing.hasChanges) : hasTextChanges
-
-  const { save: handleSave, saveNow: flushEdits, saveAll, setTextAside, adoptDraft, ownDraftId } = useDocumentSaveBlock({
-    path, isExcalidrawDoc, isEditing, hasTextChanges, file, drawing, onSaved,
+  const editing = useDocumentEditingBlock({
+    path, kind, active, initialMode, isIosSurface, onSaved, onClose,
+    onStartEditing: () => setViewMindmapPanelOpen(false),
   })
+  const { file, isEditing, navigationError, setNavigationError } = editing
+  const { content, draft, loading, error } = file
+  const details = useDocumentMetaBlock(file)
 
-  useDocumentLoadBlock({
-    path, initialMode, setMode, isEditing, hasChanges, isExcalidrawDoc, file,
-    onLoad: () => {
-      setNavigationError(null)
-      setExcalidrawImmersive(false)
-      drawing.startOver()
-    },
-  })
-
-  useEffect(() => {
-    if (!excalidrawImmersive) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setExcalidrawImmersive(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [excalidrawImmersive])
-
-  const filename = path.split('/').pop() || path
-  // A file from outside the vault shows its real folder, not vault crumbs, and
-  // cannot be renamed (main serves only the exact path it granted).
-  const isExternalDocument = isExternalDocumentPathBlock(path)
-  const isLinkedDocument = isLinkedDocumentPathBlock(path)
-  const breadcrumb = isLinkedDocument
-    ? linkedDocumentBreadcrumbBlock(path)
-    : isExternalDocument
-    ? path.slice(0, path.lastIndexOf('/')) || '/'
-    : path.split('/').slice(0, -1).join(' / ')
-  const canRenameInHeader = !isExternalDocument && !isLinkedDocument && !!(onOpenPathForEdit || onOpenPath)
-  const obsidianUrl = buildObsidianOpenUrl(path)
-  const openInSystemLabel = getOpenInSystemLabelOrch()
-  const canOpenInSystem = openInSystemLabel !== null && !isLinkedDocumentPathBlock(path)
-  const openInSystemButtonLabel = openInSystemLabel ?? 'System'
-  const openLinkedPath = onOpenPath ?? onOpenPathForEdit
-  const openRelatedThoughtPath = onOpenPathForEdit ?? onOpenPath
-  const normalizePathForCompare = useCallback((candidate: string): string => (
-    candidate
-      .trim()
-      .replace(/\\/g, '/')
-      .replace(/^\.?\//, '')
-      .toLowerCase()
-  ), [])
-
-  // HTML in a linked code folder is source to read, so it never runs as a page.
-  const isHtmlDoc = isHtmlDocumentPathBlock(path) && !isLinkedCodeDocumentPathBlock(path)
-  // Code files (.ts/.py/.json/…) are read/edited as code, never as markdown —
-  // the prose renderer wraps comments/imports as paragraphs. In view mode they
-  // get a read-only syntax-highlighted CM6 surface instead of ReactMarkdown.
-  const isCodeDoc = !isExcalidrawDoc && !isHtmlDoc && editorLanguageKindBlock(path).kind === 'code'
   // Back / Forward return to where you were in this note (useScrollMemoryBlock).
   const isThisNoteRoute = useCallback(
     (route: string) => parseTabRoute(route).search.get('file')?.trim() === path,
     [path],
   )
-  const { displayContent, renderedViewMarkdown, shownPieces, pendingFullRender, scrollViewToHeading } = useDocumentReadingTextBlock({
-    path, content, active, returnsToPlace: () => returnsToPlaceBlock(path, isThisNoteRoute), isProse: !isExcalidrawDoc && !isHtmlDoc && !isCodeDoc, isEditing, isHtmlDoc,
+  const text = useDocumentReadingTextBlock({
+    path, content, active, returnsToPlace: () => returnsToPlaceBlock(path, isThisNoteRoute), isProse, isEditing, isHtmlDoc,
     preserveNewlines: editorSettings.preserveNewlinesInViewMode, contentScrollRef,
   })
-
-  // Reading holds the display awake. Scoped to the *active*
-  // document in *view* mode: editing already produces a steady stream of taps
-  // that keep the idle timer happy, and an inactive/background tab isn't being
-  // read. Users can turn this off in Settings ▸ Theme.
-  //
-  // Excalidraw is the exception to the editing rule. A canvas in edit mode is
-  // still mostly *looked at* — a diagram or a page of handwritten notes you sit
-  // with and think about — and on iPad the Pencil hovering above the glass is
-  // not a touch, so the idle timer fires mid-thought exactly as it would while
-  // reading. The canvas therefore holds the lease in both modes.
-  //
-  // This predicate is also what "reading" means for time accounting, so the
-  // two consumers below share one expression rather than each deriving their
-  // own — a wake lock held while nothing is being counted (or the reverse)
-  // would be a silent disagreement about the same question.
-  // `active` is pane selection *within* a surface — it stays true for a
-  // document in a workspace tab you navigated away from, because every tab
-  // stays mounted behind `visibility: hidden`. A document nobody can see is
-  // not being read and must not hold the screen awake, so surface visibility
-  // is part of the same predicate. RouteActivityContextBlock defaults to true,
-  // so surfaces outside a provider (the slide-over, which is always on top)
-  // are unaffected.
-  const surfaceVisible = useRouteActivityBlock()
-  const attending = surfaceVisible && active && (!isEditing || isExcalidrawDoc)
-    && !loading && error === null
-  useScreenWakeLockBlock(attending)
-
-  // A reading span is filed against the document's uuid when it has one, so a
-  // rename doesn't split its history. Read off the saved content rather than
-  // the draft: an in-flight edit to the frontmatter should not retarget the
-  // sitting that is already underway.
-  const documentUuid = useMemo(() => {
-    const { frontmatter } = splitFrontmatter(content ?? '')
-    if (!frontmatter) return null
-    const raw = parseFrontmatterObject(frontmatter).uuid
-    return typeof raw === 'string' && raw.trim() ? raw.trim() : null
-  }, [content])
-
-  const readingTextSource = useMemo(() => textReadingSourceOrch(path, documentUuid), [documentUuid, path])
-
-  // The canvas publishes a viewport reader; reading attention pulls it to
-  // record *where* on the canvas the time went. Held as state so mounting the
-  // canvas restarts the sitting with stations enabled rather than silently
-  // measuring a canvas with no `where`.
-  const [canvasSamplers, setCanvasSamplers] = useState<CanvasSamplersBlock | null>(null)
-  const handleCanvasViewportSampler = useCallback(
-    (samplers: CanvasSamplersBlock | null) => setCanvasSamplers(samplers),
-    [],
-  )
-
+  const { displayContent, pendingFullRender } = text
   useScrollMemoryBlock(path, contentScrollRef, active && !loading && !pendingFullRender && content !== null && error === null, isThisNoteRoute)
-
-  useReadingAttentionBlock(countsAsReading && !isLinkedDocument ? path : null, attending, {
-    surfaceRef: readingSurfaceRef,
-    scrollRef: contentScrollRef,
-    uuid: documentUuid,
-    canvasSamplers,
-    inputs: { surfaceVisible, active, isEditing, loading, errored: error !== null },
+  const { readingTextSource, handleCanvasViewportSampler } = useDocumentAttentionBlock({
+    path, kind, content, loading, errored: error !== null, active, isEditing, countsAsReading, surfaceRef, scrollRef: contentScrollRef,
   })
 
-  // Live preview makes the view/edit split mostly ceremonial for text docs.
-  // Entering editing is a long-press on EVERY surface (mouse and touch alike):
-  // a plain click stays reading, holding ~450ms drops you into the editor at
-  // the press point. Uniform "hold to edit" kills accidental-edit clicks on
-  // desktop/Electron and matches the touch gesture, while the pencil stays as
-  // the discoverable primary. Excalidraw/HTML docs keep explicit edit only.
-  const livePreviewTextDoc = editorSettings.livePreviewSyntaxHiding && !isExcalidrawDoc && !isHtmlDocumentPathBlock(path)
-  const longPressToEditActive = livePreviewTextDoc
-  const { pendingEditCaretHintRef, clearLongPressTimer, handleViewPointerDown, handleViewPointerMove } = useHoldToEditBlock({
-    enabled: longPressToEditActive && !loading && !error,
-    startEditing: () => startEditing(),
-  })
+  // Holding goes into the editor at the place held, on every device. A click stays reading.
+  const longPressToEditActive = editorSettings.livePreviewSyntaxHiding && kind.canHoldToEdit
+  const hold = useHoldToEditBlock({ enabled: longPressToEditActive && !loading && !error, startEditing: editing.startEditing })
+  useDocumentPreloadBlock({ kind, isEditing, noteSettled: content !== null && !pendingFullRender })
 
-  // What this file is about to need, started while it is still being read. The
-  // editor waits until the note is on screen, so it costs the first paint
-  // nothing and is there before anyone can reach the pencil.
-  const noteSettled = content !== null && !pendingFullRender
-  useEffect(() => {
-    if (isExcalidrawDoc) {
-      ExcalidrawDocumentLazyBlock.preload()
-      return
-    }
-    if (isCodeDoc) CodeDocumentViewBlock.preload()
-    if (isLinkedDocument) return
-    if (isEditing) {
-      preloadMarkdownRichEditorBlock()
-      return
-    }
-    if (noteSettled) return scheduleDeferredWork(preloadMarkdownRichEditorBlock)
-  }, [isCodeDoc, isEditing, isExcalidrawDoc, isLinkedDocument, noteSettled])
-  const supportsMindmap = !isExcalidrawDoc
-    && !isHtmlDoc
-    && /\.md$/i.test(path)
-    && !/\.excalidraw\.md$/i.test(path)
   const hideTopBarInView = !isEditing && topBarHidden
   const fullScreen = useReaderFocusModeBlock({ escapeIsTaken: isEditing })
   const headerPeek = useHeaderPeekBlock(hideTopBarInView)
-  const { chromeContainerRef, headerHeight, isHeaderHidden, setIsHeaderHidden, hideHeaderOnScroll } = useDocumentHeaderHidingBlock({
-    hideTopBarInView, showMeta, isEditing, isIosPhone,
+  const { hideHeaderOnScroll, setIsHeaderHidden, ...header } = useDocumentHeaderHidingBlock({
+    hideTopBarInView, showMeta: details.showMeta, isEditing, isIosPhone,
   })
+  const find = useNoteFindBarBlock({ active, findCapable: isProse, isEditing, loading, headerRoom: header.isHeaderHidden ? 0 : header.headerHeight })
 
-  const findCapable = !isExcalidrawDoc && !isHtmlDoc && !isCodeDoc
-  const {
-    searchWords, findText, setFindText, findFocusKey, findQuery, findBarOpen, findBarTop, findMatches, openFind, closeFind,
-    stepFind, bodyEditorRef, viewerStripRef, readingTextRef, setReadingTextElement, reportEditFindMatches,
-  } = useNoteFindBarBlock({ active, findCapable, isEditing, loading, headerRoom: isHeaderHidden ? 0 : headerHeight })
-
-
-  const saveStatus: SaveStatusKindBlock = !isEditing
-    ? 'idle'
-    : (saving || autoSaving)
-      ? 'saving'
-      : saveError
-        ? 'failed'
-        : hasChanges ? 'pending' : 'saved'
-  const shouldPadViewerContent = !isEditing && !isExcalidrawDoc && !isHtmlDoc
-  const htmlHeaderCollapses = isHtmlDoc && !isEditing
-  const htmlRunsToEdges = htmlHeaderCollapses && !loading && !error && content !== null
-  // Exclude only true mobile Capacitor surfaces — NOT Electron. Capacitor's
-  // isNativePlatform() returns true on Electron, so `!isCapacitorNative` wrongly
-  // hid the rail there; gate on the resolved surface (which is 'electron' first).
-  const isMobileNativeSurface = layout.surface === 'capacitor-ios' || layout.surface === 'capacitor-android'
+  // By the surface, not by isNativePlatform(), which is true on Electron too.
+  const isMobileNativeSurface = isIosSurface || layout.surface === 'capacitor-android'
   const showMiniNavRail = layout.mode === 'desktop' && !isMobileNativeSurface && !isHtmlDoc
-  const sessionTelemetry = useSessionTelemetryBlock(showMiniNavRail)
-  const miniNavAiTouch = useMemo(() => {
-    if (!sessionTelemetry) return null
-    const rel = path.replace(/^\.?\//, '')
-    const kind = sessionTelemetry.all.files.get(rel) ?? sessionTelemetry.all.files.get(path)
-    if (!kind) return null
-    // Name the most recently active session that touched this note.
-    const session = sessionTelemetry.sessions.find(s => s.files.has(rel) || s.files.has(path))
-    return { kind, topic: session?.topic ?? '' }
-  }, [path, sessionTelemetry])
-  const {
-    draftFrontmatter, displayDraft, frontmatterMeta, memorizedSessions, setDraftFrontmatterYaml, handleApplyStewardSuggestion,
-  } = useDocumentPropertiesBlock({ content, draft, isEditing, setDraft })
-  const excalidrawEditorContent = useMemo(
-    () => (draft || content || ''),
-    [content, draft],
-  )
-  const {
-    filenameDraft, setFilenameDraft, isHeaderRenameActive, setIsHeaderRenameActive,
-    renaming, renameError, setRenameError, headerRenameInputRef, commitHeaderRename, startHeaderRename,
-  } = useDocumentRenameBlock({ path, filename, isEditing, canRenameInHeader, saveAll, onOpenPath, onOpenPathForEdit })
+  const miniNavAiTouch = useNoteAiTouchBlock(path, showMiniNavRail)
+  const properties = useDocumentPropertiesBlock({ content, draft, isEditing, setDraft: file.setDraft })
+  const canRenameInHeader = !kind.isExternalDocument && !isLinkedDocument && !!(onOpenPathForEdit || onOpenPath)
+  const rename = useDocumentRenameBlock({ path, filename: kind.filename, isEditing, canRenameInHeader, saveAll: editing.saveAll, onOpenPath, onOpenPathForEdit })
   // Fences an optional module draws (markdownFenceRendererBlock); a module loading redraws them.
   useEffect(() => { ensureMarkdownFenceRenderersBlock() }, [])
-  const { markdownRemarkPlugins, markdownRehypePlugins, shouldRelaxWhitespacePreservation, linkPreview, markdownComponents } = useMarkdownViewRenderingBlock({ openLinkedPath, path, setNavigationError, renderedViewMarkdown })
-
-  const startEditing = () => {
-    if (loading || error || isLinkedDocument) return
-    setViewMindmapPanelOpen(false)
-    setMode('edit')
-    setDraft(isExcalidrawDoc ? '' : (content ?? ''))
-    setShowAiPanel(false)
-    setSaveError(null)
-    setNavigationError(null)
-    setConflict(null)
-    setExcalidrawImmersive(isExcalidrawDoc)
-    drawing.editRequested()
-  }
+  const openLinkedPath = onOpenPath ?? onOpenPathForEdit
+  const { linkPreview, ...rendering } = useMarkdownViewRenderingBlock({ openLinkedPath, path, setNavigationError, renderedViewMarkdown: text.renderedViewMarkdown })
 
   const unsavedWords = useOpenNoteDraftsBlock({
-    path, phone: isIosPhone, content, ownDraftId, saveAll,
-    offers: countsAsReading && findCapable && !isLinkedDocument,
+    path, phone: isIosPhone, content, ownDraftId: editing.ownDraftId, saveAll: editing.saveAll,
+    offers: countsAsReading && isProse && !isLinkedDocument,
     text: isEditing ? draft : (content ?? ''),
-    readText: () => (isEditing ? typedRef.current : (content ?? '')),
-    showText: showTyped,
-    busy: loading || saving || autoSaving,
-    canSave: conflict === null, saveFailed: saveError !== null,
+    readText: () => (isEditing ? file.typedRef.current : (content ?? '')),
+    showText: file.showTyped,
+    busy: loading || file.saving || file.autoSaving,
+    canSave: file.conflict === null, saveFailed: file.saveError !== null,
     onStopped: setNavigationError,
-    onRestored: (id, text, file) => {
-      if (!isEditing) startEditing()
-      setNavigationError(null)
-      setContent(file.content)
-      setBaseMtime(file.mtime)
-      setBaseHash(file.hash)
-      setDraft(text)
-      adoptDraft(id, text)
-    },
+    onRestored: editing.restoreDraft,
   })
-
-  const leaveEditing = () => {
-    drawing.leave()
-    setMode('view')
-    setSaveError(null)
-    setConflict(null)
-    setShowAiPanel(false)
-    setAutoSaving(false)
-    setNavigationError(null)
-    setExcalidrawImmersive(false)
-  }
-
-  const useLatestConflictVersion = () => {
-    if (!conflict) return
-    setTextAside()
-    drawing.takeOtherVersion()
-    setContent(conflict.currentContent)
-    setDraft(isExcalidrawDoc ? '' : conflict.currentContent)
-    setBaseMtime(conflict.currentMtime)
-    setBaseHash(conflict.currentHash)
-    setSaveError(null)
-    setConflict(null)
-    setExcalidrawImmersive(false)
-  }
-
-  // Done = save, then back to the reading view. Nothing is written on the way
-  // back: the file may by then hold someone else's edit.
-  const finishEditing = async () => {
-    if (await flushEdits()) leaveEditing()
-  }
-
-  // ✕ always closes the note, from either view. It used to mean "leave
-  // editing" while editing and "close" otherwise — two clicks, two meanings,
-  // and in manual mode a silent discard (2026-10-28).
-  const saveBeforeLeaving = async () => !isEditing || baseMtime === null || await flushEdits()
-  const closeDocument = async () => {
-    if (await saveBeforeLeaving()) onClose?.()
-  }
-
-  // Escape leaves editing (flushes the draft first, so no work is lost). We
-  // defer to any handler that already consumed the key — notably CodeMirror's
-  // own Escape that closes its find panel (marks the event defaultPrevented).
-  const finishEditingRef = useRef(finishEditing)
-  finishEditingRef.current = finishEditing
-  useEffect(() => {
-    if (!active || mode !== 'edit' || isExcalidrawDoc) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
-      event.preventDefault()
-      void finishEditingRef.current()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [active, mode, isExcalidrawDoc])
-
-  const handleOpenInSystem = useCallback(() => {
-    if (!canOpenInSystem) return
-    setNavigationError(null)
-    void openVaultPathInSystemOrch(path).catch((err) => {
-      setNavigationError(err instanceof Error ? err.message : 'Failed to open file in system file manager')
-    })
-  }, [canOpenInSystem, path])
-
-  const headerMenuEntries = useMarkdownHeaderMenuEntriesBlock({ path, obsidianUrl, openInSystemButtonLabel, canOpenInSystem, handleOpenInSystem, isIosPhone, setNavigationError })
+  const headerMenuEntries = useMarkdownHeaderMenuEntriesBlock({ path, isIosPhone, setNavigationError })
 
   if (!active) {
     return <div className={cn('h-full min-h-0 bg-paper', className)} aria-hidden="true" />
   }
 
-  const loadingLines = <LoadingStateBlock shape="text" label="Opening the note" />
+  const stateRoom = cn(!isEditing && !isExcalidrawDoc && !isHtmlDoc && 'px-6 py-5')
+  const isReady = !loading && !error && content !== null
+  const htmlHeaderCollapses = isHtmlDoc && !isEditing
+  const htmlRunsToEdges = htmlHeaderCollapses && isReady
 
   return (
-    <div
-      ref={readingSurfaceRef}
-      className={cn(
-        // ts-md-viewer-root: a stable hook for surface-level padding
-        // overrides from styles/reading.css.
-        'ts-md-viewer-root flex min-h-0 flex-col bg-paper',
-        fullScreen.focusMode ? 'fixed inset-0 z-[70]' : 'h-full',
-        // An HTML page has its own background, so the gutter that is
-        // invisible around a white note frames it in white. The page runs to
-        // the pane's edges instead (the pane clips its rounded corners) and
-        // the header alone keeps the inset.
-        htmlRunsToEdges ? (besideSidebar ? 'py-0 pl-2 pr-0' : 'p-0') : isIosPhone ? 'px-2 pb-2 pt-0' /* the header right under the status bar, as a navigation bar */ : 'p-2',
-        className,
+    <DocumentPaneFrameBlock
+      surfaceRef={surfaceRef} scrollRef={contentScrollRef} onScroll={hideHeaderOnScroll}
+      find={find} pendingFullRender={pendingFullRender} headerPeek={headerPeek} peeks={hideTopBarInView}
+      isEditing={isEditing} isFullScreen={fullScreen.focusMode} isElectronSurface={isElectronSurface} isIosPhone={isIosPhone}
+      runsToEdges={htmlRunsToEdges} besideSidebar={besideSidebar} className={className}
+      ownScroller={(isExcalidrawDoc || isHtmlDoc) && !isEditing} isCanvas={isExcalidrawDoc}
+      beside={isReady && !isExcalidrawDoc && !pendingFullRender && showMiniNavRail && (
+        <MarkdownMiniNavBlock
+          content={isEditing ? properties.displayDraft : displayContent}
+          container={contentScrollRef.current}
+          useRenderedHeadings={!isEditing}
+          renderRootSelector="[data-markdown-nav-root]"
+          aiTouch={miniNavAiTouch}
+          className="fixed right-4 top-1/2 z-30 h-[42vh] max-h-[480px] min-h-[180px] -translate-y-1/2"
+        />
       )}
-      data-prevent-sheet-escape={isEditing ? 'true' : undefined}
-      data-ltm-corner-paper={htmlRunsToEdges || fullScreen.focusMode ? undefined : 'note' /* themes/page-corners.css */}
     >
-      {/* Room for the window's own buttons, and a handle to move it by. */}
-      {fullScreen.focusMode && <div aria-hidden="true" className={cn('shrink-0', isElectronSurface ? 'h-7 [-webkit-app-region:drag]' : 'h-[var(--ltm-safe-top,0px)]')} />}
-      <div className="relative min-h-0 flex-1">
-        {hideTopBarInView && !headerPeek.peeking && (
-          <div aria-hidden="true" className="absolute inset-x-0 top-0 z-50 h-2" {...headerPeek.zoneProps} />
-        )}
-        {findBarOpen && (
-          <div className="absolute right-4 z-50" style={{ top: findBarTop }}>
-            <NoteFindBarBlock
-              value={findText ?? searchWords.join(' ')}
-              onChange={setFindText}
-              count={findQuery ? (findMatches?.count || (pendingFullRender ? null : findMatches?.count ?? null)) : 0}
-              current={findMatches?.current ?? -1}
-              emptyLabel={findText === null ? 'not in the text' : 'no matches'}
-              onStep={stepFind}
-              onClose={closeFind}
-              focusKey={findFocusKey}
-            />
-          </div>
-        )}
-        <div
-          ref={contentScrollRef}
-          onScroll={hideHeaderOnScroll}
-          className={cn(
-            'relative h-full min-h-0 p-0',
-            // overflow-x must be pinned: overflow-y-auto alone computes
-            // overflow-x from visible to auto, making the pane horizontally
-            // pannable on iOS (elastic "website wiggle") the moment any
-            // content overflows by a pixel. touch-action pan-y drops
-            // horizontal touch pans at this level entirely; inner scrollers
-            // (code blocks, tables, CM6) still pan-x fine — touch-action on
-            // an ancestor above the scroller doesn't constrain it.
-            // An HTML page is its own scroller (like the Excalidraw canvas):
-            // letting this pane scroll too stacks a second scrollbar on it.
-            (isExcalidrawDoc || isHtmlDoc) && !isEditing ? 'flex flex-col overflow-hidden' : (isExcalidrawDoc ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden [touch-action:pan-y]'),
-          )}
-        >
-          <MarkdownDocumentHeaderBlock
-            headerHeight={headerHeight} pacerScrollRef={contentScrollRef}
-            isFullScreen={fullScreen.focusMode} toggleFullScreen={fullScreen.toggleFocusMode}
-            besideSidebar={besideSidebar}
-            breadcrumb={breadcrumb}
-            canRenameInHeader={canRenameInHeader}
-            chromeContainerRef={chromeContainerRef}
-            closeDocument={closeDocument} saveBeforeLeaving={saveBeforeLeaving}
-            commitHeaderRename={commitHeaderRename}
-            error={error}
-            filename={filename}
-            filenameDraft={filenameDraft}
-            finishEditing={finishEditing}
-            frontmatterMeta={frontmatterMeta}
-            handleSave={handleSave}
-            headerMenuEntries={headerMenuEntries}
-            headerPeek={headerPeek}
-            headerRenameInputRef={headerRenameInputRef}
-            hideTopBarInView={hideTopBarInView}
-            htmlHeaderCollapses={htmlHeaderCollapses}
-            htmlRunsToEdges={htmlRunsToEdges}
-            isEditing={isEditing}
-            isExcalidrawDoc={isExcalidrawDoc}
-            isExternalDocument={isExternalDocument}
-            isHeaderHidden={isHeaderHidden}
-            isHeaderRenameActive={isHeaderRenameActive}
-            isIosPhone={isIosPhone}
-            isLinkedDocument={isLinkedDocument}
-            lastSavedAt={lastSavedAt}
-            loading={loading}
-            longPressToEditActive={longPressToEditActive}
-            memorizedSessions={memorizedSessions}
-            meta={meta}
-            onClose={onClose}
-            onOpenAsNotebook={onOpenAsNotebook}
-            setReadingToolsHost={setReadingToolsHost} mindmapOpen={viewMindmapPanelOpen} setMindmapOpen={setViewMindmapPanelOpen}
-            path={path}
-            renameError={renameError}
-            renaming={renaming}
-            saveConfirmToken={saveConfirmToken}
-            saveStatus={saveStatus}
-            saving={saving}
-            setDraftFrontmatterYaml={setDraftFrontmatterYaml}
-            setExcalidrawImmersive={setExcalidrawImmersive}
-            setFilenameDraft={setFilenameDraft}
-            setIsHeaderRenameActive={setIsHeaderRenameActive}
-            setRenameError={setRenameError}
-            setSaveConfirmToken={setSaveConfirmToken}
-            setShowMeta={setShowMeta}
-            showCloseButton={showCloseButton}
-            showMeta={showMeta}
-            startEditing={startEditing}
-            startHeaderRename={startHeaderRename}
-          />
+      <MarkdownDocumentHeaderBlock
+        {...kind} {...file} {...editing} {...details} {...header} {...properties} {...rename}
+        path={path} canRenameInHeader={canRenameInHeader} headerMenuEntries={headerMenuEntries}
+        pacerScrollRef={contentScrollRef} headerPeek={headerPeek} hideTopBarInView={hideTopBarInView}
+        isFullScreen={fullScreen.focusMode} toggleFullScreen={fullScreen.toggleFocusMode}
+        besideSidebar={besideSidebar} isIosPhone={isIosPhone} htmlHeaderCollapses={htmlHeaderCollapses} htmlRunsToEdges={htmlRunsToEdges}
+        longPressToEditActive={longPressToEditActive} saveConfirmToken={saveConfirmToken} setSaveConfirmToken={setSaveConfirmToken}
+        setReadingToolsHost={setReadingToolsHost} mindmapOpen={viewMindmapPanelOpen} setMindmapOpen={setViewMindmapPanelOpen}
+        onClose={onClose} showCloseButton={showCloseButton} onOpenAsNotebook={onOpenAsNotebook}
+      />
+      {loading && <div className={stateRoom}><LoadingStateBlock shape="text" label="Opening the note" /></div>}
+      {error && <div className={stateRoom}><DocumentFailedBlock message={error} /></div>}
+      {linkPreview.card}
+      {isReady && unsavedWords}
+      {!loading && !error && <DocumentProblemBlock message={navigationError} className={isIosPhone ? 'px-3 pt-2.5' : 'px-6 pt-4'} />}
 
-          {loading && (
-            <div className={cn(shouldPadViewerContent && 'px-6 py-5')}>{loadingLines}</div>
-          )}
-
-          {error && (
-            <div className={cn(shouldPadViewerContent && 'px-6 py-5')}><DocumentFailedBlock message={error} /></div>
-          )}
-
-          {linkPreview.card}
-
-          {!loading && !error && content !== null && unsavedWords}
-
-          {!loading && !error && <DocumentProblemBlock message={navigationError} className={isIosPhone ? 'px-3 pt-2.5' : 'px-6 pt-4'} />}
-
-          {!loading && !error && content !== null && !isEditing && isExcalidrawDoc && (
-            <ExcalidrawDocumentBlock content={content} filePath={path} onOpenPath={openLinkedPath} onViewportSamplerChange={handleCanvasViewportSampler} toolsHost={readingToolsHost} className="flex-1 min-h-0" />
-          )}
-
-          {!loading && !error && content !== null && !isEditing && !isExcalidrawDoc && isHtmlDoc && (
-            <HtmlDocumentBlock html={displayContent} path={path} active={active} onChromeHiddenChange={setIsHeaderHidden} className="min-h-0 flex-1" />
-          )}
-
-          {!loading && !error && content !== null && !isEditing && !isExcalidrawDoc && !isHtmlDoc && isCodeDoc && (
-            <div
-              className={cn(isIosPhone ? 'px-2 py-3' : 'px-4 py-5')}
-              onPointerDown={handleViewPointerDown}
-              onPointerMove={handleViewPointerMove}
-              onPointerUp={clearLongPressTimer}
-              onPointerCancel={clearLongPressTimer}
-              onPointerLeave={clearLongPressTimer}
-            >
-              <Suspense fallback={loadingLines}>
-                <CodeDocumentViewBlock content={content} path={path} colorMode={resolvedColorMode === 'dark' ? 'dark' : 'light'} />
-              </Suspense>
-            </div>
-          )}
-
-          {!loading && !error && content !== null && !isEditing && !isExcalidrawDoc && !isHtmlDoc && !isCodeDoc && (
-            <MarkdownDocumentViewPaneBlock
-              editorSettings={editorSettings}
-              clearLongPressTimer={clearLongPressTimer}
-              contentScrollRef={contentScrollRef}
-              countsAsReading={countsAsReading}
-              displayContent={displayContent}
-              handleViewPointerDown={handleViewPointerDown}
-              handleViewPointerMove={handleViewPointerMove}
-              headerHeight={headerHeight}
-              hideTopBarInView={hideTopBarInView}
-              isHeaderHidden={isHeaderHidden}
-              isIosPhone={isIosPhone} readingToolsHost={readingToolsHost}
-              isLinkedDocument={isLinkedDocument}
-              markdownComponents={markdownComponents}
-              markdownRehypePlugins={markdownRehypePlugins}
-              markdownRemarkPlugins={markdownRemarkPlugins}
-              path={path}
-              pendingFullRender={pendingFullRender}
-              readingTextRef={readingTextRef}
-              readingTextSource={readingTextSource}
-              renderedViewMarkdown={renderedViewMarkdown}
-              shownPieces={shownPieces}
-              scrollViewToHeading={scrollViewToHeading}
-              setReadingTextElement={setReadingTextElement}
-              setViewMindmapPanelOpen={setViewMindmapPanelOpen}
-              shouldRelaxWhitespacePreservation={shouldRelaxWhitespacePreservation}
-              supportsMindmap={supportsMindmap}
-              viewMindmapPanelOpen={viewMindmapPanelOpen}
-              viewerStripRef={viewerStripRef}
-            />
-          )}
-
-        {!loading && !error && content !== null && isEditing && isExcalidrawDoc && !excalidrawImmersive && (
-          <div className="space-y-4">
-            <ExcalidrawDocumentBlock
-              content={excalidrawEditorContent}
-              editable
-              onSceneChange={drawing.handleSceneChange}
-              onApiChange={drawing.handleApiChange}
-              filePath={path}
-              onOpenPath={openLinkedPath}
-              onViewportSamplerChange={handleCanvasViewportSampler}
-              className="h-[52vh] sm:h-[60vh] lg:h-[72vh]"
-            />
-            {drawing.recovery}
-            <DocumentProblemBlock message={saveError} onLoadLatest={conflict ? useLatestConflictVersion : undefined} />
-          </div>
-        )}
-
-        {!loading && !error && content !== null && isEditing && isExcalidrawDoc && excalidrawImmersive && (
-          <ExcalidrawImmersiveEditBlock
-            annotationRecoveryBlock={drawing.recovery}
-            excalidrawEditorContent={excalidrawEditorContent}
-            filename={filename}
-            finishEditing={finishEditing}
-            handleCanvasViewportSampler={handleCanvasViewportSampler}
-            handleExcalidrawApiChange={drawing.handleApiChange}
-            handleExcalidrawSceneChange={drawing.handleSceneChange}
-            isElectronSurface={isElectronSurface}
-            isIosSurface={isIosSurface}
-            lastSavedAt={lastSavedAt}
-            openLinkedPath={openLinkedPath}
-            path={path}
-            saveStatus={saveStatus}
-            saving={saving}
-            setExcalidrawImmersive={setExcalidrawImmersive}
-          />
-        )}
-
-        {!loading && !error && content !== null && isEditing && !isExcalidrawDoc && (
-          <MarkdownDocumentEditPaneBlock
-            autoSaving={autoSaving}
-            bodyEditorRef={bodyEditorRef}
-            conflict={conflict}
-            displayDraft={displayDraft}
-            draftFrontmatter={draftFrontmatter}
-            findCapable={findCapable}
-            findQuery={findQuery}
-            handleApplyStewardSuggestion={handleApplyStewardSuggestion}
-            handleSave={handleSave}
-            isExcalidrawDoc={isExcalidrawDoc}
-            isIosPhone={isIosPhone}
-            layout={layout}
-            loading={loading}
-            normalizePathForCompare={normalizePathForCompare}
-            openFind={openFind}
-            openLinkedPath={openLinkedPath}
-            openRelatedThoughtPath={openRelatedThoughtPath}
-            path={path}
-            pendingEditCaretHintRef={pendingEditCaretHintRef}
-            reportEditFindMatches={reportEditFindMatches}
-            saveError={saveError}
-            saving={saving}
-            draftTurn={draftTurn}
-            setDraft={setDraft}
-            typeDraft={typeDraft}
-            setSaveConfirmToken={setSaveConfirmToken}
-            setShowAiPanel={setShowAiPanel}
-            showAiPanel={showAiPanel}
-            typographyProfile={typographyProfile}
-            useLatestConflictVersion={useLatestConflictVersion}
-          />
-        )}
-
-        </div>
-
-        {!loading && !error && content !== null && !isExcalidrawDoc && !pendingFullRender && showMiniNavRail && (
-          <MarkdownMiniNavBlock
-            content={isEditing ? displayDraft : displayContent}
-            container={contentScrollRef.current}
-            useRenderedHeadings={!isEditing}
-            renderRootSelector="[data-markdown-nav-root]"
-            aiTouch={miniNavAiTouch}
-            className="fixed right-4 top-1/2 z-30 h-[42vh] max-h-[480px] min-h-[180px] -translate-y-1/2"
-          />
-        )}
-      </div>
-    </div>
+      {isReady && isExcalidrawDoc && (
+        <DrawingDocumentBodyBlock
+          path={path} filename={kind.filename} content={content} editing={editing} handleCanvasViewportSampler={handleCanvasViewportSampler}
+          openLinkedPath={openLinkedPath} toolsHost={readingToolsHost} isElectronSurface={isElectronSurface} isIosSurface={isIosSurface}
+        />
+      )}
+      {isReady && !isEditing && isHtmlDoc && (
+        <HtmlDocumentBlock html={displayContent} path={path} active={active} onChromeHiddenChange={setIsHeaderHidden} className="min-h-0 flex-1" />
+      )}
+      {isReady && !isEditing && isCodeDoc && (
+        <CodeDocumentBodyBlock content={content} path={path} colorMode={resolvedColorMode === 'dark' ? 'dark' : 'light'} isIosPhone={isIosPhone} hold={hold} />
+      )}
+      {isReady && !isEditing && isProse && (
+        <MarkdownDocumentViewPaneBlock
+          {...text} {...rendering} {...hold} {...find} {...header}
+          path={path} editorSettings={editorSettings} contentScrollRef={contentScrollRef}
+          countsAsReading={countsAsReading} readingTextSource={readingTextSource} readingToolsHost={readingToolsHost}
+          hideTopBarInView={hideTopBarInView} isIosPhone={isIosPhone} isLinkedDocument={isLinkedDocument}
+          supportsMindmap={kind.supportsMindmap} viewMindmapPanelOpen={viewMindmapPanelOpen} setViewMindmapPanelOpen={setViewMindmapPanelOpen}
+        />
+      )}
+      {isReady && isEditing && !isExcalidrawDoc && (
+        <MarkdownDocumentEditPaneBlock
+          {...file} {...editing} {...properties} {...find}
+          path={path} isExcalidrawDoc={isExcalidrawDoc} findCapable={isProse} pendingEditCaretHintRef={hold.pendingEditCaretHintRef}
+          isIosPhone={isIosPhone} layout={layout} typographyProfile={typographyProfile} setSaveConfirmToken={setSaveConfirmToken}
+          openLinkedPath={openLinkedPath} openRelatedThoughtPath={onOpenPathForEdit ?? onOpenPath}
+        />
+      )}
+    </DocumentPaneFrameBlock>
   )
 }
 

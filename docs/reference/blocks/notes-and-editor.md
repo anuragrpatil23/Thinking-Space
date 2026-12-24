@@ -17,7 +17,8 @@ Part of the [key blocks reference](README.md). **Open when:** touching post-its,
   | when it is saved by itself | `useNoteSaveTimesBlock` |
   | how it is saved, and what happens when that fails | `useNoteSavingBlock`, over `writeNoteOrch` (`thoughts.create`, or `saveThoughtEdit` with its version check) |
   | the empty file a deleted letter leaves | `useNoteHuskCleanupBlock`, `reapNoteHuskBlock` |
-  | moving a note to another folder | `moveNoteOrch` |
+  | moving a note to another folder | `useNoteMoveBlock` (when), `moveNoteOrch` (how) |
+  | what the page says, and how long | `useNoteNoticesBlock` |
   | putting an unsaved draft back | `useNoteDraftRestoreBlock`, `useNoteDraftRecoveryBlock` |
 
   What holds it: `noteComposerFiling`, `noteComposerRestore`, `noteComposerSlowRead` and `editorOwnText` in `frontend/tests/`.
@@ -33,15 +34,18 @@ Part of the [key blocks reference](README.md). **Open when:** touching post-its,
   | its text, between the page and CodeMirror | `useEditorTextBlock` |
   | type, measure, caret, gutters | `richEditorThemeBlock` |
   | the `/` menu; the list that opens on `[[` | `useEditorSlashMenuBlock`; `useWikilinkPickerBlock`, `EditorWikilinkPickerBlock` |
+  | find; undo, formatting, jumping to a heading | `useEditorFindBlock`; `useEditorActionsBlock` |
+  | live preview; links, right-click and pictures in the text | `richEditorExtensionsBlock` |
   | an AI suggestion reviewed in the text | `useInlineDiffReviewBlock` (what a decision does), `inlineDiffWidgetBlock` (the boxes) |
   | the AI panel; the formatting bar; AI, Mindmap and Formatting in a title bar; the right-click menu | `EditorAiPanelBlock`, `EditorFormattingBarBlock`, `EditorHeaderControlsBlock`, `EditorContextMenuBlock` |
   | a pasted picture; Paste as Table; where a click in the read page lands | `pastePictureBlock`, `usePasteAsTableBlock`, `editorCursorHintBlock` |
 
   An extension is made once and reads what changes through a ref: a new one makes CodeMirror set up all of them again.
-- **An open text file, a note or a drawing: where to change what** (taken apart by job, 2026-12-24). `MarkdownTextDocumentRuntimeBlock` in `MarkdownDocumentBlock.tsx` puts these together, switches between reading and editing, and draws the page. All are in `frontend/src/components/lego_blocks/hooks/shared/`.
+- **An open text file, a note or a drawing: where to change what** (taken apart by job, 2026-12-24). `MarkdownTextDocumentRuntimeBlock` in `MarkdownDocumentBlock.tsx` puts these together and draws the page. All hooks are in `frontend/src/components/lego_blocks/hooks/shared/`.
 
   | To change… | Read |
   |---|---|
+  | going from reading to editing and back: Done, ✕, Escape, a draft restored, the version on disk taken | `useDocumentEditingBlock` (puts the next five together) |
   | what is known of the file: text, version on disk, saving, conflict | `useOpenFileBlock` (state only; loading and saving both set it) |
   | reading it, and reading it again when something else wrote it | `useDocumentLoadBlock` (never writes) |
   | when it is saved: the pause, ⌘S, before leaving | `useDocumentSaveBlock` |
@@ -49,6 +53,8 @@ Part of the [key blocks reference](README.md). **Open when:** touching post-its,
   | how a drawing does, its draft, the guard against an empty canvas | `useDrawingSaveBlock`, with `useDrawingCrashMarkerBlock` |
   | the properties at the top | `useDocumentPropertiesBlock` (changes the draft, not the file) |
   | the text as it is read, a long one piece by piece | `useDocumentReadingTextBlock` |
+  | what kind of file it is, its name and folders at the top | `documentKindBlock` (units; from the path alone) |
+  | the display kept awake, and reading time | `useDocumentAttentionBlock` (one answer for both) |
   | find; hold to edit; renaming; the header's height and hiding; dates and counts | `useNoteFindBarBlock`, `useHoldToEditBlock`, `useDocumentRenameBlock`, `useDocumentHeaderHidingBlock`, `useDocumentMetaBlock` |
 
   **A key does not draw the page** (2026-12-24; it cost a whole frame of work per key). CodeMirror holds the text and `typedRef` has it at once: the journal, every save and every "is something unsaved" read that, never `draft`, which is the same text as of the last pause and only for showing. The page gives the editor a text only when something else changed it, through `setDraft`, which raises `draftTurn` (`valueTurn` in the editor, `useEditorTextBlock`). Never hand `draft` to react-codemirror as its `value`: it would write the older text over the typing. A new `onChange` or `basicSetup` object makes that library set up every extension again, so both stay the same object. `editorOwnText.test.tsx` counts the drawings and holds the rest. New Note does the same with `useNoteTextBlock`: its page is told at once only when a key changes whether there are words or whether they are saved. In both, a key that lands while another text is on its way to the editor is replayed onto that text.

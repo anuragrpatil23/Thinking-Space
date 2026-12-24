@@ -5,7 +5,8 @@
 //
 // The sums are meant to be done by hand, so each uses the fewest digits that
 // make the numbers on the page come to the result on the page.
-import { methodLimitedBlock, type MethodPartBlock, type MethodUpdateValuesBlock } from './methodDiagramFormatBlock'
+import type { MethodPartBlock, MethodUpdateValuesBlock } from './methodDiagramFormatBlock'
+import { methodLimitedBlock } from './methodDiagramLimitBlock'
 import {
   methodChanceInSumBlock, methodExactBlock, methodLimitsBlock, methodMarkBlock, methodNumberBlock, methodStepDigitsBlock, methodWordBlock, type MethodPartContextBlock,
 } from './methodDiagramPartsBlock'
