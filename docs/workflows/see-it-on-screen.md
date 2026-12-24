@@ -110,7 +110,7 @@ nothing: no Dock icon, no window, no sound. The checks: `opens`, `note` (save, q
 `window` (a second one), `web` (a web card, an HTML drawing), `refuses` (a path outside the vault,
 another site in the app's window, another site on the bridge), `engine` (what an engine may do with a file in the vault), `pdf`, `settings`, `problems` (the error
 log, a killed page, a killed app), `quit` (in the middle of typing). It ends every process it started, also when a check fails, and stops 150
-seconds after the build. It is not part of `npm run check`. To check something new,
+seconds after the build. The weighing waits until no `npm run check` runs on this computer, tries a place that broke off once more, and weighs one over its limit again alone; if the computer is busy even then, it says so and judges nothing. It is not part of `npm run check`. To check something new,
 add a function to `checks` in `frontend/scripts/look-app/look-app.mjs`.
 
 **Why this one is allowed.** Three things in `frontend/scripts/look-app/` keep it off the real computer:

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 // @ts-expect-error a script without types
-import { lowerLimits, overLimits } from '../scripts/look-app/holdPlaces.mjs'
+import { lowerLimits, overLimits, throughPlaces } from '../scripts/look-app/holdPlaces.mjs'
 // @ts-expect-error a script without types
 import { usedTabData } from '../scripts/look-app/usedTabData.mjs'
 
@@ -32,6 +32,37 @@ describe('a place and its limit', () => {
   it('goes down when the place became lighter, never up, and not after a lucky run', () => {
     expect(lowerLimits(limits, { '/note': { ...measured, made: 2, graphics: 99 } })['/note']).toEqual({ ...limits['/note'], made: 7 })
     expect(lowerLimits(limits, { '/note': { ...measured, made: 300, grows: 9, keeps: 90, graphics: 900 }, '/tab/new': measured })).toEqual(limits)
+  })
+})
+
+describe('a place that breaks off', () => {
+  /** Rooms are numbered; `breaks` says in which a place gives no answer. */
+  async function through(breaks: (place: string, room: number) => boolean, rooms = 1) {
+    let made = 0
+    const ended: number[] = []
+    const done: string[] = []
+    const told: string[] = []
+    const broke: string[] = await throughPlaces({
+      queue: ['/a', '/b', '/c'], rooms, say: (line: string) => told.push(line),
+      open: async () => { const n = ++made; return { n, end: () => ended.push(n) } },
+      weighOne: async ({ n }: { n: number }, place: string) => { if (breaks(place, n)) throw new Error('Timeout 20000ms exceeded.\n at x'); done.push(place) },
+    })
+    return { made, ended, done, told, broke }
+  }
+
+  it('is named and done once more in a new room, and the others go on', async () => {
+    const { made, ended, done, told, broke } = await through((place, room) => place === '/b' && room === 1)
+    expect(done).toEqual(['/a', '/c', '/b'])
+    expect(told).toEqual(['/b: broke off (Timeout 20000ms exceeded.); once more'])
+    expect(broke).toEqual([])
+    expect(ended).toEqual([1, 2])
+    expect(made).toBe(2)
+  })
+
+  it('fails by name when it breaks off twice', async () => {
+    const { done, broke } = await through((place) => place === '/b', 2)
+    expect(done.sort()).toEqual(['/a', '/c'])
+    expect(broke).toEqual(['/b: could not be weighed, twice: Timeout 20000ms exceeded.'])
   })
 })
 
