@@ -16,7 +16,7 @@ Each line is a rule, and the design is locked. The whole of each: the bars, the 
 - iPad portrait and landscape reserve the bar's height in different places; do not unify them.
 - Tabs are switched in a card grid: a sheet on the phone, a popover off the pill on the iPad.
 - The side-panel button shows only where native chrome is the sole way to the panel. New Note has no side panel.
-- A full-screen overlay or a modal sheet takes the immersion lease; it does not dodge the dock.
+- A full-screen overlay, a modal sheet or a dialog takes the immersion lease (`DialogBlock` for every dialog): the bars go, and the page dims as one.
 
 ## The drawer and gestures
 
