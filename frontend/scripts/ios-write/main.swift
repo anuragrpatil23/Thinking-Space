@@ -87,6 +87,7 @@ check(rooted(root.deletingLastPathComponent().path, root) == nil && rooted(root.
 check(rooted("My Vault", nil) == outside.path + "/My Vault" && rooted("../x", nil) == nil && rooted("", nil) == nil, "a name is in the app's own Documents, and nowhere else")
 let goneFolder = root.deletingLastPathComponent().appendingPathComponent("gone", isDirectory: true)
 check(refusal { _ = try VaultFolder.root(goneFolder.path, chosen: goneFolder) }.contains("NO_FOLDER") && !fm.fileExists(atPath: goneFolder.path), "a chosen folder that is gone is said, and not made again")
+check(refusal { _ = try VaultFolder.root(goneFolder.path, chosen: nil) }.contains("NO_FOLDER"), "the same when it was gone before the app was started")
 check(["../outside/b.md", "a/../../outside/b.md", "", "/", "./a.md"].allSatisfy { path in isRefused { _ = try VaultFolder.place(path, in: root) } }, "no .. in a path, and never the folder itself")
 put(root.appendingPathComponent("Deep.md"), "x"); put(root.appendingPathComponent(".far.md.icloud"), "")
 func there(_ path: String) -> String { do { return try VaultFolder.isThere(VaultFolder.place(path, in: root), in: root) ? "yes" : "no" } catch { return "cannot say" } }

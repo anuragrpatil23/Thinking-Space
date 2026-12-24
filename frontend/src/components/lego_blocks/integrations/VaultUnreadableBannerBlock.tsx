@@ -15,7 +15,8 @@ export default function VaultUnreadableBannerBlock({ title = 'Your folder could 
     return () => setAppBannerBlock()
   }, [error, alsoSays])
   return (
-    <div className="fixed inset-x-4 bottom-[calc(var(--ltm-safe-bottom,0px)+1rem)] z-[90] mx-auto max-w-xl rounded-panel bg-card shadow-float">
+    // Above the iPhone's own bar at the bottom, which lies over the page.
+    <div className="fixed inset-x-4 bottom-[calc(var(--ltm-safe-bottom,0px)+1rem)] z-[90] mx-auto max-w-xl rounded-panel bg-card shadow-float [html[data-ltm-ios-phone=true]_&]:bottom-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]">
       <BannerBlock tone="bad" title={title} action={action}>{error}</BannerBlock>
     </div>
   )

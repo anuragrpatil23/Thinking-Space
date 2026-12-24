@@ -196,9 +196,10 @@ function extractErrorExtraFieldsBlock(error: Error): Record<string, unknown> | n
 }
 
 // Not for the debug panel: Capacitor puts every refusal of the iOS shell in console.error before the
-// caller's own catch runs, and asking for a file that is not there yet is no error. By the code it says.
+// caller's own catch runs. Asking for a file that is not there yet is no error, and a folder that cannot be
+// reached is said by a banner over every page (VaultAwayBannerBlock). By the code it says.
 const SUPPRESSED_CONSOLE_ERROR_CODES = new Set<string>([
-  'NOT_THERE', // VaultFolder.swift
+  'NOT_THERE', 'NO_FOLDER', // VaultFolder.swift
 ])
 
 function shouldSuppressConsolePayloadBlock(args: unknown[]): boolean {

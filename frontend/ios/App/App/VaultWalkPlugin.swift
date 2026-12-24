@@ -348,19 +348,11 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Texts a write that was ended left beside a name with nothing under it.
     @objc func leftovers(_ call: CAPPluginCall) {
-        guard let root = call.getString("root"), !root.isEmpty else {
-            call.reject("root is required")
-            return
-        }
         let excluded = Set(call.getArray("excludedDirNames", String.self) ?? [])
-        DispatchQueue.global(qos: .utility).async {
-            guard let folder = try? VaultFolder.root(root) else {
-                call.reject("Not the folder that was chosen")
-                return
-            }
-            call.resolve(["files": VaultFileWrite.leftovers(in: folder, notIn: excluded).map {
+        answering(call, on: readQueue) { root in
+            ["files": VaultFileWrite.leftovers(in: root, notIn: excluded).map {
                 ["temp": $0.temp, "target": $0.target, "at": $0.at.timeIntervalSince1970 * 1000]
-            }])
+            }]
         }
     }
 

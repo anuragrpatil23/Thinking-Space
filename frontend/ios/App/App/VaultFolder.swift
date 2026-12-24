@@ -33,19 +33,24 @@ enum VaultFolder {
     static func root(_ given: String, chosen: URL? = VaultFolder.chosen(),
                      documents: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]) throws -> URL {
         if given.hasPrefix("/") {
-            guard let chosen, same(URL(fileURLWithPath: given, isDirectory: true), chosen) else {
-                throw Refused(says: "Not the folder that was chosen")
+            // Gone before the app was started, its bookmark leads nowhere, and there is none to compare with.
+            guard let chosen else { throw notReached }
+            guard same(URL(fileURLWithPath: given, isDirectory: true), chosen) else {
+                // The bookmark goes with a folder that was moved or renamed; the page still names the old place.
+                throw Refused(says: "Your Thinking Space folder was moved or renamed. Choose it again in Settings, under “Folder and sync”.", code: "NO_FOLDER")
             }
             // Gone, or not permitted any more. Never made again: an empty folder in its place reads as a vault
             // whose every note was deleted, and is in the way when the real one comes back.
             guard (try? FileManager.default.contentsOfDirectory(atPath: chosen.path)) != nil else {
-                throw Refused(says: "Your Thinking Space folder cannot be reached. It may have been moved, or iCloud Drive may be off.", code: "NO_FOLDER")
+                throw notReached
             }
             return chosen
         }
         // The app's own is made with its first file.
         return documents.appendingPathComponent(try clean(given), isDirectory: true)
     }
+
+    private static let notReached = Refused(says: "Your Thinking Space folder cannot be reached. It may have been moved, or iCloud Drive may be off.", code: "NO_FOLDER")
 
     /// A file or folder inside the root, and never the root itself.
     static func place(_ path: String, in root: URL) throws -> URL {
