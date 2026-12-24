@@ -17,6 +17,7 @@ final class MadeUpSettings: UserDefaults {
     private var kept: [String: Any] = [:]
     override func set(_ value: Any?, forKey key: String) { kept[key] = value }
     override func data(forKey key: String) -> Data? { kept[key] as? Data }
+    override func dictionary(forKey key: String) -> [String: Any]? { kept[key] as? [String: Any] }
     override func string(forKey key: String) -> String? { kept[key] as? String }
 }
 VaultFolder.settings = MadeUpSettings()
@@ -111,7 +112,7 @@ func named(_ given: String, _ chosenAs: String?) -> URL? { try? VaultFolder.root
 check(refusal { try VaultFileWrite.write(Data("new".utf8), to: "a.md", in: VaultFolder.root(here.path, chosenAs: here.path), over: .text("old"), within: 5) } == "written"
     && text(moved.appendingPathComponent("a.md")) == "new" && !fm.fileExists(atPath: here.path), "a renamed folder goes on under its new name, and the old one is not made again")
 let shortName = here.path.replacingOccurrences(of: "/private/", with: "/")
-check(named(shortName, here.path) != nil && named(moved.path, here.path) != nil, "by either spelling, and by where it is")
+check(named(shortName, here.path) != nil && named(moved.path, here.path) == nil, "by either spelling, and by no other name")
 check(named(outside.path, here.path) == nil && named(here.path + "/../outside", here.path) == nil && named(here.path, nil) == nil && named(root.path, here.path) == nil, "another folder is refused as before")
 try! fm.createDirectory(at: here, withIntermediateDirectories: true)
 check(named(here.path, here.path)?.lastPathComponent == "moved", "a new folder under the old name is another folder")
@@ -120,6 +121,20 @@ let bin = root.appendingPathComponent(".Trash", isDirectory: true); try! fm.crea
 try! fm.moveItem(at: moved, to: bin.appendingPathComponent("moved"))
 check(refusal { _ = try VaultFolder.root(here.path, chosenAs: here.path) }.contains("NO_FOLDER") && refusal { _ = try VaultFolder.reopen() }.contains("NO_FOLDER"), "one that was thrown away is gone, though the bookmark goes with it")
 try! fm.removeItem(at: bin)
+// Chosen anew. What the page keeps on the device is kept under the folder's name, so a folder has one name for good.
+VaultFolder.settings.set(nil, forKey: VaultFolder.bookmarkKey)
+try! fm.createDirectory(at: here, withIntermediateDirectories: true)
+let first = VaultFolder.choose(here)
+try! fm.moveItem(at: here, to: moved); _ = try? VaultFolder.reopen()
+check(first == here.path && VaultFolder.choose(moved) == first && named(first, first)?.lastPathComponent == "moved", "the renamed folder chosen anew keeps the name it had")
+try! fm.createDirectory(at: here, withIntermediateDirectories: true)
+let second = VaultFolder.choose(here)
+func now(_ given: String) -> String? { try? VaultFolder.root(given).lastPathComponent }
+check(second != first && now(second) == "here" && now(first) == nil, "another folder where it was has a name of its own, and the old name does not lead there")
+check((try? VaultFolder.reopen())?.lastPathComponent == "here" && VaultFolder.choose(here) == second, "and keeps it")
+check(VaultFolder.choose(moved) == first && now(first) == "moved" && now(second) == nil, "back to the first: its own name again")
+try! fm.removeItem(at: here); try! fm.removeItem(at: moved)
+for key in [VaultFolder.bookmarkKey, VaultFolder.nameKey, VaultFolder.namesKey] { VaultFolder.settings.set(nil, forKey: key) }
 check(["../outside/b.md", "a/../../outside/b.md", "", "/", "./a.md"].allSatisfy { path in isRefused { _ = try VaultFolder.place(path, in: root) } }, "no .. in a path, and never the folder itself")
 put(root.appendingPathComponent("Deep.md"), "x"); put(root.appendingPathComponent(".far.md.icloud"), "")
 func there(_ path: String) -> String { do { return try VaultFolder.isThere(VaultFolder.place(path, in: root), in: root) ? "yes" : "no" } catch { return "cannot say" } }

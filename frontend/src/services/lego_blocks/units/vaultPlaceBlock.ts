@@ -16,6 +16,13 @@ export function vaultPlaceBlock(): string {
   return kept?.root === root && kept.place ? kept.place : root.replace(PICKED, '')
 }
 
+/** The folder that was just chosen, and what it is kept under: chosen before, and moved since, that is another path. */
+export function vaultChosenBlock({ url, name }: { url: string; name: string }): string {
+  const root = `cap-picker:${name}`
+  setJsonStorageItem(STORAGE_KEYS.vaultPlace, { root, place: url })
+  return root
+}
+
 /** What the shell says of where the folder is. Answers with what to tell the person, the first time it is another place. */
 export function vaultFoundAtBlock(place: string): string | null {
   const root = getStoredVaultRoot() ?? ''
