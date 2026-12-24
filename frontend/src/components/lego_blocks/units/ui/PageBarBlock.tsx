@@ -24,10 +24,12 @@ export function PageBarRowBlock({ children }: { children: ReactNode }) {
  * `HeadingBlock level="page"` and the sections are `level="section"`; a heading of another kind takes
  * `usePageBarHeadingBlock`. The bar lies over the page and takes no room in it.
  */
-export function PageBarBlock({ title, ground = 'bg-ground', children }: {
+export function PageBarBlock({ title, ground = 'bg-ground', className, children }: {
   title: string
   /** The page's own ground, which the bar is drawn on. */
   ground?: 'bg-ground' | 'bg-background' | 'bg-paper'
+  /** How the page's content is laid out. */
+  className?: string
   children: ReactNode
 }) {
   const { isPhone } = useTabLayoutBlock()
@@ -116,6 +118,8 @@ export function PageBarBlock({ title, ground = 'bg-ground', children }: {
   const toTop = () => scroller.current?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   return (
     <PageBarContext.Provider value={places}>
+      {/* A box of its own, as tall as all it holds: the bar stays only as long as the box it is in, and a page's own can be one window tall. */}
+      <div className={className}>
       <div ref={holder} className="ltm-page-bar-holder">
         <div ref={bar} className={cn('ltm-page-bar', ground)} data-shown={shown ? '' : undefined} data-centred={isPhone ? '' : undefined}>
           {needed && <button type="button" onClick={toTop} title="To the top" className="ltm-page-bar-title text-section font-semibold text-foreground">
@@ -125,6 +129,7 @@ export function PageBarBlock({ title, ground = 'bg-ground', children }: {
         </div>
       </div>
       <PageBarRowContext.Provider value={row}>{children}</PageBarRowContext.Provider>
+      </div>
     </PageBarContext.Provider>
   )
 }

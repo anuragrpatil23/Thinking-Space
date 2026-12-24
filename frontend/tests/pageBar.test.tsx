@@ -81,3 +81,10 @@ it("takes a heading's own words, without the note beside them", () => {
   split.append('3', ' plants', document.createElement('b'))
   expect(headingWordsBlock(split)).toBe('3 plants')
 })
+
+it('stands in a box that holds the whole page, so a page one window tall does not take it away', () => {
+  render(page())
+  const box = document.querySelector('.ltm-page-bar-holder')!.parentElement!
+  expect(box).not.toBe(screen.getByTestId('scroller'))
+  expect(box.contains(screen.getByText('Hall'))).toBe(true)
+})
