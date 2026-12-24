@@ -84,10 +84,13 @@ export const MIN_TILE_H = 120
 // Nothing clamps on load (`setAllTiles` passes tiles through untouched), so
 // removing the ceiling frees already-created cards too, not just new ones.
 
+/** All tiles at once, or what they become from what they are at that moment. */
+export type SetCanvasTilesBlock = (next: CanvasTile[] | ((now: CanvasTile[]) => CanvasTile[])) => void
+
 export interface UseCanvasTilesResult {
   tiles: CanvasTile[]
   focusedId: string | null
-  setAllTiles: (tiles: CanvasTile[]) => void
+  setAllTiles: SetCanvasTilesBlock
   spawnPostIt: (worldX: number, worldY: number) => string
   spawnNote: (filePath: string, worldX: number, worldY: number) => string
   spawnWebWidget: (
@@ -116,7 +119,7 @@ export function useCanvasTilesBlock(initial: CanvasTile[] = []): UseCanvasTilesR
   const [tiles, setTiles] = useState<CanvasTile[]>(initial)
   const [focusedId, setFocusedId] = useState<string | null>(null)
 
-  const setAllTiles = useCallback((next: CanvasTile[]) => {
+  const setAllTiles = useCallback<SetCanvasTilesBlock>((next) => {
     setTiles(next)
   }, [])
 

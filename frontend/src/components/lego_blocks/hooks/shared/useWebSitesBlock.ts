@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSaveWhenBackBlock } from '@/components/lego_blocks/hooks/shared/useSaveByItselfBlock'
 import type { WebSitePreferencesBlock } from '@/services/lego_blocks/units/webSiteBlock'
-import { readWebSitesOrThrowOrch } from '@/services/orchestrators/webSiteOrch'
+import { onWebSitesChangedOrch, readWebSitesOrThrowOrch } from '@/services/orchestrators/webSiteOrch'
 
 export const WEB_SITES_UNREADABLE_BLOCK = 'The list of sites could not be read. It is tried again when you come back to this window.'
 
@@ -24,9 +24,11 @@ export function useWebSitesBlock() {
 
   useEffect(() => {
     void readAgain()
-    return () => { latest.current += 1 }
+    const stop = onWebSitesChangedOrch(() => void readAgain())
+    return () => { stop(); latest.current += 1 }
   }, [readAgain])
-  useSaveWhenBackBlock(isUnreadable, () => void readAgain())
+  // Also when it was read: another window or device may have changed it, and Home stays open behind the other pages.
+  useSaveWhenBackBlock(true, () => void readAgain())
 
   return { prefs, isUnreadable, readAgain }
 }

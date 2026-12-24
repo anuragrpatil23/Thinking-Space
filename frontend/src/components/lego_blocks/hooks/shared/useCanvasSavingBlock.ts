@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
+import type { CanvasTile, SetCanvasTilesBlock } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 import type { CanvasStorageAdapter } from '@/services/lego_blocks/integrations/canvasStorageBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
+import { mergeCanvasTilesBlock } from '@/services/lego_blocks/units/canvasTilesMergeBlock'
+import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { saveRetryDelayBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 
 const WRITE_DEBOUNCE_MS = 500
@@ -12,12 +14,13 @@ const WRITE_DEBOUNCE_MS = 500
  * board has been read: until then the screen shows only the starter tiles, and
  * writing those would replace the person's board. What is typed is written a
  * moment later, and at once when the board is left; a write that fails is
- * tried again. See docs/contracts/DURABILITY.md.
+ * tried again. What an agent, another window or another computer wrote meanwhile
+ * comes in when the person comes back to the window, and after a sync. See docs/contracts/DURABILITY.md.
  */
 export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }: {
   storage: CanvasStorageAdapter
   tiles: CanvasTile[]
-  setAllTiles: (tiles: CanvasTile[]) => void
+  setAllTiles: SetCanvasTilesBlock
   onWritten?: (tiles: CanvasTile[]) => void
 }): { loaded: boolean } {
   const [loaded, setLoaded] = useState(false)
@@ -33,6 +36,7 @@ export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }:
   const running = useRef<Promise<void>>(Promise.resolve())
   const failures = useRef(0)
   const left = useRef(false)
+  const catching = useRef<Promise<void> | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
@@ -64,8 +68,9 @@ export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }:
     clearTimeout(timer.current)
     if (!waiting.current) return running.current
     waiting.current = false
-    const mine = latest.current
     const write = async () => {
+      if (catching.current) await catching.current
+      const mine = latest.current
       try {
         await storage.write(mine)
         failures.current = 0
@@ -87,6 +92,28 @@ export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }:
     clearTimeout(timer.current)
     timer.current = setTimeout(() => void flush(), WRITE_DEBOUNCE_MS)
   }, [tiles, loaded, flush])
+
+  useEffect(() => {
+    if (!loaded) return
+    const catchUp = () => {
+      catching.current ??= storage.catchUp().then((news) => {
+        if (!news) return
+        // Here too, not only in the state: a write may start before it is drawn.
+        latest.current = mergeCanvasTilesBlock({ ...news, mine: latest.current })
+        setAllTiles(mine => mergeCanvasTilesBlock({ ...news, mine }))
+      }).catch((error: unknown) => console.warn('[board] what others wrote could not be read; the next return tries again', error))
+        .finally(() => { catching.current = null })
+    }
+    const back = () => { if (document.visibilityState === 'visible') catchUp() }
+    window.addEventListener('focus', back)
+    document.addEventListener('visibilitychange', back)
+    const offSync = addGlobalSyncRefreshListenerBlock(catchUp)
+    return () => {
+      window.removeEventListener('focus', back)
+      document.removeEventListener('visibilitychange', back)
+      offSync()
+    }
+  }, [loaded, storage, setAllTiles])
 
   useEffect(() => {
     left.current = false

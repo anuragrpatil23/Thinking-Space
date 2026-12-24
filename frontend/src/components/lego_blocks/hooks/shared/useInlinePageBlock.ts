@@ -1,5 +1,5 @@
 // The web page on iPhone and iPad: a native WKWebView laid over the element this gives the ref for.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import {
   addInlineWebViewLoadFailedListenerBlock,
   openInlineWebViewBlock,
@@ -10,6 +10,7 @@ import {
   setInlineWebViewThemeBlock,
   type InlineWebViewTheme,
 } from '@/services/lego_blocks/units/inlineWebViewBlock'
+import { isCoveredByOverlayBlock, onOverlaysChangedBlock } from '@/services/lego_blocks/units/overlayStackBlock'
 
 /** Once nothing around `el` moves any more: a page slides in from the side, and a place taken on the way is the wrong one. */
 function whenAtRestBlock(el: Element, then: () => void): void {
@@ -21,9 +22,25 @@ function whenAtRestBlock(el: Element, then: () => void): void {
   else void Promise.allSettled(moving.map((animation) => animation.finished)).then(then)
 }
 
+/** The native page lies over all that this page draws, so it goes out of the way of a sheet, the search or a menu over it. */
+function useIsCoveredBlock(areaRef: RefObject<Element | null>, enabled: boolean): boolean {
+  const [covered, setCovered] = useState(false)
+  useEffect(() => {
+    if (!enabled) return
+    let frame = 0
+    // A popover gets its place as it is drawn: looked at in the next frame
+    const look = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => setCovered(areaRef.current !== null && isCoveredByOverlayBlock(areaRef.current))) }
+    look()
+    const off = onOverlaysChangedBlock(look)
+    return () => { off(); cancelAnimationFrame(frame) }
+  }, [areaRef, enabled])
+  return enabled && covered
+}
+
 export function useInlinePageBlock({ enabled, url, suspended, theme, reloadKey }: {
   enabled: boolean
   url: string | null
+  /** Out of sight, behind another file or another place: the page is closed, and loaded anew when it is shown again. */
   suspended: boolean
   theme: InlineWebViewTheme
   /** Another number loads the page anew. */
@@ -35,23 +52,14 @@ export function useInlinePageBlock({ enabled, url, suspended, theme, reloadKey }
   const themeRef = useRef(theme)
   themeRef.current = theme
 
-  // Track whether the native WKWebView was created by this component
-  // instance so we can use suspend/resume to preserve full session state
-  // (cookies, scroll, forms, auth) instead of destroying and recreating.
+  /** This component's native page is there. */
   const mountedRef = useRef(false)
-
-  // Suspend the native WKWebView offscreen (before paint) when the
-  // component is hidden, preserving all session state.
-  useLayoutEffect(() => {
-    if (!enabled || !url || !suspended) return
-    if (mountedRef.current) {
-      void suspendInlineWebViewBlock()
-    }
-  }, [enabled, url, suspended])
+  const covered = useIsCoveredBlock(areaRef, enabled && Boolean(url) && !suspended)
+  const coveredRef = useRef(covered)
+  coveredRef.current = covered
 
   // Overlay a native WKWebView over the content area div, kept in sync
   // via ResizeObserver so it survives panel resizes and layout changes.
-  // Uses resume (no reload) if the webview was previously suspended.
   useEffect(() => {
     if (!enabled || !url || suspended) return
     const el = areaRef.current
@@ -68,21 +76,13 @@ export function useInlinePageBlock({ enabled, url, suspended, theme, reloadKey }
     const getRect = () => el.getBoundingClientRect()
 
     const observer = new ResizeObserver(() => {
-      if (mountedRef.current) void updateInlineWebViewFrameBlock(getRect())
+      if (mountedRef.current && !coveredRef.current) void updateInlineWebViewFrameBlock(getRect())
     })
     whenAtRestBlock(el, () => {
       if (gone) return
-      if (mountedRef.current) {
-        // Webview was suspended — restore it at the correct frame (no reload).
-        void resumeInlineWebViewBlock(getRect()).then((resumed) => {
-          // If resume failed (webview was destroyed externally), fall back to open.
-          if (!resumed && !gone) void openInlineWebViewBlock(url, getRect(), themeRef.current)
-        })
-      } else {
-        // First open — create and load.
-        void openInlineWebViewBlock(url, getRect(), themeRef.current)
-        mountedRef.current = true
-      }
+      void openInlineWebViewBlock(url, getRect(), themeRef.current)
+      mountedRef.current = true
+      if (coveredRef.current) void suspendInlineWebViewBlock()
       observer.observe(el)
     })
 
@@ -95,6 +95,14 @@ export function useInlinePageBlock({ enabled, url, suspended, theme, reloadKey }
       mountedRef.current = false
     }
   }, [enabled, url, suspended, reloadKey])
+
+  // Out of the way and back, without loading it again: what was typed in it and where it was scrolled to stay.
+  useLayoutEffect(() => {
+    const el = areaRef.current
+    if (!mountedRef.current || !el) return
+    if (covered) void suspendInlineWebViewBlock()
+    else void resumeInlineWebViewBlock(el.getBoundingClientRect())
+  }, [covered])
 
   // Push app theme changes to the live webview so an open article re-themes
   // when the user flips dark/light without needing a reload.

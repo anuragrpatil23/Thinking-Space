@@ -12,7 +12,7 @@ export function useBeforeFirstNoteBlock(): boolean {
   const [isBefore, setBefore] = useState(false)
   const isBeforeRef = useRef(false)
   const ask = useCallback(() => {
-    isBeforeFirstNoteBlock({ fs: getVaultFS(), readBoard: homeCanvasStorage.read, readInbox: readBoardInboxBlock })
+    isBeforeFirstNoteBlock({ fs: getVaultFS(), readBoard: homeCanvasStorage.look, readInbox: readBoardInboxBlock })
       .catch(() => false)
       .then(answer => { isBeforeRef.current = answer; setBefore(answer) })
   }, [])

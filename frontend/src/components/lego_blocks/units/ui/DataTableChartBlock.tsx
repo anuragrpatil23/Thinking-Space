@@ -4,6 +4,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import { CHART_SERIES_COLORS_BLOCK } from '@/components/lego_blocks/units/ui/ChartCanvasBlock'
 import {
   isInTableChartBarBlock,
+  sayTableChartTotalBlock,
   settledTableChartBlock,
   tableChartDataBlock,
   tableChartNameBlock,
@@ -155,7 +156,7 @@ export default function DataTableChartBlock<T>({ rows, rowWord, isPicked, totals
             {/* What a click on a bar does, for the keyboard and a screen reader. */}
             <ul aria-label={title} className="sr-only focus-within:not-sr-only focus-within:mt-3 focus-within:flex focus-within:flex-wrap focus-within:gap-1.5">
               {data.bars.map(bar => (
-                <li key={bar.id}><Button variant="outline" size="sm" onClick={() => showRows(bar)}>{labelOf(bar)}: {y.map((measure, at) => measure.say(bar.totals[at])).join(', ')}</Button></li>
+                <li key={bar.id}><Button variant="outline" size="sm" onClick={() => showRows(bar)}>{labelOf(bar)}: {y.map((measure, at) => sayTableChartTotalBlock(measure, bar.totals[at])).join(', ')}</Button></li>
               ))}
             </ul>
           </div>

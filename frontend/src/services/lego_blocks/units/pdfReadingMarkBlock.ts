@@ -326,11 +326,13 @@ export function isImportablePdfAnnotationBlock(annotation: PdfEmbeddedAnnotation
 /** 'D:20260830101500+02'00'' -> ms, or null. */
 export function parsePdfDateBlock(value: string | null | undefined): number | null {
   if (!value) return null
-  const match = /^D:(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?/.exec(value)
+  const match = /^D:(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?(?:([+-])(\d{2})'?(\d{2})?)?/.exec(value)
   if (!match) return null
-  const [, y, mo = '01', d = '01', h = '00', mi = '00', s = '00'] = match
+  const [, y, mo = '01', d = '01', h = '00', mi = '00', s = '00', sign, zoneHours = '00', zoneMinutes = '00'] = match
   const ms = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s))
-  return Number.isFinite(ms) ? ms : null
+  /* The time in the file is that of the place it was written in: east of Greenwich it is ahead. */
+  const ahead = (Number(zoneHours) * 60 + Number(zoneMinutes)) * 60_000 * (sign === '-' ? -1 : 1)
+  return Number.isFinite(ms) ? ms - ahead : null
 }
 
 /**

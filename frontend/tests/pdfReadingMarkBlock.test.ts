@@ -71,7 +71,10 @@ describe('pdfReadingMarkBlock', () => {
   })
 
   it('reads PDF dates', () => {
-    expect(parsePdfDateBlock("D:20260830101500+02'00'")).toBe(Date.UTC(2026, 7, 30, 10, 15, 0))
+    expect(parsePdfDateBlock("D:20260830101500+02'00'")).toBe(Date.UTC(2026, 7, 30, 8, 15, 0))
+    expect(parsePdfDateBlock("D:20260830101500-05'30'")).toBe(Date.UTC(2026, 7, 30, 15, 45, 0))
+    expect(parsePdfDateBlock('D:20260830101500Z')).toBe(Date.UTC(2026, 7, 30, 10, 15, 0))
+    expect(parsePdfDateBlock('D:20260830101500')).toBe(Date.UTC(2026, 7, 30, 10, 15, 0))
     expect(parsePdfDateBlock('yesterday')).toBeNull()
     expect(parsePdfDateBlock(null)).toBeNull()
   })

@@ -309,9 +309,13 @@ export async function moveRssArticleToVaultOrch(
   item: RssFeedItemBlock,
   destinationFolderPath: string,
 ): Promise<string> {
-  const fs = getVaultFS()
   const sourcePath = rssItemPathBlock(item.id)
+  // After a tag or a mark that is still being written: it goes along
+  return inTurnBlock(sourcePath, () => moveInTurnOrch(item, sourcePath, destinationFolderPath))
+}
 
+async function moveInTurnOrch(item: RssFeedItemBlock, sourcePath: string, destinationFolderPath: string): Promise<string> {
+  const fs = getVaultFS()
   // An article that was never stored is made from what the feed said
   const content = await readIfThereBlock(fs, sourcePath)
     ?? serializeRssItemFileBlock(item, item.feedId, new Date().toISOString())

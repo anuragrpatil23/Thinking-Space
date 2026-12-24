@@ -326,8 +326,9 @@ function replaceTextElementsSection(content: string, newSection: string): string
   if (idx < 0) return content
 
   const sectionStart = idx + marker.length
-  // Find the next `%%` or `##` boundary that ends the text elements section
-  const endMarkers = ['\n%%\n', '\n%%\r\n']
+  // It ends at `%%`, or before that at the lists Obsidian keeps under it: which picture
+  // each image of the drawing is, and the links of its shapes. They are not ours to drop.
+  const endMarkers = ['\n%%\n', '\n## Element Links\n', '\n## Embedded Files\n', '\n# Embedded files\n']
   let sectionEnd = -1
   for (const em of endMarkers) {
     // From the heading's own newline: in an empty section that is the one `%%` sits
@@ -344,6 +345,8 @@ export function serializeExcalidrawScene(
   originalContent: string,
   scene: ParsedExcalidrawScene,
 ): string {
+  // Windows line ends come back as they were.
+  if (originalContent.includes('\r\n')) return serializeExcalidrawScene(originalContent.replace(/\r\n/g, '\n'), scene).replace(/\n/g, '\r\n')
   const serialized = sceneToJson(scene)
   const raw = originalContent.trim()
   const textElements = buildTextElementsSectionBlock(scene.elements)

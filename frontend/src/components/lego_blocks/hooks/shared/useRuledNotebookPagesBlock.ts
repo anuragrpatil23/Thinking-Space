@@ -59,8 +59,11 @@ export interface NotebookTurnBlock {
   fromIndex: number
 }
 
-/** Which page is open, and turning it, by button or by key. */
-export function usePageTurnBlock(path: string, pageCount: number) {
+/** The arrows in a field move its cursor. */
+const isTypingBlock = ({ target }: Event) => target instanceof HTMLElement && (target.isContentEditable || Boolean(target.closest('input, textarea, select, [contenteditable="true"]')))
+
+/** Which page is open, and turning it, by button or by key; the keys only while it is on screen. */
+export function usePageTurnBlock(path: string, pageCount: number, showing = true) {
   const [pageIndex, setPageIndex] = useState(0)
   const [turning, setTurning] = useState<NotebookTurnBlock | null>(null)
 
@@ -86,8 +89,9 @@ export function usePageTurnBlock(path: string, pageCount: number) {
   }, [pageCount])
 
   useEffect(() => {
+    if (!showing) return
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return
+      if (event.defaultPrevented || isTypingBlock(event)) return
       if (event.key === 'ArrowRight' || event.key === 'PageDown') {
         event.preventDefault()
         turn('forward')
@@ -99,7 +103,7 @@ export function usePageTurnBlock(path: string, pageCount: number) {
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [turn])
+  }, [showing, turn])
 
   return { pageIndex, turning, turn, goTo }
 }

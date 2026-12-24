@@ -163,6 +163,7 @@ function DesktopSchedulesOrch({ active = true }: SchedulesOrchProps) {
               <ScheduleRunControlsBlock
                 spec={activeSpec}
                 onChanged={() => void refresh()}
+                onSaved={setActiveSpec}
               />
             </div>
           )}
@@ -172,6 +173,7 @@ function DesktopSchedulesOrch({ active = true }: SchedulesOrchProps) {
               key={mode === 'edit' ? `edit-${editKey}` : 'create'}
               mode={mode}
               editKey={editKey}
+              enabled={activeSpec?.key === editKey ? activeSpec?.enabled : undefined}
               onLoaded={setActiveSpec}
               onSaved={(spec) => {
                 setActiveSpec(spec)

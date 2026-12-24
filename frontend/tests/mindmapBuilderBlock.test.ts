@@ -19,6 +19,13 @@ function asSceneElements(scene: { elements: unknown[] }): Array<Record<string, u
 }
 
 describe('mindmapBuilderBlock', () => {
+  it('takes no line of code and no comment of the frontmatter for a heading', () => {
+    const note = ['---', '# a comment', 'tags: [a]', '---', '# Setup', '```bash', '# install the tools', 'npm install', '```', '## Next'].join('\n')
+    const built = buildMindmapSceneFromMarkdownBlock(note, 'setup.md', { ...DEFAULT_MINDMAP_BUILD_OPTIONS, includeFullText: false })
+    expect(built.stats.headingCount).toBe(2)
+    expect(extractTextElements(built.scene).join()).not.toMatch(/install|comment/)
+  })
+
   const source = [
     '# Root heading',
     'Intro paragraph under root.',

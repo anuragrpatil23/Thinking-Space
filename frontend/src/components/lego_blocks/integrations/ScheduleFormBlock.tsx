@@ -25,6 +25,8 @@ import { panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePart
 interface ScheduleFormBlockProps {
   mode: 'create' | 'edit'
   editKey?: string
+  /** On or off as last saved, also by the switch above the form. */
+  enabled?: boolean
   /** Fires after a successful save so parents can refresh state / re-fetch. */
   onSaved?: (spec: ScheduleSpecBlock) => void
   /** Notified when the spec for editKey is loaded (lets parents render run controls). */
@@ -508,7 +510,7 @@ function ExecutionFields({ state, setState }: FieldsProps) {
   )
 }
 
-export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: ScheduleFormBlockProps) {
+export default function ScheduleFormBlock({ mode, editKey, enabled, onSaved, onLoaded }: ScheduleFormBlockProps) {
   const navigate = useNavigate()
   const [state, setState] = useState<ScheduleFormStateBlock>(newScheduleFormBlock)
   useEffect(() => { preloadInlineEditorBlock() }, [])
@@ -538,6 +540,10 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
   }, [mode, editKey])
 
   const previewLabel = original?.label ?? `${SCHEDULE_LABEL_PREFIX_BLOCK}${state.key.trim() || '…'}`
+
+  useEffect(() => {
+    if (enabled !== undefined) setState((s) => ({ ...s, enabled }))
+  }, [enabled])
 
   const handleSave = useCallback(async () => {
     const problem = scheduleFormProblemBlock(state)

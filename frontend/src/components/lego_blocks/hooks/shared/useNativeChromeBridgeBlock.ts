@@ -287,9 +287,8 @@ export function useNativeChromeBridgeBlock({
   // other route consumer) updates, and the hook auto-commits to unblock Swift.
   useNativePushNavigationBlock({
     enabled: useNativeTopChrome,
-    onRequestRender: (path) => {
-      navigate(path)
-    },
+    pathname: iPhoneMode ? location.pathname : null,
+    onRequestRender: path => navigate(path),
   })
   useEffect(() => {
     const appShellNode = appShellRef.current
