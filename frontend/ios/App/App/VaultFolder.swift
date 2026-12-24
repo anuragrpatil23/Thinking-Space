@@ -9,40 +9,61 @@ enum VaultFolder {
     struct Refused: Error { let says: String; var code: String? }
 
     static let bookmarkKey = "vault-folder-bookmark"
+    /// The path the folder had when it was chosen. The page goes on naming it so when the folder is renamed or
+    /// moved: all it keeps on the device is kept under that name, and stays there.
+    static let nameKey = "vault-folder-chosen-as"
+    /// Its own only for `scripts/ios-write/main.swift`, which would leave a file on the Mac.
+    static var settings = UserDefaults.standard
     private static let lock = NSLock()
     private static var picked: URL?
 
-    /// From the picker, or from the bookmark of what it gave earlier. From nowhere else.
-    static func choose(_ url: URL) { lock.withLock { picked = url } }
+    /// From the picker, and from nowhere else.
+    static func choose(_ url: URL) {
+        lock.withLock { picked = url }
+        settings.set(url.path, forKey: nameKey)
+    }
+
+    /// Where the folder is now, asked anew: the bookmark goes with one that was renamed or moved.
+    static func reopen() throws -> URL {
+        try lock.withLock {
+            guard let data = settings.data(forKey: bookmarkKey) else { throw notReached }
+            var isStale = false
+            let url = try URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &isStale)
+            if url.path != picked?.path { _ = url.startAccessingSecurityScopedResource() }
+            picked = url
+            if isStale, let new = try? url.bookmarkData(options: .minimalBookmark) { settings.set(new, forKey: bookmarkKey) }
+            if isThrownAway(url) { throw notReached }
+            return url
+        }
+    }
 
     /// The first call of a launch can come before the page has asked for the bookmark, so it is opened here too.
     /// And again when the folder is not where it was: it may have been moved, or be back from there.
     static func chosen() -> URL? {
-        lock.withLock {
-            if picked.map({ !FileManager.default.fileExists(atPath: $0.path) }) ?? true, let data = UserDefaults.standard.data(forKey: bookmarkKey) {
-                var isStale = false
-                if let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &isStale) {
-                    _ = url.startAccessingSecurityScopedResource()
-                    picked = url
-                }
-            }
-            return picked
-        }
+        if let url = lock.withLock({ picked }), FileManager.default.fileExists(atPath: url.path) { return url }
+        _ = try? reopen()
+        return lock.withLock { picked }
     }
 
-    /// The folder `given` means. An absolute one has to be the chosen one; any other is a name in Documents.
-    static func root(_ given: String, chosen: URL? = VaultFolder.chosen(),
+    /// In Files' "Recently Deleted", where the bookmark goes with it and all of it is erased after some weeks.
+    private static func isThrownAway(_ url: URL) -> Bool { url.pathComponents.contains(".Trash") }
+
+    /// The folder `given` means. An absolute one has to be the chosen one, by where it is or by the path it was
+    /// chosen under; any other is a name in Documents.
+    static func root(_ given: String, chosen: URL? = VaultFolder.chosen(), chosenAs: String? = settings.string(forKey: nameKey),
                      documents: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]) throws -> URL {
         if given.hasPrefix("/") {
             // Gone before the app was started, its bookmark leads nowhere, and there is none to compare with.
             guard let chosen else { throw notReached }
-            guard same(URL(fileURLWithPath: given, isDirectory: true), chosen) else {
-                // The bookmark goes with a folder that was moved or renamed; the page still names the old place.
+            if same(URL(fileURLWithPath: given, isDirectory: true), chosen) {
+                // Chosen before the name was kept.
+                if chosenAs == nil, lock.withLock({ picked == chosen }) { settings.set(given, forKey: nameKey) }
+            } else if chosenAs == nil || parts(URL(fileURLWithPath: given)) != parts(URL(fileURLWithPath: chosenAs!)) {
                 throw Refused(says: "Your Thinking Space folder was moved or renamed. Choose it again where it is now.", code: "NO_FOLDER")
             }
             // Gone, or not permitted any more. Never made again: an empty folder in its place reads as a vault
             // whose every note was deleted, and is in the way when the real one comes back.
-            guard (try? FileManager.default.contentsOfDirectory(atPath: chosen.path)) != nil else {
+            guard !isThrownAway(chosen), (try? FileManager.default.contentsOfDirectory(atPath: chosen.path)) != nil else {
                 throw notReached
             }
             return chosen
@@ -71,6 +92,16 @@ enum VaultFolder {
             let type = try? FileManager.default.attributesOfItem(atPath: at.path)[.type] as? FileAttributeType
             if type == .typeSymbolicLink { throw Refused(says: "\(part) is a link to somewhere else, so nothing was changed there") }
         }
+    }
+
+    /// One file, for good, and never a folder, whatever takes its place in the same moment: `unlink` itself refuses
+    /// one, where `FileManager.removeItem` would take all that is in it.
+    static func removeFile(_ url: URL, in root: URL) throws {
+        try refuseLinks(url, in: root)
+        guard unlink(url.path) != 0 else { return }
+        if errno == ENOENT { throw notThere(url) }
+        if errno == EPERM || errno == EISDIR { throw Refused(says: "Only a file is removed for good, never a folder") }
+        throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
     }
 
     // MARK: - Looking (the plugin answers the page with these)

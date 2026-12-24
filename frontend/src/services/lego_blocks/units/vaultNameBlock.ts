@@ -6,6 +6,7 @@
 // exists so the composer's path picker and the Obsidian link builder agree
 // rather than each inferring it privately.
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
+import { vaultPlaceBlock } from '@/services/lego_blocks/units/vaultPlaceBlock'
 
 function normalizeVaultRootBlock(vaultRoot: string): string {
   return vaultRoot.replace(/\\/g, '/').replace(/\/+$/, '')
@@ -28,7 +29,7 @@ export function configuredVaultNameBlock(): string | null {
   // were one (2026-10-29). The browser does reveal the opened folder's *name*
   // (never its path); fsBlock reports it here when the folder connects.
   if (vaultRoot === BROWSER_VAULT_ROOT) return browserVaultFolderName
-  return vaultNameFromRootBlock(vaultRoot)
+  return vaultNameFromRootBlock(vaultPlaceBlock())
 }
 
 /** Mirrors `BROWSER_VAULT_ROOT_BLOCK` (browserVaultFsBlock); a unit can't import an integration. */

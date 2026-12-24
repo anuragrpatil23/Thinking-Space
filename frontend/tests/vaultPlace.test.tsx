@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+// The iPhone's folder renamed or moved after it was chosen: followed, said once, and nothing kept under the name
+// it was chosen by is touched. That the shell leads that name to it is tried by scripts/ios-write/try.sh.
+import fs from 'node:fs'
+import { cleanup, renderHook, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+const phone = vi.hoisted(() => ({ place: '' }))
+vi.mock('@/services/lego_blocks/units/folderPickerPluginBlock', () => ({ folderPickerPluginBlock: { restoreBookmark: async () => ({ url: phone.place }) } }))
+const notice = vi.hoisted(() => vi.fn())
+vi.mock('@/services/lego_blocks/units/tabNoticeBlock', async original => ({ ...await original<object>(), showTabNoticeBlock: notice }))
+
+import { Capacitor } from '@capacitor/core'
+import { useVaultSetupGateBlock } from '@/components/lego_blocks/hooks/shared/useVaultSetupGateBlock'
+import { folderIsInBlock } from '@/services/lego_blocks/units/saveLocationBlock'
+import { getStoredVaultRoot, setStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
+import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
+import { vaultPlaceBlock } from '@/services/lego_blocks/units/vaultPlaceBlock'
+
+const DRIVE = '/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs'
+const ROOT = `cap-picker:${DRIVE}/Notes`
+beforeEach(() => {
+  localStorage.clear()
+  notice.mockReset()
+  vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
+  setStoredVaultRoot(ROOT)
+})
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
+
+const comeBack = () => document.dispatchEvent(new Event('visibilitychange'))
+const settled = () => new Promise(done => setTimeout(done, 0))
+
+it('is followed, and said once; the name everything is kept under stays', async () => {
+  phone.place = `${DRIVE}/Notes`.replace('/private', '')
+  renderHook(() => useVaultSetupGateBlock())
+  await settled()
+  expect(notice).not.toHaveBeenCalled()
+  phone.place = `${DRIVE}/My notes`
+  comeBack()
+  await waitFor(() => expect(notice).toHaveBeenCalledWith({ text: 'Your folder is now “My notes”.' }))
+  comeBack()
+  await settled()
+  expect(notice).toHaveBeenCalledTimes(1)
+  expect(getStoredVaultRoot()).toBe(ROOT)
+  expect(configuredVaultNameBlock()).toBe('My notes')
+  phone.place = `${DRIVE}/Old/My notes`
+  comeBack()
+  await waitFor(() => expect(notice).toHaveBeenLastCalledWith({ text: 'Your folder “My notes” was moved. It is still open here.' }))
+})
+
+it('another folder that is chosen has its own place', async () => {
+  phone.place = `${DRIVE}/My notes`
+  renderHook(() => useVaultSetupGateBlock())
+  await waitFor(() => expect(vaultPlaceBlock()).toContain('My notes'))
+  setStoredVaultRoot(`cap-picker:${DRIVE}/Work`)
+  expect(configuredVaultNameBlock()).toBe('Work')
+})
+
+it('where it is, in the words of the Files app', () => {
+  expect(folderIsInBlock(`${DRIVE}/Notes`, 'This iPhone')).toBe('iCloud Drive')
+  expect(folderIsInBlock('/private/var/mobile/Containers/Shared/AppGroup/X/File Provider Storage/Notes', 'This iPad')).toBe('On My iPad')
+})
+
+it('`cap sync` in a worktree has not left its own way to node_modules in the project', () => {
+  const paths = [...fs.readFileSync('ios/App/CapApp-SPM/Package.swift', 'utf8').matchAll(/path: "([^"]+)"/g)].map(([, path]) => path)
+  expect(paths.filter(path => !path.startsWith('../../../node_modules/'))).toEqual([])
+})

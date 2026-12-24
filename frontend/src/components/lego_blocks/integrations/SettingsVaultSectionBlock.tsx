@@ -8,6 +8,10 @@ import UnreadFilesBlock from '@/components/lego_blocks/units/UnreadFilesBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { useAppReportsBlock } from '@/services/lego_blocks/units/appReportsBlock'
 import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { useAppBannerIsUpBlock } from '@/services/lego_blocks/units/appBannerBlock'
+import { folderIsInBlock } from '@/services/lego_blocks/units/saveLocationBlock'
+import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
+import { vaultPlaceBlock } from '@/services/lego_blocks/units/vaultPlaceBlock'
 import { requestAppBlock } from '@/services/lego_blocks/units/appRequestsBlock'
 import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
@@ -21,7 +25,9 @@ const readAtBlock = () => getLastSyncTimestamp() * 1000
 /** Settings ▸ Folder and sync: which folder is open, and whether the app has read it. */
 export default function SettingsVaultSectionBlock({ onRequestVaultSwitch }: { onRequestVaultSwitch: () => void }) {
   const { confirm, confirmDialog } = useConfirmDialogBlock()
-  const stored = withAppSlashesBlock(getStoredVaultRoot() ?? '', getStoredVaultRoot() ?? '').replace(/\/+$/, '')
+  const onPhone = isCapacitorNative()
+  const at = onPhone ? vaultPlaceBlock() : getStoredVaultRoot() ?? ''
+  const stored = withAppSlashesBlock(at, at).replace(/\/+$/, '')
   // A browser keeps a handle to the folder, not its path; what is stored then is only a marker.
   const root = stored.includes('/') ? stored : ''
   const name = root.split('/').pop() || 'Your folder'
@@ -29,7 +35,8 @@ export default function SettingsVaultSectionBlock({ onRequestVaultSwitch }: { on
   const [failed, setFailed] = useState(false)
   const { unreadFiles } = useAppReportsBlock()
   // The Mac's top bar has a menu that says which; the iPhone and iPad have none, so it stands here.
-  const unread = isCapacitorNative() ? unreadFiles : []
+  const unread = onPhone ? unreadFiles : []
+  const notNow = useAppBannerIsUpBlock() && onPhone
   const [readAt, setReadAt] = useState(readAtBlock)
   useEffect(() => addGlobalSyncRefreshListenerBlock((detail) => {
     if (!detail.vaultSyncAttempted) return
@@ -55,14 +62,14 @@ export default function SettingsVaultSectionBlock({ onRequestVaultSwitch }: { on
         leading={<HardDrive className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />}
         label={name}
         find="Folder"
-        description={root && root !== name ? <span className="break-all">{root}</span> : undefined}
+        description={!root || root === name ? undefined : onPhone ? folderIsInBlock(root, thisDeviceLabelBlock()) : <span className="break-all">{root}</span>}
         control={<Button type="button" variant="outline" onClick={() => { void change() }}>Change…</Button>}
       />
       <SettingsRowBlock
         inline
         find="Read the folder again"
-        label={reading ? 'Reading your folder…' : unread.length > 0 ? `${formatTabCountBlock(unread.length, 'file')} could not be read` : failed ? 'Some of it could not be read' : readAt ? 'Up to date' : 'Not read yet'}
-        description={unread.length > 0 ? <UnreadFilesBlock files={unread} /> : failed ? (isCapacitorNative() ? undefined : 'The … menu at the top says which files.') : readAt ? `Read ${timeAgoBlock(readAt, Date.now())}. Changes come in as files change.` : undefined}
+        label={reading ? 'Reading your folder…' : notNow ? 'Cannot be read now' : unread.length > 0 ? `${formatTabCountBlock(unread.length, 'file')} could not be read` : failed ? 'Some of it could not be read' : readAt ? 'Up to date' : 'Not read yet'}
+        description={notNow ? (readAt ? `Last read ${timeAgoBlock(readAt, Date.now())}.` : undefined) : unread.length > 0 ? <UnreadFilesBlock files={unread} /> : failed ? (onPhone ? undefined : 'The … menu at the top says which files.') : readAt ? `Read ${timeAgoBlock(readAt, Date.now())}. Changes come in as files change.` : undefined}
         control={(
           <Button type="button" variant="outline" disabled={reading} onClick={() => { setReading(true); requestAppBlock('sync') }}>
             Read again

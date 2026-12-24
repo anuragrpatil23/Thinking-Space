@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from 'react'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
+import { vaultPlaceBlock } from '@/services/lego_blocks/units/vaultPlaceBlock'
 
 // Right-click a file or folder row to copy it for an agent conversation: the
 // full path (an agent reads the file itself, PDFs included) or, for a text
@@ -32,7 +32,7 @@ export function openFileCopyMenuBlock(event: ReactMouseEvent, target: FileCopyTa
 /** The path as the agent needs it: absolute, from the vault root. */
 export function absoluteVaultPathBlock(path: string): string {
   if (path.startsWith('/')) return path
-  const root = getStoredVaultRoot()?.replace(/\/+$/, '')
+  const root = vaultPlaceBlock().replace(/\/+$/, '')
   return root ? `${root}/${path.replace(/^\/+/, '')}` : path
 }
 

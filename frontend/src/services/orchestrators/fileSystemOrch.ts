@@ -7,6 +7,7 @@ import { getVaultFS, type VaultEntry } from '@/services/lego_blocks/integrations
 import { getAllFilePaths, getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { moveWithLinksOrch } from './movedPathReferencesOrch'
 import { getStoredVaultRoot } from '../lego_blocks/units/storageKeyBlock'
+import { vaultPlaceBlock } from '../lego_blocks/units/vaultPlaceBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { isCapacitorNative, isElectron } from '../lego_blocks/integrations/fsBlock'
 
@@ -338,7 +339,7 @@ export async function listFolderDescendantPaths(folderPath: string): Promise<str
 
 export function getAbsolutePathForClipboardOrch(path: string): string | null {
   if (isExternalDocumentPathBlock(path)) return path
-  const root = resolveAbsoluteVaultRoot(getStoredVaultRoot())
+  const root = resolveAbsoluteVaultRoot(vaultPlaceBlock())
   if (!root) return null
   const normalizedRoot = root.replace(/[\\/]+$/g, '')
   const normalizedRel = normalizeVaultRelPathBlock(path)
