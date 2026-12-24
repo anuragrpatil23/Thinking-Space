@@ -229,7 +229,7 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
   const activity = startActivity({
     kind: 'sync',
     channel: 'ambient',
-    label: 'Syncing vault…',
+    label: 'Reading your folder…',
     detail: 'Full scan',
   })
   try {
@@ -315,7 +315,7 @@ async function runIncrementalSync(
   const activity = startActivity({
     kind: 'sync',
     channel: 'ambient',
-    label: 'Syncing vault…',
+    label: 'Reading your folder…',
     detail: 'Checking for changes',
   })
   try {

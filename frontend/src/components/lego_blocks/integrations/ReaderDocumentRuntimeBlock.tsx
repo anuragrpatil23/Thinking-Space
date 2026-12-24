@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 
 import type { MarkdownDocumentBlockProps } from '@/components/lego_blocks/integrations/MarkdownDocumentBlock'
+import { OPEN_IN_FILES_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 
 const PdfDocumentBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/PdfDocumentBlock'))
 /* The EPUB reader and foliate-js load only when a book is opened. */
@@ -75,7 +76,7 @@ export function ReaderDocumentRuntimeBlock({
     },
     ...(onOpenPath && !inSheet ? [{ key: 'sep-open', kind: 'separator' as const }, {
       key: 'reveal',
-      label: 'Show in explorer',
+      label: OPEN_IN_FILES_BLOCK,
       onClick: () => { onOpenPath(path) },
     }] : []),
     { key: 'sep-copy', kind: 'separator' },

@@ -47,7 +47,7 @@ export function GoogleSheetSettingsBlock({ google, onChange }: {
         </div>
       ) : (
         <div className="mb-2 text-label leading-4 text-muted-foreground">
-          Google Drive vault detected. Advanced metadata fields are hidden by default.
+          This folder is in Google Drive. Advanced metadata fields are hidden by default.
         </div>
       )}
     </div>

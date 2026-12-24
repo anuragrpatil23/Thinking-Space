@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react'
 import { FileText } from 'lucide-react'
 import { useIndexReadingBlock } from '@/components/lego_blocks/hooks/shared/useIndexReadingBlock'
+import { useBeforeFirstNoteBlock } from '@/components/lego_blocks/hooks/shared/useBeforeFirstNoteBlock'
 import LatelyListBlock from '@/components/lego_blocks/units/LatelyListBlock'
 import { EmptyStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { useAppReportsBlock } from '@/services/lego_blocks/units/appReportsBlock'
+import { requestAppBlock } from '@/services/lego_blocks/units/appRequestsBlock'
 import { readLatestNotesOrch, type LatestNoteBlock } from '@/services/orchestrators/latestNotesOrch'
 
 const NONE: LatestNoteBlock[] = []
@@ -12,6 +14,15 @@ const NONE: LatestNoteBlock[] = []
 const latelyCount = () => Math.max(4, Math.min(12, Math.floor((window.innerHeight - 220) / 74)))
 
 function WhatToDo() {
+  const isBeforeFirstNote = useBeforeFirstNoteBlock()
+  if (isBeforeFirstNote) {
+    return (
+      <EmptyStateBlock
+        fill icon={FileText} title="No notes yet" description="What you write is kept here, as files in your folder."
+        action={{ label: 'Write your first note', onClick: () => requestAppBlock('new-note') }}
+      />
+    )
+  }
   return <EmptyStateBlock fill icon={FileText} title="Open a file to start" description="Pick one from the list, or press + above the list to write a new note." />
 }
 

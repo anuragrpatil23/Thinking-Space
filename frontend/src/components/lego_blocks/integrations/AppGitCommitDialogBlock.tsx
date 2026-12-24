@@ -26,7 +26,7 @@ export default function AppGitCommitDialogBlock({
     {gitCommitDialogOpen && (
       <DialogBlock
         title="Git commit"
-        description="Enter a commit message for all pending changes in the current vault."
+        description="Enter a commit message for all pending changes in your folder."
         width={512}
         busy={Boolean(gitActionRunning)}
         onClose={() => setGitCommitDialogOpen(false)}

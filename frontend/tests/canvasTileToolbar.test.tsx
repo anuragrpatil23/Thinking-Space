@@ -34,7 +34,7 @@ describe('the toolbar over a card', () => {
     const { choose } = show(postIt)
     const sizes = ['Text S', 'Text M', 'Text L']
     const always = ['Details', 'Duplicate', 'Delete']
-    expect(titles()).toEqual(['Drag to move', 'Color', ...sizes, 'Save to vault', 'Make a task', ...always])
+    expect(titles()).toEqual(['Drag to move', 'Color', ...sizes, 'Save to your folder', 'Make a task', ...always])
     choose({ ...postIt, text: '  ' })
     expect(titles()).toEqual(['Drag to move', 'Color', ...sizes, ...always])
     choose(note)
@@ -108,7 +108,7 @@ describe('the toolbar over a card', () => {
     fireEvent.click(screen.getByTitle('Details'))
     expect(screen.getByText('Post-it')).toBeTruthy()
     expect(screen.getAllByText('Unknown')).toHaveLength(2)
-    for (const title of ['Save to vault', 'Make a task', 'Duplicate', 'Delete']) fireEvent.click(screen.getByTitle(title))
+    for (const title of ['Save to your folder', 'Make a task', 'Duplicate', 'Delete']) fireEvent.click(screen.getByTitle(title))
     expect(calls.onSaveToVault).toHaveBeenCalledWith('p')
     expect(calls.onNoteAction).toHaveBeenCalledWith('p', 'task')
     expect(calls.onDuplicate).toHaveBeenCalledWith('p')

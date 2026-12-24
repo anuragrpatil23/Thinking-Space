@@ -4,6 +4,9 @@ export const PLATFORM_NAME_BLOCK = 'Thinking Space'
 /** The files' place, in the rail, the drawer and over the page itself. */
 export const FILES_PLACE_NAME_BLOCK = PLATFORM_NAME_BLOCK
 
+/** What a button that leads from an open file to its place in the list says. */
+export const OPEN_IN_FILES_BLOCK = `Open in ${FILES_PLACE_NAME_BLOCK}`
+
 /** What a copy with its own name says it is. */
 export const BUILT_ON_BLOCK = `built on ${PLATFORM_NAME_BLOCK} platform`
 

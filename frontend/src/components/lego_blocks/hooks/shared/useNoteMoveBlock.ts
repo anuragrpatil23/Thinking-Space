@@ -70,7 +70,7 @@ export function useNoteMoveBlock({ note, text, file, journals, saving, destinati
     if (!(await journals.keepNow())) {
       setError(
         'Could not put this note anywhere safe yet, so nothing was moved or cleared. '
-        + 'Your text is still here — check that the vault is reachable.',
+        + 'Your text is still here — check that your folder can be reached.',
       )
       return
     }

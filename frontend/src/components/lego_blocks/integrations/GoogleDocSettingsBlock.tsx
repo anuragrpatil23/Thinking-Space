@@ -54,7 +54,7 @@ export function GoogleDocSettingsBlock({ descriptor, onChange, isPhone }: {
         </label>
       )) : (
         <div className={cn('text-label leading-4 text-muted-foreground', wide)}>
-          Google Drive vault detected. Manual IDs/URLs are hidden by default.
+          This folder is in Google Drive. Manual IDs/URLs are hidden by default.
         </div>
       )}
     </div>

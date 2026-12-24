@@ -11,6 +11,7 @@ import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/Docu
 import { cn } from '@/lib/utils'
 import { isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 import type { MarkdownDocumentBlockProps } from '@/components/lego_blocks/integrations/MarkdownDocumentBlock'
+import { OPEN_IN_FILES_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 
 /** An image file opened as a document. Moved out of MarkdownDocumentBlock.tsx unchanged (2026-12-18). */
 export function ImageDocumentRuntimeBlock({
@@ -59,7 +60,7 @@ export function ImageDocumentRuntimeBlock({
               <span className="hidden sm:inline">{openInSystemButtonLabel}</span>
             </Button>
             {onOpenPath && !inSheet && (
-              <IconButtonBlock icon={APP_ICONS.openOutside} label="Open in Thinking Space explorer" size="sm" onClick={() => onOpenPath(path)} />
+              <IconButtonBlock icon={APP_ICONS.openOutside} label={OPEN_IN_FILES_BLOCK} size="sm" onClick={() => onOpenPath(path)} />
             )}
             {showCloseButton && onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} />}
             {showCloseButton && onClose && (

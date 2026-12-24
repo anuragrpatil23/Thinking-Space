@@ -68,7 +68,7 @@ export default function AiActivitySittingDetailBlock({ chain, limitShares, canPe
                   type="button" variant="outline" size="sm"
                   onClick={e => { e.stopPropagation(); onPeek(chain) }}
                   onMouseEnter={onNear}
-                  title="Open the vault graph zoomed to this session's files"
+                  title="Show this session's files in the graph"
                 >
                   <Share2 />
                   Show in graph
@@ -111,7 +111,7 @@ function noUsageWords(chain: ActivityChain): string {
   // Only that: the replies may have fallen outside the sitting, or none were
   // logged. A number that is missing does not say where the row came from.
   if (source === 'claude-code' || source === 'codex') return "No token usage recorded in this sitting's window."
-  return 'No token data — this chain came from the vault markdown source only.'
+  return 'No token data — this chain was read from the notes in your folder only.'
 }
 
 /** Tokens, their cost at list prices and the share of the plan's limits; or why there are none. */

@@ -108,7 +108,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
             { key: 'open', label: 'Open in the browser', onClick: () => openOutsideBlock(page.url) },
             { key: 'line', kind: 'separator' as const },
           ] : []),
-          { key: 'move', label: 'Move to vault folder…', onClick: onMove },
+          { key: 'move', label: 'Move to a folder…', onClick: onMove },
         ]}
       />
       <IconButtonBlock className={ICON_CLASS} icon={X} label="Close (Esc)" onClick={onClose} />

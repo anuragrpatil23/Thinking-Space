@@ -28,6 +28,7 @@ import type { SearchLineBlock } from '@/services/lego_blocks/units/searchLineBlo
 import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 import { rankVaultSearchBlock, vaultSearchTokensBlock, type VaultSearchDoc, type VaultSearchHit } from '@/services/lego_blocks/units/vaultSearchRankBlock'
 import { normalizeTabRoute, parseTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
 
 export interface CommandItem {
   to: string
@@ -78,7 +79,7 @@ function commandItemSearchDocBlock(item: CommandItem): VaultSearchDoc {
 function fileCommandItemBlock(hit: Pick<VaultSearchHit, 'path'> & Partial<VaultSearchHit>): CommandItem {
   const cut = hit.path.lastIndexOf('/')
   const folder = cut > 0 ? hit.path.slice(0, cut) : ''
-  const where = folder || 'Vault root'
+  const where = folder || (configuredVaultNameBlock() ?? 'Your folder')
   const name = hit.path.slice(cut + 1)
   return {
     to: buildThinkingSpaceFileRoute(hit.path),

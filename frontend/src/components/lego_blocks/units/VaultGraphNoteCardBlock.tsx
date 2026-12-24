@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { graphColoursBlock, GRAPH_NODE_BLOCK, rgbBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
-import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
+import { graphFolderLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { readFileSummaryOrch } from '@/services/orchestrators/linkPreviewOrch'
 import type { VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
@@ -66,7 +66,7 @@ export default function VaultGraphNoteCardBlock({ node, isPicked, colour, isDark
             className="h-2 w-2 rounded-full"
             style={{ backgroundColor: colour ?? GRAPH_NODE_BLOCK }}
           />
-          {projectLabelBlock(node.project)}
+          {graphFolderLabelBlock(node.project)}
         </span>
         <span className="tabular-nums">
           {node.degree} {node.degree === 1 ? 'link' : 'links'}
@@ -83,7 +83,7 @@ export default function VaultGraphNoteCardBlock({ node, isPicked, colour, isDark
       </div>
       {isPicked && (
         <p className="mt-1.5 border-t border-border/60 pt-1.5 font-mono text-micro leading-tight text-muted-foreground">
-          ⌘ click → side panel · ⌥ click → explorer
+          ⌘ click → side panel · ⌥ click → open
         </p>
       )}
     </div>

@@ -77,7 +77,7 @@ export function useExplorerColorSettingsBlock({
       await onExplorerFolderColorRulesChange(sanitized)
       setExplorerRulesDirty(false)
     } catch (err) {
-      showTabErrorNoticeBlock('Could not save explorer settings', err)
+      showTabErrorNoticeBlock('The folder colours could not be saved', err)
       throw err
     }
   }

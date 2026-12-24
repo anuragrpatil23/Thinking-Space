@@ -65,7 +65,7 @@ export function startVaultLiveRefresh(
       await smartSync()
       options.onSynced?.(trigger)
     } catch (err) {
-      tellFailureBlock('The vault could not be synced. Lists may be out of date; use Sync to try again.', err, 'Sync')
+      tellFailureBlock('Your folder could not be read again. Lists may be out of date; use Sync to try again.', err, 'Sync')
     }
   }
 

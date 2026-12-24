@@ -87,7 +87,7 @@ function appendNumberSuffix(name: string, n: number): string {
 
 function getElectronVaultRoot(): string {
   const root = getStoredVaultRoot()?.trim()
-  if (!root) throw new Error('Vault root is not configured')
+  if (!root) throw new Error('No folder is open')
   return root
 }
 
@@ -382,7 +382,7 @@ export async function createDrawingOrch(
 
 export async function renameVaultPathOrch(path: string, nextName: string): Promise<string> {
   const currentPath = normalizeVaultRelPathBlock(path)
-  if (!currentPath) throw new Error('Cannot rename vault root')
+  if (!currentPath) throw new Error('Your folder itself cannot be renamed here')
   const { parent } = splitParent(currentPath)
   const targetPath = joinRel(parent, normalizeNewName(nextName))
   if (targetPath === currentPath) return currentPath
@@ -412,7 +412,7 @@ export async function renameVaultPathOrch(path: string, nextName: string): Promi
 export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: string): Promise<string> {
   const currentPath = normalizeVaultRelPathBlock(sourcePath)
   const targetFolder = normalizeVaultRelPathBlock(targetFolderPath)
-  if (!currentPath) throw new Error('Cannot move vault root')
+  if (!currentPath) throw new Error('Your folder itself cannot be moved')
 
   const sourceKind = await getVaultPathKind(currentPath)
   if (sourceKind === 'missing') throw new Error(`Path does not exist: "${currentPath}"`)
@@ -451,7 +451,7 @@ export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: st
 
 export async function deleteVaultPathOrch(path: string): Promise<void> {
   const targetPath = normalizeVaultRelPathBlock(path)
-  if (!targetPath) throw new Error('Cannot delete vault root')
+  if (!targetPath) throw new Error('Your folder itself cannot be deleted')
 
   if (isElectron()) {
     const api = window.electronAPI
@@ -466,7 +466,7 @@ export async function deleteVaultPathOrch(path: string): Promise<void> {
 /** The iPhone and iPad: into the system's Trash. Gives the way back, or null when the system gave none. */
 export async function trashVaultPathOrch(path: string): Promise<(() => Promise<void>) | null> {
   const targetPath = normalizeVaultRelPathBlock(path)
-  if (!targetPath) throw new Error('Cannot delete vault root')
+  if (!targetPath) throw new Error('Your folder itself cannot be deleted')
   const fs = getVaultFS()
   if (!fs.trash) throw new Error('This device has no Trash for this folder, so nothing was deleted.')
   const trashedAt = await fs.trash(targetPath)

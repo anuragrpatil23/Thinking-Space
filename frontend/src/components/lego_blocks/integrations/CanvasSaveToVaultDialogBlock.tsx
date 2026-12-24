@@ -45,7 +45,7 @@ export default function CanvasSaveToVaultDialogBlock({ text, onSave, onClose }: 
 
   return (
     <DialogBlock
-      title="Save to vault"
+      title="Save to your folder"
       busy={saving}
       onClose={onClose}
       footer={(

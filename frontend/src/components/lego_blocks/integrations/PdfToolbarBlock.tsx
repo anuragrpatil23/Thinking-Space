@@ -158,7 +158,7 @@ export function PdfToolbarBlock({
       {marking.saveState === 'failed' && (
         <span
           className="shrink-0 px-1 text-caption text-destructive"
-          title="Your marks are kept on this device and will be written to the vault when it can be reached."
+          title="Your marks are kept on this device and will be written to your folder when it can be reached."
         >
           Marks not synced
         </span>
