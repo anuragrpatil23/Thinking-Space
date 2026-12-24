@@ -53,6 +53,9 @@ for (const size of sizes) {
     const press = `const fire = (el, type) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX: 600, clientY: 400 })); const at = () => [...document.querySelectorAll('tr[data-line]')]`
     await measure('drag over 500 rows', `${press}; const b = ${box}; b.scrollTop = 0; await painted(); await painted(); fire(at()[0].cells[2], 'pointerdown'); let line = 0; while (line < 500) { b.scrollTop += 330; await painted(); line += 10; const r = document.querySelector('tr[data-line="' + line + '"]'); if (r) fire(r.cells[4], 'pointermove') } fire(document.body, 'pointerup')`)
     await measure('select all', `${box}.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true }))`)
+    // Its field is there once Find is pressed.
+    await page.evaluate(() => { if (!document.querySelector('[data-table-tools] input')) document.querySelector('[data-table-tools] [aria-label="Find in the table"]').click() })
+    await page.waitForSelector('[data-table-tools] input')
     await measure('type in Find', `const f = document.querySelector('[data-table-tools] input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'tomato ' + (turn + 1)); f.dispatchEvent(new Event('input', { bubbles: true }))`)
 // Until the rows are there, not only the letter: another word each time.
     await measure('until Find has its rows', `const word = ['basil', 'kale', 'mint'][turn]; const f = document.querySelector('[data-table-tools] input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, word + ' 1'); f.dispatchEvent(new Event('input', { bubbles: true })); while (!document.querySelector('tr[data-line] td')?.textContent.toLowerCase().startsWith(word)) await painted()`)
