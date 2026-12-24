@@ -95,7 +95,7 @@ One picture at the end of each page. Each page is loaded anew in the same made-u
 
 ```bash
 cd frontend
-npm run look:app                        # build, every check, then each place against its memory limit (about three and a half minutes)
+npm run look:app                        # build, every check, then each place against its memory limit (about two and a half minutes)
 npm run look:app -- --pages kept        # main or preload changed, the pages did not (under a minute)
 npm run look:app -- note quit           # only these checks
 npm run look:app -- --out /tmp/shots    # where the pictures go
