@@ -108,3 +108,12 @@ it('the Mac starts at no address: the tab that was in front is in front again, o
   act(() => { vi.advanceTimersByTime(500) })
   expect(saved().routes).toEqual(['/settings', '/feed'])
 })
+
+it('every tab is there after a restart, however many there are', () => {
+  open('/settings')
+  for (let n = 0; n < 30; n += 1) openInNewTab(`/feed?n=${n}`)
+  act(() => { vi.advanceTimersByTime(500) })
+  cleanup()
+  const again = open('/')
+  expect([again.current.path, routes(again).length, again.current.tabs.activeWorkspaceTab?.route]).toEqual(['/feed', 31, '/feed?n=29'])
+})

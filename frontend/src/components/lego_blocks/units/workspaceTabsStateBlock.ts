@@ -193,7 +193,6 @@ export function openWorkspaceTabsBlock(
       && c.id.trim().length > 0
       && c.route.trim().length > 0
     ))
-    .slice(0, 24)
     .map(c => ({
       id: c.id.trim(),
       route: normalizeTabRoute(currentAddressBlock(c.route)),
