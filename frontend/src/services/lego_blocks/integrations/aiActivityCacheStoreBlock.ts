@@ -26,6 +26,7 @@
 
 import { tabCacheHashBlock } from '@/services/lego_blocks/integrations/tabCacheStoreBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { listIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
@@ -100,15 +101,10 @@ export function aiActivityCacheMonthBlock(session: ParsedSession): string {
   return /^\d{4}-\d{2}$/.test(month) ? month : 'undated'
 }
 
-/** Month → fingerprint for every month file of `version` on disk. */
+/** Month → fingerprint for every month file of `version` on disk. Throws when the folder cannot be read just now. */
 async function statMonths(fs: VaultFS, version: number): Promise<Map<string, string>> {
   const out = new Map<string, string>()
-  let files: string[]
-  try {
-    files = (await fs.list(SHARD_DIR)).files
-  } catch {
-    return out
-  }
+  const { files } = await listIfThereBlock(fs, SHARD_DIR)
   const prefix = `v${version}.`
   await Promise.all(files.map(async file => {
     if (!file.startsWith(prefix) || !file.endsWith('.json')) return
@@ -152,7 +148,10 @@ export async function readAiActivityCacheStoreBlock(
 ): Promise<AiActivityCacheFile | null> {
   // Not in the middle of a write, when some files are new and some are not
   await writing
-  const fingerprints = await statMonths(fs, version)
+  const fingerprints = await statMonths(fs, version).catch((error: unknown) => {
+    if (!willWrite) throw error
+    return new Map<string, string>()
+  })
   const combined = _seen = combine(fingerprints)
   if (_whole?.fingerprint === combined) return _whole.cache
   if (fingerprints.size === 0) return readLegacy(fs, version)

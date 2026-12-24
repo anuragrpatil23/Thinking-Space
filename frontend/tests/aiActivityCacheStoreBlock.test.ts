@@ -142,6 +142,18 @@ describe('aiActivityCacheStoreBlock', () => {
     expect(await readAiActivityCacheStoreBlock(behind, 22, '/vault', true)).toBeNull()
   })
 
+  it.each([
+    ['cannot be listed', { list: async () => { throw new Error('Operation timed out') } }],
+    // The phone lists what it cannot reach as empty, and says so only when asked outright.
+    ['is listed as empty because it cannot be reached', { list: async () => ({ files: [], folders: [] }), exists: async () => false, isMissing: async () => { throw new Error('Operation timed out') } }],
+  ])('says so when the folder %s, there too: that is not "no sessions"', async (_, broken) => {
+    await writeAiActivityCacheStoreBlock(fs, cacheOf([s('a', '2026-09-03')]), '/vault')
+    resetAiActivityCacheStoreBlock()
+    const away = { ...fs, ...broken } as unknown as VaultFS
+    await expect(readAiActivityCacheStoreBlock(away, 22, '/vault', false)).rejects.toThrow('timed out')
+    expect(await readAiActivityCacheStoreBlock(away, 22, '/vault', true)).toBeNull()
+  })
+
   it('mirrors only the month that changed, and makes no text of the others', async () => {
     mirror.on = true
     const all = [s('a', '2026-08-03'), s('b', '2026-09-01'), s('c', '2026-10-01')]
