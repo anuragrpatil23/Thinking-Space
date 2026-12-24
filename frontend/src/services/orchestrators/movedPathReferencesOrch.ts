@@ -28,6 +28,7 @@ import {
 import { saveOpenFilesBlock, tellFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
+import { moveReadingPositionsOrch } from './pdfReadingPositionSyncOrch'
 import { syncSingleFile } from './vaultSyncOrch'
 
 /** How long a note that has not been downloaded may take before it is told as not mended. */
@@ -238,6 +239,7 @@ export async function moveWithLinksOrch(sourcePath: string, targetPath: string, 
     letGo()
     throw error
   }
+  void moveReadingPositionsOrch(from, to).catch(error => console.warn('[files] the reading places did not follow', error))
   tellFileMovedBlock(from, to, edited)
   const mended = inTurnWithOthers(async () => {
     // One cut off before this comes first: this one may have moved the same file on

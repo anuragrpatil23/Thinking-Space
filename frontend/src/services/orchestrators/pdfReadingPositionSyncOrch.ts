@@ -1,14 +1,17 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { getReadingInstallIdBlock } from '@/services/lego_blocks/units/storageKeyBlock'
 import {
   parsePdfReadingPositionStoreBlock,
   pickNewerPdfReadingPositionBlock,
   readPdfReadingPositionStoreBlock,
+  writePdfReadingPositionBlock,
   type PdfReadingPositionEntryBlock,
 } from '@/services/lego_blocks/units/pdfReadingPositionBlock'
 import {
   parseEpubReadingPositionBlock,
   readSharedEpubReadingPositionsBlock,
+  writeEpubReadingPositionBlock,
   type EpubReadingPositionEntryBlock,
 } from '@/services/lego_blocks/units/epubReaderBlock'
 
@@ -163,4 +166,39 @@ export function pushReadingPositionsOrch(): Promise<void> {
     }
   })
   return pushChainOrch
+}
+
+/** Copies the places of what is in `raw` and moved, unless a newer one is known at the new path. True when some were. */
+function followInOrch(raw: string, from: string, to: string): boolean {
+  let isChanged = false
+  const pdfs = readPdfReadingPositionStoreBlock()
+  for (const [path, entry] of Object.entries(parsePdfReadingPositionStoreBlock(raw))) {
+    const next = remapPathAfterMoveBlock(path, from, to)
+    if (next === path || (pdfs[next]?.at ?? 0) >= entry.at) continue
+    writePdfReadingPositionBlock(next, entry, entry.at)
+    isChanged = true
+  }
+  const books = readSharedEpubReadingPositionsBlock()
+  for (const [path, value] of Object.entries((JSON.parse(raw) as Record<string, unknown> | null) ?? {})) {
+    const entry = parseEpubReadingPositionBlock(value)
+    const next = remapPathAfterMoveBlock(path, from, to)
+    if (!entry || next === path || (books[next]?.at ?? 0) >= entry.at) continue
+    writeEpubReadingPositionBlock(next, entry.cfi, entry.fraction, entry.at)
+    isChanged = true
+  }
+  return isChanged
+}
+
+/** After a file or folder moved: PDFs and books open where they were left. This device's places at once, before the
+ *  open file comes up at its new path; then those only another device has. Each keeps its own time. */
+export async function moveReadingPositionsOrch(from: string, to: string): Promise<void> {
+  let isChanged = followInOrch(ownPositionsOrch(), from, to)
+  for (const raw of await readEveryDeviceOrch(text => text)) {
+    try {
+      isChanged = followInOrch(raw, from, to) || isChanged
+    } catch {
+      // Not readable: left out, as everywhere here.
+    }
+  }
+  if (isChanged) await pushReadingPositionsOrch()
 }
