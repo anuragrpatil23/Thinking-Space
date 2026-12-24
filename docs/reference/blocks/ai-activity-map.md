@@ -47,7 +47,7 @@ The type everything shares is `ParsedSession`, in `services/lego_blocks/units/ai
 | Put all sources together | `services/lego_blocks/integrations/aiActivityCacheBlock.ts` | `loadAiActivity` is the only way in. Also adds sessions rebuilt from Claude's prompt log, when the transcript is gone, and drops duplicates |
 | Project names | `units/aiActivityMappingBlock.ts`, the project registry | Applied when read, never stored. A rename or a merge needs no new parse |
 | Sittings → chains | `buildChains` in `aiActivityParserBlock.ts` | Groups by project and time, never by topic. Change it only against `tests/aiActivityBuildChains.test.ts` |
-| Filters and totals for the screen | `components/lego_blocks/hooks/shared/useAiActivityBlock.ts` | Source, whose time, range, then per day and per project |
+| Filters and totals for the screen | `components/lego_blocks/hooks/shared/useAiActivityBlock.ts` | Source, whose time, range (`useAiActivityFiltersBlock`), over the sessions `useAiActivitySessionsBlock` keeps current; then per day and per project (`aiActivityFiguresBlock`, pure) |
 | A title and summary per sitting | `services/orchestrators/aiActivitySessionDigestOrch.ts` | The only layer that gives a transcript to a model |
 | A title per chain | `services/orchestrators/aiActivityChainDigestOrch.ts` | Made from the digests. One sitting passes straight through. Not filed as a chain |
 | A summary per project and range | `services/orchestrators/aiActivityRangeSummaryOrch.ts` | Made from the chains. Behind "What you worked on" |
@@ -94,6 +94,6 @@ All in `components/lego_blocks/`.
 | Plan limits | `integrations/AiPlanUsageSectionBlock.tsx`, explained in [ai-plan-usage.md](ai-plan-usage.md) |
 | The transcript of a row | `integrations/ChainTranscriptSlideOverBlock.tsx` |
 | The phone Home tile | `integrations/AiActivityHomeTileBlock.tsx` |
-| "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, rows in `ProjectWorkRowBlock.tsx`. A project, its lines and its day squares count time by one rule (`mergedDurationMsBlock`: the sittings, overlaps once) and days by `wakingDayBlock`, so no line is longer than its project; lines that ran side by side can add up to more |
+| "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, its weeks and sets in `weekDigestWindowsBlock`, rows in `ProjectWorkRowBlock.tsx`. A project, its lines and its day squares count time by one rule (`mergedDurationMsBlock`: the sittings, overlaps once) and days by `wakingDayBlock`, so no line is longer than its project; lines that ran side by side can add up to more |
 | What is unfiled, and what was suggested for it | `services/orchestrators/assignmentQueueOrch.ts`; `thinkspc ai_activity.assignment.queue` shows it. The owner's private tab (So Far) only counts it |
 | Undertakings | `services/orchestrators/aiActivityUndertakingOrch.ts`; screens in the same private tab |

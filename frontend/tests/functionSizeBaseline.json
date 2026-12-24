@@ -1,7 +1,6 @@
 {
  "src/App.tsx › App": 418,
  "src/components/lego_blocks/hooks/integrations/useAiAssistRuntimeBlock.ts › useAiAssistRuntimeBlock": 225,
- "src/components/lego_blocks/hooks/shared/useAiActivityBlock.ts › useAiActivityBlock": 388,
  "src/components/lego_blocks/hooks/shared/useCanvasTilesBlock.ts › useCanvasTilesBlock": 220,
  "src/components/lego_blocks/hooks/shared/useDocumentLoadBlock.ts › useDocumentLoadBlock": 156,
  "src/components/lego_blocks/hooks/shared/useDrawingSaveBlock.ts › useDrawingSaveBlock": 263,

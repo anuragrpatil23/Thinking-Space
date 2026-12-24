@@ -1,128 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { getJsonStorageItem, setJsonStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
-import {
-  getCachedSnapshot,
-  loadAiActivity,
-  subscribeAiActivitySnapshotBlock,
-} from '@/services/lego_blocks/integrations/aiActivityCacheBlock'
-import {
-  buildChains,
-  inheritUnknownSessions,
-  isReadingSource,
-  type ActivityChain,
-  type ActivitySource,
-  type ParsedSession,
-} from '@/services/lego_blocks/units/aiActivityParserBlock'
-import {
-  resolveCanonicalProjectBlock,
-  subscribeAiActivityMappingBlock,
-} from '@/services/lego_blocks/units/aiActivityMappingBlock'
-import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
-import { loadProjectRegistryBlock } from '@/services/lego_blocks/integrations/projectRegistryLoaderBlock'
-import { mergedDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
+import { useMemo } from 'react'
+import { AI_ACTIVITY_PRESETS, useAiActivityFiltersBlock, type AiActivityPreset, type AiActorView, type AiSourceFilter, type CustomRange, type ReadingSourceFilter } from '@/components/lego_blocks/hooks/shared/useAiActivityFiltersBlock'
+import { useAiActivitySessionsBlock } from '@/components/lego_blocks/hooks/shared/useAiActivitySessionsBlock'
+import { useTodayIsoBlock } from '@/components/lego_blocks/hooks/shared/useTodayIsoBlock'
+import { activityDaysBlock, activityProjectsBlock, countActorsBlock, countSourcesBlock, inDaysBlock, type ActivityDay, type ActivityProject, type ReadingCounts } from '@/services/lego_blocks/units/aiActivityFiguresBlock'
+import { resolveCanonicalProjectBlock } from '@/services/lego_blocks/units/aiActivityMappingBlock'
+import { buildChains, inheritUnknownSessions, isReadingSource, type ActivityChain, type ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
-import { calendarRangeBlock } from '@/services/lego_blocks/units/aiActivityRangeBlock'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
-import { useTodayIsoBlock } from './useTodayIsoBlock'
-import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
-// Local preset list — the shared DashboardRangePreset is tuned for the file
-// dashboard above and doesn't include the 6m midpoint that's useful for
-// month-over-month evolution watching.
-export type AiActivityPreset = '7d' | '30d' | '90d' | '180d' | '365d' | 'all'
 
-export const AI_ACTIVITY_PRESETS: ReadonlyArray<{
-  id: AiActivityPreset
-  label: string
-  /** Days back from today. `null` = no cap (everything cached). */
-  days: number | null
-}> = [
-  { id: '7d', label: '7d', days: 7 },
-  { id: '30d', label: '30d', days: 30 },
-  { id: '90d', label: '90d', days: 90 },
-  { id: '180d', label: '6m', days: 180 },
-  { id: '365d', label: '1y', days: 365 },
-  { id: 'all', label: 'all', days: null },
-]
-
-export interface ActivityDay {
-  date: string
-  totalMsgs: number
-  totalChains: number
-  /** Per-project msg counts on this day. */
-  byProject: Record<string, number>
-  /** Per-project chain message counts on this day, used by chain-based drill views. */
-  byChainProject: Record<string, number>
-  /** Per-project chain wall-clock duration (ms) on this day. Drives the heatmap
-   *  tint so a day is colored by the project you spent the most *time* on, not
-   *  the one with the most messages. */
-  byChainProjectDurationMs: Record<string, number>
-}
-
-export interface ActivityProject {
-  name: string
-  totalMsgs: number
-  /** Merged active wall-clock time across the range (overlaps collapsed). */
-  totalMs: number
-  totalChains: number
-  totalSessions: number
-  /** Msgs per day across the visible range, in chronological order. */
-  sparkline: number[]
-  /** Whether this is a noise bucket like [auto-commit] / [telegram]. */
-  isNoise: boolean
-  /** Whether this is the <unknown> bucket. */
-  isUnknown: boolean
-}
-
-export type AiSourceFilter = 'all' | 'claude-code' | 'codex' | 'chatgpt' | 'grok' | 'reading'
-
-/** Whose time is on screen. `me` (default) is the person's own sittings — what
- *  they typed and the work it asked for. `agents` is work other sessions or
- *  launchers asked for. `both` shows them together, always drawn apart. */
-export type AiActorView = 'me' | 'agents' | 'both'
-export const AI_ACTOR_VIEWS: ReadonlyArray<{ id: AiActorView; label: string }> = [
-  { id: 'me', label: 'Me' },
-  { id: 'agents', label: 'Agents' },
-  { id: 'both', label: 'Me + agents' },
-]
-
-function readStoredActorView(): AiActorView {
-  const v = getJsonStorageItem<unknown>(STORAGE_KEYS.aiActivityActorView, 'me')
-  return v === 'agents' || v === 'both' ? v : 'me'
-}
-
-/** Sub-source filter shown only when the "Reading" source pill is active. Acts
- *  as a second filter dimension within reading — the way the project chips
- *  filter AI sessions. 'all' shows every reading-family source. */
-export type ReadingSourceFilter =
-  | 'all'
-  | 'memorized'
-  | 'reading-md'
-  | 'reading-draw'
-  | 'reading-pdf'
-  | 'reading-epub'
-  | 'working-app'
-
-/** Per-reading-source counts for the sub-source pill labels. */
-export interface ReadingCounts {
-  all: number
-  memorized: number
-  readingMd: number
-  readingDraw: number
-  readingPdf: number
-  readingEpub: number
-  workingApp: number
-}
-
-/** A named calendar range used as a whole-panel data filter. */
-export interface CustomRange {
-  /** Stable id for active-state matching (e.g. 'week', 'lastweek', 'month'). */
-  id: string
-  /** Short label for the active-range chip (e.g. 'This week'). */
-  label: string
-  startIso: string
-  endIso: string
-}
+export { AI_ACTIVITY_PRESETS, AI_ACTOR_VIEWS } from '@/components/lego_blocks/hooks/shared/useAiActivityFiltersBlock'
+export type { AiActivityPreset, AiActorView, AiSourceFilter, CustomRange, ReadingSourceFilter } from '@/components/lego_blocks/hooks/shared/useAiActivityFiltersBlock'
+export type { ActivityDay, ActivityProject, ReadingCounts } from '@/services/lego_blocks/units/aiActivityFiguresBlock'
 
 export interface UseAiActivityResult {
   /** Today's local day, kept current while the card stays open. */
@@ -196,197 +84,12 @@ function rangeFromPreset(
   return { startIso: isoDayLocalBlock(start), endIso }
 }
 
-function isoDaysBetween(startIso: string, endIso: string): string[] {
-  const out: string[] = []
-  const cur = new Date(startIso + 'T00:00:00')
-  const end = new Date(endIso + 'T00:00:00')
-  while (cur <= end) {
-    out.push(isoDayLocalBlock(cur))
-    cur.setDate(cur.getDate() + 1)
-  }
-  return out
-}
-
-function isNoiseProject(name: string): boolean {
-  return name.startsWith('[') && name.endsWith(']')
-}
-
-const PRESET_STORAGE_KEY = 'thinkspc.aiActivity.preset.v1'
-const SOURCE_FILTER_STORAGE_KEY = 'thinkspc.aiActivity.sourceFilter.v1'
-const READING_SOURCE_STORAGE_KEY = 'thinkspc.aiActivity.readingSource.v1'
-const VALID_PRESET_IDS = new Set(AI_ACTIVITY_PRESETS.map(p => p.id))
-const VALID_SOURCE_FILTERS: ReadonlySet<AiSourceFilter> = new Set([
-  'all',
-  'claude-code',
-  'codex',
-  'chatgpt',
-  'grok',
-  'reading',
-])
-const VALID_READING_SOURCES: ReadonlySet<ReadingSourceFilter> = new Set([
-  'all',
-  'memorized',
-  'reading-md',
-  'reading-draw',
-  'reading-pdf',
-  'reading-epub',
-  'working-app',
-])
-
-function readStoredSourceFilter(): AiSourceFilter | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem(SOURCE_FILTER_STORAGE_KEY)
-    // Migrate the pre-umbrella 'goodnotes' pill onto the unified 'reading' pill.
-    if (raw === 'goodnotes') return 'reading'
-    if (raw && VALID_SOURCE_FILTERS.has(raw as AiSourceFilter)) {
-      return raw as AiSourceFilter
-    }
-  } catch {
-    /* localStorage unavailable */
-  }
-  return null
-}
-
-function writeStoredSourceFilter(value: AiSourceFilter): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(SOURCE_FILTER_STORAGE_KEY, value)
-  } catch {
-    /* localStorage unavailable */
-  }
-}
-
-function readStoredReadingSource(): ReadingSourceFilter | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem(READING_SOURCE_STORAGE_KEY)
-    if (raw && VALID_READING_SOURCES.has(raw as ReadingSourceFilter)) {
-      return raw as ReadingSourceFilter
-    }
-  } catch {
-    /* localStorage unavailable */
-  }
-  return null
-}
-
-function writeStoredReadingSource(value: ReadingSourceFilter): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(READING_SOURCE_STORAGE_KEY, value)
-  } catch {
-    /* localStorage unavailable */
-  }
-}
-
-function readStoredPreset(): AiActivityPreset | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem(PRESET_STORAGE_KEY)
-    if (raw && VALID_PRESET_IDS.has(raw as AiActivityPreset)) {
-      return raw as AiActivityPreset
-    }
-  } catch {
-    /* localStorage unavailable */
-  }
-  return null
-}
-
-function writeStoredPreset(preset: AiActivityPreset): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(PRESET_STORAGE_KEY, preset)
-  } catch {
-    /* localStorage unavailable */
-  }
-}
-
 export function useAiActivityBlock(
   initialPreset: AiActivityPreset = '7d',
 ): UseAiActivityResult {
   const todayIso = useTodayIsoBlock()
-  // Persisted choice wins over the caller's initialPreset so the user's range
-  // stays put across reloads (and across HMR-preserved component state).
-  const [preset, setPresetState] = useState<AiActivityPreset>(
-    () => readStoredPreset() ?? initialPreset,
-  )
-  // A calendar-relative override (this week / last week / this month). When
-  // set it replaces the preset-derived range for ALL aggregations. Picking a
-  // preset pill clears it so the two range controls never silently conflict.
-  const [pickedRange, setCustomRangeState] = useState<CustomRange | null>(null)
-  // "This week" means the week of today, not of the day it was picked.
-  const customRange = useMemo<CustomRange | null>(
-    () => pickedRange && { ...pickedRange, ...calendarRangeBlock(pickedRange.id, todayIso) },
-    [pickedRange, todayIso],
-  )
-  const setPreset = useCallback((next: AiActivityPreset) => {
-    writeStoredPreset(next)
-    setPresetState(next)
-    setCustomRangeState(null)
-  }, [])
-  const setCustomRange = useCallback((range: CustomRange | null) => {
-    setCustomRangeState(range)
-  }, [])
-  const [sourceFilter, setSourceFilterState] = useState<AiSourceFilter>(
-    () => readStoredSourceFilter() ?? 'all',
-  )
-  const setSourceFilter = useCallback((next: AiSourceFilter) => {
-    writeStoredSourceFilter(next)
-    setSourceFilterState(next)
-  }, [])
-  const [actorView, setActorViewState] = useState<AiActorView>(readStoredActorView)
-  const setActorView = useCallback((next: AiActorView) => {
-    setJsonStorageItem(STORAGE_KEYS.aiActivityActorView, next)
-    setActorViewState(next)
-  }, [])
-  const [readingSource, setReadingSourceState] = useState<ReadingSourceFilter>(
-    () => readStoredReadingSource() ?? 'all',
-  )
-  const setReadingSource = useCallback((next: ReadingSourceFilter) => {
-    writeStoredReadingSource(next)
-    setReadingSourceState(next)
-  }, [])
-  // Seed from the module-level snapshot so a remount (or a second consumer
-  // mounting after the first) gets instant paint instead of a loading flash.
-  const initialSnapshot = getCachedSnapshot()
-  const [allSessions, setAllSessions] = useState<ParsedSession[]>(
-    initialSnapshot?.sessions ?? [],
-  )
-  const [loading, setLoading] = useState(initialSnapshot == null)
-  const [error, setError] = useState<string | null>(null)
-  const [refreshKey, setRefreshKey] = useState(0)
-  // Bumped whenever the user edits the project mapping so every derived view
-  // (chains, chips, heatmap, table) regroups/recolors without a reparse.
-  const [mappingVersion, setMappingVersion] = useState(0)
-  useEffect(
-    () => subscribeAiActivityMappingBlock(() => setMappingVersion(v => v + 1)),
-    [],
-  )
-  // On a cold launch the load effect below may resolve with the device-persisted
-  // seed while the real vault load keeps running in the background — adopt the
-  // fresh result silently when it lands (same array reference on no-op, so this
-  // never causes churn).
-  // Behind another place (the shell keeps places mounted), the fresh result waits until the place
-  // is shown again: drawn while hidden, Home's charts animated every bar for nothing.
-  const snapshotWaitingRef = useRef(false)
-  const adoptSnapshot = useCallback(() => {
-    const snap = getCachedSnapshot()
-    if (snap) {
-      setAllSessions(snap.sessions)
-      setLoading(false)
-    }
-  }, [])
-  const shownRef = useRouteActivityListenerBlock(shown => {
-    if (shown && snapshotWaitingRef.current) { snapshotWaitingRef.current = false; adoptSnapshot() }
-  })
-  useEffect(
-    () =>
-      subscribeAiActivitySnapshotBlock(() => {
-        if (shownRef.current) adoptSnapshot()
-        else snapshotWaitingRef.current = true
-      }),
-    [adoptSnapshot, shownRef],
-  )
+  const { preset, setPreset, customRange, setCustomRange, sourceFilter, setSourceFilter, actorView, setActorView, readingSource, setReadingSource } = useAiActivityFiltersBlock(initialPreset, todayIso)
+  const { allSessions, mappingVersion, loading, error, refresh } = useAiActivitySessionsBlock(todayIso)
 
   const earliestSessionIso = useMemo<string | null>(() => {
     if (allSessions.length === 0) return null
@@ -398,42 +101,6 @@ export function useAiActivityBlock(
     if (!Number.isFinite(minMs)) return null
     return wakingDayBlock(minMs)
   }, [allSessions])
-
-  useEffect(() => {
-    let cancelled = false
-    // Don't flip back to loading=true if we already painted from the snapshot —
-    // background refreshes should feel seamless. refreshKey > 0 means the user
-    // hit refresh; we show the spinner so they get feedback.
-    if (refreshKey > 0 || allSessions.length === 0) setLoading(true)
-    setError(null)
-    const fs = getVaultFS()
-    // Warm the project registry before sessions land, so the canonical-project
-    // memo downstream reads a populated cache and folder variants collapse.
-    Promise.all([loadProjectRegistryBlock(), loadAiActivity(fs, { force: refreshKey > 0 })])
-      .then(([, result]) => {
-        if (cancelled) return
-        setAllSessions(result.sessions)
-        setLoading(false)
-      })
-      .catch(err => {
-        if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Failed to load Claude activity.')
-        setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refreshKey])
-
-  // A new day wants its sessions too. The load is incremental, and its result
-  // arrives through the snapshot subscription above.
-  const loadedDayRef = useRef(todayIso)
-  useEffect(() => {
-    if (loadedDayRef.current === todayIso) return
-    loadedDayRef.current = todayIso
-    void loadAiActivity(getVaultFS()).catch(() => {})
-  }, [todayIso])
 
   const { startIso, endIso } = useMemo(
     () =>
@@ -490,64 +157,17 @@ export function useAiActivityBlock(
     const wantAgent = actorView === 'agents'
     return sourceOnlySessions.filter(s => (s.actor === 'agent') === wantAgent)
   }, [sourceOnlySessions, actorView])
-  const { actorCounts, touchIsos } = useMemo(() => {
-    const inRange = (at: string) => { const day = wakingDayBlock(at); return day >= startIso && day <= endIso }
-    let me = 0
-    let agents = 0
-    const touches: string[] = []
-    for (const s of sourceOnlySessions) {
-      if (inRange(s.startedIso)) {
-        if (s.actor === 'agent') agents++
-        else me++
-      }
-      for (const t of s.touchIsos ?? []) {
-        if (inRange(t)) touches.push(t)
-      }
-    }
-    touches.sort()
-    return { actorCounts: { me, agents }, touchIsos: touches }
-  }, [sourceOnlySessions, startIso, endIso])
+  const { actorCounts, touchIsos } = useMemo(() => countActorsBlock(sourceOnlySessions, { startIso, endIso }), [sourceOnlySessions, startIso, endIso])
 
   // The sittings of the days in range. A session that goes on for days is many sittings.
   const sessions = useMemo(() => {
-    const inRange = (at: string) => { const day = wakingDayBlock(at); return day >= startIso && day <= endIso }
+    const inRange = inDaysBlock({ startIso, endIso })
     return sourceFilteredSessions.filter(s => inRange(s.startedIso))
   }, [sourceFilteredSessions, startIso, endIso])
 
   // Counts for the pill labels — computed on the range-filtered superset (ignoring
   // the source filter) so each pill shows how many sessions it would surface.
-  const { sourceCounts, readingCounts } = useMemo(() => {
-    const inRange = (at: string) => { const day = wakingDayBlock(at); return day >= startIso && day <= endIso }
-    let claudeCode = 0
-    let codex = 0
-    let chatgpt = 0
-    let grok = 0
-    let memorized = 0
-    let readingMd = 0
-    let readingDraw = 0
-    let readingPdf = 0
-    let readingEpub = 0
-    let workingApp = 0
-    for (const s of enrichedSessions) {
-      if (!inRange(s.startedIso)) continue
-      const src: ActivitySource = s.source
-      if (src === 'codex') codex += 1
-      else if (src === 'chatgpt') chatgpt += 1
-      else if (src === 'grok') grok += 1
-      else if (src === 'memorized') memorized += 1
-      else if (src === 'reading-md') readingMd += 1
-      else if (src === 'reading-draw') readingDraw += 1
-      else if (src === 'reading-pdf') readingPdf += 1
-      else if (src === 'reading-epub') readingEpub += 1
-      else if (src === 'working-app') workingApp += 1
-      else if (src === 'claude-code') claudeCode += 1
-    }
-    const reading = memorized + readingMd + readingDraw + readingPdf + readingEpub + workingApp
-    return {
-      sourceCounts: { claudeCode, codex, chatgpt, grok, reading },
-      readingCounts: { all: reading, memorized, readingMd, readingDraw, readingPdf, readingEpub, workingApp },
-    }
-  }, [enrichedSessions, startIso, endIso])
+  const { sourceCounts, readingCounts } = useMemo(() => countSourcesBlock(enrichedSessions, { startIso, endIso }), [enrichedSessions, startIso, endIso])
 
   const chains = useMemo(() => buildChains(sessions), [sessions])
 
@@ -562,103 +182,9 @@ export function useAiActivityBlock(
     return buildChains(todaySessions)
   }, [sourceFilteredSessions, todayIso])
 
-  const days = useMemo<ActivityDay[]>(() => {
-    const dayList = isoDaysBetween(startIso, endIso)
-    const map = new Map<string, ActivityDay>()
-    for (const date of dayList) {
-      map.set(date, {
-        date,
-        totalMsgs: 0,
-        totalChains: 0,
-        byProject: {},
-        byChainProject: {},
-        byChainProjectDurationMs: {},
-      })
-    }
-    // Every count by day asks `wakingDayBlock`, here and in the opened day, so a cell and what it opens agree.
-    for (const s of sessions) {
-      const date = wakingDayBlock(s.startedIso)
-      const day = map.get(date)
-      if (!day) continue
-      day.totalMsgs += s.userMsgCount
-      day.byProject[s.project] = (day.byProject[s.project] ?? 0) + s.userMsgCount
-    }
-    // Chain counts per day (a chain belongs to its start day).
-    for (const c of chains) {
-      const date = wakingDayBlock(c.startedIso)
-      const day = map.get(date)
-      if (day) {
-        day.totalChains += 1
-        day.byChainProject[c.project] =
-          (day.byChainProject[c.project] ?? 0) + c.msgCount
-        // Active duration, not the chain's wall-clock span — the span counts
-        // every gap between sittings, so a day of short scattered visits tinted
-        // the heatmap as if it had been spent working. Falls back to the span
-        // for sources that carry no timing.
-        const spanMs = Date.parse(c.endedIso) - Date.parse(c.startedIso)
-        const durMs = (c.activeDurationMs ?? 0) > 0 ? (c.activeDurationMs as number) : spanMs
-        if (Number.isFinite(durMs) && durMs > 0) {
-          day.byChainProjectDurationMs[c.project] =
-            (day.byChainProjectDurationMs[c.project] ?? 0) + durMs
-        }
-      }
-    }
-    return dayList.map(d => map.get(d)!)
-  }, [sessions, chains, startIso, endIso])
+  const days = useMemo(() => activityDaysBlock({ sessions, chains, startIso, endIso }), [sessions, chains, startIso, endIso])
 
-  const projects = useMemo<ActivityProject[]>(() => {
-    const dayList = isoDaysBetween(startIso, endIso)
-    const dayIndex = new Map(dayList.map((d, i) => [d, i]))
-    const accum = new Map<string, ActivityProject>()
-
-    const ensureProject = (key: string): ActivityProject => {
-      const existing = accum.get(key)
-      if (existing) return existing
-      const next: ActivityProject = {
-        name: key,
-        totalMsgs: 0,
-        totalMs: 0,
-        totalChains: 0,
-        totalSessions: 0,
-        sparkline: new Array(dayList.length).fill(0),
-        isNoise: isNoiseProject(key),
-        isUnknown: key === '<unknown>',
-      }
-      accum.set(key, next)
-      return next
-    }
-
-    // Session count remains session-based, but visible project ranking/counts
-    // are chain-based so chips, heatmap tint, and drilldown table agree.
-    for (const s of sessions) {
-      const p = ensureProject(s.project)
-      p.totalSessions += 1
-    }
-    const chainsByProject = new Map<string, ActivityChain[]>()
-    for (const c of chains) {
-      const p = ensureProject(c.project)
-      p.totalMsgs += c.msgCount
-      p.totalChains += 1
-      const idx = dayIndex.get(wakingDayBlock(c.startedIso))
-      if (idx != null) p.sparkline[idx] += c.msgCount
-      const list = chainsByProject.get(c.project)
-      if (list) list.push(c)
-      else chainsByProject.set(c.project, [c])
-    }
-    // Merged active time per project (overlaps collapsed) — the same semantics
-    // the drill totals use, so the chip time and the drill totals agree.
-    for (const [project, projectChains] of chainsByProject) {
-      ensureProject(project).totalMs = mergedDurationMsBlock(projectChains)
-    }
-    // Rank by time spent — that's the number the chips now surface.
-    return [...accum.values()].sort((a, b) => b.totalMs - a.totalMs)
-  }, [sessions, chains, startIso, endIso])
-
-  const refresh = useCallback(() => setRefreshKey(k => k + 1), [])
-
-  // The top-chrome "Refresh" button is the single refresh affordance — when it
-  // fires, force-reload AI activity from the vault too (no panel-local button).
-  useEffect(() => addGlobalSyncRefreshListenerBlock(() => setRefreshKey(k => k + 1)), [])
+  const projects = useMemo(() => activityProjectsBlock({ sessions, chains, startIso, endIso }), [sessions, chains, startIso, endIso])
 
   return {
     todayIso,
