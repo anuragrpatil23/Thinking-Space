@@ -3,7 +3,7 @@ import * as fsPromises from 'fs/promises'
 import * as os from 'os'
 import * as path from 'path'
 import { readTranscriptPieceBlock } from '../electron/src/lego_blocks/transcriptPieceBlock'
-import { followTranscriptBlock } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
+import { followTranscriptBlock, loadAndParseNativeAiSession } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
 import { parseNativeAiSession, startNativeAiSessionParseBlock } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 
 // A transcript read a piece at a time must give exactly what a whole read gives: the same text, and the same parse.
@@ -107,6 +107,30 @@ describe('following a transcript that grows', () => {
     const since = Date.UTC(2026, 11, 18, 9, 0, 2000)
     const sessions = await followTranscriptBlock('claude', 'w.jsonl', since)!.read(await entryOf(file, 1))
     expect(JSON.stringify(sessions)).toBe(JSON.stringify(parseNativeAiSession({ source: 'claude', relPath: 'w.jsonl', mtime: 1, text: recent })))
+  })
+
+  it('takes a last line that has no line end, once, and goes on after it', async () => {
+    const file = path.join(dir, 'e.jsonl')
+    await fsPromises.writeFile(file, `${line(0, 'user', 'hello')}\n${line(20, 'assistant', 'yes')}`)
+    const follower = followTranscriptBlock('claude', 'e.jsonl', null)!
+    // Asked twice at once, as two parts of the app can.
+    const [first, second] = await Promise.all([follower.read(await entryOf(file, 1)), follower.read(await entryOf(file, 1))])
+    expect(JSON.stringify(first)).toBe(await whole(file, 1))
+    expect(JSON.stringify(second)).toBe(await whole(file, 1))
+    await fsPromises.appendFile(file, `\n${line(40, 'user', 'more')}\n`)
+    expect(JSON.stringify(await follower.read(await entryOf(file, 2)))).toBe(await whole(file, 2))
+  })
+
+  it('serves the AI activity too: a busy transcript is read whole once, then only what is new', async () => {
+    const file = path.join(dir, 'l.jsonl')
+    await fsPromises.writeFile(file, Array.from({ length: 50 }, (_, at) => `${line(at * 20, at % 2 ? 'assistant' : 'user', `turn ${at}`)}\n`).join(''))
+    const now = Math.floor(Date.now() / 1000)
+    expect(JSON.stringify(await loadAndParseNativeAiSession(await entryOf(file, now)))).toBe(await whole(file, now))
+    bytes = 0
+    const added = `${line(1100, 'user', 'one more')}\n`
+    await fsPromises.appendFile(file, added)
+    expect(JSON.stringify(await loadAndParseNativeAiSession(await entryOf(file, now)))).toBe(await whole(file, now))
+    expect(bytes).toBe(Buffer.byteLength(added))
   })
 
   it('starts over when the file became shorter or is another one now', async () => {

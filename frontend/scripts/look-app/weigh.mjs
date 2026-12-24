@@ -3,23 +3,31 @@
 // programs main starts as slow as an old machine's. It says how long the start takes, how typing and
 // scrolling feel, what memory every process holds and what the app does when nobody touches it.
 //
-//   npm run look:app -- weigh [start | page | places | use]... [--throttle 4] [--disk MS] [--program MS] [--rounds 4] [--places /,/settings] [--idle SECONDS] [--out-file FILE] [--pages kept]
+//   npm run look:app -- weigh [start | page | places | use | rest]... [--throttle 4] [--disk MS] [--program MS] [--rounds 4] [--places /,/settings] [--idle SECONDS] [--sessions N] [--out-file FILE] [--pages kept]
 //
 //   start  the first start ever and an everyday one   page  a slow processor: load, scroll, type
 //   places what each place costs when nobody touches it: memory, and processor time in three seconds, what is moving
 //   use    memory and processor time after use, in front and hidden (--profile says what is running)
+//   rest   nobody touches it, on each of --places (Home and a note): in front, behind another window and hidden,
+//          --idle SECONDS each (120). Processor time, memory, and by name which timers and frames ran,
+//          what was asked of main, which files main touched and what went to the network. --sessions 14: as many
+//          Claude Code sessions at work meanwhile, their made-up transcripts (24 MB each) growing every second
 //
 // The first run prepares a room (a minute and a half: the search index is written a minute after a
 // start); later runs begin there. Parts can run side by side, but take times from a run alone. Compare the counts between runs (requests of main, reads, programs): times move on a busy machine.
 /* global window, document, location, performance, requestAnimationFrame, PerformanceObserver, Event -- used in the page */
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CACHE, FRONTEND, makeRoom } from './copy.mjs'
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const run = (file, args) => { try { return execFileSync(file, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) } catch (error) { return String(error.stdout ?? '') } }
+/** Asked again when a busy main lost the answer ("Resulting promise was garbage collected"). */
+async function askMain(app, question) {
+  for (let turn = 0; ; turn++) try { return await app.evaluate(question) } catch (error) { if (turn === 5 || !/garbage collected/.test(String(error))) throw error; await sleep(400) }
+}
 const fileRoute = (path) => `/thinking-space?file=${encodeURIComponent(path)}`
 const middle = (list, share) => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * share))] ?? 0
 
@@ -34,13 +42,33 @@ function watchPage() {
     if (Object.keys(seen.at).length < 3) requestAnimationFrame(look)
   }
   requestAnimationFrame(look)
+  setTimeout(() => { for (const name of ['rail', 'words', 'editor']) seen.at[name] ??= -1 }, 30_000) // nothing of this tool runs on while the app rests
   new PerformanceObserver((list) => { for (const each of list.getEntries()) seen.tasks.push([each.startTime, each.duration]) }).observe({ type: 'longtask', buffered: true })
   new PerformanceObserver((list) => { for (const each of list.getEntries()) if (each.name === 'keydown') seen.keys.push(each.duration) }).observe({ type: 'event', durationThreshold: 16, buffered: true })
 }
 
+/** Runs in the page before the app's own code: every timer and frame that runs, by the place in the code that asked for it. */
+function countPage() {
+  if (window.top !== window) return
+  const ran = window.__rest = {}
+  const from = () => (new Error().stack ?? '').split('\n').slice(3).map((line) => line.trim().replace(/^at /, '').replace(/ltm-app:\/\/-\/(assets\/)?/, '')).filter((line) => !line.includes('<anonymous>')).slice(0, 3).join(' < ')
+  const name = (kind) => { const key = `${kind} ${from()}`; return () => { ran[key] = (ran[key] ?? 0) + 1 } }
+  for (const kind of ['setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback']) {
+    const real = window[kind].bind(window)
+    window[kind] = (job, ...rest) => { if (typeof job !== 'function') return real(job, ...rest); const count = name(kind); return real((...given) => { count(); return job(...given) }, ...rest) }
+  }
+}
+
+/** As a page in a window behind another one: still seen, no longer the one in use. */
+function leavePage() {
+  document.hasFocus = () => false
+  document.activeElement?.blur?.()
+  window.dispatchEvent(new Event('blur'))
+}
+
 /** Memory (as Activity Monitor counts it, in MB) and processor seconds of each process of the copy. */
 async function processes(app, room) {
-  const kinds = new Map((await app.evaluate(({ app: main }) => main.getAppMetrics().map((each) => [each.pid, each.name ?? each.type]))))
+  const kinds = new Map((await askMain(app, ({ app: main }) => main.getAppMetrics().map((each) => [each.pid, each.name ?? each.type]))))
   const out = {}
   for (const pid of room.pids()) {
     const kind = kinds.get(pid)
@@ -56,7 +84,7 @@ async function processes(app, room) {
   return out
 }
 const total = (held) => Object.values(held).reduce((sum, each) => sum + each.mb, 0)
-const counted = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.__lookApp.counts)))
+const counted = (app) => askMain(app, () => JSON.parse(JSON.stringify(global.__lookApp.counts)))
 const lessThan = (before, after) => Object.fromEntries(Object.entries(after).map(([name, n]) => [name, n - (before[name] ?? 0)]).filter(([, n]) => n))
 
 async function idle(app, room, seconds) {
@@ -105,6 +133,34 @@ async function prepare(folder) {
   } finally { room.end() }
 }
 
+/** Sessions at work: transcripts that grow every second, and a note one of them writes every ten. Returns how to stop them. */
+function busySessions(room, count) {
+  const folder = join(room.home, '.claude', 'projects', '-made-up')
+  mkdirSync(folder, { recursive: true })
+  const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+  const line = (n, ms, i) => {
+    const base = { sessionId: id(n), cwd: room.vault, timestamp: new Date(ms).toISOString(), uuid: `${n}-${ms}-${i}` }
+    if (i % 40 === 0) return JSON.stringify({ ...base, type: 'user', message: { role: 'user', content: `Go on with part ${i}` } })
+    const content = i % 10 === 5 ? [{ type: 'tool_use', id: `t${ms}${i}`, name: 'Edit', input: { file_path: join(room.vault, 'Garden plan.md') } }] : [{ type: 'text', text: 'the tide turns over the grey stones '.repeat(80) }]
+    return JSON.stringify({ ...base, type: 'assistant', requestId: `r${n}-${ms}-${i}`, message: { role: 'assistant', model: 'claude-opus-5-6', content, usage: { input_tokens: 10, output_tokens: 90, cache_read_input_tokens: 9000 } } })
+  }
+  const file = (n) => join(folder, `${id(n)}.jsonl`)
+  const LINES = 8500
+  for (let n = 0; n < count; n++) writeFileSync(file(n), `${Array.from({ length: LINES }, (_, i) => line(n, Date.now() - (LINES - i) * 2000, i)).join('\n')}\n`)
+  // Open ones as Claude Code notes them: a file for each running process, half of them at work.
+  const records = join(room.home, '.claude', 'sessions')
+  mkdirSync(records, { recursive: true })
+  const programs = Array.from({ length: count }, () => spawn('/bin/sleep', ['3600'], { stdio: 'ignore' }))
+  programs.forEach(({ pid }, n) => writeFileSync(join(records, `${pid}.json`), JSON.stringify({ pid, sessionId: id(n), cwd: room.vault, name: `made-up ${n}`, kind: 'interactive', status: n % 2 ? 'idle' : 'busy', statusUpdatedAt: Date.now() })))
+  let turn = 0
+  const beat = setInterval(() => {
+    turn++
+    for (let n = 0; n < count; n++) appendFileSync(file(n), `${line(n, Date.now(), turn)}\n`)
+    if (turn % 10 === 0) writeFileSync(join(room.vault, 'Garden plan.md'), `# Garden plan\n\nWritten by a session, ${turn}.\n`)
+  }, 1000)
+  return () => { clearInterval(beat); for (const program of programs) program.kill() }
+}
+
 /** The animations that run now, named, with where they stand; one behind the screen says so. */
 function moving() {
   const out = {}
@@ -118,12 +174,14 @@ function moving() {
   return out
 }
 
-const PARTS = ['start', 'page', 'places', 'use']
+const PARTS = ['start', 'page', 'places', 'use', 'rest']
 
-export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, rounds = 4, idleSeconds = 15, profile = false, places = null, outFile = null }) {
+export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, rounds = 4, idleSeconds, profile = false, places = null, outFile = null, sessions = 0 }) {
   const wanted = (part) => !parts.length || parts.includes(part)
   const unknown = parts.filter((part) => !PARTS.includes(part))
   if (unknown.length) throw new Error(`No such part: ${unknown.join(', ')}. There are: ${PARTS.join(', ')}`)
+  const restSeconds = idleSeconds ?? 120
+  idleSeconds ??= 15
   const slowness = { LOOK_APP_DISK_MS: String(disk), LOOK_APP_PROGRAM_MS: String(program) }
   const lived = join(CACHE, `lived-${createHash('sha1').update(readFileSync(join(FRONTEND, 'scripts', 'look', 'fixtureVault.mjs'))).digest('hex').slice(0, 10)}`)
   if (!existsSync(lived)) await prepare(lived)
@@ -132,7 +190,8 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
   const schedules = join(room.home, 'Library', 'Application Support', 'thinking-space', 'state', 'schedules')
   mkdirSync(schedules, { recursive: true })
   for (const n of [1, 2, 3]) writeFileSync(join(schedules, `look-${n}.json`), JSON.stringify({ key: `look-${n}`, label: `look.job-${n}`, title: `Job ${n}`, enabled: true, managedBy: 'thinking-space', schedule: { kind: 'calendar', entries: [{ hour: 6 + n, minute: 0 }] }, execution: { kind: 'shell', command: '/bin/echo', args: [] } }))
-  const report = { throttle, disk, program }
+  const stopSessions = sessions ? busySessions(room, sessions) : () => undefined
+  const report = { throttle, disk, program, sessions }
   const say = (name, value) => { report[name] = value; console.log(`${name}: ${JSON.stringify(value)}`) }
   try {
     const open = async () => {
@@ -236,6 +295,39 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
     await quiet(app, page)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
     }
+    if (parts.includes('rest')) {
+      const context = page.context()
+      await context.addInitScript(countPage)
+      let sent = []
+      await cdp.send('Network.enable')
+      cdp.on('Network.requestWillBeSent', ({ request }) => sent.push(request.url.slice(0, 120)))
+      const look = async () => ({ held: await processes(app, room), main: await counted(app), page: await page.evaluate(() => ({ ...window.__rest })) })
+      const least = (list) => Object.fromEntries(Object.entries(list).sort((a, b) => b[1] - a[1]).slice(0, 25))
+      for (const place of places ?? ['/', fileRoute('Every shape.md')]) {
+        await page.evaluate((to) => { location.hash = to }, place)
+        await page.reload()
+        await page.locator('a[href*="/settings"]').first().waitFor()
+        await quiet(app, page)
+        await sleep(75_000) // what is put off until after a start, the search index last, is not rest
+        for (const [name, turn] of [['in front', null], ['behind another window', leavePage], ['hidden', hidePage]]) {
+          if (turn) await page.evaluate(turn)
+          await sleep(turn === hidePage ? 15_000 : 5000)
+          sent = []
+          const before = await look()
+          await sleep(restSeconds * 1000)
+          const after = await look()
+          const cpu = Object.fromEntries(Object.entries(after.held).map(([kind, row]) => [kind, Number((row.cpu - (before.held[kind]?.cpu ?? 0)).toFixed(2))]))
+          console.log(`\n${place}, ${name}, ${restSeconds} s`)
+          say(`rest ${place} ${name}`, {
+            processorSeconds: cpu, share: `${(100 * Object.values(cpu).reduce((a, b) => a + b, 0) / restSeconds).toFixed(2)}%`,
+            memory: Object.fromEntries(Object.entries(after.held).map(([kind, row]) => [kind, `${before.held[kind]?.mb ?? 0} -> ${row.mb} MB`])),
+            page: least(lessThan(before.page, after.page)), main: least(lessThan(before.main.ran, after.main.ran)),
+            asked: lessThan(before.main.ipc, after.main.ipc), files: least(lessThan(before.main.files, after.main.files)), programs: after.main.programs - before.main.programs, network: [...sent, ...Object.keys(lessThan(before.main.net, after.main.net))],
+            moving: await page.evaluate(moving),
+          })
+        }
+      }
+    }
     const go = async (hash, wait = 900) => { await page.evaluate((to) => { location.hash = to }, hash); await sleep(wait) }
     if (wanted('places')) {
       for (const place of places ?? ['/', '/thinking-space', fileRoute('Every shape.md'), '/new-thought', '/reading', '/feed', '/vault-graph', '/settings', '/ai/schedules', '/']) {
@@ -272,6 +364,7 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
     say('memory when hidden', await processes(app, room))
     say('memory when hidden, total MB', total(report['memory when hidden']))
   } finally {
+    stopSessions()
     if (outFile) writeFileSync(outFile, JSON.stringify(report, null, 2))
     room.end()
   }

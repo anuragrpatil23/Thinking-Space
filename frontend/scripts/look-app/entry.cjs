@@ -56,7 +56,7 @@ safeStorage.decryptString = (bytes) => bytes.toString().replace(/^look:/, '')
 // What `weigh` counts (weigh.mjs): when the start's steps came, every request the pages made of main,
 // and every program main asked for. LOOK_APP_PROGRAM_MS and LOOK_APP_DISK_MS make this Mac as slow
 // as an old one: how long a program takes to answer, and one file at a time from the disk.
-const counts = global.__lookApp.counts = { startedAt: process.getCreationTime(), at: {}, ipc: {}, programs: 0, programsBeforeWindow: [], disk: {} }
+const counts = global.__lookApp.counts = { startedAt: process.getCreationTime(), at: {}, ipc: {}, programs: 0, programsBeforeWindow: [], disk: {}, ran: {}, files: {}, net: {} }
 const mark = (name) => { counts.at[name] ??= Date.now() - counts.startedAt }
 app.once('ready', () => mark('ready'))
 app.once('browser-window-created', (_event, win) => {
@@ -65,6 +65,23 @@ app.once('browser-window-created', (_event, win) => {
   win.webContents.once('dom-ready', () => mark('domReady'))
 })
 BrowserWindow.prototype.show = () => mark('shown')
+// What main does by itself while nobody touches it (weigh's `rest`): each timer that ran, by the place that set it, and each file.
+const plus = (list, key) => { list[key] = (list[key] ?? 0) + 1 }
+const setBy = () => (new Error().stack ?? '').split('\n').slice(3).map((line) => line.trim().replace(/^at /, '').replace(/\/[^ ]*\/(build\/src|node_modules)\//, '')).filter((line) => !line.startsWith('node:') && !line.includes('(node:')).slice(0, 2).join(' < ')
+for (const kind of ['setTimeout', 'setInterval']) {
+  const realTimer = global[kind]
+  global[kind] = Object.assign((job, ...rest) => { const key = `${kind} ${setBy()}`; return realTimer((...given) => { plus(counts.ran, key); return job(...given) }, ...rest) }, realTimer)
+}
+{
+  const fs = require('node:fs')
+  const short = (file) => String(file).replace(room, '').replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, '*')
+  for (const [api, names] of [[fs, ['readFileSync', 'writeFileSync', 'readdirSync', 'statSync', 'openSync', 'readFile', 'readdir', 'stat']], [fs.promises, ['readFile', 'writeFile', 'readdir', 'stat', 'lstat', 'open']]]) {
+    for (const name of names) { const realCall = api[name]; api[name] = Object.assign((file, ...rest) => { plus(counts.files, `${name} ${short(file)}`); return realCall.call(api, file, ...rest) }, realCall) }
+  }
+  const realFetch = global.fetch
+  global.fetch = (url, ...rest) => { plus(counts.net, `main ${String(url?.url ?? url).slice(0, 120)}`); return realFetch(url, ...rest) }
+  for (const name of ['request', 'fetch']) { const realCall = electron.net[name]; electron.net[name] = (...args) => { plus(counts.net, `main ${String(args[0]?.url ?? args[0]).slice(0, 120)}`); return realCall.apply(electron.net, args) } }
+}
 const handle = ipcMain.handle.bind(ipcMain)
 ipcMain.handle = (channel, listener) => handle(channel, (...args) => { const name = channel === 'vault:walk' ? `${channel} ${args[2]} ${args[3] ?? ''}`.trim().slice(0, 60) : channel; counts.ipc[name] = (counts.ipc[name] ?? 0) + 1; return listener(...args) })
 const programMs = Number(process.env.LOOK_APP_PROGRAM_MS ?? 0)
