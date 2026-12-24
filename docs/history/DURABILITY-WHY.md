@@ -235,3 +235,11 @@ Also required, because they are the silent eaters:
 The journal is change-driven, not a periodic timer, so it complies with
 [ENERGY.md](../contracts/ENERGY.md). Writes must coalesce — an iCloud-synced vault must not
 be churned per keystroke.
+
+## Two devices, one note (2026-12-25)
+
+iCloud makes one of two versions the file and keeps the other where only `NSFileVersion` finds it. Until this day the
+app never looked, and those words were out of sight without a sign. `joinEditsBlock` needs the text both began from,
+which nobody knows here, so a line that one device had deleted comes back if the other still had it: better one line too
+many than one lost. On the Mac nothing looks yet: Electron cannot ask, so it needs a small signed helper and a channel
+of its own.

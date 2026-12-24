@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject } 
 import { useNavigate } from 'react-router-dom'
 import type { WorkspaceTabsAction } from '@/components/lego_blocks/units/workspaceTabsStateBlock'
 import { type AppWorkspaceTab, createWorkspaceTabId, normalizeTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { useTabPicturesBlock } from '@/components/lego_blocks/hooks/shared/useTabPicturesBlock'
 import { perfTraceEnabled } from '@/services/lego_blocks/units/perfTraceBlock'
 
 /** A tab that was brought to the front, and the address the window still has to go to for it. */
@@ -16,6 +17,7 @@ export function useWorkspaceTabNavigationBlock({ workspaceTabs, activeWorkspaceT
   pendingRef: MutableRefObject<PendingTabNavigationBlock>
 }) {
   const navigate = useNavigate()
+  const leavingTab = useTabPicturesBlock(activeWorkspaceTabId)
   const tabSwitchPerfRef = useRef<{ tabId: string; label: string; route: string; clickAt: number } | null>(null)
 
   // Pending navigation resolver — once the active tab matches the pending
@@ -43,27 +45,30 @@ export function useWorkspaceTabNavigationBlock({ workspaceTabs, activeWorkspaceT
       const route = normalizeTabRoute(customEvent.detail ?? '/')
       const tab: AppWorkspaceTab = { id: createWorkspaceTabId(), route }
       pendingRef.current = { tabId: tab.id, route }
+      leavingTab()
       dispatch({ type: 'appendTab', tab })
     }
     window.addEventListener('ltm:workspace-open-route-in-new-tab', onOpenRouteInNewTab as EventListener)
     return () => {
       window.removeEventListener('ltm:workspace-open-route-in-new-tab', onOpenRouteInNewTab as EventListener)
     }
-  }, [dispatch, pendingRef])
+  }, [dispatch, leavingTab, pendingRef])
 
   // The place is part of opening the tab: gone to afterwards, the resolver above takes it for astray and goes back.
   const createTabAt = useCallback((route: string) => {
     const tab: AppWorkspaceTab = { id: createWorkspaceTabId(), route }
     pendingRef.current = { tabId: tab.id, route: normalizeTabRoute(route) }
+    leavingTab()
     dispatch({ type: 'appendTab', tab })
     navigate(route)
-  }, [dispatch, navigate, pendingRef])
+  }, [dispatch, leavingTab, navigate, pendingRef])
   const handleCreateWorkspaceTab = useCallback(() => createTabAt('/'), [createTabAt])
 
   const handleSelectWorkspaceTab = useCallback((tabId: string) => {
     if (tabId === activeWorkspaceTabId) return
     const target = workspaceTabs.find(t => t.id === tabId)
     if (!target) return
+    leavingTab()
     if (perfTraceEnabled()) {
       tabSwitchPerfRef.current = {
         tabId,
@@ -84,7 +89,7 @@ export function useWorkspaceTabNavigationBlock({ workspaceTabs, activeWorkspaceT
     if (target.route !== currentRoute) {
       navigate(target.route)
     }
-  }, [activeWorkspaceTabId, currentRoute, dispatch, navigate, pendingRef, workspaceTabs])
+  }, [activeWorkspaceTabId, currentRoute, dispatch, leavingTab, navigate, pendingRef, workspaceTabs])
 
   /** The tab that shows this place, brought to the front, or a new one: for a place there is only one of. */
   const openPlaceInTab = useCallback((route: string) => {

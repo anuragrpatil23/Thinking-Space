@@ -124,13 +124,16 @@ final class RootShellViewController: UIViewController {
                 onBackTap: { [weak self] in _ = self?.popNavigation() },
                 onSearchTap: { [weak self] in
                     // The drawer lies over what search opens: it goes first.
-                    guard let self, self.isDrawerOpen else { self?.chromePlugin?.emitSearchTap(); return }
+                    guard let self, self.isDrawerOpen else { self?.takePictureBeforeCover(); self?.chromePlugin?.emitSearchTap(); return }
                     self.closeDrawer(animated: true, toPage: true) { [weak self] in self?.chromePlugin?.emitSearchTap() }
                 },
-                onCreateTap: { [weak self] in self?.chromePlugin?.emitCreateTap() },
+                onCreateTap: { [weak self] in self?.chromePlugin?.emitCreateTap(); self?.takePictureOnTap() },
                 onExpandTap: { [weak self] in self?.chromePlugin?.emitExpandBottomTap() },
-                onTabSwitcherWillPresent: { [weak self] in self?.captureActiveTabSnapshot() },
-                onSelectTab: { [weak self] tabId in self?.chromePlugin?.emitSelectTab(tabId: tabId) },
+                onTabSwitcherWillPresent: { [weak self] in self?.takePictureBeforeCover() },
+                onSelectTab: { [weak self] tabId in
+                    self?.chromePlugin?.emitSelectTab(tabId: tabId)
+                    self?.takePictureOnTap(to: tabId)
+                },
                 onCloseTab: { [weak self] tabId in self?.chromePlugin?.emitCloseTab(tabId: tabId) },
                 onRefreshTap: { [weak self] in self?.chromePlugin?.emitRefreshTap() }
             )
@@ -141,22 +144,16 @@ final class RootShellViewController: UIViewController {
         bridgeVC.webView?.evaluateJavaScript(script, completionHandler: nil)
     }
 
-    /// Snapshot the WKWebView for the currently active tab, downscaled for
-    /// the tab-grid thumbnails. Called right before the tab switcher
-    /// presents, so the grid always has a fresh shot of the tab you came
-    /// from; other tabs keep the snapshot from their last visit.
-    private func captureActiveTabSnapshot() {
-        guard let webView = bridgeVC.webView else { return }
-        guard let activeId = chromeState.tabs.first(where: { $0.active })?.id else { return }
-        let config = WKSnapshotConfiguration()
-        config.snapshotWidth = 420
-        webView.takeSnapshot(with: config) { [weak self] image, _ in
-            guard let self, let image else { return }
-            let liveIds = Set(self.chromeState.tabs.map(\.id))
-            var next = self.chromeState.tabSnapshots.filter { liveIds.contains($0.key) }
-            next[activeId] = image
-            self.chromeState.tabSnapshots = next
-        }
+    /// The page's first row on the screen: under the clock, and on the iPad under the bar.
+    private var pageTop: CGFloat { view.safeAreaInsets.top + (isPadChrome ? nativeChromePadBarHeight : 0) }
+
+    private func takePictureBeforeCover() {
+        chromeState.tabPictures.pageWillBeCovered(bridgeVC.webView, tab: chromeState.tabs.first(where: \.active), look: chromeState.pageLook, pageTop: pageTop)
+    }
+
+    private func takePictureOnTap(to tabId: String? = nil) {
+        guard let tab = chromeState.tabs.first(where: \.active), tab.id != tabId else { return }
+        chromeState.tabPictures.leaveByTap(bridgeVC.webView, tab: tab, look: chromeState.pageLook, pageTop: pageTop)
     }
 
     private let bottomChromeContainerView: UIView = {
@@ -326,6 +323,10 @@ final class RootShellViewController: UIViewController {
 
         plugin.onPushRequest = { [weak self] path in
             self?.pushCoordinator?.push(toPath: path)
+        }
+        plugin.onLeavingTab = { [weak self] tabId, covered in
+            guard let self, let tab = self.chromeState.tabs.first(where: { $0.id == tabId }) else { return false }
+            return self.chromeState.tabPictures.leave(self.bridgeVC.webView, tab: tab, covered: covered || self.isDrawerOpen || !self.chromeState.isVisible, look: self.chromeState.pageLook, pageTop: self.pageTop)
         }
         plugin.onPopRequest = { [weak self] in
             _ = self?.pushCoordinator?.pop()
@@ -632,6 +633,7 @@ final class RootShellViewController: UIViewController {
         guard shouldUseNativeTopChrome else { return }
         guard !drawerDisabledForPadLandscape else { return }
         guard !isDrawerOpen else { return }
+        takePictureBeforeCover()
         isDrawerOpen = true
 
         leftDrawerContainerView.isUserInteractionEnabled = true

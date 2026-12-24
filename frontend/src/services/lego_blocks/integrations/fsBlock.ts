@@ -67,6 +67,10 @@ export interface VaultFS {
   untrash?(path: string, trashedAt: string): Promise<void>
   /** The phone: texts that a write which was ended left beside a name with nothing under it. */
   leftovers?(): Promise<{ temp: string; target: string; at: number }[]>
+  /** The phone: what iCloud kept beside a file that two devices changed while apart, and saying that those with these
+   *  very texts are safely elsewhere (`joinVersionsOrch`). `at` in ms; `device` is '' when nobody knows. */
+  versions?(path: string): Promise<{ text: string; device: string; at: number }[]>
+  settleVersions?(path: string, texts: string[]): Promise<void>
   process(path: string, fn: (data: string) => string): Promise<void>
 }
 

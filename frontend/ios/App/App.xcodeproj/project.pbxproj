@@ -16,6 +16,7 @@
 		119A5F702C20000100C0D001 /* ChromePieces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F802C20000100C0D001 /* ChromePieces.swift */; };
 		119A5F722C20000100C0D001 /* PadTopBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F822C20000100C0D001 /* PadTopBarView.swift */; };
 		119A5F732C20000100C0D001 /* PhoneBottomBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F832C20000100C0D001 /* PhoneBottomBarView.swift */; };
+		119A5FA12C20000100C0D001 /* TabPictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5FA22C20000100C0D001 /* TabPictures.swift */; };
 		119A5F742C20000100C0D001 /* TabSwitcherView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F842C20000100C0D001 /* TabSwitcherView.swift */; };
 		119A5F602C20000100C0D001 /* PhoneShellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F612C20000100C0D001 /* PhoneShellView.swift */; };
 		119A5F622C20000100C0D001 /* DrawerHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F632C20000100C0D001 /* DrawerHeaderView.swift */; };
@@ -23,6 +24,7 @@
 		119A5F662C20000100C0D001 /* PushNavigationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F672C20000100C0D001 /* PushNavigationCoordinator.swift */; };
 		11AB0002250718AB00C0D001 /* VaultWalkPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AB0001250718AB00C0D001 /* VaultWalkPlugin.swift */; };
 		11AB00F2250718AB00C0D001 /* VaultFileWrite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AB00F1250718AB00C0D001 /* VaultFileWrite.swift */; };
+		11AB00D2250718AB00C0D001 /* VaultVersions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AB00D1250718AB00C0D001 /* VaultVersions.swift */; };
 		11AB00F4250718AB00C0D001 /* VaultFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AB00F3250718AB00C0D001 /* VaultFolder.swift */; };
 		11AB0004250718AB00C0D001 /* IdleTimerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AB0003250718AB00C0D001 /* IdleTimerPlugin.swift */; };
 		11AB0006250718AB00C0D001 /* SecretStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AB0005250718AB00C0D001 /* SecretStorePlugin.swift */; };
@@ -46,6 +48,7 @@
 		119A5F802C20000100C0D001 /* ChromePieces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromePieces.swift; sourceTree = "<group>"; };
 		119A5F822C20000100C0D001 /* PadTopBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadTopBarView.swift; sourceTree = "<group>"; };
 		119A5F832C20000100C0D001 /* PhoneBottomBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneBottomBarView.swift; sourceTree = "<group>"; };
+		119A5FA22C20000100C0D001 /* TabPictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabPictures.swift; sourceTree = "<group>"; };
 		119A5F842C20000100C0D001 /* TabSwitcherView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabSwitcherView.swift; sourceTree = "<group>"; };
 		119A5F612C20000100C0D001 /* PhoneShellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneShellView.swift; sourceTree = "<group>"; };
 		119A5F632C20000100C0D001 /* DrawerHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawerHeaderView.swift; sourceTree = "<group>"; };
@@ -53,6 +56,7 @@
 		119A5F672C20000100C0D001 /* PushNavigationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNavigationCoordinator.swift; sourceTree = "<group>"; };
 		11AB0001250718AB00C0D001 /* VaultWalkPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultWalkPlugin.swift; sourceTree = "<group>"; };
 		11AB00F1250718AB00C0D001 /* VaultFileWrite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultFileWrite.swift; sourceTree = "<group>"; };
+		11AB00D1250718AB00C0D001 /* VaultVersions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultVersions.swift; sourceTree = "<group>"; };
 		11AB00F3250718AB00C0D001 /* VaultFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultFolder.swift; sourceTree = "<group>"; };
 		11AB0003250718AB00C0D001 /* IdleTimerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdleTimerPlugin.swift; sourceTree = "<group>"; };
 		11AB0005250718AB00C0D001 /* SecretStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecretStorePlugin.swift; sourceTree = "<group>"; };
@@ -109,6 +113,7 @@
 				119A5F5A2C20000100C0D001 /* TopChromeState.swift */,
 				11AB0001250718AB00C0D001 /* VaultWalkPlugin.swift */,
 				11AB00F1250718AB00C0D001 /* VaultFileWrite.swift */,
+				11AB00D1250718AB00C0D001 /* VaultVersions.swift */,
 				11AB00F3250718AB00C0D001 /* VaultFolder.swift */,
 				11AB0003250718AB00C0D001 /* IdleTimerPlugin.swift */,
 				11AB0005250718AB00C0D001 /* SecretStorePlugin.swift */,
@@ -118,6 +123,7 @@
 				119A5F802C20000100C0D001 /* ChromePieces.swift */,
 				119A5F822C20000100C0D001 /* PadTopBarView.swift */,
 				119A5F832C20000100C0D001 /* PhoneBottomBarView.swift */,
+				119A5FA22C20000100C0D001 /* TabPictures.swift */,
 				119A5F842C20000100C0D001 /* TabSwitcherView.swift */,
 				119A5F612C20000100C0D001 /* PhoneShellView.swift */,
 				119A5F632C20000100C0D001 /* DrawerHeaderView.swift */,
@@ -219,6 +225,7 @@
 				119A5F5E2C20000100C0D001 /* TopChromeState.swift in Sources */,
 				11AB0002250718AB00C0D001 /* VaultWalkPlugin.swift in Sources */,
 				11AB00F2250718AB00C0D001 /* VaultFileWrite.swift in Sources */,
+				11AB00D2250718AB00C0D001 /* VaultVersions.swift in Sources */,
 				11AB00F4250718AB00C0D001 /* VaultFolder.swift in Sources */,
 				11AB0004250718AB00C0D001 /* IdleTimerPlugin.swift in Sources */,
 				11AB0006250718AB00C0D001 /* SecretStorePlugin.swift in Sources */,
@@ -227,6 +234,7 @@
 				119A5F702C20000100C0D001 /* ChromePieces.swift in Sources */,
 				119A5F722C20000100C0D001 /* PadTopBarView.swift in Sources */,
 				119A5F732C20000100C0D001 /* PhoneBottomBarView.swift in Sources */,
+				119A5FA12C20000100C0D001 /* TabPictures.swift in Sources */,
 				119A5F742C20000100C0D001 /* TabSwitcherView.swift in Sources */,
 				119A5F602C20000100C0D001 /* PhoneShellView.swift in Sources */,
 				119A5F622C20000100C0D001 /* DrawerHeaderView.swift in Sources */,

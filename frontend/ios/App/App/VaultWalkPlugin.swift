@@ -27,6 +27,8 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "mkdir", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "address", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "versions", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "settleVersions", returnType: CAPPluginReturnPromise),
     ]
 
     /// Reads for a vault sync. Reading a file iCloud has not downloaded blocks its
@@ -338,6 +340,29 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             } catch let refused as Refused {
                 call.reject(refused.says, refused.code)
+            } catch let refused as VaultFolder.Refused {
+                call.reject(refused.says, refused.code)
+            } catch {
+                call.reject(Self.said(error))
+            }
+        }
+    }
+
+    // MARK: - Two devices, one file (VaultVersions.swift)
+
+    @objc func versions(_ call: CAPPluginCall) {
+        answering(call, on: lookQueue) { root in
+            ["versions": VaultVersions.beside(try VaultFolder.place(call.getString("path") ?? "", in: root)).map { version -> [String: Any] in
+                ["text": version.text, "device": version.device ?? "", "at": (version.at?.timeIntervalSince1970 ?? 0) * 1000]
+            }]
+        }
+    }
+
+    @objc func settleVersions(_ call: CAPPluginCall) {
+        writeQueue.addOperation {
+            do {
+                let texts = (call.getArray("texts") ?? []).compactMap { $0 as? String }
+                call.resolve(["left": try VaultVersions.settle(self.insideURL(call), joined: texts, within: Self.writeWaits)])
             } catch let refused as VaultFolder.Refused {
                 call.reject(refused.says, refused.code)
             } catch {

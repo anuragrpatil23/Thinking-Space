@@ -116,7 +116,6 @@ export default function PathGraphSlideOverBlock({ target, onClose }: PathGraphSl
         }
       `}</style>
       <div className="absolute inset-0" onClick={onClose} />
-      <SheetResizeHandleBlock {...sheet.handle} />
       <div
         className="absolute right-0 top-0 flex h-full flex-col overflow-hidden border-l border-border/40 bg-background shadow-2xl"
         data-ltm-sheet="" style={{
@@ -156,6 +155,7 @@ export default function PathGraphSlideOverBlock({ target, onClose }: PathGraphSl
           )}
         </div>
       </div>
+      <SheetResizeHandleBlock {...sheet.handle} />
     </div>
     </OverlaySurfaceBlock>
   )

@@ -8,6 +8,8 @@ struct TopChromeTabItem: Identifiable, Decodable, Equatable {
     let id: String
     let label: String
     let active: Bool
+    /// The page's address without what follows it, or `file:pdf` and the like for an open file.
+    var place: String? = nil
 }
 
 final class TopChromeState: ObservableObject {
@@ -43,11 +45,9 @@ final class TopChromeState: ObservableObject {
     @Published var sidebarToggleLabel: String = "Show Navigation"
     @Published var tabs: [TopChromeTabItem] = []
 
-    /// Live thumbnails for the Safari-style tab grid, keyed by tab id.
-    /// Captured from the WKWebView right before the switcher presents, so
-    /// each tab accumulates a real snapshot as the user visits it. Purely
-    /// in-memory — closed tabs are pruned at capture time.
-    @Published var tabSnapshots: [String: UIImage] = [:]
+    /// Theme and light or dark, as the page draws itself: a card's picture is of one look.
+    var pageLook: String = ""
+    let tabPictures = TabPictures()
     @Published var isBottomBarHidden: Bool = false
     @Published var canRefresh: Bool = true
 

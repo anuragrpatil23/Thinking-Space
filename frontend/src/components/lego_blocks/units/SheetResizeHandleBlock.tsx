@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
  * While this is mounted it holds the immersion lease, on iPhone (where the sheet is a
  * full screen, `data-ltm-sheet` in themes/touch.css) and on iPad: the native bars and
  * veil hide rather than lie over the sheet's header, its Close button and its footer.
+ * Draw it after what the sheet holds: Tab comes to the edge last.
  */
 export default function SheetResizeHandleBlock({ width, onPointerDown, onKeyDown, onDoubleClick, resizing, inPane = false, edge = 'left' }: {
   width: number

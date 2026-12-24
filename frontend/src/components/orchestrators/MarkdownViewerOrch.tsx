@@ -52,7 +52,6 @@ function MarkdownSideSheet({
         className={cn('fixed inset-y-0 right-0 z-50 w-full border-l border-border shadow-2xl animate-slide-in', resizing && 'select-none')}
         data-ltm-sheet="" style={{ maxWidth: width }}
       >
-        <SheetResizeHandleBlock {...handle} />
         <MarkdownDocumentBlock
           key={path}
           path={path}
@@ -66,6 +65,7 @@ function MarkdownSideSheet({
           showCloseButton
           className="h-full"
         />
+        <SheetResizeHandleBlock {...handle} />
       </div>
     </OverlaySurfaceBlock>
   )

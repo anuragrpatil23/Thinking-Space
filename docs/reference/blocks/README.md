@@ -51,6 +51,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [ui-pieces.md](ui-pieces.md) | touching what is selected, a hover label, a button, corners, a label or chip, tabs, a card, a field, or focus |
 | [ui-words-and-waiting.md](ui-words-and-waiting.md) | touching how a table or list looks, a message, a date or count on screen, an empty or loading state, motion, headings or icons |
 | [ios-chrome.md](ios-chrome.md) | touching the native top or bottom bar, the tab switcher, the drawer, the edge swipe or the keyboard's bar on the iPhone or iPad |
+| [ios-tab-pictures.md](ios-tab-pictures.md) | a tab card on the iPhone or iPad shows the wrong page, an old one or only an icon |
 | [ios-phone-pages.md](ios-phone-pages.md) | touching how a page looks or scrolls on the iPhone: list pages, the large title, room for the dock, Home's tiles |
 | [ios-thought.md](ios-thought.md) | touching the dock's +, New Note on iOS, coming back after iOS ended the app, haptics, or the iPad's keyboard commands |
 | [training-picture.md](training-picture.md) | touching the picture of a real training run: its loop, Play, the numbers inside the model |

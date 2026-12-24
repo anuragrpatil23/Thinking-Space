@@ -67,7 +67,6 @@ export function SheetFrameBlock({
           clicks meant for whatever a sheet puts there (its Back button), as Electron hit-tests drag regions
           beneath anything drawn over them. */}
       <div className="fixed inset-0 z-[120] ltm-scrim [-webkit-app-region:no-drag]" onClick={onClose} />
-      <SheetResizeHandleBlock {...sheet.handle} />
       {aside && asideRoom < 320 && (
         <>
           <Button
@@ -123,6 +122,7 @@ export function SheetFrameBlock({
       >
         {children}
       </Panel>
+      <SheetResizeHandleBlock {...sheet.handle} />
     </>
     </OverlaySurfaceBlock>
   )

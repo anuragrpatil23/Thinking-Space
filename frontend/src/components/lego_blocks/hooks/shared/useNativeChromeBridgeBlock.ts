@@ -97,7 +97,7 @@ export function useNativeChromeBridgeBlock({
   const [nativeTopBarCollapsed, setNativeTopBarCollapsed] = useState(false)
   const [nativeBottomBarCollapsed, setNativeBottomBarCollapsed] = useState(false)
   const [nativeBottomBarHidden, setNativeBottomBarHidden] = useState(false)
-  const { nativeChromeImmersed, nativeTopBarDark, pageTopInsetMode, topScrimColor, topScrimHidden } = useNativeTopEdgeBlock({
+  const { pageLook, nativeChromeImmersed, nativeTopBarDark, pageTopInsetMode, topScrimColor, topScrimHidden } = useNativeTopEdgeBlock({
     pageBehindBar: layout.mode !== 'desktop',
     enabled: useNativeTopChrome && !needsVaultSetup,
     isNewThoughtRoute,
@@ -108,11 +108,7 @@ export function useNativeChromeBridgeBlock({
   const nativeChromeLastScrollTopRef = useRef(0)
   const nativeTopDrawerActiveNavItemId = drawerRowOfBlock(location.pathname)
   const nativeTabItems = useMemo(
-    () => workspaceTabItems.map((tab) => ({
-      id: tab.id,
-      label: tab.label,
-      active: tab.id === activeWorkspaceTabId,
-    })),
+    () => workspaceTabItems.map((tab) => ({ ...tab, active: tab.id === activeWorkspaceTabId })),
     [activeWorkspaceTabId, workspaceTabItems],
   )
   const nativeSidebarControl = useMemo(() => {
@@ -253,6 +249,7 @@ export function useNativeChromeBridgeBlock({
     topBarDark: nativeTopBarDark,
     topScrimColor,
     topScrimHidden,
+    pageLook,
     bottomBarCollapsed: nativeBottomBarCollapsed,
     showSearch: true,
     canToggleSidebar: nativeSidebarControl.enabled,

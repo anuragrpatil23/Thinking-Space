@@ -27,6 +27,8 @@ interface VaultWalkPluginBlock {
   mkdir(options: { root: string; path: string }): Promise<void>
   remove(options: { root: string; path: string }): Promise<void>
   address(options: { root: string; path: string }): Promise<{ url: string }>
+  versions(options: { root: string; path: string }): Promise<{ versions: { text: string; device: string; at: number }[] }>
+  settleVersions(options: { root: string; path: string; texts: string[] }): Promise<{ left: number }>
   move(options: { root: string; path: string; newPath: string }): Promise<void>
   copy(options: { root: string; path: string; newPath: string }): Promise<void>
   trash(options: { root: string; path: string }): Promise<{ trashedAt: string | null }>
@@ -109,9 +111,9 @@ export async function changeVaultFileNativeBlock<K extends 'move' | 'copy' | 'tr
 }
 
 /** Any other question to the shell about the folder the person chose. Its refusals say in `code` what is wrong: NOT_THERE, NO_FOLDER. */
-export async function askVaultNativeBlock<K extends 'list' | 'stat' | 'isThere' | 'mkdir' | 'remove' | 'address'>(
+export async function askVaultNativeBlock<K extends 'list' | 'stat' | 'isThere' | 'mkdir' | 'remove' | 'address' | 'versions' | 'settleVersions'>(
   what: K,
-  options: { root: string; path: string },
+  options: Parameters<VaultWalkPluginBlock[K]>[0],
 ): Promise<Awaited<ReturnType<VaultWalkPluginBlock[K]>>> {
   const plugin = (await vaultWalkPluginBlock())?.plugin
   if (!plugin) throw new Error('This works in the app on the iPhone and iPad.')

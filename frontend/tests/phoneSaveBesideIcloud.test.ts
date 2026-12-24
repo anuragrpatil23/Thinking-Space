@@ -128,8 +128,12 @@ describe('nothing writes a file of the vault another way', () => {
   it('nor any code of the app: the Filesystem plugin takes any path, and removes a file before it puts the new one there', () => {
     expect(read(path.resolve('src'), /\.tsx?$/).filter(({ text }) => text.includes('@capacitor/filesystem')).map(({ file }) => file)).toEqual([])
   })
+  // The tab cards' pictures are no files of the vault: they are written in the app's own caches folder, and nowhere else.
   it('nor the shell, outside VaultFileWrite.swift', () => {
-    const found = read(path.resolve('ios/App/App'), /\.swift$/).filter(({ file, text }) => file !== 'VaultFileWrite.swift'
+    const pictures = read(path.resolve('ios/App/App'), /^TabPictures\.swift$/)[0].text
+    expect(pictures.match(/\.write\(to:[^\n]*/g)).toEqual(['.write(to: Self.file(tab, look), options: [.atomic, .completeFileProtection])'])
+    expect(pictures).toContain('folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)')
+    const found = read(path.resolve('ios/App/App'), /\.swift$/).filter(({ file, text }) => !['VaultFileWrite.swift', 'TabPictures.swift'].includes(file)
       && /\.write\(to:|\bcreateFile\(|replaceItem|FileHandle\(for(Writing|Updating)|\brename\(/.test(text))
     expect(found.map(({ file }) => file)).toEqual([])
   })

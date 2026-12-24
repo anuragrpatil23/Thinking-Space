@@ -23,7 +23,8 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 - A name for a new, renamed or moved file is free only when `isCertainlyMissingBlock` says so; `create` refuses otherwise.
 - Writing a file others write too: apply this window's changes to the file as it is now. A tab's files are held meanwhile (`tabWritesBlock.ts`).
 - One writer per note, one write at a time. After it, compare the file with what was meant.
-- What this version does not understand in a file stays in it (`writeKeepingUnknownBlock`).
+- iCloud's other versions of a note: joined or put beside it, then settled (`joinVersionsOrch`).
+- What this version does not understand stays in the file (`writeKeepingUnknownBlock`).
 - Never write a file anew from a model that holds less than it: change the original, only where a person did, and say before saving what cannot be kept.
 
 ## Saving what is typed
@@ -91,6 +92,12 @@ renames once. After ten seconds without a turn the save fails in words, and that
 file run in the order they were asked for (`inOrderBlock`). A new note whose write was ended stands beside its name;
 `leftoverTextsBlock` offers it with its name and time. Tests: `phoneSaveBesideIcloud.test.ts`, `iosFileWrite.test.ts`
 (`scripts/ios-write/try.sh`, which ends the real Swift code at each step).
+
+### Two devices, one note
+
+Looked for when a note is opened or come back to, on the phone only, never in a walk. What the two began from is not known:
+a line only one of them has stays (`joinVersionBlock`). Other properties or another drawing: a copy beside it. A version
+is settled by its very text, and nothing removes one.
 
 ### Typing while a note is read
 

@@ -67,6 +67,16 @@ export class CapacitorVaultFS implements VaultFS {
     return vaultLeftoversNativeBlock(this.vaultRoot)
   }
 
+  async versions(path: string): Promise<{ text: string; device: string; at: number }[]> {
+    if (isLinkedDocumentPathBlock(path)) return []
+    return (await askVaultNativeBlock('versions', { root: this.vaultRoot, path: assertValidVaultPathBlock('versions', path) })).versions
+  }
+
+  async settleVersions(path: string, texts: string[]): Promise<void> {
+    const safePath = assertValidVaultPathBlock('settleVersions', path)
+    await this.inOrder(safePath, () => askVaultNativeBlock('settleVersions', { root: this.vaultRoot, path: safePath, texts }))
+  }
+
   async readBytes(path: string): Promise<Uint8Array> {
     const linked = remoteLinkedCodeTargetBlock(path)
     if (linked) return remoteLinkedCodeReadBytesBlock(linked)

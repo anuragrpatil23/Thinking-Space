@@ -535,21 +535,12 @@ public class FolderPickerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         }
 
         let accessing = url.startAccessingSecurityScopedResource()
-        VaultFolder.choose(url)
-
-        do {
-            let bookmarkData = try url.bookmarkData(
-                options: .minimalBookmark,
-                includingResourceValuesForKeys: nil,
-                relativeTo: nil
-            )
-            UserDefaults.standard.set(bookmarkData, forKey: VaultFolder.bookmarkKey)
-        } catch {
-            print("Failed to create bookmark: \(error)")
-        }
+        let name = VaultFolder.choose(url)
+        TabPictures.clear()
 
         pendingCall?.resolve([
             "url": url.path,
+            "name": name,
             "accessing": accessing,
         ])
         pendingCall = nil

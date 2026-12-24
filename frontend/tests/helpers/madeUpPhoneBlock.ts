@@ -53,6 +53,8 @@ export function madeUpPhoneBlock() {
     /** Ended writes that left a text beside its name. */
     left: [] as { temp: string; target: string; at: number }[],
     delays: [] as number[],
+    /** What iCloud keeps beside a file, not settled yet, by path. */
+    versions: new Map<string, { text: string; device: string; at: number }[]>(),
   }
   const shell = {
     ...madeUpLooksBlock(() => files),
@@ -73,6 +75,12 @@ export function madeUpPhoneBlock() {
       if (expected !== undefined && files.get(at) !== (bytes ? atob(expected) : expected)) throw refused('CHANGED')
       phone.writes.push(path)
       files.set(at, bytes ? atob(data) : data)
+    },
+    versions: async ({ path }: Asked) => ({ versions: phone.versions.get(path) ?? [] }),
+    settleVersions: async ({ path, texts }: Asked & { texts: string[] }) => {
+      const left = (phone.versions.get(path) ?? []).filter(({ text }) => !texts.includes(text))
+      phone.versions.set(path, left)
+      return { left: left.length }
     },
     leftovers: async () => ({ files: phone.left.filter(({ temp }) => files.has(`vault/${temp}`)) }),
   }

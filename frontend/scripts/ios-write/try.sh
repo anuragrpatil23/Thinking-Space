@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")/../.."
 dir="$(mktemp -d /tmp/ios-write.XXXXXX)"
 trap 'chmod -R u+w "$dir"; rm -rf "$dir"' EXIT
-xcrun swiftc -O -swift-version 5 -o "$dir/try" ios/App/App/VaultFileWrite.swift ios/App/App/VaultFolder.swift scripts/ios-write/main.swift
+xcrun swiftc -O -swift-version 5 -o "$dir/try" ios/App/App/VaultFileWrite.swift ios/App/App/VaultFolder.swift ios/App/App/VaultVersions.swift scripts/ios-write/main.swift
 # Under /private too, as a vault on a real iPhone is and one in the Simulator is not: Foundation leaves /private
 # off the path of what exists, and not off that of a new file.
 for where in "/private$dir" "$dir"; do

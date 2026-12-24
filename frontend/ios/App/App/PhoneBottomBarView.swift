@@ -219,6 +219,7 @@ struct PhoneBottomBarView: View {
     private var tabSwitcherSheet: some View {
         let content = NativeTabSwitcherSheetView(
             state: state,
+            pictures: state.tabPictures,
             onSelectTab: { tabId in
                 tabSwitcherPresented = false
                 actions.onSelectTab(tabId)
