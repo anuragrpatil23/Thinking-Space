@@ -26,6 +26,24 @@ import { cachedEditorThemeBlock } from '@/components/lego_blocks/units/editorThe
 
 type SurfaceProps = Omit<InlineEditorBlockProps, 'surface'>
 
+/** What the box says of itself. It changes while someone types (an error comes and goes), so it never builds the
+ *  box anew: that would take the caret, and the next letters with it. */
+function sayingsBlock({ ariaLabel, ariaLabelledBy, inputMode, ariaInvalid, multiline, placeholder, disabled }: Pick<SurfaceProps,
+  'ariaLabel' | 'ariaLabelledBy' | 'inputMode' | 'ariaInvalid' | 'multiline' | 'placeholder' | 'disabled'>): Extension {
+  return [
+    EditorView.contentAttributes.of({
+      ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
+      ...(ariaLabelledBy ? { 'aria-labelledby': ariaLabelledBy } : {}),
+      ...(inputMode ? { inputmode: inputMode } : {}),
+      ...(ariaInvalid ? { 'aria-invalid': 'true' } : {}),
+      'aria-multiline': multiline ? 'true' : 'false',
+      role: 'textbox',
+    }),
+    placeholder ? cmPlaceholder(placeholder) : [],
+    EditorView.editable.of(!disabled),
+  ]
+}
+
 const InlineEditorSurfaceBlock = forwardRef<InlineEditorBlockHandle, SurfaceProps>(function InlineEditorSurfaceBlock({
   value,
   onChange,
@@ -51,7 +69,7 @@ const InlineEditorSurfaceBlock = forwardRef<InlineEditorBlockHandle, SurfaceProp
   // Callbacks change every render; the view is built once. Read them through refs.
   const handlers = useRef({ onChange, onCommit, onCancel, onBlur })
   handlers.current = { onChange, onCommit, onCancel, onBlur }
-  const editable = useMemo(() => new Compartment(), [])
+  const said = useMemo(() => new Compartment(), [])
   const { layout } = useUILayoutBlock()
   const iphone = isIphoneEditorRuntimeBlock(layout)
 
@@ -59,6 +77,11 @@ const InlineEditorSurfaceBlock = forwardRef<InlineEditorBlockHandle, SurfaceProp
     focus: () => viewRef.current?.focus(),
     getValue: () => viewRef.current?.state.doc.toString() ?? value,
   }), [value])
+
+  const sayings = useMemo(
+    () => sayingsBlock({ ariaLabel, ariaLabelledBy, inputMode, ariaInvalid, multiline, placeholder, disabled }),
+    [ariaLabel, ariaLabelledBy, inputMode, ariaInvalid, multiline, placeholder, disabled],
+  )
 
   useEffect(() => {
     const host = hostRef.current
@@ -96,16 +119,7 @@ const InlineEditorSurfaceBlock = forwardRef<InlineEditorBlockHandle, SurfaceProp
       ...(iphone ? [] : [drawSelection()]),
       // Several lines wrap and grow; one line runs on sideways, as an <input> does.
       ...(multiline ? [EditorView.lineWrapping] : []),
-      EditorView.contentAttributes.of({
-        ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
-        ...(ariaLabelledBy ? { 'aria-labelledby': ariaLabelledBy } : {}),
-        ...(inputMode ? { inputmode: inputMode } : {}),
-        ...(ariaInvalid ? { 'aria-invalid': 'true' } : {}),
-        'aria-multiline': multiline ? 'true' : 'false',
-        role: 'textbox',
-      }),
-      ...(placeholder ? [cmPlaceholder(placeholder)] : []),
-      editable.of(EditorView.editable.of(!disabled)),
+      said.of(sayings),
       // One line means one line: a pasted paragraph becomes one line of words.
       ...(multiline ? [] : [EditorState.transactionFilter.of((tr) => {
         if (!tr.docChanged || !tr.newDoc.toString().includes('\n')) return tr
@@ -180,9 +194,9 @@ const InlineEditorSurfaceBlock = forwardRef<InlineEditorBlockHandle, SurfaceProp
       view.destroy()
       viewRef.current = null
     }
-    // The view is built once per shape; value and disabled are synced below.
+    // The view is built once per shape; value and what it says of itself are synced below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [multiline, submitOn, markdownMarks, placeholder, ariaLabel, ariaLabelledBy, ariaInvalid, inputMode, iphone])
+  }, [multiline, submitOn, markdownMarks, iphone])
 
   // A value changed from outside (a reset after saving, a record reloaded, a
   // caller that uppercases a ticker as it is typed) replaces only the part that
@@ -197,8 +211,8 @@ const InlineEditorSurfaceBlock = forwardRef<InlineEditorBlockHandle, SurfaceProp
   }, [value])
 
   useEffect(() => {
-    viewRef.current?.dispatch({ effects: editable.reconfigure(EditorView.editable.of(!disabled)) })
-  }, [disabled, editable])
+    viewRef.current?.dispatch({ effects: said.reconfigure(sayings) })
+  }, [sayings, said])
 
   return <div ref={hostRef} style={style} className={className} />
 })
