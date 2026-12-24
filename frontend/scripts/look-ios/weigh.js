@@ -52,8 +52,25 @@
     }
   }
 
-  // Who set a timer that fires while nothing is touched.
   const whose = () => (new Error().stack ?? '').split('\n').slice(2, 6).map((line) => line.replace(/capacitor:\/\/localhost\//, '')).join(' < ')
+
+  // What the page does with the news that it is seen again, by who listens.
+  for (const target of [window, document]) {
+    const real = target.addEventListener
+    target.addEventListener = function (name, act, ...given) {
+      if (!['visibilitychange', 'focus', 'pageshow', 'resume'].includes(name) || typeof act !== 'function') return real.call(this, name, act, ...given)
+      const from = whose()
+      return real.call(this, name, function (event) {
+        const at = performance.now()
+        const answer = act.call(this, event)
+        const ms = Math.round(performance.now() - at)
+        if (document.visibilityState === 'visible') list.push([Math.round(at), `${name} heard`, `${ms} ms ${from}`])
+        return answer
+      }, ...given)
+    }
+  }
+
+  // Who set a timer that fires while nothing is touched.
   for (const kind of ['setTimeout', 'setInterval']) {
     const real = window[kind].bind(window)
     window[kind] = (act, ms, ...given) => {
