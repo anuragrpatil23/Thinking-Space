@@ -1,80 +1,24 @@
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import * as Toolbar from '@radix-ui/react-toolbar'
-import {
-  DataSheetGrid,
-  type DataSheetGridRef,
-} from 'react-datasheet-grid'
-import 'react-datasheet-grid/dist/style.css'
-import '@/themes/tableGrid.css'
-import { useTableGridMenuBlock } from '@/components/lego_blocks/hooks/shared/useTableGridMenuBlock'
-import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
-import { AlignCenter, AlignLeft, AlignRight, Bold, ExternalLink, FileSpreadsheet, FolderOpen, Italic, Pencil, Save, Underline, X } from 'lucide-react'
-import { DocumentFailedBlock, DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
-import { EmptyStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
-import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
-import { cn } from '@/lib/utils'
-import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
-import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { ViewTabsBlock } from '@/components/lego_blocks/units/ui/ViewTabsBlock'
+import { memo, useEffect, useMemo } from 'react'
+import { useOpenOutsideBlock } from '@/components/lego_blocks/hooks/shared/useOpenOutsideBlock'
+import { useTableEditsBlock } from '@/components/lego_blocks/hooks/shared/useTableEditsBlock'
+import { useTableFileBlock } from '@/components/lego_blocks/hooks/shared/useTableFileBlock'
+import { GoogleSheetSettingsBlock } from '@/components/lego_blocks/integrations/GoogleSheetSettingsBlock'
 import GoogleWorkspaceViewerBlock from '@/components/lego_blocks/integrations/GoogleWorkspaceViewerBlock'
-import type {
-  TableCellAlign,
-  TableCellFormatBlock,
-  TableDocumentBlock as TableDocumentModelBlock,
-  TableSheetBlock,
-} from '@/services/lego_blocks/units/tableDocumentSchemaBlock'
-import {
-  cloneDocumentBlock,
-  createEmptyTableRowBlock,
-  ensureTableRectBlock,
-  mutateActiveSheetBlock,
-  newSheetNameBlock,
-  sameTableBlock,
-  sanitizeFormatBlock,
-  tableColumnNameBlock,
-  tableColumnOfKeyBlock,
-  tableGridRowsBlock,
-  tableRowsFromGridBlock,
-  unsavedTableTextBlock,
-  withOpenSheetBlock,
-  withoutFormulaBlock,
-  type TableGridRowBlock,
-} from '@/services/lego_blocks/units/tableDocumentEditBlock'
-import {
-  TableDocumentConflictError,
-  readTableDocument,
-  saveTableDocument,
-} from '@/services/orchestrators/tableDocumentsOrch'
-import {
-  getOpenInSystemLabelOrch,
-  openExternalUrlOrch,
-  openVaultPathInSystemOrch,
-  openVaultPathWithDefaultAppOrch,
-  renameVaultPathOrch,
-} from '@/services/orchestrators/fileSystemOrch'
-import { resolveGoogleSheetOpenUrlBlock } from '@/services/lego_blocks/units/googleSheetTableCodecBlock'
-import {
-  readGoogleDriveAuthOrch,
-  type GoogleDriveAuthStateOrch,
-} from '@/services/orchestrators/googleDriveAuthOrch'
-import {
-  listGoogleDriveSheetsOrch,
-  type GoogleDriveFilePickerItemOrch,
-} from '@/services/orchestrators/googleDrivePickerOrch'
-import { isGoogleDriveVaultOrch } from '@/services/orchestrators/googleDriveVaultOrch'
+import { TableDocumentHeaderBlock } from '@/components/lego_blocks/integrations/TableDocumentHeaderBlock'
+import { TableSheetGridBlock } from '@/components/lego_blocks/integrations/TableSheetGridBlock'
+import { DocumentFailedBlock, DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import TableCellNoteBlock from '@/components/lego_blocks/units/TableCellNoteBlock'
-import { tableGridColumnsBlock } from '@/components/lego_blocks/units/tableGridColumnsBlock'
-import TableGridFooterBlock from '@/components/lego_blocks/units/TableGridFooterBlock'
-import { cssColourForPickerBlock, tableCellCssBlock, tableCellShownBlock } from '@/services/lego_blocks/units/tableCellLookBlock'
-import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
-import { Button } from '@/components/lego_blocks/units/ui/button'
-import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
-
-type ViewerMode = 'view' | 'edit'
+import { TableFormatToolbarBlock } from '@/components/lego_blocks/units/TableFormatToolbarBlock'
+import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { EmptyStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { ViewTabsBlock } from '@/components/lego_blocks/units/ui/ViewTabsBlock'
+import { cn } from '@/lib/utils'
+import { resolveGoogleSheetOpenUrlBlock } from '@/services/lego_blocks/units/googleSheetTableCodecBlock'
+import { tableColumnNameBlock } from '@/services/lego_blocks/units/tableDocumentEditBlock'
 
 interface TableDocumentBlockProps {
   path: string
-  initialMode?: ViewerMode
+  initialMode?: 'view' | 'edit'
   onSaved?: (result: { output_path: string; revision_path: string | null }) => void
   onOpenPath?: (path: string) => void
   onOpenPathForEdit?: (path: string) => void
@@ -83,962 +27,105 @@ interface TableDocumentBlockProps {
   className?: string
 }
 
-interface GridCellWithIdBlock {
-  col: number
-  row: number
-}
-
-interface GridSelectionWithIdBlock {
-  min: GridCellWithIdBlock
-  max: GridCellWithIdBlock
-}
-
-interface SelectionRangeBlock {
-  start: GridCellWithIdBlock
-  end: GridCellWithIdBlock
-}
-
+/** A table file on its own page: CSV, TSV, Excel, or a file that stands for a Google Sheet. */
 function TableDocumentBlock({
-  path,
-  initialMode = 'view',
-  onSaved,
-  onOpenPath,
-  onOpenPathForEdit,
-  onClose,
-  showCloseButton = false,
-  className,
+  path, initialMode = 'view', onSaved, onOpenPath, onOpenPathForEdit, onClose, showCloseButton = false, className,
 }: TableDocumentBlockProps) {
-  const [mode, setMode] = useState<ViewerMode>(initialMode)
-  const [document, setDocument] = useState<TableDocumentModelBlock | null>(null)
-  const [draft, setDraft] = useState<TableDocumentModelBlock | null>(null)
-  const draftRef = useRef(draft)
-  draftRef.current = draft
-  const saveFirstRef = useRef(async () => true)
-  const [baseMtime, setBaseMtime] = useState<number | null>(null)
-  const [baseHash, setBaseHash] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [saveError, setSaveError] = useState<string | null>(null)
-  const [renameError, setRenameError] = useState<string | null>(null)
-  const [openInSystemError, setOpenInSystemError] = useState<string | null>(null)
-  const [renameDraft, setRenameDraft] = useState('')
-  const [isHeaderRenameActive, setIsHeaderRenameActive] = useState(false)
-  const [renaming, setRenaming] = useState(false)
-  const [successMessage, setSuccessMessage] = useState<string | null>(null)
-  const [conflict, setConflict] = useState<TableDocumentConflictError | null>(null)
-  const [activeCell, setActiveCell] = useState<GridCellWithIdBlock | null>(null)
-  const [selection, setSelection] = useState<GridSelectionWithIdBlock | null>(null)
-  const [googleAuth, setGoogleAuth] = useState<GoogleDriveAuthStateOrch | null>(() => readGoogleDriveAuthOrch())
-  const [googlePickerOpen, setGooglePickerOpen] = useState(false)
-  const [googlePickerQuery, setGooglePickerQuery] = useState('')
-  const [googlePickerItems, setGooglePickerItems] = useState<GoogleDriveFilePickerItemOrch[]>([])
-  const [googlePickerLoading, setGooglePickerLoading] = useState(false)
-  const [googlePickerError, setGooglePickerError] = useState<string | null>(null)
-  const [showGoogleAdvancedFields, setShowGoogleAdvancedFields] = useState(false)
-  // Enter commits and the editor then unmounts; its blur must not commit again.
-  const headerRenameDoneRef = useRef(false)
-  const gridRootRef = useRef<HTMLDivElement | null>(null)
-  const gridRef = useRef<DataSheetGridRef | null>(null)
-  const pendingColumnRevealRef = useRef<{ row: number; col: number } | null>(null)
-  const scopeId = useId()
+  const file = useTableFileBlock({ path, initialMode, onSaved })
+  const { draft, isEditing, loading, error } = file
+  const edits = useTableEditsBlock(file)
+  const { sheet, range } = edits
+  const outside = useOpenOutsideBlock(path)
+  useEffect(() => { if (isEditing) preloadInlineEditorBlock() }, [isEditing])
 
-  const gridScopeClass = useMemo(() => {
-    const suffix = scopeId.replace(/[^a-zA-Z0-9_-]/g, '')
-    return `table-document-grid-${suffix}`
-  }, [scopeId])
-
-  const loadDocument = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    setSaveError(null)
-    setConflict(null)
-    setSuccessMessage(null)
-    try {
-      const result = await readTableDocument(path)
-      setDocument(result.document)
-      setDraft(result.document)
-      setBaseMtime(result.mtime)
-      setBaseHash(result.hash)
-      setActiveCell({ row: 0, col: 0 })
-      setSelection({ min: { row: 0, col: 0 }, max: { row: 0, col: 0 } })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load table')
-      setDocument(null)
-      setDraft(null)
-      setBaseMtime(null)
-      setBaseHash(null)
-    } finally {
-      setLoading(false)
-    }
-  }, [path])
-
-  useEffect(() => {
-    setMode(initialMode)
-    void loadDocument()
-  }, [initialMode, loadDocument, path])
-
-  const activeSheet = useMemo(() => {
-    if (!draft) return null
-    return draft.sheets.find(sheet => sheet.id === draft.activeSheetId) ?? draft.sheets[0] ?? null
-  }, [draft])
-
-  const isEditing = mode === 'edit'
-
-  const hasChanges = useMemo(() => {
-    if (!draft || !document) return false
-    return !sameTableBlock(draft, document)
-  }, [draft, document])
-
-  const filename = path.split('/').pop() || path
-  const breadcrumb = path.split('/').slice(0, -1).join(' / ')
-  const canRenameInHeader = !!(onOpenPathForEdit || onOpenPath)
-  const openInSystemLabel = getOpenInSystemLabelOrch()
-  const canOpenInSystem = openInSystemLabel !== null
-  const openInSystemButtonLabel = openInSystemLabel ?? 'System'
-  const hasGoogleConnection = Boolean(googleAuth?.accessToken)
-  const isGoogleDriveVault = useMemo(() => isGoogleDriveVaultOrch(), [])
-  const activeGoogleDescriptor = (isEditing ? draft : document)?.google
-  const googleSheetOpenUrl = useMemo(
-    () => resolveGoogleSheetOpenUrlBlock(activeGoogleDescriptor),
-    [activeGoogleDescriptor],
-  )
-  const isGoogleSheetDocument = (isEditing ? draft : document)?.kind === 'gsheet'
-  const canOpenGoogleSheet = Boolean(googleSheetOpenUrl) || canOpenInSystem
-
-  useEffect(() => {
-    setRenameDraft(filename)
-    setRenameError(null)
-    setRenaming(false)
-    setIsHeaderRenameActive(false)
-  }, [filename])
-
-  useEffect(() => {
-    if (isEditing) { preloadInlineEditorBlock(); return }
-    setIsHeaderRenameActive(false)
-  }, [isEditing])
-
-  useEffect(() => {
-    if (!isEditing) {
-      setGooglePickerOpen(false)
-      setGooglePickerQuery('')
-      setGooglePickerError(null)
-      setShowGoogleAdvancedFields(false)
-    }
-  }, [isEditing])
-
-  useEffect(() => {
-    if (!isEditing || draft?.kind !== 'gsheet') return
-    setGoogleAuth(readGoogleDriveAuthOrch())
-  }, [draft?.kind, isEditing])
-
-  const loadGoogleSheetsPicker = useCallback(async (query: string) => {
-    setGooglePickerLoading(true)
-    setGooglePickerError(null)
-    try {
-      const items = await listGoogleDriveSheetsOrch({
-        query,
-        pageSize: 24,
-      })
-      setGooglePickerItems(items)
-    } catch (err) {
-      setGooglePickerItems([])
-      setGooglePickerError(err instanceof Error ? err.message : 'Failed to load Google Sheets from Drive')
-    } finally {
-      setGooglePickerLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!googlePickerOpen || !isEditing || !hasGoogleConnection || draft?.kind !== 'gsheet') return
-    const handle = window.setTimeout(() => {
-      void loadGoogleSheetsPicker(googlePickerQuery.trim())
-    }, 220)
-    return () => {
-      window.clearTimeout(handle)
-    }
-  }, [draft?.kind, googlePickerOpen, googlePickerQuery, hasGoogleConnection, isEditing, loadGoogleSheetsPicker])
-
-  const commitHeaderRename = useCallback(async (typed?: string) => {
-    if (headerRenameDoneRef.current) return
-    if (!isEditing || !canRenameInHeader || renaming) return
-    headerRenameDoneRef.current = true
-    const nextName = (typed ?? renameDraft).trim()
-    if (!nextName || nextName === filename) {
-      setRenameDraft(filename)
-      setIsHeaderRenameActive(false)
-      return
-    }
-    setRenaming(true)
-    setRenameError(null)
-    try {
-      if (!(await saveFirstRef.current())) throw new Error('Not renamed: this table could not be saved first.')
-      const nextPath = await renameVaultPathOrch(path, nextName)
-      setRenameDraft(nextPath.split('/').pop() || nextPath)
-      setIsHeaderRenameActive(false)
-      if (onOpenPathForEdit) onOpenPathForEdit(nextPath)
-      else if (onOpenPath) onOpenPath(nextPath)
-    } catch (err) {
-      setRenameDraft(filename)
-      setRenameError(err instanceof Error ? err.message : 'Failed to rename file')
-    } finally {
-      setRenaming(false)
-    }
-  }, [canRenameInHeader, filename, isEditing, onOpenPath, onOpenPathForEdit, path, renameDraft, renaming])
-
-  const startHeaderRename = useCallback(() => {
-    if (!isEditing || !canRenameInHeader || renaming) return
-    setRenameDraft(filename)
-    setRenameError(null)
-    headerRenameDoneRef.current = false
-    setIsHeaderRenameActive(true)
-  }, [canRenameInHeader, filename, isEditing, renaming])
-
-  const handleOpenInSystem = useCallback(() => {
-    if (!canOpenInSystem) return
-    setOpenInSystemError(null)
-    void openVaultPathInSystemOrch(path).catch((err) => {
-      setOpenInSystemError(err instanceof Error ? err.message : 'Failed to open file in system file manager')
-    })
-  }, [canOpenInSystem, path])
-
-  const handleOpenGoogleSheet = useCallback(() => {
-    setOpenInSystemError(null)
-    if (googleSheetOpenUrl) {
-      void openExternalUrlOrch(googleSheetOpenUrl).catch((err) => {
-        setOpenInSystemError(err instanceof Error ? err.message : 'Failed to open Google Sheets')
-      })
-      return
-    }
-    if (!canOpenInSystem) return
-    void openVaultPathInSystemOrch(path).catch((err) => {
-      setOpenInSystemError(err instanceof Error ? err.message : 'Failed to open file in system file manager')
-    })
-  }, [canOpenInSystem, googleSheetOpenUrl, path])
-
-  const columnCount = useMemo(() => {
-    if (!activeSheet) return 1
-    return Math.max(1, activeSheet.rows.reduce((max, row) => Math.max(max, row.length), 1))
-  }, [activeSheet])
-
-  const activeSheetRows = useMemo(() => {
-    if (!activeSheet) return [[{ value: '', format: undefined }]]
-    return ensureTableRectBlock(activeSheet.rows, Math.max(1, activeSheet.rows.length), columnCount)
-  }, [activeSheet, columnCount])
-
-  const canPersistCellFormatting = draft?.kind === 'xlsx'
-
-  const rowCount = activeSheetRows.length
-
-  const selectedBounds = useMemo(() => {
-    return resolveSelectionBoundsBlock(selection, activeCell, rowCount, columnCount)
-  }, [activeCell, columnCount, rowCount, selection])
-
-  const currentCell = useMemo(() => {
-    return activeSheetRows[selectedBounds.start.row]?.[selectedBounds.start.col] ?? null
-  }, [activeSheetRows, selectedBounds.start.col, selectedBounds.start.row])
-
-  const currentFormat = currentCell?.format ?? {}
-
-  const formattedCellCssText = useMemo(() => activeSheetRows.flatMap((row, rowIndex) => row.flatMap((cell, colIndex) => (
-    tableCellCssBlock(`.${gridScopeClass} .${formattedCellClassNameBlock(rowIndex, colIndex)} .dsg-input`, sanitizeFormatBlock(cell.format))
-  ))).join('\n'), [activeSheetRows, gridScopeClass])
-
-  const gridRows = useMemo(() => tableGridRowsBlock(activeSheetRows, columnCount), [activeSheetRows, columnCount])
-  // Read by the cells as they draw, so the columns need not be made anew with every change.
-  const shownRef = useRef({ rows: activeSheetRows, table: draft })
-  shownRef.current = { rows: activeSheetRows, table: draft }
-
-  const applyDraftChange = useCallback((updater: (current: TableDocumentModelBlock) => TableDocumentModelBlock) => {
-    setDraft((current) => {
-      if (!current) return current
-      const next = updater(current)
-      setSuccessMessage(null)
-      return next
-    })
-  }, [])
-
-  const gridColumns = useMemo(() => {
-    const cellAt = (row: number, col: number) => shownRef.current.rows[row]?.[col]
-    return tableGridColumnsBlock({
-      count: columnCount,
-      isEditing,
-      locked: (row, col) => { const excel = cellAt(row, col)?.excel; return Boolean(excel?.locked) || excel?.formula !== undefined },
-      look: { shown: (row, col) => tableCellShownBlock(cellAt(row, col), shownRef.current.table), format: (row, col) => cellAt(row, col)?.format?.numberFormat ?? '' },
-    })
-  }, [columnCount, isEditing])
-
-  const gridCellClassName = useCallback((opts: { rowIndex: number; columnId?: string }) => {
-    const colIndex = tableColumnOfKeyBlock(opts.columnId)
-    if (colIndex === null) return undefined
-    const format = activeSheetRows[opts.rowIndex]?.[colIndex]?.format
-    if (!sanitizeFormatBlock(format)) return undefined
-    return formattedCellClassNameBlock(opts.rowIndex, colIndex)
-  }, [activeSheetRows])
-
-  const handleGridRowsChange = useCallback((rows: TableGridRowBlock[]) => {
-    applyDraftChange((current) => mutateActiveSheetBlock(current, (sheet) => ({
-      ...sheet,
-      rows: tableRowsFromGridBlock(ensureTableRectBlock(sheet.rows, Math.max(1, sheet.rows.length), columnCount), rows, columnCount),
-    })))
-  }, [applyDraftChange, columnCount])
-
-  const applyFormatToSelection = useCallback((updater: (format: TableCellFormatBlock | undefined) => TableCellFormatBlock | undefined) => {
-    if (!canPersistCellFormatting) return
-    applyDraftChange((current) => mutateActiveSheetBlock(current, (sheet) => {
-      const rows = ensureTableRectBlock(sheet.rows, selectedBounds.end.row + 1, selectedBounds.end.col + 1)
-      for (let r = selectedBounds.start.row; r <= selectedBounds.end.row; r++) {
-        for (let c = selectedBounds.start.col; c <= selectedBounds.end.col; c++) {
-          const cell = rows[r][c]
-          rows[r][c] = {
-            ...cell,
-            format: sanitizeFormatBlock(updater(cell.format)),
-          }
-        }
-      }
-      return { ...sheet, rows }
-    }))
-  }, [applyDraftChange, canPersistCellFormatting, selectedBounds.end.col, selectedBounds.end.row, selectedBounds.start.col, selectedBounds.start.row])
-
-  const replaceFormula = useCallback(() => {
-    const { row, col } = selectedBounds.start
-    applyDraftChange(current => mutateActiveSheetBlock(current, sheet => ({ ...sheet, rows: withoutFormulaBlock(sheet.rows, row, col) })))
-  }, [applyDraftChange, selectedBounds.start])
-
-  const toggleBooleanFormat = useCallback((key: 'bold' | 'italic' | 'underline') => {
-    applyFormatToSelection((format) => ({ ...format, [key]: !format?.[key] }))
-  }, [applyFormatToSelection])
-
-  const setAlignFormat = useCallback((align: TableCellAlign) => {
-    applyFormatToSelection((format) => ({ ...format, align }))
-  }, [applyFormatToSelection])
-
-  const setColorFormat = useCallback((key: 'textColor' | 'backgroundColor', value: string) => {
-    applyFormatToSelection((format) => ({ ...format, [key]: value }))
-  }, [applyFormatToSelection])
-
-  const setNumberFormat = useCallback((value: TableCellFormatBlock['numberFormat']) => {
-    applyFormatToSelection((format) => ({ ...format, numberFormat: value }))
-  }, [applyFormatToSelection])
-
-  const setActiveSheetBlock = useCallback((sheetId: string) => {
-    applyDraftChange((current) => ({
-      ...current,
-      activeSheetId: sheetId,
-    }))
-    setActiveCell({ row: 0, col: 0 })
-    setSelection({ min: { row: 0, col: 0 }, max: { row: 0, col: 0 } })
-  }, [applyDraftChange])
-
-  const addSheet = useCallback(() => {
-    applyDraftChange((current) => {
-      const nextId = `sheet-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-      const nextSheet: TableSheetBlock = {
-        id: nextId,
-        name: newSheetNameBlock(current),
-        rows: [[{ value: '', format: undefined }]],
-      }
-      return {
-        ...current,
-        sheets: [...current.sheets, nextSheet],
-        activeSheetId: nextId,
-      }
-    })
-    setActiveCell({ row: 0, col: 0 })
-    setSelection({ min: { row: 0, col: 0 }, max: { row: 0, col: 0 } })
-  }, [applyDraftChange])
-
-  const addRowsAndColumns = useCallback((rowCountToAdd: number, columnCountToAdd: number) => {
-    const nextRowCount = Math.max(0, Math.round(rowCountToAdd))
-    const nextColumnCount = Math.max(0, Math.round(columnCountToAdd))
-    if (nextRowCount === 0 && nextColumnCount === 0) return
-
-    const nextColumnTotal = columnCount + nextColumnCount
-    const firstNewColumn = columnCount
-    const lastNewColumn = Math.max(firstNewColumn, nextColumnTotal - 1)
-    const focusColumn = nextColumnCount > 0
-      ? lastNewColumn
-      : clampBlock(activeCell?.col ?? selectedBounds.start.col, 0, Math.max(0, nextColumnTotal - 1))
-    const focusRow = nextRowCount > 0
-      ? rowCount
-      : clampBlock(activeCell?.row ?? selectedBounds.start.row, 0, Math.max(0, rowCount - 1))
-    applyDraftChange((current) => mutateActiveSheetBlock(current, (sheet) => {
-      const rows = ensureTableRectBlock(sheet.rows, Math.max(1, sheet.rows.length), columnCount)
-      const expandedRows = rows.map((row) => {
-        if (nextColumnCount === 0) return row
-        return [...row, ...createEmptyTableRowBlock(nextColumnCount)]
-      })
-      const appendedRows = Array.from({ length: nextRowCount }, () => createEmptyTableRowBlock(nextColumnTotal))
-      return {
-        ...sheet,
-        rows: [...expandedRows, ...appendedRows],
-      }
-    }))
-    setActiveCell({ row: focusRow, col: focusColumn })
-    setSelection({
-      min: { row: focusRow, col: nextColumnCount > 0 ? firstNewColumn : focusColumn },
-      max: { row: focusRow, col: focusColumn },
-    })
-    pendingColumnRevealRef.current = nextColumnCount > 0
-      ? { row: focusRow, col: focusColumn }
-      : null
-  }, [activeCell?.col, activeCell?.row, applyDraftChange, columnCount, rowCount, selectedBounds.start.col, selectedBounds.start.row])
-
-  const deleteColumn = useCallback((colIndex: number) => {
-    if (columnCount <= 1) return
-    const nextFocusCol = clampBlock(colIndex > 0 ? colIndex - 1 : 0, 0, Math.max(0, columnCount - 2))
-    const focusRow = clampBlock(activeCell?.row ?? selectedBounds.start.row, 0, Math.max(0, rowCount - 1))
-    applyDraftChange((current) => mutateActiveSheetBlock(current, (sheet) => {
-      const rows = ensureTableRectBlock(sheet.rows, Math.max(1, sheet.rows.length), columnCount)
-      return {
-        ...sheet,
-        rows: rows.map((row) => row.filter((_, index) => index !== colIndex)),
-      }
-    }))
-    setActiveCell({ row: focusRow, col: nextFocusCol })
-    setSelection({
-      min: { row: focusRow, col: nextFocusCol },
-      max: { row: focusRow, col: nextFocusCol },
-    })
-  }, [activeCell?.row, applyDraftChange, columnCount, rowCount, selectedBounds.start.row])
-
-  const updateGoogleMetadata = useCallback((key: 'spreadsheetId' | 'title' | 'openUrl' | 'sheetName' | 'range', value: string) => {
-    applyDraftChange((current) => ({
-      ...current,
-      google: {
-        kind: 'google_sheet',
-        ...current.google,
-        [key]: value,
-      },
-    }))
-  }, [applyDraftChange])
-
-  const handlePickGoogleSheet = useCallback((item: GoogleDriveFilePickerItemOrch) => {
-    applyDraftChange((current) => ({
-      ...current,
-      google: {
-        kind: 'google_sheet',
-        ...current.google,
-        spreadsheetId: item.id,
-        title: item.name,
-        openUrl: item.webViewLink || `https://docs.google.com/spreadsheets/d/${encodeURIComponent(item.id)}/edit`,
-      },
-    }))
-    setGooglePickerOpen(false)
-    setGooglePickerQuery('')
-    setGooglePickerError(null)
-  }, [applyDraftChange])
-
-  const handleSave = useCallback(async (): Promise<boolean> => {
-    if (!draft || baseMtime === null) return false
-    setSaving(true)
-    setSaveError(null)
-    setConflict(null)
-    setSuccessMessage(null)
-    try {
-      const result = await saveTableDocument({
-        path,
-        document: draft,
-        baseMtime,
-        baseHash,
-      })
-      setDocument(result.document)
-      setBaseMtime(result.mtime)
-      setBaseHash(result.hash)
-      if (draftRef.current === draft) { setDraft(withOpenSheetBlock(result.document, draft)); setMode('view') } // else: typed in during the save, so still editing
-      setSuccessMessage('Saved.')
-      onSaved?.(result)
-      return true
-    } catch (err) {
-      if (err instanceof TableDocumentConflictError) {
-        setConflict(err)
-        setSaveError(err.message)
-      } else {
-        setSaveError(err instanceof Error ? err.message : 'Failed to save table')
-      }
-      return false
-    } finally {
-      setSaving(false)
-    }
-  }, [baseHash, baseMtime, draft, onSaved, path])
-  const unsaved = isEditing && hasChanges; saveFirstRef.current = async () => !unsaved || handleSave()
-  useSaveOnLeaveBlock(unsaved, handleSave, () => (draft ? unsavedTableTextBlock(filename, draft) : ''))
-
-  const startEditing = useCallback(() => {
-    if (!document) return
-    setDraft(cloneDocumentBlock(document))
-    setMode('edit')
-    setSaveError(null)
-    setSuccessMessage(null)
-    setConflict(null)
-  }, [document])
-
-  const cancelEditing = useCallback(() => {
-    setDraft(document ? cloneDocumentBlock(document) : null)
-    setMode('view')
-    setSaveError(null)
-    setConflict(null)
-    setSuccessMessage(null)
-  }, [document])
-
-  const loadLatestConflictVersion = useCallback(() => {
-    if (!conflict) return
-    const latest = cloneDocumentBlock(conflict.currentDocument)
-    setDocument(latest)
-    setDraft(latest)
-    setBaseMtime(conflict.currentMtime)
-    setBaseHash(conflict.currentHash)
-    setSaveError(null)
-    setConflict(null)
-    setMode('edit')
-  }, [conflict])
-
-  const handleActiveCellChange = useCallback((cell: GridCellWithIdBlock | null) => {
-    if (!cell) return
-    const nextCell = {
-      row: clampBlock(cell.row, 0, Math.max(0, rowCount - 1)),
-      col: clampBlock(cell.col, 0, Math.max(0, columnCount - 1)),
-    }
-    setActiveCell(nextCell)
-    if (!selection) {
-      setSelection({ min: nextCell, max: nextCell })
-    }
-  }, [columnCount, rowCount, selection])
-
-  const handleSelectionChange = useCallback((nextSelection: GridSelectionWithIdBlock | null) => {
-    if (!nextSelection) return
-    setSelection({
-      min: {
-        row: clampBlock(nextSelection.min.row, 0, Math.max(0, rowCount - 1)),
-        col: clampBlock(nextSelection.min.col, 0, Math.max(0, columnCount - 1)),
-      },
-      max: {
-        row: clampBlock(nextSelection.max.row, 0, Math.max(0, rowCount - 1)),
-        col: clampBlock(nextSelection.max.col, 0, Math.max(0, columnCount - 1)),
-      },
-    })
-  }, [columnCount, rowCount])
-
-  const gridHeight = useMemo(() => {
-    return Math.min(780, Math.max(320, gridRows.length * 36 + 84))
-  }, [gridRows.length])
-
-  const gridInstanceKey = useMemo(
-    // The grid keeps the columns it started with, and they say which cells can be typed in: so also by mode.
-    () => `${path}:${draft?.activeSheetId ?? 'sheet'}:${columnCount}:${rowCount}:${mode}`,
-    [columnCount, draft?.activeSheetId, mode, path, rowCount],
-  )
-
-  useEffect(() => {
-    const pendingReveal = pendingColumnRevealRef.current
-    if (!pendingReveal) return
-    pendingColumnRevealRef.current = null
-    const run = () => {
-      const container = gridRootRef.current?.querySelector('.dsg-container') as HTMLDivElement | null
-      if (container) {
-        container.scrollLeft = container.scrollWidth
-      }
-      gridRef.current?.setActiveCell({
-        row: pendingReveal.row,
-        col: pendingReveal.col,
-      })
-    }
-    const frame1 = window.requestAnimationFrame(() => {
-      const frame2 = window.requestAnimationFrame(run)
-      pendingColumnRevealRef.current = null
-      return frame2
-    })
-    return () => {
-      window.cancelAnimationFrame(frame1)
-    }
-  }, [gridInstanceKey])
+  const shown = isEditing ? draft : file.document
+  const isGoogleSheet = shown?.kind === 'gsheet'
+  const googleUrl = useMemo(() => resolveGoogleSheetOpenUrlBlock(shown?.google), [shown?.google])
+  const ready = !loading && !error
 
   // What was typed goes along: it is saved before the other app reads the file.
-  const openOutside = useCallback(() => {
-    void saveFirstRef.current()
-      .then(saved => (saved ? openVaultPathWithDefaultAppOrch(path) : undefined))
-      .catch((err) => { setOpenInSystemError(err instanceof Error ? err.message : 'The file could not be opened in another app.') })
-  }, [path])
-  const menu = useTableGridMenuBlock({ root: gridRootRef, isEditing, columnCount, fixed: activeSheet?.fixed, onDeleteColumn: deleteColumn, onOpenOutside: canOpenInSystem ? openOutside : undefined })
+  const openInApp = async () => {
+    if (await file.saveFirst()) outside.openInApp('The file could not be opened in another app.')
+  }
 
   return (
-    <div className={cn(
-      'flex h-full min-h-0 flex-col bg-paper',
-      isGoogleSheetDocument ? 'p-0' : 'p-2',
-      className,
-    )}>
-      <div className="ts-doc-header border-b border-border/50 px-6 py-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex w-full min-w-0 items-center gap-2">
-              <FileSpreadsheet className="h-4 w-4 shrink-0 text-muted-foreground" />
-              {isEditing && canRenameInHeader && isHeaderRenameActive ? (
-                <InlineEditorBlock
-                  value={renameDraft}
-                  onChange={(next) => {
-                    setRenameDraft(next)
-                    if (renameError) setRenameError(null)
-                  }}
-                  onBlur={(typed) => { void commitHeaderRename(typed) }}
-                  onCommit={(typed) => { void commitHeaderRename(typed) }}
-                  onCancel={() => {
-                    headerRenameDoneRef.current = true
-                    setRenameDraft(filename)
-                    setRenameError(null)
-                    setIsHeaderRenameActive(false)
-                  }}
-                  autoFocus
-                  selectOnFocus
-                  markdown={false}
-                  disabled={renaming || saving}
-                  className="min-w-0 flex-1 overflow-hidden font-medium"
-                  ariaLabel="File name"
-                />
-              ) : isEditing && canRenameInHeader ? (
-                <button
-                  type="button"
-                  onClick={startHeaderRename}
-                  onPointerEnter={preloadInlineEditorBlock}
-                  className="min-w-0 flex-1 truncate text-left font-medium"
-                  title="Rename file"
-                >
-                  {filename}
-                </button>
-              ) : (
-                <span className="truncate font-medium">{filename}</span>
-              )}
-            </div>
-            {breadcrumb && <div className="mt-0.5 truncate text-label leading-4 text-muted-foreground">{breadcrumb}</div>}
-            {renameError && <div className="mt-1 truncate text-label leading-4 text-destructive">{renameError}</div>}
-            {openInSystemError && <div className="mt-1 truncate text-label leading-4 text-destructive">{openInSystemError}</div>}
-          </div>
-          {/* On a phone the name comes first: while editing, Cancel and Save are all that stays. */}
-          <div className="flex shrink-0 items-center gap-2">
-            {isGoogleSheetDocument && (
-              <Button size="sm" variant="outline" className={isEditing ? 'max-sm:hidden' : undefined}
-                type="button"
-                onClick={handleOpenGoogleSheet}
-                disabled={!canOpenGoogleSheet}
-                title={googleSheetOpenUrl
-                  ? 'Open in Google Sheets'
-                  : canOpenInSystem
-                    ? `Open file in ${openInSystemButtonLabel}`
-                    : 'Google Sheets link unavailable'}
-              >
-                <ExternalLink />
-                <span className="hidden sm:inline">Google Sheets</span>
-              </Button>
-            )}
-            <Button size="sm" variant="outline" className={isEditing ? 'max-sm:hidden' : undefined}
-              type="button"
-              onClick={handleOpenInSystem}
-              disabled={!canOpenInSystem}
-              title={canOpenInSystem ? `Open file in ${openInSystemButtonLabel}` : 'Open in system file manager is unavailable on web'}
-            >
-              <FolderOpen />
-              <span className="hidden sm:inline">{openInSystemButtonLabel}</span>
-            </Button>
-            {!isEditing && (
-              <IconButtonBlock size="sm" icon={Pencil} label="Edit table" onClick={startEditing} disabled={loading || !!error || !document} />
-            )}
-            {isEditing && (
-              <>
-                <Button size="sm" variant="outline"
-                  type="button"
-                  onClick={cancelEditing}
-                >
-                  Cancel
-                </Button>
-                <Button size="sm" busy={saving}
-                  type="button"
-                  onClick={() => { void handleSave() }}
-                  disabled={!hasChanges || baseMtime === null}
-                >
-                  <Save />
-                  Save
-                </Button>
-              </>
-            )}
-            {showCloseButton && onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} saveFirst={() => saveFirstRef.current()} className={isEditing ? 'max-sm:hidden' : undefined} />}
-            {showCloseButton && onClose && (
-              <IconButtonBlock size="sm" icon={X} label="Close" className={isEditing ? 'max-sm:hidden' : undefined} onClick={() => { void saveFirstRef.current().then((saved) => { if (saved) onClose() }) }} />
-            )}
-          </div>
-        </div>
-      </div>
+    <div className={cn('flex h-full min-h-0 flex-col bg-paper', isGoogleSheet ? 'p-0' : 'p-2', className)}>
+      <TableDocumentHeaderBlock
+        path={path}
+        file={file}
+        outside={outside}
+        google={isGoogleSheet ? { openUrl: googleUrl } : null}
+        onOpenPath={onOpenPath}
+        onOpenPathForEdit={onOpenPathForEdit}
+        onClose={showCloseButton ? onClose : undefined}
+      />
 
-      {isEditing && !isGoogleSheetDocument && (
-        <Toolbar.Root
-          aria-label="Table formatting toolbar"
-          className="border-b border-border/40 bg-background px-5 py-2.5"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => toggleBooleanFormat('bold')}>
-              <Button type="button" size="sm" square aria-label="Bold" title="Bold" on={!!currentFormat.bold}><Bold /></Button>
-            </Toolbar.Button>
-            <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => toggleBooleanFormat('italic')}>
-              <Button type="button" size="sm" square aria-label="Italic" title="Italic" on={!!currentFormat.italic}><Italic /></Button>
-            </Toolbar.Button>
-            <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => toggleBooleanFormat('underline')}>
-              <Button type="button" size="sm" square aria-label="Underline" title="Underline" on={!!currentFormat.underline}><Underline /></Button>
-            </Toolbar.Button>
-            <Toolbar.Separator className="h-6 w-px bg-border/70" />
-            <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => setAlignFormat('left')}>
-              <Button type="button" size="sm" square aria-label="Left" title="Left" on={currentFormat.align === 'left'}><AlignLeft /></Button>
-            </Toolbar.Button>
-            <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => setAlignFormat('center')}>
-              <Button type="button" size="sm" square aria-label="Center" title="Center" on={currentFormat.align === 'center'}><AlignCenter /></Button>
-            </Toolbar.Button>
-            <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => setAlignFormat('right')}>
-              <Button type="button" size="sm" square aria-label="Right" title="Right" on={currentFormat.align === 'right'}><AlignRight /></Button>
-            </Toolbar.Button>
-            <Toolbar.Separator className="h-6 w-px bg-border/70" />
-            <label className="inline-flex items-center gap-1 h-7 rounded-control border border-input bg-card px-2 text-label">
-              Text
-              <InputBlock
-                type="color"
-                value={cssColourForPickerBlock(currentFormat.textColor)}
-                onChange={(event) => setColorFormat('textColor', event.target.value)}
-                disabled={!canPersistCellFormatting}
-              />
-            </label>
-            <label className="inline-flex items-center gap-1 h-7 rounded-control border border-input bg-card px-2 text-label">
-              Fill
-              <InputBlock
-                type="color"
-                value={cssColourForPickerBlock(currentFormat.backgroundColor, '#ffffff')}
-                onChange={(event) => setColorFormat('backgroundColor', event.target.value)}
-                disabled={!canPersistCellFormatting}
-              />
-            </label>
-            <NativeSelectBlock
-              controlSize="sm"
-              value={currentFormat.numberFormat || 'general'}
-              onChange={(event) => setNumberFormat(event.target.value as TableCellFormatBlock['numberFormat'])}
-              disabled={!canPersistCellFormatting}
-            >
-              <option value="general">General</option>
-              <option value="number">Number</option>
-              <option value="currency">Currency</option>
-              <option value="percent">Percent</option>
-              <option value="date">Date</option>
-              <option value="text">Text</option>
-            </NativeSelectBlock>
-          </div>
-          {!canPersistCellFormatting && (
-            <div className="mt-2 text-label leading-4 text-muted-foreground">
-              Cell formatting is saved to XLSX files. CSV/TSV do not support persistent cell styles in Excel.
-            </div>
-          )}
-        </Toolbar.Root>
+      {isEditing && !isGoogleSheet && (
+        <TableFormatToolbarBlock format={edits.chosen?.format ?? {}} disabled={draft?.kind !== 'xlsx'} onChange={edits.format} />
       )}
 
-      {!isGoogleSheetDocument && (
+      {!isGoogleSheet && (
         <div className="border-b border-border/30 bg-background px-5 py-2">
           <ViewTabsBlock
             ariaLabel="Sheets"
             tabs={draft?.sheets.map(({ id, name }) => ({ id, label: name })) ?? []}
             value={draft?.activeSheetId ?? ''}
-            onChange={setActiveSheetBlock}
-            add={isEditing ? { label: 'Sheet', onAdd: addSheet } : undefined}
+            onChange={edits.openSheet}
+            add={isEditing ? { label: 'Sheet', onAdd: edits.addSheet } : undefined}
           />
         </div>
       )}
 
       {isEditing && draft?.kind === 'gsheet' && (
-        <div className="border-b border-border/40 bg-muted/10 px-5 py-2.5">
-          <div className="mb-2.5 space-y-2 rounded-md border border-border/60 bg-background/65 p-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                onClick={() => setGooglePickerOpen((value) => !value)}
-                disabled={!hasGoogleConnection}
-                variant="outline" size="sm"
-              >
-                {googlePickerOpen ? 'Hide Drive Sheets' : 'Pick from Drive'}
-              </Button>
-              {isGoogleDriveVault && (
-                <Button
-                  type="button"
-                  onClick={() => setShowGoogleAdvancedFields((value) => !value)}
-                  variant="outline" size="sm"
-                >
-                  {showGoogleAdvancedFields ? 'Hide Advanced' : 'Show Advanced'}
-                </Button>
-              )}
-            </div>
-
-            {googlePickerOpen && hasGoogleConnection && (
-              <div className="space-y-2">
-                <InputBlock
-                  value={googlePickerQuery}
-                  onChange={(event) => setGooglePickerQuery(event.target.value)}
-                  placeholder="Search Google Sheets"
-                  className="h-8 w-full px-2 text-label leading-4"
-                />
-                <div className="max-h-44 overflow-auto rounded-md border border-border/60 bg-background/70">
-                  {googlePickerLoading && (
-                    <StateLineBlock kind="waiting">Asking Google for your sheets</StateLineBlock>
-                  )}
-                  {!googlePickerLoading && googlePickerItems.length === 0 && (
-                    <StateLineBlock kind="empty">No Google Sheets with that name.</StateLineBlock>
-                  )}
-                  {!googlePickerLoading && googlePickerItems.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handlePickGoogleSheet(item)}
-                      className="flex w-full items-center justify-between gap-3 border-b border-border/40 px-2.5 py-2 text-left text-label leading-4 last:border-b-0 hover:bg-muted/60"
-                    >
-                      <span className="min-w-0 truncate">{item.name}</span>
-                      <span className="shrink-0 text-micro text-muted-foreground">{item.id.slice(0, 8)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {googlePickerError && <StateLineBlock kind="failed" inline>{googlePickerError}</StateLineBlock>}
-
-            {!hasGoogleConnection && (
-              <div className="text-caption text-muted-foreground">
-                Connect Google in Settings {'>'} Connections only if you want Drive picker. Opening/editing sheets does not require OAuth setup here.
-              </div>
-            )}
-          </div>
-
-          {(!isGoogleDriveVault || showGoogleAdvancedFields) && (
-            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-              <InlineEditorBlock
-                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-label leading-4 focus-within:border-ring"
-                placeholder="Spreadsheet ID"
-                ariaLabel="Spreadsheet ID"
-                markdown={false}
-                value={draft.google?.spreadsheetId || ''}
-                onChange={(next) => updateGoogleMetadata('spreadsheetId', next)}
-              />
-              <InlineEditorBlock
-                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-label leading-4 focus-within:border-ring"
-                placeholder="Open URL (optional)"
-                ariaLabel="Open URL (optional)"
-                markdown={false}
-                inputMode="url"
-                value={draft.google?.openUrl || ''}
-                onChange={(next) => updateGoogleMetadata('openUrl', next)}
-              />
-              <InlineEditorBlock
-                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-label leading-4 focus-within:border-ring"
-                placeholder="Sheet name"
-                ariaLabel="Sheet name"
-                markdown={false}
-                value={draft.google?.sheetName || ''}
-                onChange={(next) => updateGoogleMetadata('sheetName', next)}
-              />
-              <InlineEditorBlock
-                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-label leading-4 focus-within:border-ring"
-                placeholder="Range (optional, e.g. Sheet1!A1:Z200)"
-                ariaLabel="Range (optional, e.g. Sheet1!A1:Z200)"
-                markdown={false}
-                value={draft.google?.range || ''}
-                onChange={(next) => updateGoogleMetadata('range', next)}
-              />
-            </div>
-          )}
-
-          {isGoogleDriveVault && !showGoogleAdvancedFields && (
-            <div className="mb-2 text-label leading-4 text-muted-foreground">
-              Google Drive vault detected. Advanced metadata fields are hidden by default.
-            </div>
-          )}
-        </div>
+        <GoogleSheetSettingsBlock
+          google={draft.google}
+          onChange={(patch) => file.change((current) => ({ ...current, google: { ...current.google, kind: 'google_sheet', ...patch } }))}
+        />
       )}
 
-      {draft?.kind === 'xlsx' && activeSheet && !activeSheet.locked && (
-        <TableCellNoteBlock table={draft} cell={currentCell} name={`${tableColumnNameBlock(selectedBounds.start.col)}${selectedBounds.start.row + 1}`} isEditing={isEditing} hasChanges={hasChanges} onReplaceFormula={replaceFormula} />
+      {draft?.kind === 'xlsx' && sheet && !sheet.locked && (
+        <TableCellNoteBlock
+          table={draft}
+          cell={edits.chosen}
+          name={`${tableColumnNameBlock(range.start.col)}${range.start.row + 1}`}
+          isEditing={isEditing}
+          hasChanges={file.hasChanges}
+          onReplaceFormula={edits.replaceFormula}
+        />
       )}
 
-      <div className={cn('min-h-0 flex-1', isGoogleSheetDocument ? 'overflow-hidden' : 'overflow-auto')}>
-        {!isGoogleSheetDocument && formattedCellCssText && <style>{formattedCellCssText}</style>}
+      <div className={cn('min-h-0 flex-1', isGoogleSheet ? 'overflow-hidden' : 'overflow-auto')}>
         {loading && <LoadingStateBlock bare rows={10} label="Opening the table" />}
         {error && <DocumentFailedBlock what="This table" message={error} />}
-        {!loading && !error && isGoogleSheetDocument && !googleSheetOpenUrl && (
+        {ready && isGoogleSheet && !googleUrl && (
           <EmptyStateBlock fill title="Not linked to a Google Sheet yet" description="Add the spreadsheet's address or ID in this file's settings." />
         )}
-        {!loading && !error && isGoogleSheetDocument && googleSheetOpenUrl && (
+        {ready && isGoogleSheet && googleUrl && (
           <div className="h-full min-h-0">
-            <GoogleWorkspaceViewerBlock
-              title={`Google sheet ${filename}`}
-              url={googleSheetOpenUrl}
-            />
+            <GoogleWorkspaceViewerBlock title={`Google sheet ${path.split('/').pop() || path}`} url={googleUrl} />
           </div>
         )}
-        {!loading && !error && activeSheet?.locked && <p className="p-6 text-body text-muted-foreground">{activeSheet.locked}</p>}
-        {!loading && !error && !isGoogleSheetDocument && activeSheet && !activeSheet.locked && (
-          <>
-            <div ref={gridRootRef}>
-            <DataSheetGrid<TableGridRowBlock>
-              key={gridInstanceKey}
-              ref={gridRef}
-              className={cn('ltm-table-grid', isEditing && 'is-editing', gridScopeClass)}
-              value={gridRows}
-              onChange={handleGridRowsChange}
-              columns={gridColumns}
-              cellClassName={({ rowIndex, columnId }) => gridCellClassName({ rowIndex, columnId })}
-              height={gridHeight}
-              autoAddRow={isEditing}
-              lockRows={!isEditing || Boolean(activeSheet.fixed)}
-              disableContextMenu={!isEditing}
-              addRowsComponent={false}
-              onActiveCellChange={({ cell }) => handleActiveCellChange(cell)}
-              onSelectionChange={({ selection: nextSelection }) => handleSelectionChange(nextSelection)}
-            />
-            </div>
-            {isEditing && (
-              <TableGridFooterBlock onAddRowsAndColumns={addRowsAndColumns} />
-            )}
-          </>
+        {ready && sheet?.locked && <p className="p-6 text-body text-muted-foreground">{sheet.locked}</p>}
+        {ready && !isGoogleSheet && draft && sheet && !sheet.locked && (
+          <TableSheetGridBlock
+            path={path}
+            table={draft}
+            sheet={sheet}
+            edits={edits}
+            isEditing={isEditing}
+            onOpenOutside={outside.systemLabel !== null ? () => { void openInApp() } : undefined}
+          />
         )}
       </div>
 
-      {menu.place && menu.entries.length > 0 && <ContextMenuBlock entries={menu.entries} position={menu.place} onClose={menu.close} />}
-
-      {(saveError || successMessage || conflict) && (
+      {(file.saveError || file.saved) && (
         <div className="border-t border-border/50 px-5 py-2.5 text-reading leading-5">
-          <DocumentProblemBlock message={saveError} onLoadLatest={conflict ? loadLatestConflictVersion : undefined} />
-          {successMessage && <StateLineBlock kind="done" inline>{successMessage}</StateLineBlock>}
+          <DocumentProblemBlock message={file.saveError} onLoadLatest={file.takeLatest} />
+          {file.saved && <StateLineBlock kind="done" inline>Saved.</StateLineBlock>}
         </div>
       )}
     </div>
   )
-}
-
-function resolveSelectionBoundsBlock(
-  selection: GridSelectionWithIdBlock | null,
-  activeCell: GridCellWithIdBlock | null,
-  rowCount: number,
-  columnCount: number,
-): SelectionRangeBlock {
-  const fallbackCell = activeCell ?? { row: 0, col: 0 }
-  const start = selection?.min ?? fallbackCell
-  const end = selection?.max ?? fallbackCell
-  return {
-    start: {
-      row: clampBlock(Math.min(start.row, end.row), 0, Math.max(0, rowCount - 1)),
-      col: clampBlock(Math.min(start.col, end.col), 0, Math.max(0, columnCount - 1)),
-    },
-    end: {
-      row: clampBlock(Math.max(start.row, end.row), 0, Math.max(0, rowCount - 1)),
-      col: clampBlock(Math.max(start.col, end.col), 0, Math.max(0, columnCount - 1)),
-    },
-  }
-}
-
-function formattedCellClassNameBlock(rowIndex: number, colIndex: number): string {
-  return `table-cell-fmt-r${rowIndex}-c${colIndex}`
-}
-
-function clampBlock(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value))
 }
 
 export default memo(TableDocumentBlock)

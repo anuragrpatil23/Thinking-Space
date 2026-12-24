@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { renameVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
 
-export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInHeader, saveAll, onOpenPath, onOpenPathForEdit }: {
+export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInHeader, saveAll, onOpenPath, onOpenPathForEdit, what = 'note' }: {
   path: string
   filename: string
   isEditing: boolean
@@ -17,12 +17,16 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
   saveAll: () => Promise<boolean>
   onOpenPath?: (path: string) => void
   onOpenPathForEdit?: (path: string) => void
+  /** What the file is, for the person: "this note". */
+  what?: string
 }) {
   const [filenameDraft, setFilenameDraft] = useState('')
   const [isHeaderRenameActive, setIsHeaderRenameActive] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [renameError, setRenameError] = useState<string | null>(null)
   const headerRenameInputRef = useRef<HTMLInputElement | null>(null)
+  // Enter commits and the field then goes; its blur must not commit again.
+  const doneRef = useRef(false)
 
   useEffect(() => {
     setFilenameDraft(filename)
@@ -44,9 +48,10 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
     input.select()
   }, [isHeaderRenameActive])
 
-  const commitHeaderRename = useCallback(async () => {
-    if (!isEditing || !canRenameInHeader || renaming) return
-    const nextName = filenameDraft.trim()
+  const commitHeaderRename = useCallback(async (typed?: string) => {
+    if (doneRef.current || !isEditing || !canRenameInHeader || renaming) return
+    doneRef.current = true
+    const nextName = (typed ?? filenameDraft).trim()
     if (!nextName || nextName === filename) {
       setFilenameDraft(filename)
       setIsHeaderRenameActive(false)
@@ -56,7 +61,7 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
     setRenaming(true)
     setRenameError(null)
     try {
-      if (!(await saveAll())) throw new Error('Not renamed: this note could not be saved first.')
+      if (!(await saveAll())) throw new Error(`Not renamed: this ${what} could not be saved first.`)
       const nextPath = await renameVaultPathOrch(path, nextName)
       setFilenameDraft(nextPath.split('/').pop() || nextPath)
       setIsHeaderRenameActive(false)
@@ -66,20 +71,29 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
     } catch (err) {
       setFilenameDraft(filename)
       setRenameError(err instanceof Error ? err.message : 'Failed to rename file')
+      doneRef.current = false
     } finally {
       setRenaming(false)
     }
-  }, [canRenameInHeader, filename, filenameDraft, isEditing, onOpenPath, onOpenPathForEdit, path, renaming, saveAll])
+  }, [canRenameInHeader, filename, filenameDraft, isEditing, onOpenPath, onOpenPathForEdit, path, renaming, saveAll, what])
 
   const startHeaderRename = useCallback(() => {
     if (!isEditing || !canRenameInHeader || renaming) return
     setFilenameDraft(filename)
     setRenameError(null)
+    doneRef.current = false
     setIsHeaderRenameActive(true)
   }, [canRenameInHeader, filename, isEditing, renaming])
 
+  const cancelHeaderRename = useCallback(() => {
+    doneRef.current = true
+    setFilenameDraft(filename)
+    setRenameError(null)
+    setIsHeaderRenameActive(false)
+  }, [filename])
+
   return {
     filenameDraft, setFilenameDraft, isHeaderRenameActive, setIsHeaderRenameActive,
-    renaming, renameError, setRenameError, headerRenameInputRef, commitHeaderRename, startHeaderRename,
+    renaming, renameError, setRenameError, headerRenameInputRef, commitHeaderRename, startHeaderRename, cancelHeaderRename,
   }
 }
