@@ -69,11 +69,6 @@ export function formatRuntimeErrorDebugDetailsBlock(report: RuntimeErrorReportBl
     .join('\n')
 }
 
-export function formatSyncTimestamp(value: number | null): string {
-  if (!value) return 'none yet'
-  return new Date(value).toLocaleString()
-}
-
 /** Whether a personal tab sits near the top of the rail, right after New Note (`order` below 0). */
 export const isFrontTabBlock = (tab: PersonalTabManifestBlock): boolean => (tab.order ?? 100) < 0
 

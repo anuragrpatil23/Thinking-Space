@@ -30,7 +30,7 @@ const COLUMNS: Array<DataTableColumnBlock<Plant>> = [
   { key: 'state', header: 'State', sortValue: plant => plant.rank, cell: plant => <span>{['Waiting', 'Growing', 'Picked'][plant.rank]}</span> },
 ]
 const table = (extra = {}) => <DataTableBlock rows={PLANTS} columns={COLUMNS} rowKey={plant => plant.id} {...extra} />
-const box = () => screen.getByRole('group', { name: /^Table\./ })
+const box = () => screen.getByRole('group', { name: /^Table:/ })
 const cell = (line: number, column: number) => document.querySelector(`tr[data-line="${line}"] > td[data-col="${column}"]`)!
 const names = () => [...document.querySelectorAll('tbody tr[data-line]')].map(row => row.querySelector('td')?.textContent)
 const drag = (from: Element, to: Element) => {
@@ -125,7 +125,7 @@ describe('cells: what opens a row', () => {
     render(table({ onRowClick: open, cells: false }))
     fireEvent.click(cell(0, 3))
     expect(open).toHaveBeenCalledTimes(2)
-    expect(screen.queryByRole('group', { name: /^Table\./ })).toBeNull()
+    expect(screen.queryByRole('group', { name: /^Table:/ })).toBeNull()
   })
 
   it('keeps whole rows on a phone where a table is asked for', () => {

@@ -185,6 +185,42 @@ const checks = {
     await words(live.page, 'Folder and sync')
     await picture('settings')
   },
+  /** The menu bar presses the page's own keys (appMenusBlock.ts). A click here is a click on the item. */
+  async menus() {
+    const { app, page } = live
+    const choose = (menu, item) => app.evaluate(({ Menu, BrowserWindow }, [menu, item]) => {
+      const found = Menu.getApplicationMenu().items.find(({ label }) => label === menu)?.submenu.items.find(({ label }) => label === item)
+      if (!found) throw new Error(`no ${menu} > ${item}`)
+      found.click(undefined, BrowserWindow.getAllWindows()[0], undefined)
+    }, [menu, item])
+    const at = (route) => page.waitForFunction((to) => location.hash.startsWith(`#${to}`), route).catch(async () => fail(`not at ${route} but at ${await page.evaluate(() => location.hash)}`))
+    const tabs = () => page.locator('[aria-label^="Close tab"], [aria-label^="Close "][aria-label$=" tab"]').count()
+    const appName = await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items[0].label)
+    await go(page, '/thinking-space'); await words(page, 'Garden plan')
+    await choose(appName, 'Settings…'); await at('/settings')
+    await choose('File', 'New Note'); await at('/new-thought')
+    await choose('Go', 'Graph'); await at('/vault-graph') // not Reading: some copies send its address on to another
+    await choose('Go', 'Back'); await at('/new-thought')
+    await choose('Go', 'Quick Search…'); await page.getByRole('dialog').first().waitFor()
+    await page.keyboard.press('Escape'); await page.getByRole('dialog').first().waitFor({ state: 'hidden' })
+    await choose('File', 'New Tab'); await until('a second tab', async () => (await tabs()) >= 2)
+    const many = await tabs()
+    await choose('File', 'Close Tab'); await until('one tab fewer', async () => (await tabs()) < many)
+    await choose('File', 'Close Tab'); await sleep(400)
+    if (await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length) < 1) fail('Close Tab closed the window')
+    // A window of another site has no answer to the key, so the key closes the window, as everywhere on the Mac.
+    const left = await app.evaluate(async ({ Menu, BrowserWindow }, url) => {
+      const other = new BrowserWindow({ show: false })
+      await other.loadURL(url)
+      Menu.getApplicationMenu().items.find(({ label }) => label === 'File').submenu.items.find(({ label }) => label === 'Close Tab').click(undefined, other, undefined)
+      await new Promise((done) => setTimeout(done, 500))
+      const isGone = other.isDestroyed()
+      if (!isGone) other.destroy()
+      return isGone ? '' : 'it stayed'
+    }, siteUrl)
+    if (left) fail(`Close Tab on another site’s window: ${left}`)
+    console.log(await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.map((menu) => `      ${menu.label}: ${menu.submenu.items.filter(({ type }) => type !== 'separator').map(({ label, accelerator }) => label + (accelerator ? ` (${accelerator})` : '')).join(', ')}`).join('\n')))
+  },
   /** The error log and crash reports (docs/reference/blocks/problems.md), in the copy's own log folder. */
   async problems() {
     let { app, page } = live

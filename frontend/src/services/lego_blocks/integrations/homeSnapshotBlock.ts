@@ -55,14 +55,6 @@ export async function writeHomeSnapshot(
   await fs.write(HOME_SNAPSHOT_PATH, JSON.stringify(snapshot))
 }
 
-export function isHomeSnapshotFreshForToday(
-  snapshot: HomeSnapshot | null,
-  today: string,
-): boolean {
-  if (!snapshot) return false
-  return snapshot.generated_for_date === today
-}
-
 function todayIsoLocal(): string {
   const d = new Date()
   const y = d.getFullYear()

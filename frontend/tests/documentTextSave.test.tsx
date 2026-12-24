@@ -8,6 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
+import { PlainEditorPane } from './helpers/plainEditorPane'
 
 let vault = createMemoryVaultFsBlock()
 let outside: ((change: { kind: string; relPath: string }) => void) | null = null
@@ -31,17 +32,16 @@ vi.mock('@/services/orchestrators/fileSystemOrch', async (original) => ({
 }))
 // The editor itself is not under test: a plain box that types into the same draft.
 vi.mock('@/components/lego_blocks/integrations/MarkdownDocumentEditPaneBlock', () => ({
-  default: (props: { displayDraft: string; setDraft: (next: string) => void; conflict: unknown; useLatestConflictVersion: () => void }) => (<>
-    <textarea aria-label="editor" value={props.displayDraft} onChange={event => props.setDraft(event.target.value)} />
-    {props.conflict ? <button onClick={props.useLatestConflictVersion}>Load latest</button> : null}
-  </>),
+  default: (props: { displayDraft: string; draftTurn: number; typeDraft: (next: string) => void; conflict: unknown; useLatestConflictVersion: () => void }) => (
+    <PlainEditorPane {...props}>{props.conflict ? <button onClick={props.useLatestConflictVersion}>Load latest</button> : null}</PlainEditorPane>
+  ),
 }))
 
 const { default: MarkdownDocumentBlock } = await import('@/components/lego_blocks/integrations/MarkdownDocumentBlock')
 
 const PATH = 'notes/a.md'
 const editor = () => screen.getByLabelText('editor') as HTMLTextAreaElement
-const type = (text: string) => act(() => { fireEvent.change(editor(), { target: { value: text } }) })
+const type = (text: string) => act(() => { fireEvent.input(editor(), { target: { value: text } }) })
 const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 /** Every copy of typed text there is: the file, and the drafts in both stores. */
 const everywhere = () => [...vault.files.values(), ...Object.values({ ...localStorage })].join('\n')

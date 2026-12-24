@@ -56,8 +56,3 @@ export function wasRecentSelfWriteBlock(filePath: string, withinMs: number = WIN
   }
   return true
 }
-
-/** Test-only: wipe the tracker. */
-export function resetSelfWriteTrackerBlock(): void {
-  recentWrites.clear()
-}

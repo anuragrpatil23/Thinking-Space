@@ -84,7 +84,7 @@ describe('the two tabs over a table', () => {
     render(<Garden action={{ label: 'Add plant…', onClick: add }} menu={[]} />)
     fireEvent.click(screen.getByRole('button', { name: 'Add plant…' }))
     expect(add).toHaveBeenCalledOnce()
-    const order = [screen.getByRole('button', { name: /Growing/ }), screen.getByRole('button', { name: 'Add plant…' }), screen.getByRole('button', { name: 'Find in the table' }), screen.getByRole('button', { name: 'More' }), screen.getByRole('group', { name: /^Table\./ })]
+    const order = [screen.getByRole('button', { name: /Growing/ }), screen.getByRole('button', { name: 'Add plant…' }), screen.getByRole('button', { name: 'Find in the table' }), screen.getByRole('button', { name: 'More' }), screen.getByRole('group', { name: /^Table:/ })]
     for (let at = 1; at < order.length; at += 1) expect(order[at - 1].compareDocumentPosition(order[at]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

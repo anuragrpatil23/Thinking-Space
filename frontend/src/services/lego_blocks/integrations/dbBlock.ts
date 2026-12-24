@@ -339,14 +339,6 @@ export async function getAllNodes(): Promise<NodeRecord[]> {
 }
 
 /**
- * Get nodes by type.
- */
-export async function getNodesByType(type: NodeType): Promise<NodeRecord[]> {
-  const db = getDb()
-  return db.nodes.where('type').equals(type).toArray()
-}
-
-/**
  * Get nodes by orchestration record kind (for example: task, run, handoff).
  */
 export async function getNodesByRecordKind(recordKind: string): Promise<NodeRecord[]> {

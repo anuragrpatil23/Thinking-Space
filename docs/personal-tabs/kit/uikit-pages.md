@@ -158,7 +158,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `SelectFieldBlock` | One of a list, with a label. The same drop-down as `NativeSelectBlock`, at a form's height. `options` are strings or `SelectOptionBlock` (`{ value, label }`). |
 | `SwitchFieldBlock` | On or off, saved the moment it is flipped. |
 | `CheckboxBlock` | A tick box, alone at the start of a row or with a `label`. |
-| `SearchFieldBlock` | The find box in a page's `toolbar`. Filters as typed. `autoFocus` where finding is the whole point. |
+| `SearchFieldBlock` | The find box in a page's `toolbar`. Filters as typed. `autoFocus` where finding is the whole point. `list` when the arrow keys move in a list under it: a screen reader then says the marked row. |
 | `TagsFieldBlock` | A few short labels. `suggestions` keeps spelling consistent. |
 | `ColorPickerBlock` | A small round swatch that opens a palette: the colour of a category, a tag, a project. `value` is a hex or null, `onChange(hex)`, and `onReset` offers going back to no colour (props: `ColorPickerBlockProps`). |
 | `TextInPlaceBlock` | Text that is read, and written over where it stands: same type, same box, so nothing moves on a click. The page keeps the draft: `<TextInPlaceBlock value draft onDraft onCommit label="Summary" className="text-reading leading-relaxed" />`; `draft` is `null` while it is read, and `className` sets the type of both. |

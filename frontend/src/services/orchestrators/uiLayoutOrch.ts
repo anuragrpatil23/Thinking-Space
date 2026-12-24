@@ -228,10 +228,4 @@ export function subscribeUILayoutOrch(
   }
 }
 
-export type {
-  UILayoutMode,
-  UILayoutOrientation,
-  UILayoutSurface,
-  UILayoutState,
-  UISafeAreaInsets,
-} from '@/services/lego_blocks/units/uiLayoutBlock'
+export type { UILayoutState } from '@/services/lego_blocks/units/uiLayoutBlock'

@@ -104,7 +104,8 @@ export function useNoteDraftRestoreBlock(options: NoteDraftRestoreOptionsBlock):
     let cancelled = false
     void noteWithDraftBlock(pending).then(
       (note) => {
-        if (cancelled) return
+        // Typed meanwhile, and not told to the page yet: this runs again with that text.
+        if (cancelled || contentRef.current !== content) return
         setPending(null)
         now.adopt(pending, note)
       },

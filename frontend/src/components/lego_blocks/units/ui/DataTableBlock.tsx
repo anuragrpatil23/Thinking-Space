@@ -673,7 +673,10 @@ export function DataTableBlock<T>({
     />
   )
   const ownWidth = hasOwnWidths ? `max(100%, ${pixelWidths.reduce<number>((sum, one) => sum + (one ?? 0), 0) + (rowActions ? ACTIONS_WIDTH : 0)}px)` : tableWidth
+  // Its first columns: a table has no title of its own, and these say which one it is
+  const tableName = `Table: ${shown.slice(0, 3).map(tableColumnNameBlock).filter(Boolean).join(', ')}`
   const table = {
+    'aria-label': tableName,
     'data-shared-table': '',
     'data-in-text': inText ? '' : undefined,
     'data-pins': pins > 0 ? '' : undefined,
@@ -869,7 +872,7 @@ export function DataTableBlock<T>({
           {...(hasCells ? {
             tabIndex: 0,
             role: 'group',
-            'aria-label': 'Table. The arrow keys move between cells.',
+            'aria-label': `${tableName}. The arrow keys move between cells.`,
             ...cellsNow.handlers,
             // On a block of several cells the menu is the block's, also where a page has a menu for its rows.
             onContextMenuCapture: (event: MouseEvent) => {

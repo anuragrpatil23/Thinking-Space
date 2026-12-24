@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cloneElement, type ReactElement } from 'react'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChartLegendBlock } from '@/kit/UIKit'
 import ChartCanvasBlock, { CHART_SERIES_COLORS_BLOCK, chartBarLabelYBlock, chartShownSeriesBlock } from '@/components/lego_blocks/units/ui/ChartCanvasBlock'
@@ -59,6 +59,19 @@ describe('ChartCanvasBlock', () => {
     expect(shown.map(entry => entry.color)).toEqual([...CHART_SERIES_COLORS_BLOCK.dark, 'red'])
   })
 
+  it('says what it shows, and opens with Enter what the arrow keys are on', async () => {
+    const onPick = vi.fn()
+    const { container } = render(<ChartCanvasBlock kind="bar" data={DATA} xKey="day" formatX={day => `Day ${day}`} series={[{ key: 'a', label: 'Harvest' }]} onPick={onPick} />)
+    const chart = container.querySelector<SVGElement>('svg[role="application"]')!
+    expect(chart.getAttribute('aria-label')).toBe('Bar chart: Harvest. Day 1 to Day 3. The arrow keys move along it, Enter opens.')
+    chart.focus()
+    fireEvent.keyDown(chart, { key: 'ArrowRight' })
+    await waitFor(() => expect(container.querySelector('[role="status"]')?.textContent).toContain('Day'))
+    fireEvent.keyDown(chart, { key: 'Enter' })
+    expect(onPick).toHaveBeenCalledTimes(1)
+    expect(DATA).toContain(onPick.mock.calls[0][0])
+  })
+
   it('writes a bar\'s amount past its end, whichever way its height is given', () => {
     expect(chartBarLabelYBlock(5, 40, 60)).toBe(35)
     expect(chartBarLabelYBlock(-5, 100, 30)).toBe(142)
@@ -72,6 +85,9 @@ describe('DonutCanvasBlock and the legend', () => {
     expect([...container.querySelectorAll('.recharts-pie-sector path')].map(path => path.getAttribute('fill'))).toEqual(['teal', 'tan'])
     expect(container.textContent).toContain('NVDA')
     expect(container.textContent).not.toContain('MU')
+    // One picture, named whole, and no stop for Tab
+    expect(container.querySelector('svg[role="img"]')!.getAttribute('aria-label')).toBe('Ring chart: NVDA 90, MU 10')
+    expect(container.querySelectorAll('[tabindex="0"]')).toHaveLength(0)
     expect(donutLabelPlaceBlock(0, 0, 0, 86)).toMatchObject({ x: 100, anchor: 'start' })
     expect(donutLabelPlaceBlock(0, 0, 180, 86).anchor).toBe('end')
   })
