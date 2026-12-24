@@ -147,6 +147,7 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `electron/src/lego_blocks/vaultFilesIpcBlock.ts` | what a page may read and change in a vault |
 | `electron/src/lego_blocks/vaultFolderIpcBlock.ts` | which folder is a window's vault: picked or confirmed in a dialog main shows |
 | `electron/src/lego_blocks/externalFilesIpcBlock.ts` | markdown files outside every vault: only the ones macOS handed over |
+| `electron/src/lego_blocks/linkedFoldersIpcBlock.ts` | the folders outside the vault that the person linked, and which channels answer which kind |
 | `electron/src/lego_blocks/vaultPathGuardBlock.ts` | the vault boundary — full-disk access if weakened |
 | `electron/src/lego_blocks/appPageOnlyIpcBlock.ts`, `windowGuardBlock.ts` | which page the bridge answers, what the app's windows may load and open, what a webview is given |
 | `electron/src/lego_blocks/vaultGitBlock.ts`, `openVaultPathBlock.ts` | what a page can make git and the system run |
