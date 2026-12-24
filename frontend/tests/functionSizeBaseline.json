@@ -45,7 +45,6 @@
  "src/components/lego_blocks/integrations/NotebookTocBlock.tsx › NotebookTocBlock": 284,
  "src/components/lego_blocks/integrations/PdfDocumentBlock.tsx › PdfDocumentBlock": 307,
  "src/components/lego_blocks/integrations/ProjectWorkRowBlock.tsx › ProjectWorkRowBlock": 204,
- "src/components/lego_blocks/integrations/ProjectsSettingsBlock.tsx › ProjectsSettingsBlock": 333,
  "src/components/lego_blocks/integrations/ReaderDocumentRuntimeBlock.tsx › ReaderDocumentRuntimeBlock": 238,
  "src/components/lego_blocks/integrations/ReadingTextMarksBlock.tsx › ReadingTextMarksBlock": 204,
  "src/components/lego_blocks/integrations/RssFeedItemRowBlock.tsx › FeedItemRowImpl": 157,
