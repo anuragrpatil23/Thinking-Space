@@ -49,7 +49,6 @@ import {
   BROWSED_DESTINATIONS_KEY_BLOCK,
   BROWSED_DESTINATIONS_LIMIT_BLOCK,
   NOTE_KIND_PREF_KEY_BLOCK,
-  BUILT_IN_SHORTCUTS_BLOCK,
   DEFAULT_BASE_PATH_BLOCK,
   DESTINATION_RECENTS_KEY_BLOCK,
   buildFrontmatterPreviewBlock,
@@ -57,23 +56,20 @@ import {
   clearLegacyQuickDestinationsBlock,
   computeDraftRemainderBlock,
   computeNoteContentMetaBlock,
-  createShortcutIdBlock,
   ensureMarkdownFilenameBlock,
-  filenameFromTitleBlock,
   mergeDraftBlock,
   normalizePickableNoteKindBlock,
   rebaseBufferOntoWriteBlock,
-  noteKindShortcutIdBlock,
   normalizeSegmentsBlock,
   projectDestinationsBlock,
   projectForSegmentsBlock,
   readBrowsedDestinationsBlock,
-  readCustomShortcutsBlock,
   readDestinationUsageCountsBlock,
   readRecentDestinationsBlock,
   readJsonStorageBlock,
   readLegacyQuickDestinationsBlock,
-  resolveNoteTitleBlock,
+  noteKindFolderBlock,
+  noteTitleFromFilenameBlock,
   splitNoteFrontmatterBlock,
   splitTodoItemsBlock,
   todayDateStrBlock,
@@ -81,7 +77,6 @@ import {
   topUsedDestinationsBlock,
   unreachableQuickDestinationPathsBlock,
   withSuffixBlock,
-  writeCustomShortcutsBlock,
   writeDestinationUsageCountsBlock,
   bufferHasUnsavedTextBlock,
   saveRetryDelayBlock,
@@ -90,14 +85,12 @@ import {
   originCleanupActionBlock,
   noteEditorBodyBlock,
   writeJsonStorageBlock,
-  type DestinationShortcutBlock,
   type NoteContentMetaBlock,
   type NoteKindBlock,
   type NoteSaveStateBlock,
   type ProjectDestinationBlock,
 } from '@/services/lego_blocks/units/noteComposerBlock'
 import type { CapabilityActor } from '@/services/lego_blocks/integrations/capabilityRegistryBlock'
-import type { CascadingFolderPickerChange } from '@/components/lego_blocks/integrations/CascadingFolderPickerBlock'
 
 /** Long enough that a normal typing pause doesn't write, short enough that
  *  stepping away for a moment leaves the note on disk. */
@@ -119,12 +112,6 @@ interface TargetFileStateBlock {
 
 export interface NoteComposerOrch {
   // --- destination ---
-  pickerDefaultPath: string[]
-  /** Bump-on-change key so the folder picker remounts when set programmatically. */
-  pickerVersion: number
-  folderBasePath: string
-  activeShortcutId: string
-  allShortcuts: DestinationShortcutBlock[]
   /** The user's projects that can hold notes, as destination bases. */
   projectDestinations: ProjectDestinationBlock[]
   /** Key of the project the current destination sits under, or null at the
@@ -139,8 +126,6 @@ export interface NoteComposerOrch {
 
   // --- identity ---
   filename: string
-  useCustomTitle: boolean
-  title: string
   targetPath: string | null
 
   // --- mode + settings ---
@@ -148,14 +133,12 @@ export interface NoteComposerOrch {
   /** `noteKind === 'todo'` — kept because the todo save path branches on it. */
   makeThisTodo: boolean
   todoDateStr: string
-  dateHeader: boolean
   emotions: string[]
   /** Freeform tags the user typed. Emotions end up in the same `tags` field on
    *  disk under an `emotion/` namespace — these are the un-namespaced ones. */
   tags: string[]
 
   // --- content ---
-  content: string
   /** Markdown body with the canvas fence stripped — what the editor shows. */
   editorBody: string
   contentMeta: NoteContentMetaBlock
@@ -169,12 +152,8 @@ export interface NoteComposerOrch {
   readyForTyping: boolean
   error: string | null
   message: string | null
-  savedPath: string | null
-  itemsAdded: number
   canSave: boolean
   saveFeedbackVisible: boolean
-  /** Typed content that isn't on disk yet. */
-  isDirty: boolean
   /** Drives the ambient editing badge in place of a Save button. */
   saveState: NoteSaveStateBlock
   /** Epoch ms of the last successful note write, for the status hover. */
@@ -184,24 +163,15 @@ export interface NoteComposerOrch {
 
   // --- actions ---
   setFilename: (value: string) => void
-  setTitle: (value: string) => void
-  setUseCustomTitle: (enabled: boolean) => void
-  setDateHeader: (enabled: boolean) => void
   setEmotions: (value: string[]) => void
   setTags: (value: string[]) => void
   setTodoDateStr: (value: string) => void
   setNoteKind: (kind: NoteKindBlock) => void
-  setMakeThisTodo: (checked: boolean) => void
   /** Goes up when something other than typing changed the text: the editor's `valueTurn`. */
   contentTurn: number
   setEditorBody: (nextBody: string, before?: string | (() => string)) => void
   setMessage: (value: string | null) => void
-  selectShortcut: (shortcutId: string) => void
-  changeFolder: (change: CascadingFolderPickerChange) => Promise<void>
-  applyDestinationSegments: (segments: string[]) => Promise<void>
   applyDestinationPath: (path: string) => Promise<void>
-  addCustomShortcut: (label: string, pathSuffix: string) => boolean
-  deleteCustomShortcut: (shortcutId: string) => void
   /** Move the destination to a project's folder, keeping the note-type suffix.
    *  `null` means the vault root. */
   selectProject: (projectKey: string | null) => Promise<void>
@@ -217,9 +187,6 @@ export interface NoteComposerOrch {
    *  write; guarded against duplicating an appended todo list. */
   requestSave: () => Promise<void>
 
-  /** True while a move is in flight. */
-  movingNote: boolean
-
   /** Text from an earlier session that never reached a file. Empty in the
    *  normal case; non-empty means something crashed. */
   recoverableDrafts: NoteDraftEntryBlock[]; draftsBesideFile: DraftsBesideFileBlock
@@ -230,7 +197,7 @@ export interface NoteComposerOrch {
 }
 
 /** Where a note is being moved to. */
-export interface PendingDestinationBlock {
+interface PendingDestinationBlock {
   /** Vault-relative base segments the user picked. */
   segments: string[]
   /** Human-readable name of where they picked. */
@@ -239,8 +206,6 @@ export interface PendingDestinationBlock {
 
 export function useNoteComposerOrch(): NoteComposerOrch {
   // --- destination ---
-  const [pickerDefaultPath, setPickerDefaultPath] = useState<string[]>(DEFAULT_BASE_PATH_BLOCK)
-  const [pickerVersion, setPickerVersion] = useState(0)
   // Empty is the deliberate default now: no project chosen, so the `thought`
   // suffix composes to `thoughts/` at the vault root. It used to be seeded with
   // one user's project folder because an earlier bug left the base at `[]`
@@ -248,10 +213,9 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   // hardcoded `lifeblood_systems/sfdl` shipped to every vault that has no such
   // folder. Unset-by-default is a state the picker can now express.
   const [folderBaseSegments, setFolderBaseSegments] = useState<string[]>(DEFAULT_BASE_PATH_BLOCK)
-  const [folderBasePath, setFolderBasePath] = useState(DEFAULT_BASE_PATH_BLOCK.join('/'))
-  const [activeShortcutId, setActiveShortcutId] = useState('thoughts')
-  const [customShortcuts, setCustomShortcuts] = useState<DestinationShortcutBlock[]>([])
-  const [usageCounts, setUsageCounts] = useState<Record<string, number>>({})
+  /** The folder of the note's kind, under the base; empty for a folder picked by hand. */
+  const [kindFolder, setKindFolder] = useState<string[]>(['thoughts'])
+  const [usageCounts, setUsageCounts] = useState<Record<string, number>>(readDestinationUsageCountsBlock)
   // The destination base is a *project*, not a remembered path. The list is the
   // one the user already maintains in Settings (`.thinking-space/projects.json`),
   // which is why the composer no longer keeps a parallel list of its own.
@@ -259,17 +223,9 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   const projectDestinations = useMemo(() => projectDestinationsBlock(projects), [projects])
 
   // --- identity ---
-  const [filename, setFilenameState] = useState(todayFilenameBlock())
-  const [filenameTouched, setFilenameTouched] = useState(false)
-  const [useCustomTitle, setUseCustomTitleState] = useState(false)
-  const [title, setTitle] = useState('')
+  const [filename, setFilename] = useState(todayFilenameBlock())
 
   // --- mode + settings ---
-  // Default off since the iA layout (2026-07-31): `thoughts.create` injects
-  // `*Friday, July 31, 2026*` into the body, so with auto-save it appears above
-  // the caret seconds after you start typing. The date is already in the
-  // frontmatter and the filename. Still a switch in the settings panel.
-  const [dateHeader, setDateHeader] = useState(false)
   // Note kind supersedes the old boolean todo switch. `makeThisTodo` survives
   // as a derived value because a dozen branches below (and the whole todo save
   // path) read it, and rewriting them all would bury the actual change.
@@ -292,8 +248,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   const [loadingTargetContent, setLoadingTargetContent] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
-  const [savedPath, setSavedPath] = useState<string | null>(null)
-  const [itemsAdded, setItemsAdded] = useState(0)
   const [saveFeedbackVisible, setSaveFeedbackVisible] = useState(false)
   const [startingNewNote, setStartingNewNote] = useState(false)
   const [loadedTargetPath, setLoadedTargetPath] = useState<string | null>(null)
@@ -394,11 +348,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
   // --- persisted destination prefs ------------------------------------------
 
-  useEffect(() => {
-    setCustomShortcuts(readCustomShortcutsBlock())
-    setUsageCounts(readDestinationUsageCountsBlock())
-  }, [])
-
   // One-time retirement of quick destinations (2026-08-19). They were flat
   // whole-path snapshots that set project and note-type folder at once, which is
   // the composition this orchestrator already had — most of them were the user
@@ -454,19 +403,9 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
   // --- derived destination ---------------------------------------------------
 
-  const allShortcuts = useMemo(
-    () => [...BUILT_IN_SHORTCUTS_BLOCK, ...customShortcuts],
-    [customShortcuts],
-  )
-  const shortcutsById = useMemo(() => {
-    const map = new Map<string, DestinationShortcutBlock>()
-    for (const shortcut of allShortcuts) map.set(shortcut.id, shortcut)
-    return map
-  }, [allShortcuts])
-  const activeShortcut = shortcutsById.get(activeShortcutId) ?? BUILT_IN_SHORTCUTS_BLOCK[0]
   const destinationSegments = useMemo(
-    () => withSuffixBlock(folderBaseSegments, activeShortcut.pathSegments),
-    [activeShortcut.pathSegments, folderBaseSegments],
+    () => withSuffixBlock(folderBaseSegments, kindFolder),
+    [folderBaseSegments, kindFolder],
   )
   const destinationPath = destinationSegments.join('/')
   // Derived from the path, never stored beside it — a base reached through
@@ -502,7 +441,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     })
   }, [])
 
-  /** Deliberately *not* called from `applyDestinationSegments`. Clicking through
+  /** Deliberately *not* called from `applyDestinationPath`. Clicking through
    *  a tree commits as you go, so recording every step filled the list with the
    *  folders you passed through and re-sorted it under the cursor while you were
    *  still aiming (2026-07-31). One record when the browser closes is the whole
@@ -513,29 +452,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     addRecent(BROWSED_DESTINATIONS_KEY_BLOCK, normalized, BROWSED_DESTINATIONS_LIMIT_BLOCK)
     setBrowsedDestinations(readBrowsedDestinationsBlock())
   }, [destinationSegments])
-
-  // --- identity actions ------------------------------------------------------
-
-  const setFilename = useCallback((value: string) => {
-    setFilenameState(value)
-    setFilenameTouched(true)
-  }, [])
-
-  useEffect(() => {
-    if (!useCustomTitle || filenameTouched) return
-    setFilenameState(filenameFromTitleBlock(title))
-  }, [filenameTouched, title, useCustomTitle])
-
-  const setUseCustomTitle = useCallback((enabled: boolean) => {
-    setUseCustomTitleState(enabled)
-    setFilenameTouched(false)
-    if (!enabled) {
-      setTitle('')
-      setFilenameState(todayFilenameBlock())
-      return
-    }
-    setFilenameState(filenameFromTitleBlock(title))
-  }, [title])
 
   /** "New note" from inside the composer: same folder, same kind, blank page.
    *
@@ -581,16 +497,10 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
       putContent('')
       loadedBaseContentRef.current = ''
-      setUseCustomTitleState(false)
-      setTitle('')
       setEmotions([])
       setTags([])
-      setFilenameState(chosen)
-      // Touched, so the custom-title effect does not rename it back.
-      setFilenameTouched(true)
-      setSavedPath(null)
+      setFilename(chosen)
       setError(null)
-      setItemsAdded(0)
       // Deliberately silent. The banner it used to raise sat full-width above
       // the editor and pushed the writing surface down to announce something
       // already written in two places — the title bar and the "Saving to" line
@@ -612,14 +522,10 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     // project picker and Explorer both write the folder afterwards and win,
     // until you touch this control again. Last action wins, in both directions,
     // which is what lets a note tagged `meeting` live under a sub-area folder
-    // Explorer found (see `noteKindShortcutIdBlock`).
-    const seeded = noteKindShortcutIdBlock(kind)
-    if (seeded) setActiveShortcutId(seeded)
+    // Explorer found (see `noteKindFolderBlock`).
+    const seeded = noteKindFolderBlock(kind)
+    if (seeded) setKindFolder([seeded])
   }, [])
-
-  const setMakeThisTodo = useCallback((checked: boolean) => {
-    setNoteKind(checked ? 'todo' : 'thought')
-  }, [setNoteKind])
 
   // --- destination actions ---------------------------------------------------
 
@@ -678,42 +584,20 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   }, [contentRef, journal, makeThisTodo, targetPath, tasksJournal])
 
   const clearTransientStatus = useCallback(() => {
-    setSavedPath(null)
     setError(null)
     setMessage(null)
   }, [])
 
-  const changeFolder = useCallback(async (change: CascadingFolderPickerChange) => {
-    // Hot tier only: every click inside the folder tree commits, so paying for
-    // a vault write per click would churn an iCloud vault while the user is
-    // still aiming. The durable write lands on its own debounce moments later.
-    if (!(await ensureBufferDurable({ durable: false }))) return
-    setFolderBaseSegments(change.baseSegments)
-    setFolderBasePath(change.basePath)
-    setItemsAdded(0)
-    clearTransientStatus()
-  }, [clearTransientStatus, ensureBufferDurable])
-
-  const selectShortcut = useCallback((shortcutId: string) => {
-    setActiveShortcutId(shortcutId)
-    const shortcut = shortcutsById.get(shortcutId)
-    if (!shortcut || folderBaseSegments.length === 0) return
-    rememberDestinationUsage(withSuffixBlock(folderBaseSegments, shortcut.pathSegments))
-  }, [folderBaseSegments, rememberDestinationUsage, shortcutsById])
-
   /** Move the base with no questions asked. The public actions below decide
    *  whether a question is owed first. */
-  const applyBaseSegments = useCallback((normalized: string[], resetShortcut: boolean) => {
-    setPickerDefaultPath(normalized)
-    setPickerVersion(current => current + 1)
+  const applyBaseSegments = useCallback((normalized: string[], byHand: boolean) => {
     setFolderBaseSegments(normalized)
-    setFolderBasePath(normalized.join('/'))
-    if (resetShortcut) setActiveShortcutId('none')
+    if (byHand) setKindFolder([])
     clearTransientStatus()
   }, [clearTransientStatus])
 
-  const applyDestinationSegments = useCallback(async (segments: string[]) => {
-    const normalized = normalizeSegmentsBlock(segments)
+  const applyDestinationPath = useCallback(async (path: string) => {
+    const normalized = normalizeSegmentsBlock(path)
     if (normalized.length === 0) return
     if (!(await ensureBufferDurable())) return
     // Text on screen: changing the folder moves *this* note (2026-10-29).
@@ -733,43 +617,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     // Usage is recorded on save, where it reflects an actual destination.
   }, [contentRef, applyBaseSegments, ensureBufferDurable, folderBaseSegments])
 
-  const applyDestinationPath = useCallback(async (path: string) => {
-    await applyDestinationSegments(normalizeSegmentsBlock(path))
-  }, [applyDestinationSegments])
-
-  /** Returns false (and sets `error`) when the input is incomplete. */
-  const addCustomShortcut = useCallback((label: string, pathSuffix: string) => {
-    const cleanLabel = label.trim()
-    const pathSegments = normalizeSegmentsBlock(pathSuffix)
-    if (!cleanLabel || pathSegments.length === 0) {
-      setError('Custom shortcut needs both a label and path suffix.')
-      return false
-    }
-    setCustomShortcuts((previous) => {
-      const next = [...previous, {
-        id: createShortcutIdBlock('custom'),
-        label: cleanLabel,
-        pathSegments,
-        builtIn: false,
-      }]
-      writeCustomShortcutsBlock(next)
-      return next
-    })
-    setError(null)
-    setMessage(`Added shortcut "${cleanLabel}".`)
-    return true
-  }, [])
-
-  const deleteCustomShortcut = useCallback((shortcutId: string) => {
-    setCustomShortcuts((previous) => {
-      const next = previous.filter(shortcut => shortcut.id !== shortcutId)
-      writeCustomShortcutsBlock(next)
-      return next
-    })
-    setActiveShortcutId(current => (current === shortcutId ? 'thoughts' : current))
-    setMessage('Removed custom shortcut.')
-  }, [])
-
   /** Move the base to a project, leaving the note-type suffix alone: picking a
    *  project is half the address, not the whole one. `null` is the vault root,
    *  which is a real answer ("this note isn't project work"), not an absence. */
@@ -784,8 +631,8 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       await moveNoteToRef.current({ segments, label: project ? project.name : 'the vault root' })
       return
     }
-    // Unlike `applyDestinationSegments` this does NOT force the `none`
-    // shortcut: the whole point is that the suffix survives, so switching
+    // Unlike `applyDestinationPath` this keeps the kind's
+    // folder: the whole point is that the suffix survives, so switching
     // projects keeps you in the same kind of folder.
     applyBaseSegments(segments, false)
   }, [contentRef, applyBaseSegments, ensureBufferDurable, folderBaseSegments, projectDestinations])
@@ -819,7 +666,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       const originSessionStart = sessionOriginContentRef.current
       const originCreatedHere = createdTargetRef.current
 
-      const destinationSegmentsNext = withSuffixBlock(pending.segments, activeShortcut.pathSegments)
+      const destinationSegmentsNext = withSuffixBlock(pending.segments, kindFolder)
       const destinationFolder = destinationSegmentsNext.join('/')
       const chosen = await findFreeNoteFilenameBlock(destinationFolder, normalizedFilename)
       if (!chosen) {
@@ -836,7 +683,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
           folder_path: destinationFolder,
           filename: chosen,
           content: body,
-          title: useCustomTitle ? (title.trim() || null) : null,
+          title: null,
           // Already baked into the body by whichever save wrote it first;
           // asking for it again would stamp a second one.
           date_header: false,
@@ -875,15 +722,13 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
       // Retarget onto the note's new home.
       applyBaseSegments(pending.segments, false)
-      setFilenameState(chosen)
-      setFilenameTouched(true)
+      setFilename(chosen)
       putContent(refreshed.content)
       loadedBaseContentRef.current = refreshed.content
       sessionOriginContentRef.current = refreshed.content
       createdTargetRef.current = true
       setLoadedTargetPath(created.output_path)
       setTargetFileState(fileStateBlock(created.output_path, refreshed))
-      setSavedPath(created.output_path)
       setSaveFailureCount(0)
       journal.resolve()
       rememberDestinationUsage(destinationSegmentsNext)
@@ -895,7 +740,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       setMovingNote(false)
     }
   }, [contentRef,
-    activeShortcut.pathSegments,
+    kindFolder,
     applyBaseSegments,
     emotions,
     ensureBufferDurable,
@@ -907,9 +752,8 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     rememberDestinationUsage,
     tags,
     targetPath,
-    title,
     triggerSaveFeedback,
-    useCustomTitle, putContent,
+    putContent,
   ])
 
   moveNoteToRef.current = moveNoteTo
@@ -934,7 +778,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       setLoadingTargetContent(false)
       setLoadedTargetPath(null)
       setTargetFileState(null)
-      setSavedPath(null)
       return
     }
     // Leaving todo mode: hand the prose back, and stash the tasks in its place
@@ -952,7 +795,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     if (!targetPath) {
       setLoadedTargetPath(null)
       setTargetFileState(null)
-      setSavedPath(null)
       loadedBaseContentRef.current = ''
       return
     }
@@ -967,7 +809,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     let cancelled = false
     failedTargetPathRef.current = null
     setLoadingTargetContent(true)
-    setSavedPath(null)
     setError(null)
 
     void (async () => {
@@ -1023,11 +864,11 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   const todoItemCount = useMemo(() => splitTodoItemsBlock(editorBody).length, [editorBody])
   const frontmatterPreview = useMemo(
     () => buildFrontmatterPreviewBlock({
-      title: resolveNoteTitleBlock({ useCustomTitle, title, normalizedFilename }),
+      title: noteTitleFromFilenameBlock(normalizedFilename),
       emotions,
       tags,
     }),
-    [emotions, tags, normalizedFilename, title, useCustomTitle],
+    [emotions, tags, normalizedFilename],
   )
 
   targetFileStateRef.current = targetFileState
@@ -1045,7 +886,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     ? 'saving'
     : isDirty
       ? (saveFailureCount > 0 ? 'failed' : 'dirty')
-      : (savedPath || loadedBaseContentRef.current) ? 'saved' : 'idle'
+      : loadedBaseContentRef.current ? 'saved' : 'idle'
 
   // --- save ------------------------------------------------------------------
 
@@ -1064,8 +905,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     setSaving(true)
     // A retry is nobody's action, so it leaves the notice on screen.
     if (saveFailureCount === 0) { setError(null); setMessage(null) }
-    setSavedPath(null)
-    setItemsAdded(0)
 
     try {
       if (makeThisTodo) {
@@ -1078,12 +917,10 @@ export function useNoteComposerOrch(): NoteComposerOrch {
           },
           actor: TODO_ACTOR,
         })
-        setSavedPath(data.output_path)
         setSaveFailureCount(0)
         // What was sent, which is not what is on screen if typing went on.
         lastTodoSubmitRef.current = content
         if (contentRef.current === content) tasksJournal.resolve()
-        setItemsAdded(data.items_added)
         rememberDestinationUsage(destinationSegments)
         setMessage(`${data.items_added} task${data.items_added !== 1 ? 's' : ''} saved to ${data.output_path}.`)
         triggerSaveFeedback()
@@ -1111,8 +948,8 @@ export function useNoteComposerOrch(): NoteComposerOrch {
             folder_path: destinationPath,
             filename: normalizedFilename,
             content,
-            title: useCustomTitle ? (title.trim() || null) : null,
-            date_header: dateHeader,
+            title: null,
+            date_header: false,
             emotions,
             tags,
             note_kind: noteKind,
@@ -1134,7 +971,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       putContent(nextBuffer)
       setLoadedTargetPath(outputPath)
       setTargetFileState(fileStateBlock(outputPath, refreshed))
-      setSavedPath(outputPath)
       setSaveFailureCount(0)
       if (saveFailureCount > 0) setError(null)
       setSaveError(null)
@@ -1168,8 +1004,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
         const taken = normalizedFilename
         const chosen = await findFreeNoteFilenameBlock(destinationPath, taken).catch(() => null)
         if (chosen && chosen !== taken) {
-          setFilenameState(chosen)
-          setFilenameTouched(true)
+          setFilename(chosen)
           setSaveError(null)
           setSaveFailureCount(0)
           setMessage(`${taken} was already taken, so this note is ${chosen}.`)
@@ -1207,7 +1042,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     }
   }, [
     textNow, contentRef,
-    dateHeader,
     destinationPath,
     destinationSegments,
     emotions,
@@ -1223,10 +1057,9 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     saveFailureCount,
     targetFileState,
     targetPath,
-    title,
     todoDateStr,
     triggerSaveFeedback,
-    useCustomTitle, putContent,
+    putContent,
   ])
 
   /** Explicit save — the Cmd+S / Ctrl+S path.
@@ -1357,7 +1190,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
         loadedBaseContentRef.current = ''
         putContent('')
         setTargetFileState(fileStateBlock(path, null))
-        setSavedPath(null)
       })()
     }, AUTO_SAVE_DEBOUNCE_MS)
     return () => window.clearTimeout(timer)
@@ -1452,11 +1284,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   }, [contentRef, reapHuskAtPath])
 
   return {
-    pickerDefaultPath,
-    pickerVersion,
-    folderBasePath,
-    activeShortcutId,
-    allShortcuts,
     projectDestinations,
     activeProjectKey,
     mostUsedDestinations,
@@ -1465,18 +1292,14 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     destinationPath,
 
     filename,
-    useCustomTitle,
-    title,
     targetPath,
 
     noteKind,
     makeThisTodo,
     todoDateStr,
-    dateHeader,
     emotions,
     tags,
 
-    content,
     editorBody,
     contentMeta,
     frontmatterPreview,
@@ -1489,39 +1312,25 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     lastSavedAt,
     saveError,
     message,
-    savedPath,
-    itemsAdded,
     canSave,
     saveFeedbackVisible,
-    isDirty,
     saveState,
 
     setFilename,
-    setTitle,
-    setUseCustomTitle,
-    setDateHeader,
     setEmotions,
     setTags,
     setTodoDateStr,
     setNoteKind,
-    setMakeThisTodo,
     contentTurn,
     setEditorBody,
     setMessage,
-    selectShortcut,
-    changeFolder,
-    applyDestinationSegments,
     applyDestinationPath,
-    addCustomShortcut,
-    deleteCustomShortcut,
     selectProject,
     rememberBrowsedDestination,
     startNewNote,
     startingNewNote,
     save,
     requestSave,
-
-    movingNote,
 
     recoverableDrafts: recovery.recoverableDrafts, draftsBesideFile: recovery.besideFile,
     recoverDraft: (entry: NoteDraftEntryBlock) => { showContent(); recoverDraft(entry) },
