@@ -40,7 +40,7 @@ function SelectionPictureBlock({ styleId }: { styleId: SelectionStyleBlock }) {
   return (
     <span className="flex h-14 w-20 flex-col justify-center gap-1 overflow-hidden rounded-control bg-sidebar px-1.5" aria-hidden>
       {[false, true, false].map((picked, row) => (
-        <span key={row} className={cn('flex h-3.5 items-center rounded-[4px] px-1.5', picked && 'shadow-picked-row')} style={picked ? { background: selectionPictureBlock(styleId).fill } : undefined}>
+        <span key={row} className={cn('flex h-3.5 items-center rounded-[4px] px-1.5', picked && styleId !== 'flat' && 'shadow-picked-row')} style={picked ? { background: selectionPictureBlock(styleId).fill } : undefined}>
           <span className={cn('h-[3px] rounded-full', picked ? 'w-10' : 'w-8 opacity-60')} style={{ background: picked ? selectionPictureBlock(styleId).text : selectionPictureBlock(styleId).rest }} />
         </span>
       ))}

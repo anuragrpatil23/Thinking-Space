@@ -4,6 +4,7 @@
    - Automatic (no attribute): the raised white tile by day, a quiet grey with light words at night.
    - White: the white tile with dark words, also at night.
    - Colour: the selection colour, pale by day and dimmed at night; the picked row of a list too.
+   - Flat: a grey with no shadow and no edge, by day made of the ground it lies on; at night Automatic's grey.
    The white tile, its text and its edge are the theme's (`tile`, `tile-foreground`, `shadow-picked-row`
    in themes/named/). The picked part of a switch is `raised`: that is the quiet grey itself. The open
    item of a list, a table or a set of cards is `picked`, with a line in the accent.
@@ -96,8 +97,19 @@
 :root[data-selection='colour']:not(.dark) :is(.ltm-tile, .ltm-picked) { --muted-foreground: 225 10% 34%; --destructive: var(--destructive-strong); }
 :root[data-selection='colour'].dark .ltm-picked { --muted-foreground: 225 8% 80%; --destructive: 0 94% 85%; }
 
+/* Flat by day: a little of the words' colour in the sidebar's own, so it is warm in Kraft. On a window that is
+   dark by day (Moon) it is the tile, a step quieter. */
+:root { --selected-flat: color-mix(in srgb, hsl(var(--tile-foreground)) 8%, hsl(var(--sidebar))); }
+:root[data-ltm-window='dark'] { --selected-flat: color-mix(in srgb, hsl(var(--tile)) 84%, hsl(var(--sidebar))); }
+.dark { --selected-flat: hsl(var(--raised)); }
+:root[data-selection='flat'] .ltm-tile { --shadow-picked-row: 0 0 0 0 transparent; --shadow-picked: 0 0 0 0 transparent; }
+:root[data-selection='flat']:not(.dark) .ltm-tile { background-color: var(--selected-flat); }
+:root[data-selection='flat']:not(.dark) .ltm-window-part .ltm-tile,
+:root[data-selection='flat']:not(.dark) .ltm-tile { --muted-foreground: 225 10% 30%; --destructive: var(--destructive-strong); }
+
 /* On the grey and on the colour a tone takes its strong step: the plain one is made for the page. */
 :root:not([data-selection='white']).dark .ltm-tile,
+:root[data-selection='flat'] .ltm-tile,
 :root[data-selection='colour'] :is(.ltm-tile, .ltm-picked) {
   --tone-blue: var(--tone-blue-strong); --tone-indigo: var(--tone-indigo-strong); --tone-violet: var(--tone-violet-strong); --tone-fuchsia: var(--tone-fuchsia-strong);
   --tone-rose: var(--tone-rose-strong); --tone-orange: var(--tone-orange-strong); --tone-lime: var(--tone-lime-strong); --tone-teal: var(--tone-teal-strong);
