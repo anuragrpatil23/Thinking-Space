@@ -102,3 +102,14 @@ it('a file that is closed, or beside the one that moves, is not asked', async ()
   expect(moved).toHaveBeenCalledWith(PATH, 'tables/b.csv', [])
   stops.forEach(stop => stop())
 })
+
+it('a rename waits for the last words of a page that has just gone away', async () => {
+  const { write } = vault.fs
+  vault.fs.write = async (...args) => { await new Promise(resolve => setTimeout(resolve, 30)); return write.apply(vault.fs, args) }
+  const view = await openAndType()
+  view.unmount()
+  await act(async () => { await renameVaultPathOrch('tables', 'sheets') })
+  await settle(); await settle(); await settle()
+  expect(vault.files.get('sheets/a.csv')).toContain('typed')
+  expect(JSON.stringify({ ...localStorage })).not.toContain('could not be saved')
+})

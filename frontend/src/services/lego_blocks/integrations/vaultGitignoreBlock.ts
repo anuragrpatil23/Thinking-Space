@@ -7,7 +7,7 @@
 
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 
 const GITIGNORE_PATH = '.gitignore'
 const BEGIN_MARKER = '# BEGIN Thinking Space managed exclusions'
@@ -120,22 +120,11 @@ export async function setManagedVaultGitignorePrefixes(
   }))
   const normalized = dedupePrefixes([...APP_MANAGED_GITIGNORE_BASELINE, ...prefixes.filter((_, i) => !own[i])])
 
-  // Throws when it is there and cannot be read: the person's own lines are in it.
-  const existing = await readIfThereBlock(fs, GITIGNORE_PATH) ?? ''
-
-  const stripped = stripExistingManagedBlock(existing)
   const managedBlock = buildManagedBlock(normalized)
-
-  let next: string
-  if (!managedBlock) {
-    next = stripped
-  } else if (!stripped) {
-    next = `${managedBlock}\n`
-  } else {
-    const base = stripped.endsWith('\n') ? stripped : `${stripped}\n`
-    next = `${base}\n${managedBlock}\n`
-  }
-
-  if (next === existing) return
-  await fs.write(GITIGNORE_PATH, next)
+  // Throws when it is there and cannot be read: the person's own lines are in it.
+  await changeFileBlock(GITIGNORE_PATH, (existing) => {
+    const stripped = stripExistingManagedBlock(existing ?? '')
+    if (!managedBlock) return existing === null ? null : stripped
+    return stripped ? `${stripped.endsWith('\n') ? stripped : `${stripped}\n`}\n${managedBlock}\n` : `${managedBlock}\n`
+  }, fs)
 }

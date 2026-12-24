@@ -12,12 +12,10 @@ import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPa
 import { getReadingInstallIdBlock } from '@/services/lego_blocks/units/storageKeyBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import {
-  changeReadingMarkFileInTurnBlock,
+  changeReadingMarkFileBlock,
   listReadingMarkSourceIdsBlock,
   moveReadingMarkFolderBlock,
-  readReadingMarkFileBlock,
   readReadingMarkFilesBlock,
-  writeReadingMarkFileBlock,
   type StoredReadingMarkFileBlock,
 } from '@/services/lego_blocks/integrations/readingMarkStoreBlock'
 import {
@@ -125,12 +123,10 @@ async function giveSourceItsIdOrch(source: ReadingMarkSourceBlock, formerId: str
   const { id } = source
   if (id !== formerId) await moveReadingMarkFolderBlock(fs, formerId, id)
   const install = getReadingInstallIdBlock()
-  await changeReadingMarkFileInTurnBlock(id, install, 'text', async () => {
-    const file = (await readReadingMarkFileBlock(fs, id, install, 'text')) ?? emptyReadingMarkFileBlock(source)
+  await changeReadingMarkFileBlock(fs, id, install, 'text', (now) => {
+    const file = now ?? emptyReadingMarkFileBlock(source)
     const was = [...new Set([...(file.source.was ?? []), ...(source.was ?? []), file.source.id, formerId])].filter((former) => former !== id)
-    await writeReadingMarkFileBlock(fs, id, install, 'text', {
-      ...file, source: { ...file.source, ...source, at: Date.now(), ...(was.length > 0 ? { was } : {}) },
-    })
+    return { ...file, source: { ...file.source, ...source, at: Date.now(), ...(was.length > 0 ? { was } : {}) } }
   })
 }
 
@@ -142,23 +138,33 @@ async function takeMarksFromPathOrch({ source }: SessionStateOrch): Promise<void
   const former = sessionsOrch.get(formerId)
   if (former) await flushOrch(former)
   if (!(await getVaultFS().exists(`${READING_MARKS_DIR_BLOCK}/${formerId}`))) return
-  if ((await readReadingMarkFilesBlock(getVaultFS(), formerId)).length > 0) await giveSourceItsIdOrch(source, formerId)
+  const { files, unread } = await readReadingMarkFilesBlock(getVaultFS(), formerId)
+  if (files.length + unread.length > 0) await giveSourceItsIdOrch(source, formerId)
+}
+
+/** Take in what the vault has: every device's files, and this install's own, which another window writes too.
+ *  What cannot be read now stays as it was known, and is read at the next look. */
+async function takeStoredOrch(state: SessionStateOrch): Promise<StoredReadingMarkFileBlock[]> {
+  const install = getReadingInstallIdBlock()
+  const turn = state.reloads += 1
+  try {
+    const { files, unread } = await readReadingMarkFilesBlock(getVaultFS(), state.source.id)
+    if (turn !== state.reloads) return files
+    const isUnread = (known: StoredReadingMarkFileBlock) => unread.some((one) => one.install === known.install && one.kind === known.kind)
+    state.others = [...files.filter((entry) => entry.install !== install), ...state.others.filter(isUnread)]
+    for (const entry of files) {
+      if (entry.install !== install) continue
+      for (const [id, mark] of Object.entries(entry.file.marks)) adoptOrch(state, id, mark)
+    }
+    return files
+  } catch {
+    return [] // the copies already loaded stay in use
+  }
 }
 
 async function loadOrch(state: SessionStateOrch): Promise<void> {
-  const install = getReadingInstallIdBlock()
-  let stored: StoredReadingMarkFileBlock[] = []
   await takeMarksFromPathOrch(state).catch((error) => console.warn('[readingMarksOrch] the marks from before the uuid stay where they are:', error))
-  try {
-    stored = await readReadingMarkFilesBlock(getVaultFS(), state.source.id)
-  } catch {
-    stored = []
-  }
-  state.others = stored.filter((entry) => entry.install !== install)
-  for (const entry of stored) {
-    if (entry.install !== install) continue
-    for (const [id, mark] of Object.entries(entry.file.marks)) adoptOrch(state, id, mark)
-  }
+  const stored = await takeStoredOrch(state)
   /* Marks a previous run journalled and never got to the vault. */
   let recovered = false
   for (const entry of readReadingMarkJournalBlock()) {
@@ -195,31 +201,31 @@ function flushOrch(state: SessionStateOrch): Promise<void> {
     const kinds = [...state.dirty]
     try {
       const fs = getVaultFS()
-      for (const kind of kinds) await changeReadingMarkFileInTurnBlock(state.source.id, install, kind, async () => {
-        /* Another window of this install may have written since the load.
-           Its marks are folded in rather than overwritten. */
-        const onDisk = await readReadingMarkFileBlock(fs, state.source.id, install, kind)
-        if (onDisk) {
-          for (const [id, mark] of Object.entries(onDisk.marks)) adoptOrch(state, id, mark)
-        }
-        const file = state.own[kind]
-        file.source = {
-          ...onDisk?.source,
-          ...state.source,
-          ...(onDisk?.source.path === state.source.path ? {} : { at: Date.now() }),
-        }
-        file.unread = onDisk?.unread
-        file.rest = onDisk?.rest
-        const written = { ...file.marks }
-        state.dirty.delete(kind)
+      for (const kind of kinds) {
+        let written: Record<string, ReadingMarkBlock> = {}
         try {
-          await writeReadingMarkFileBlock(fs, state.source.id, install, kind, file)
+          await changeReadingMarkFileBlock(fs, state.source.id, install, kind, (onDisk) => {
+            /* Another window of this install may have written since the load.
+               Its marks are folded in rather than overwritten. */
+            for (const [id, mark] of Object.entries(onDisk?.marks ?? {})) adoptOrch(state, id, mark)
+            const file = state.own[kind]
+            file.source = {
+              ...onDisk?.source,
+              ...state.source,
+              ...(onDisk?.source.path === state.source.path ? {} : { at: Date.now() }),
+            }
+            file.unread = onDisk?.unread
+            file.rest = onDisk?.rest
+            written = { ...file.marks }
+            state.dirty.delete(kind)
+            return file
+          })
         } catch (error) {
           state.dirty.add(kind)
           throw error
         }
         clearReadingMarkJournalBlock(state.source.id, written)
-      })
+      }
       recomputeOrch(state)
       setStatusOrch(state, state.dirty.size === 0 ? 'saved' : 'pending')
     } catch (error) {
@@ -321,22 +327,9 @@ export function openReadingMarksOrch(source: ReadingMarkSourceBlock): ReadingMar
     flush: () => flushOrch(state),
     async reload() {
       await ready
-      const install = getReadingInstallIdBlock()
-      const turn = state.reloads += 1
-      try {
-        const stored = await readReadingMarkFilesBlock(getVaultFS(), state.source.id, state.others)
-        if (turn !== state.reloads) return
-        state.others = stored.filter((entry) => entry.install !== install)
-        /* This install's own files too: another window writes them. */
-        for (const entry of stored) {
-          if (entry.install !== install) continue
-          for (const [id, mark] of Object.entries(entry.file.marks)) adoptOrch(state, id, mark)
-        }
-        recomputeOrch(state)
-        notifyOrch(state)
-      } catch {
-        // The copies already loaded stay in use.
-      }
+      await takeStoredOrch(state)
+      recomputeOrch(state)
+      notifyOrch(state)
     },
     close() {
       state.refs -= 1
@@ -372,9 +365,9 @@ export async function drainReadingMarkJournalOrch(): Promise<void> {
     const kind = readingMarkFileKindBlock(group[0].mark)
     try {
       const fs = getVaultFS()
-      await changeReadingMarkFileInTurnBlock(source.id, install, kind, async () => {
-        const file = (await readReadingMarkFileBlock(fs, source.id, install, kind))
-          ?? emptyReadingMarkFileBlock(source)
+      let marks: Record<string, ReadingMarkBlock> = {}
+      await changeReadingMarkFileBlock(fs, source.id, install, kind, (now) => {
+        const file = now ?? emptyReadingMarkFileBlock(source)
         let changed = false
         for (const entry of group) {
           const existing = file.marks[entry.id]
@@ -382,9 +375,10 @@ export async function drainReadingMarkJournalOrch(): Promise<void> {
           file.marks[entry.id] = entry.mark
           changed = true
         }
-        if (changed) await writeReadingMarkFileBlock(fs, source.id, install, kind, file)
-        clearReadingMarkJournalBlock(source.id, file.marks)
+        marks = file.marks
+        return changed ? file : null
       })
+      clearReadingMarkJournalBlock(source.id, marks)
     } catch (error) {
       console.warn('[readingMarksOrch] journal drain failed; will retry next launch:', error)
     }
@@ -414,7 +408,7 @@ export async function moveReadingMarkSourcesOrch(from: string, to: string): Prom
 
   const fs = getVaultFS()
   for (const sourceId of await listReadingMarkSourceIdsBlock(fs)) {
-    const source = freshestReadingSourceBlock(await readReadingMarkFilesBlock(fs, sourceId))
+    const source = freshestReadingSourceBlock((await readReadingMarkFilesBlock(fs, sourceId)).files)
     if (!source) continue
     /* An open document's file may have the new path already. */
     const next = moved(source) ?? source

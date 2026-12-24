@@ -11,7 +11,8 @@ export async function rereadVaultSettingsOrch(): Promise<void> {
   await Promise.all([
     rereadVaultUiPreferencesOrch(),
     readUserProfileOrch(),
-    loadTabFolderGrantsOrch(),
+    // Not readable just now: every tab keeps what it had, and the rest is still told.
+    loadTabFolderGrantsOrch().catch(() => undefined),
   ])
   window.dispatchEvent(new CustomEvent(TAB_FOLDER_GRANTS_CHANGED_EVENT_ORCH))
   window.dispatchEvent(new CustomEvent(PROJECTS_CHANGE_EVENT_BLOCK))

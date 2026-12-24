@@ -178,6 +178,25 @@ describe('thinkingspaceReadingBlock', () => {
     expect(sessions).toHaveLength(1)
   })
 
+  it('reads a past day again when more of it came from another device', async () => {
+    dirs.add(DIR)
+    const at = localNoon(2026, 7, 1)
+    const path = `${DIR}/2026-07-01.abc123.jsonl`
+    const stamped = { ...fakeVaultFS, listFileStats: async () => [...files].map(([name, text]) => ({ name: name.slice(DIR.length + 1), mtimeMs: 1, size: text.length })) } as unknown as VaultFS
+    files.set(path, `${JSON.stringify(span(at))}\n`)
+    expect(await loadThinkingspaceReadingSessions(stamped)).toHaveLength(1)
+    files.set(path, `${files.get(path)}${JSON.stringify(span(at + 3_600_000))}\n`)
+    expect(await loadThinkingspaceReadingSessions(stamped)).toHaveLength(2)
+  })
+
+  it('keeps what was read when the folder cannot be read for a moment', async () => {
+    dirs.add(DIR)
+    files.set(`${DIR}/2026-07-01.abc123.jsonl`, `${JSON.stringify(span(localNoon(2026, 7, 1)))}\n`)
+    expect(await loadThinkingspaceReadingSessions(fakeVaultFS)).toHaveLength(1)
+    const away = { ...fakeVaultFS, list: async () => { throw new Error('Operation timed out') } } as unknown as VaultFS
+    expect(await loadThinkingspaceReadingSessions(away)).toHaveLength(1)
+  })
+
   it('returns [] when nothing has ever been logged', async () => {
     expect(await loadThinkingspaceReadingSessions(fakeVaultFS)).toEqual([])
   })

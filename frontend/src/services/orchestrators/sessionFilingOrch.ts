@@ -13,26 +13,21 @@ import type { UndertakingComment, UndertakingRecord } from '@/services/lego_bloc
 import { SELF_FILERS_BLOCK, claimsOfMadeLinesBlock, planFilingBlock } from '@/services/lego_blocks/units/sessionFilingBlock'
 import { appendProposalsBlock, appendVerdictsBlock, readAllVerdictsBlock, readProposalsBlock } from '@/services/lego_blocks/integrations/assignmentLogStoreBlock'
 import {
-  deleteUndertakingBlock, getUndertakingBlock, lineResolverBlock, listUndertakingFilesBlock, readUndertakingFilesBlock, writeUndertakingBlock,
+  changeUndertakingBlock, deleteUndertakingBlock, getUndertakingBlock, lineResolverBlock, listUndertakingFilesBlock, readUndertakingFilesBlock, writeUndertakingBlock,
 } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import { listProjectSessionDigestsBlock, readProjectSessionDigestsBlock, listSessionProjectsBlock, patchSessionUndertakingBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 
 const todayOf = (): string => isoDayLocalBlock(new Date())
 const union = (...lists: Array<string[] | undefined>): string[] => [...new Set(lists.flatMap(list => list ?? []))]
 
-let last: Promise<unknown> = Promise.resolve()
-
 /**
  * One change after the other: filing takes a moment, and what the person decides
- * in that moment has to come after it, not be written over by it. Never call it
- * from inside work that is already in turn.
+ * in that moment has to come after it, not be written over by it, also when it was
+ * decided in another window. Never call it from inside work that is already in turn.
  */
-function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  const mine = last.then(work)
-  last = mine.catch(() => undefined)
-  return mine
-}
+const inTurn = <T>(work: () => Promise<T>): Promise<T> => inTurnBlock('filing under lines', work)
 
 /**
  * File every sitting a session has spoken for and that has a record by now.
@@ -66,9 +61,7 @@ async function fileNow(projectId: string): Promise<Array<{ sessionId: string; ke
   // The one line of what came out, only where nothing is written yet: the person's words are never changed or added to.
   for (const claim of plan.flatMap(({ added }) => added.map(entry => ({ ...entry, head: entry.claim.head })))) {
     if (!claim.head) continue
-    // Read again: the person can have written since.
-    const record = await getUndertakingBlock(projectId, claim.key)
-    if (record && !record.head.trim()) await writeUndertakingBlock(projectId, { ...record, head: claim.head })
+    await changeUndertakingBlock(projectId, claim.key, record => (record.head.trim() ? null : { ...record, head: claim.head! }))
   }
   return plan.map(({ sessionId, undertaking }) => ({ sessionId, keys: undertaking }))
 }
@@ -122,11 +115,11 @@ async function fileTopicNow({ line, topic, sessions }: TopicFiling): Promise<{ k
     rationale: `Worked on topic ${topic.number}, ${topic.title}.`, proposedBy: 'threads', proposedAt, since, until,
   })))
   if (!verified) throw new Error(`${path} could not be written.`)
-  const others = (record.topics ?? []).filter(entry => !entry.startsWith(`#${topic.number} `))
-  await writeUndertakingBlock(projectId, { ...record, topics: [...others, `#${topic.number} ${topic.title}`], updatedAt: todayOf() })
+  const others = ({ topics }: UndertakingRecord) => (topics ?? []).filter(entry => !entry.startsWith(`#${topic.number} `))
+  await changeUndertakingBlock(projectId, record.key, now => ({ ...now, topics: [...others(now), `#${topic.number} ${topic.title}`], updatedAt: todayOf() }))
   // Another line was named: a guess made when the work began gives way.
   if (line) for (const { projectId: home, record: other } of before) {
-    if (other.key !== record.key) await writeUndertakingBlock(home, { ...other, topics: other.topics?.filter(entry => !entry.startsWith(`#${topic.number} `)) })
+    if (other.key !== record.key) await changeUndertakingBlock(home, other.key, now => ({ ...now, topics: others(now) }))
   }
   await fileNow(projectId)
   return { key: record.key, title: record.title }
@@ -211,8 +204,7 @@ async function recordOf({ projectId, sessionId }: SittingRecordId) {
 
 /** The person has looked at a line that was added by itself. */
 export const markLineSeenOrch = (projectId: string, key: string): Promise<void> => inTurn(async () => {
-  const record = await getUndertakingBlock(projectId, key)
-  if (record?.isNew) await writeUndertakingBlock(projectId, { ...record, isNew: false })
+  await changeUndertakingBlock(projectId, key, record => (record.isNew ? { ...record, isNew: false } : null))
 })
 
 /**
@@ -306,26 +298,27 @@ export const mergeLinesOrch = (projectId: string, fromKey: string, intoKey: stri
   if (from.key === into.key) throw new Error('That is the same line.')
   if (from.bucket || into.bucket) throw new Error('The pile of what is no undertaking cannot be merged.')
   const today = todayOf()
-  const isBare = !into.head.trim()
-  const kept: UndertakingComment[] = !isBare && from.head.trim() ? [{ date: today, author: '', text: `From "${from.title}", merged into this: ${from.head.trim()}` }] : []
-  const next: UndertakingRecord = {
-    ...into,
-    ...Object.fromEntries(LISTS.map(list => [list, union(into[list], from[list])])),
-    grewOutOf: union(into.grewOutOf, from.grewOutOf).filter(key => key !== into.key && key !== from.key),
-    head: isBare ? from.head : into.head,
-    comments: [...kept, ...into.comments, ...from.comments],
-    isNew: false,
-    updatedAt: today,
-  }
   // What takes it in first: stopped halfway, something is there twice and nothing is lost.
-  await writeUndertakingBlock(projectId, next)
+  await changeUndertakingBlock(projectId, into.key, (now) => {
+    const isBare = !now.head.trim()
+    const kept: UndertakingComment[] = !isBare && from.head.trim() ? [{ date: today, author: '', text: `From "${from.title}", merged into this: ${from.head.trim()}` }] : []
+    return {
+      ...now,
+      ...Object.fromEntries(LISTS.map(list => [list, union(now[list], from[list])])),
+      grewOutOf: union(now.grewOutOf, from.grewOutOf).filter(key => key !== into.key && key !== from.key),
+      head: isBare ? from.head : now.head,
+      comments: [...kept, ...now.comments, ...from.comments],
+      isNew: false,
+      updatedAt: today,
+    }
+  })
   const merged = await lineAt(projectId, into.key)
   const changes = await relabel(projectId, from.key, into.key, ({ undertaking }) => undertaking.includes(from.key))
-  await writeUndertakingBlock(projectId, { ...from, isNew: false, mergedInto: into.key, updatedAt: today })
+  await changeUndertakingBlock(projectId, from.key, now => ({ ...now, isNew: false, mergedInto: into.key, updatedAt: today }))
   return () => inTurn(async () => {
-    const now = await lineAt(projectId, into.key)
+    await lineAt(projectId, into.key)
     await writeUndertakingBlock(projectId, from)
     await putBack(changes)
-    await writeUndertakingBlock(projectId, unmerged(now, merged, into))
+    await changeUndertakingBlock(projectId, into.key, now => unmerged(now, merged, into))
   })
 })

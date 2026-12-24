@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const files = new Map<string, string>()
 let failWrites = false
 let failReads = false
+let away = ''
 
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
   getVaultFS: () => ({
@@ -16,7 +17,7 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
       folders: [],
     }),
     read: async (path: string) => {
-      if (failReads) throw new Error('not downloaded')
+      if (failReads || (away && path.endsWith(away))) throw new Error('not downloaded')
       const data = files.get(path)
       if (data === undefined) throw new Error('No such file')
       return data
@@ -71,7 +72,24 @@ describe('readingMarksOrch', () => {
     store.clear()
     failWrites = false
     failReads = false
+    away = ''
   })
+
+  it('keeps the highlights of another device on screen while its file cannot be read, and shows its own once they can be', async () => {
+    const source = freshSource()
+    const put = (install: string, id: string) => files.set(`reading/highlights/${source.id}/${install}.json`, serializeReadingMarkFileBlock({ v: 1, source, marks: { [id]: mark() } } as never))
+    put('bbbbbb', 'theirs')
+    put('aaaaaa', 'mine')
+    away = 'aaaaaa.json'
+    const session = openReadingMarksOrch(source)
+    const shown = () => session.getLive().map(({ id }) => id).sort()
+    await session.reload()
+    expect(shown()).toEqual(['theirs'])
+    away = 'bbbbbb.json'
+    await session.reload()
+    expect(shown()).toEqual(['mine', 'theirs'])
+  })
+
 
   it('journals a mark the moment it is made and clears it once the vault has it', async () => {
     const source = freshSource()

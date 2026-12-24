@@ -17,6 +17,7 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', async (original) => ({
   getVaultFS: () => vault.fs,
 }))
 const { useNoteComposerOrch } = await import('@/components/orchestrators/useNoteComposerOrch')
+const { holdOpenFileBlock, onFileMovedBlock, tellFileSavedBlock } = await import('@/services/lego_blocks/units/openFilesBlock')
 const { renameVaultPathOrch, moveVaultPathOrch } = await import('@/services/orchestrators/fileSystemOrch')
 
 const NOTE = 'thoughts/2026-12-17.md'
@@ -132,4 +133,47 @@ it('words typed while the note is moved to another folder stay', async () => {
   expect(result.current.editorBody.trim()).toBe('about the beans and peas')
   expect(notes()).toEqual(['old/2026-12-17.md'])
   expect(vault.files.get('old/2026-12-17.md')).toContain('and peas')
+})
+
+it('moved to another folder it is the same file: with it go the words typed in another page that has it open', async () => {
+  const { result } = await open()
+  act(() => result.current.setEditorBody('about the beans'))
+  await settle()
+  const uuid = /uuid: (\S+)/.exec(vault.files.get(NOTE)!)![1]
+  // A page beside this one, with words not saved yet, that follows its file
+  let isSaved = false
+  const moved = vi.fn()
+  const letGo = holdOpenFileBlock(() => ({
+    path: NOTE,
+    saveFirst: async () => {
+      if (!isSaved) vault.files.set(NOTE, `${vault.files.get(NOTE)}\nfrom the other page`)
+      isSaved = true
+      return true
+    },
+  }))
+  const stop = onFileMovedBlock(moved)
+  await act(async () => { await result.current.applyDestinationPath('old') })
+  letGo()
+  stop()
+  await settle()
+  expect(notes()).toEqual(['old/2026-12-17.md'])
+  expect(vault.files.get('old/2026-12-17.md')).toContain('from the other page')
+  expect(vault.files.get('old/2026-12-17.md')).toContain(uuid)
+  expect(moved).toHaveBeenCalledWith(NOTE, 'old/2026-12-17.md', expect.anything())
+  expect(result.current.editorBody).toContain('from the other page')
+  expect(result.current.targetPath).toBe('old/2026-12-17.md')
+})
+
+it('shows what another page saved into the note, and the next key goes onto that', async () => {
+  const { result } = await open()
+  act(() => result.current.setEditorBody('about the beans'))
+  await settle()
+  vault.files.set(NOTE, vault.files.get(NOTE)!.replace('about the beans', 'about the beans and peas'))
+  act(() => tellFileSavedBlock(NOTE))
+  await settle(1000)
+  expect(result.current.editorBody.trim()).toBe('about the beans and peas')
+  act(() => result.current.setEditorBody(`${result.current.editorBody.trimEnd()} and corn`))
+  await settle()
+  expect(vault.files.get(NOTE)!.match(/about the beans/g)).toHaveLength(1)
+  expect(vault.files.get(NOTE)).toContain('and peas and corn')
 })
