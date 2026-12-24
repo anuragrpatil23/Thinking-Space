@@ -10,7 +10,7 @@ import {
 } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 import { getStoredSyncExcludedPathPrefixes, getSyncExcludedPathPrefixes, isPathSyncExcluded } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { collectPersonalTabsBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
-import { hashTabFileOrch, listTabFilesOrch, moveTabFileOrch } from '@/services/orchestrators/tabFilesOrch'
+import { hashTabFileOrch, listTabFilesOrch, moveTabFileOrch, readTabPictureOrch } from '@/services/orchestrators/tabFilesOrch'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
 const TAB = 'my-money'
@@ -85,6 +85,14 @@ describe('tab files', () => {
     const bytes = pdfLike(5000)
     await vault.fs.writeBytes('Money/a.pdf', bytes)
     expect(await hashTabFileOrch(TAB, 'Money/a.pdf')).toBe(sha(bytes))
+  })
+
+  it('gives a picture in the tab\'s folders with its kind, and none from elsewhere', async () => {
+    await vault.fs.writeBytes('Money/photo.jpg', pdfLike(300))
+    await vault.fs.writeBytes('journal/photo.jpg', pdfLike(300))
+    const picture = await readTabPictureOrch(TAB, 'Money/photo.jpg')
+    expect([picture.type, picture.size]).toEqual(['image/jpeg', 300])
+    await expect(readTabPictureOrch(TAB, 'journal/photo.jpg')).rejects.toThrow(/not in one of this tab's folders/)
   })
 
   it('moves a 10 MB file unchanged, creating the folders it needs', async () => {
