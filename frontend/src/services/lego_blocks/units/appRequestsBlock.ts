@@ -1,8 +1,8 @@
 // Things a page may ask the app around it to do: open the AI engine and runs sheet or the debug
-// console, read the folder again. The sheets and the sync belong to App.tsx; a page (Settings)
+// console, read the folder again, open a new note. The sheets and the sync belong to App.tsx; a page (Settings)
 // that points at them asks here instead of being handed App's setters through every route.
 
-export type AppRequestBlock = 'ai-runs' | 'debug-console' | 'sync'
+export type AppRequestBlock = 'ai-runs' | 'debug-console' | 'sync' | 'new-note'
 
 const APP_REQUEST_EVENT_BLOCK = 'ltm:app-request'
 

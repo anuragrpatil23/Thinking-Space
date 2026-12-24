@@ -203,7 +203,7 @@ Reaping rules:
   unresolved ones are **never** aged out silently. That is what they are for.
 
 **A file leaves the vault only by the person's hand, to the Trash** (2026-12-20). The app deletes no
-file of its own accord. The one way a personal tab removes files is `trashTabFilesOrch`
+file of its own accord. Delete in the file list goes there too (`deletePathBlock.ts`; until 2026-12-24 it erased outright), and where there is no Trash it is refused. The one way a personal tab removes files is `trashTabFilesOrch`
 (`tabFileTrashBlock.ts`): files the person ticked, directly in one folder the tab names, only from
 a click (`navigator.userActivation`), only after main's own native dialog names how many and how
 much, and only to the system's Trash or Recycle Bin (`shell.trashItem`), never deleted outright.

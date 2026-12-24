@@ -61,6 +61,7 @@ export interface WorkspaceTabsOrchApi {
 
   // handlers
   handleCreateWorkspaceTab: () => void
+  openPlaceInTab: (route: string) => void
   handleSelectWorkspaceTab: (tabId: string) => void
   handleCloseWorkspaceTab: (tabId: string) => void
   syncActiveWorkspaceTabLabel: (pathname: string, nextLabel: string) => void
@@ -216,7 +217,7 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     })
   }, [activeWorkspaceTabId, currentRoute, derivedActiveWorkspaceTabLabel])
 
-  const { tabSwitchPerfRef, handleCreateWorkspaceTab, handleSelectWorkspaceTab, handleCloseWorkspaceTab } = useWorkspaceTabNavigationBlock({
+  const { tabSwitchPerfRef, openPlaceInTab, handleCreateWorkspaceTab, handleSelectWorkspaceTab, handleCloseWorkspaceTab } = useWorkspaceTabNavigationBlock({
     workspaceTabs, activeWorkspaceTabId, currentRoute, dispatch, pendingRef: pendingWorkspaceTabNavigationRef,
   })
   useWorkspaceTabsStorageBlock(windowContext, workspaceTabs, activeWorkspaceTabId)
@@ -251,7 +252,7 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     activeWorkspaceTabIdRef,
     tabSwitchPerfRef,
 
-    handleCreateWorkspaceTab,
+    openPlaceInTab, handleCreateWorkspaceTab,
     handleSelectWorkspaceTab,
     handleCloseWorkspaceTab,
     syncActiveWorkspaceTabLabel,

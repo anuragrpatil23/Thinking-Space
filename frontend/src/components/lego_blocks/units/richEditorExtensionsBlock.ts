@@ -5,12 +5,14 @@ import type { RefObject } from 'react'
 import type { Extension } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 
+import { dropFilesInNoteBlock, droppedFilesBlock } from '@/components/lego_blocks/units/dropFilesInNoteBlock'
 import { pastedPictureBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
 import { findEditorLinkAtColumnBlock } from '@/components/lego_blocks/units/markdownEditorLinkClickBlock'
 import { createMarkdownInlineImageExtensionBlock } from '@/components/lego_blocks/units/markdownInlineImageExtensionBlock'
 import { createMarkdownSyntaxHidingExtensionBlock } from '@/components/lego_blocks/units/markdownSyntaxHidingExtensionBlock'
 import { createMarkdownTaskCheckboxExtensionBlock } from '@/components/lego_blocks/units/markdownTaskCheckboxExtensionBlock'
 import { pastePictureBlock } from '@/components/lego_blocks/units/pastePictureBlock'
+import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { readMarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
 
 /** For Markdown only. The settings are read at each pass, so changing one shows at once. */
@@ -64,6 +66,15 @@ export function editorPointerAndPasteBlock({ currentPathRef, onOpenWikilinkRef, 
       if (!picture) return false
       event.preventDefault()
       void pastePictureBlock(picture, view, currentPathRef.current ?? '')
+      return true
+    },
+    // On the iPad, from another app beside this one. The Mac's note does not take files yet.
+    drop(event, view) {
+      const files = isCapacitorNative() ? droppedFilesBlock(event.dataTransfer) : []
+      if (files.length === 0) return false
+      event.preventDefault()
+      const at = view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? view.state.selection.main.head
+      void dropFilesInNoteBlock(files, view, currentPathRef.current ?? '', at)
       return true
     },
     contextmenu(event, view) {

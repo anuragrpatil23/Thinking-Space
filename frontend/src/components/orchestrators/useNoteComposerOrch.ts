@@ -14,29 +14,28 @@
 // The order counts: the journal must see the text the file hook swapped in, and
 // on the way out the save comes before the cleanup. See docs/contracts/DURABILITY.md.
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { useNoteDestinationBlock } from '@/components/lego_blocks/hooks/shared/useNoteDestinationBlock'
 import { useNoteDraftRecoveryBlock, type DraftsBesideFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRecoveryBlock'
 import { useNoteDraftRestoreBlock, type RestoredNoteBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRestoreBlock'
+import { useNoteFactsBlock } from '@/components/lego_blocks/hooks/shared/useNoteFactsBlock'
 import { useNoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
 import { useNoteHuskCleanupBlock } from '@/components/lego_blocks/hooks/shared/useNoteHuskCleanupBlock'
 import { useNoteJournalsBlock } from '@/components/lego_blocks/hooks/shared/useNoteJournalsBlock'
 import { useNoteMoveBlock } from '@/components/lego_blocks/hooks/shared/useNoteMoveBlock'
 import { useNoteNoticesBlock } from '@/components/lego_blocks/hooks/shared/useNoteNoticesBlock'
 import { useNoteSavingBlock } from '@/components/lego_blocks/hooks/shared/useNoteSavingBlock'
+import { useOpenedNoteBlock, useSayOpenNoteBlock } from '@/components/lego_blocks/hooks/shared/useOpenedNoteBlock'
 import { useNoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
 import {
   NOTE_KIND_PREF_KEY_BLOCK,
   bufferHasUnsavedTextBlock,
-  buildFrontmatterPreviewBlock,
   buildTargetPathBlock,
-  computeNoteContentMetaBlock,
   ensureMarkdownFilenameBlock,
   normalizePickableNoteKindBlock,
   noteKindFolderBlock,
-  noteTitleFromFilenameBlock,
   readJsonStorageBlock,
   todayDateStrBlock,
   todayFilenameBlock,
@@ -146,8 +145,9 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     () => normalizePickableNoteKindBlock(readJsonStorageBlock<NoteKindBlock>(NOTE_KIND_PREF_KEY_BLOCK, 'thought')),
   )
   const isTodo = noteKind === 'todo'
-  const destination = useNoteDestinationBlock(noteKindFolderBlock(noteKind))
-  const [filename, setFilename] = useState(todayFilenameBlock)
+  const opened = useOpenedNoteBlock()
+  const destination = useNoteDestinationBlock(noteKindFolderBlock(noteKind), opened?.folder)
+  const [filename, setFilename] = useState(() => opened?.filename ?? todayFilenameBlock())
   const [todoDateStr, setTodoDateStr] = useState(todayDateStrBlock)
   const [emotions, setEmotions] = useState<string[]>([])
   const [tags, setTags] = useState<string[]>([])
@@ -155,6 +155,8 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   const todoDate = todoDateStr.trim()
   const leaf = isTodo ? (todoDate && `${todoDate}.md`) : (filename.trim() && normalizedFilename)
   const targetPath = buildTargetPathBlock(destination.path, leaf)
+
+  useSayOpenNoteBlock(isTodo ? null : targetPath)
 
   // --- its text, its file, its saving ---
   const savedRef = useRef('')
@@ -291,12 +293,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   })
 
   // --- what is shown of it ---
-  // From what the person wrote, not from the file: its frontmatter has words and lines too.
-  const contentMeta = useMemo(() => computeNoteContentMetaBlock(editorBody), [editorBody])
-  const frontmatterPreview = useMemo(
-    () => buildFrontmatterPreviewBlock({ title: noteTitleFromFilenameBlock(normalizedFilename), emotions, tags }),
-    [emotions, tags, normalizedFilename],
-  )
+  const { contentMeta, frontmatterPreview } = useNoteFactsBlock({ editorBody, filename: normalizedFilename, emotions, tags })
 
   return {
     projectDestinations: destination.projects,

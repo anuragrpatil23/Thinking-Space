@@ -113,9 +113,9 @@ export function useTopBarLayoutBlock({
       toggleLabels: { show: 'Show settings sidebar', hide: 'Hide settings sidebar' },
     },
   ] as SidebarChromeButtonConfig[]).map(cfg => ({ position: 'inline', ...cfg }))
-  // Cmd/Ctrl + \ toggles whichever sidebar control the current page shows —
-  // the shortcut follows the visible button, so it is a no-op where there is none.
-  const activeSidebarChromeBlock = sidebarChromeButtons.find(cfg => cfg.show)?.block
+  // Cmd/Ctrl + \ toggles whichever sidebar control the current page shows, a no-op where there is
+  // none. On the iPad the explorer's button is in the native bar, and none of these shows.
+  const activeSidebarChromeBlock = sidebarChromeButtons.find(cfg => cfg.show || (useNativeTopChrome && !phoneMode && showGoogleWorkspaceChromeControls && cfg.id === 'thinking-space-explorer-left'))?.block
   const sidebarToggleShortcutHint = isMacPlatform ? '⌘\\' : 'Ctrl+\\'
   // Cmd/Ctrl + Shift + \ is its sibling: it toggles the header (the eye button)
   // wherever that button is showing, and is a no-op where it is not.

@@ -35,10 +35,20 @@ A page is a route, then steps, each after an `@`. A picture is kept after each.
 | `scroll:down` `flick:down` | slow and lifted at rest; quick and let go. Also up, left, right, and how far: `scroll:down 0.3` |
 | `drag:x,y>x,y` `pinch:0.5` `edge` | `edge` is the swipe from the left side |
 | `type:words` `Dismiss keyboard` | types; the second is the blue tick |
+| `key:cmd+k` | presses it, as a keyboard on an iPad does. Neither the list that holding ⌘ shows nor the iPad's menu bar comes up this way: those need a real keyboard |
 | `see:words` `gone:words` `wait:2` | waits |
-| `turn:landscape` `leave:2` `again` | turns it; goes to the home screen and back; ends the app and starts it |
+| `turn:landscape` `leave:2` `again` | turns it; goes to the home screen and back; ends the app in front and starts it |
+| `ended` | leaves the app, and starts it after iOS has ended it |
 | `go:/route` `set:key=value` | the address, or a setting in the web storage, without a finger |
 | `names` | writes what is on the screen, by name, to `frontend/.cache/look-ios/look.log` |
+
+## The thought, always
+
+After a change to the dock, the tabs or New Note: one touch must end in a note that takes typing, the second and third time too, and the note must be there again after iOS ended the app. `type` fails when nothing has the focus.
+
+```bash
+npm run look:ios -- --build "/@Create note@type:Milk@see:Milk@ended@see:Milk" "/settings@Create note@type:Bread@Dismiss keyboard@Create note@type:Rye@Dismiss keyboard@go:/@Create note@type:Oats"
+```
 
 ## How it is made
 
