@@ -28,3 +28,21 @@ it('whether Claude Code is there is asked once, however many wait for it, and ag
   await provider.availability(true) // asked by a person
   expect(claudeCliProbe).toHaveBeenCalledTimes(3)
 })
+
+it('a no holds for a minute: Claude Code installed while the app is open is found', async () => {
+  vi.useFakeTimers()
+  try {
+    const claudeCliProbe = vi.fn(async (): Promise<{ available: boolean; version: string | null }> => ({ available: false, version: null }))
+    vi.stubGlobal('window', { electronAPI: { claudeCliProbe } })
+    const { ClaudeCliProviderBlock } = await import('@/services/lego_blocks/integrations/intelligence/providers/claudeCliProviderBlock')
+    const provider = new ClaudeCliProviderBlock()
+    for (let i = 0; i < 5; i++) expect((await provider.availability()).available).toBe(false)
+    expect(claudeCliProbe).toHaveBeenCalledTimes(1)
+    claudeCliProbe.mockResolvedValue({ available: true, version: '1' })
+    vi.advanceTimersByTime(61_000)
+    expect((await provider.availability()).available).toBe(true)
+    vi.advanceTimersByTime(600_000)
+    await provider.availability()
+    expect(claudeCliProbe).toHaveBeenCalledTimes(2)
+  } finally { vi.useRealTimers() }
+})

@@ -46,10 +46,14 @@ function newRequestIdBlock(): string {
   return `cli-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
+const NO_HOLDS_MS = 60_000
+
 export class ClaudeCliProviderBlock implements IntelligenceProvider {
   readonly id = 'claude-cli' as const
 
   private probeCache: { available: boolean; version: string | null } | null = null
+  /** Until when a no holds: Claude Code may be installed, or be done with its update, while the app is open. */
+  private noUntil = 0
   /** The question on its way: Home asks once for every sitting it shows, all in the same moment. */
   private probing: Promise<{ available: boolean; version: string | null }> | null = null
 
@@ -70,9 +74,10 @@ export class ClaudeCliProviderBlock implements IntelligenceProvider {
         reason: 'Claude Code CLI is only available inside the Thinking Space desktop app',
       }
     }
-    if (!this.probeCache || force) {
+    if (!this.probeCache || force || (!this.probeCache.available && Date.now() > this.noUntil)) {
       this.probing ??= api.claudeCliProbe().finally(() => { this.probing = null })
       this.probeCache = await this.probing
+      this.noUntil = Date.now() + NO_HOLDS_MS
     }
     if (!this.probeCache.available) {
       return {
