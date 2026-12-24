@@ -460,12 +460,16 @@ function parseChatExportSessions(input: ParseInput): ParsedSession[] | null {
  * frontmatter `provider: chatgpt|grok` — their files are slug-named) can yield
  * multiple per-sitting windows; everything else yields 0 or 1 sessions via the
  * date-prefixed-filename path. Index/wikilink files yield [].
+ *
+ * The answer is a copy. An id or a topic cut out of the text is no string of its own to the browser but a
+ * window on the whole text, and these rows are kept for as long as the app runs: 123 KB of them held 320 MB of
+ * transcripts (2026-12-24).
  */
 export function parseVaultSessionsBlock(input: ParseInput): ParsedSession[] {
   const chatExport = parseChatExportSessions(input)
-  if (chatExport) return chatExport
+  if (chatExport) return structuredClone(chatExport)
   const single = parseSession(input)
-  return single ? [single] : []
+  return single ? [structuredClone(single)] : []
 }
 
 /** Parse a single session file. Returns null if the filename doesn't match the expected pattern. */
