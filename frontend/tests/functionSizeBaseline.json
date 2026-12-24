@@ -50,7 +50,7 @@
  "src/components/lego_blocks/integrations/LiveHtmlPageBlock.tsx › LiveHtmlPageBlock": 162,
  "src/components/lego_blocks/integrations/LocalModelSettingsBlock.tsx › LocalModelSettingsBlock": 159,
  "src/components/lego_blocks/integrations/ManualSessionEditModalBlock.tsx › ManualSessionEditModalBlock": 195,
- "src/components/lego_blocks/integrations/MarkdownDocumentBlock.tsx › MarkdownTextDocumentRuntimeBlock": 640,
+ "src/components/lego_blocks/integrations/MarkdownDocumentBlock.tsx › MarkdownTextDocumentRuntimeBlock": 174,
  "src/components/lego_blocks/integrations/MarkdownDocumentHeaderBlock.tsx › MarkdownDocumentHeaderBlock": 514,
  "src/components/lego_blocks/integrations/MarkdownDocumentViewPaneBlock.tsx › MarkdownDocumentViewPaneBlock": 163,
  "src/components/lego_blocks/integrations/MarkdownMindmapPanelBlock.tsx › MarkdownMindmapPanelBlock": 407,
