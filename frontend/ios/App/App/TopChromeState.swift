@@ -49,6 +49,8 @@ final class TopChromeState: ObservableObject {
     var pageLook: String = ""
     let tabPictures = TabPictures()
     @Published var isBottomBarHidden: Bool = false
+    /// A menu or a small panel of the page is open: a touch on the bars closes it (RootShellViewController).
+    @Published var isMenuOpen: Bool = false
     @Published var canRefresh: Bool = true
 
     /// True while a vault sync is in flight on the web side (past its

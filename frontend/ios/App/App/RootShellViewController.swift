@@ -21,6 +21,8 @@ final class RootShellViewController: UIViewController {
     private var bottomBarVisibilityCancellable: AnyCancellable?
     private var bottomBarLayoutCancellable: AnyCancellable?
     private var activeNavItemCancellable: AnyCancellable?
+    private var pageChangedCancellable: AnyCancellable?
+    private var menuOpenCancellable: AnyCancellable?
     private var personalTabsCancellable: AnyCancellable?
     private var optionalNavItemsCancellable: AnyCancellable?
     private var topBarDarkCancellable: AnyCancellable?
@@ -120,16 +122,26 @@ final class RootShellViewController: UIViewController {
             padLayout: isPadChrome,
             actions: ChromeActions(
                 onDrawerToggleTap: { [weak self] in self?.toggleDrawer() },
-                onSidebarToggleTap: { [weak self] in self?.chromePlugin?.emitSidebarToggleTap() },
-                onBackTap: { [weak self] in _ = self?.popNavigation() },
+                onSidebarToggleTap: { [weak self] in self?.onFreePage { $0.chromePlugin?.emitSidebarToggleTap() } },
+                onBackTap: { [weak self] in self?.onFreePage { _ = $0.popNavigation() } },
                 onSearchTap: { [weak self] in
-                    // The drawer lies over what search opens: it goes first.
-                    guard let self, self.isDrawerOpen else { self?.takePictureBeforeCover(); self?.chromePlugin?.emitSearchTap(); return }
-                    self.closeDrawer(animated: true, toPage: true) { [weak self] in self?.chromePlugin?.emitSearchTap() }
+                    self?.onFreePage { shell in
+                        shell.takePictureBeforeCover()
+                        shell.chromePlugin?.emitSearchTap()
+                    }
                 },
-                onCreateTap: { [weak self] in self?.chromePlugin?.emitCreateTap(); self?.takePictureOnTap() },
-                onExpandTap: { [weak self] in self?.chromePlugin?.emitExpandBottomTap() },
-                onTabSwitcherWillPresent: { [weak self] in self?.takePictureBeforeCover() },
+                onCreateTap: { [weak self] in
+                    self?.onFreePage { shell in
+                        shell.chromePlugin?.emitCreateTap()
+                        shell.takePictureOnTap()
+                    }
+                },
+                onExpandTap: { [weak self] in self?.onFreePage { $0.chromePlugin?.emitExpandBottomTap() } },
+                onTabSwitcherWillPresent: { [weak self] in
+                    // The cards are the shell's own and wait for nothing; the drawer took the picture as it opened.
+                    guard let self else { return }
+                    if self.isDrawerOpen { self.closeDrawer(animated: true) } else { self.takePictureBeforeCover() }
+                },
                 onSelectTab: { [weak self] tabId in
                     self?.chromePlugin?.emitSelectTab(tabId: tabId)
                     self?.takePictureOnTap(to: tabId)
@@ -139,6 +151,12 @@ final class RootShellViewController: UIViewController {
             )
         )
     )
+
+    /// What a bar's button does, once the drawer is out of the way: it lies over the page that changes.
+    private func onFreePage(_ act: @escaping (RootShellViewController) -> Void) {
+        guard isDrawerOpen else { return act(self) }
+        closeDrawer(animated: true, toPage: true) { [weak self] in if let self { act(self) } }
+    }
 
     func runInPage(_ script: String) {
         bridgeVC.webView?.evaluateJavaScript(script, completionHandler: nil)
@@ -203,6 +221,8 @@ final class RootShellViewController: UIViewController {
             observeBottomChromeState()
             observeRailSelection()
             observeRailTabs()
+            observePageChanges()
+            observePageMenus()
         } else {
             embedBridgeFullscreen()
         }
@@ -278,6 +298,36 @@ final class RootShellViewController: UIViewController {
             }
     }
 
+    /// Another page came to the front by whatever way: an open drawer does not stay over it.
+    private func observePageChanges() {
+        pageChangedCancellable = chromeState.$tabs
+            .compactMap { $0.first(where: \.active).map { [$0.id, $0.place ?? ""] } }
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.closeDrawer(animated: true, toPage: true) }
+    }
+
+    private lazy var barPressClosesMenu = UITapGestureRecognizer(target: self, action: #selector(handleBarPressOverMenu))
+
+    /// While a menu of the page is open the bars are "outside" of it, as with the system's own menus: a touch
+    /// on them closes it and does nothing else. The page does not hear a touch on what lies over it.
+    private func observePageMenus() {
+        barPressClosesMenu.isEnabled = false
+        bottomChromeContainerView.addGestureRecognizer(barPressClosesMenu)
+        menuOpenCancellable = chromeState.$isMenuOpen
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] open in
+                guard let self else { return }
+                self.barPressClosesMenu.isEnabled = open
+                self.bottomChromeHostingVC.view.isUserInteractionEnabled = !open
+                self.bottomChromeContainerView.accessibilityElementsHidden = open
+            }
+    }
+
+    @objc private func handleBarPressOverMenu() { chromePlugin?.emitPressOutside() }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         view.window?.overrideUserInterfaceStyle = chromeState.isTopBarDark ? .dark : .light
@@ -326,7 +376,7 @@ final class RootShellViewController: UIViewController {
         }
         plugin.onLeavingTab = { [weak self] tabId, covered in
             guard let self, let tab = self.chromeState.tabs.first(where: { $0.id == tabId }) else { return false }
-            return self.chromeState.tabPictures.leave(self.bridgeVC.webView, tab: tab, covered: covered || self.isDrawerOpen || !self.chromeState.isVisible, look: self.chromeState.pageLook, pageTop: self.pageTop)
+            return self.chromeState.tabPictures.leave(self.bridgeVC.webView, tab: tab, covered: covered || self.isDrawerOpen || self.chromeState.isMenuOpen || !self.chromeState.isVisible, look: self.chromeState.pageLook, pageTop: self.pageTop)
         }
         plugin.onPopRequest = { [weak self] in
             _ = self?.pushCoordinator?.pop()
@@ -427,8 +477,9 @@ final class RootShellViewController: UIViewController {
         // routed conditionally: if nav stack has >1 page, edge-pan goes to
         // the swipe-back interaction; otherwise it opens the rail.
         view.addGestureRecognizer(leftEdgeGestureRecognizer)
-        // Pan inside the main shell closes the drawer when it's open.
-        mainShellContainerView.addGestureRecognizer(drawerClosePanGesture)
+        // A swipe on the strip beside the open drawer closes it. On the shield, which lies over the page then:
+        // on the page itself it was never felt.
+        drawerTapShieldView.addGestureRecognizer(drawerClosePanGesture)
 
         // --- Push navigation coordinator ---
         // Uses a stub bridge for now; the real plugin-backed bridge gets
@@ -581,7 +632,9 @@ final class RootShellViewController: UIViewController {
 
         // The web hides the dock while the keyboard is up. The iPad's bar is at the top, out of the
         // keyboard's way: hidden with it, it left an empty band above the page.
-        let shouldShowBottomBar = chromeState.isVisible && (isPadChrome || !chromeState.isBottomBarHidden)
+        // Over an open drawer the dock lay on its last row, and its buttons changed the page behind it.
+        // There the ✕, a touch beside the drawer or a swipe on that strip closes it.
+        let shouldShowBottomBar = chromeState.isVisible && (isPadChrome || !(chromeState.isBottomBarHidden || isDrawerOpen))
         // Slide off toward the edge the bar lives on: up on iPad (top bar),
         // down on iPhone (bottom dock).
         let hiddenMagnitude = max(bottomChromeContainerView.bounds.height, 96) + 12
@@ -599,6 +652,8 @@ final class RootShellViewController: UIViewController {
         }
 
         let completion: (Bool) -> Void = { _ in
+            // Turned round meanwhile (the drawer opened and closed at once): the later one decides.
+            guard self.bottomChromeContainerView.alpha == (shouldShowBottomBar ? 1 : 0) else { return }
             self.bottomChromeContainerView.isHidden = !shouldShowBottomBar
             self.bottomChromeContainerView.isUserInteractionEnabled = shouldShowBottomBar
         }
@@ -642,6 +697,7 @@ final class RootShellViewController: UIViewController {
         drawerTapShieldView.isHidden = false
         view.bringSubviewToFront(drawerTapShieldView)
         view.bringSubviewToFront(bottomChromeContainerView)
+        applyBottomBarVisibility(animated: animated)
 
         let apply = { self.applyDrawerVisualState() }
         let completion: (Bool) -> Void = { _ in
@@ -671,6 +727,7 @@ final class RootShellViewController: UIViewController {
         guard isDrawerOpen else { return }
         isDrawerOpen = false
         mainShellContainerView.accessibilityElementsHidden = false
+        applyBottomBarVisibility(animated: animated)
 
         let apply = { self.applyDrawerVisualState() }
         let completion: (Bool) -> Void = { _ in
@@ -738,10 +795,14 @@ final class RootShellViewController: UIViewController {
         }
     }
 
-    /// VoiceOver's two-finger scrub: the drawer closes, and otherwise one goes back.
+    /// VoiceOver's two-finger scrub: the drawer closes, or the page's menu, and otherwise one goes back.
     override func accessibilityPerformEscape() -> Bool {
         if isDrawerOpen {
             closeDrawer(animated: true)
+            return true
+        }
+        if chromeState.isMenuOpen {
+            handleBarPressOverMenu()
             return true
         }
         return popNavigation()

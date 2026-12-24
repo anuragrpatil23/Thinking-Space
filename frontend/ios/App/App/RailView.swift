@@ -206,8 +206,7 @@ struct RailView: View {
                 }
                 .padding(.horizontal, 8)
                 .padding(.top, 8)
-                // On the iPhone the dock stays over the drawer: its last row scrolls clear of it.
-                .padding(.bottom, UIDevice.current.userInterfaceIdiom == .phone ? 76 : 24)
+                .padding(.bottom, 24)
             }
         }
         // Frosted material in BOTH schemes (was an opaque beige sheet in
@@ -290,6 +289,7 @@ private struct RailRow: View {
 
     private var iconView: some View {
         RailIconView(icon: tab.icon, tint: isSelected ? .primary : mutedIconColor)
+            .accessibilityHidden(true) // the row says its name; the picture would say its file's
     }
 }
 

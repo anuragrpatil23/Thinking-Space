@@ -57,6 +57,8 @@ export interface TopChromeStateBlock {
   topScrimHidden?: boolean
   /** False while the page has its own way to put the keyboard away, such as Search's Cancel: no blue ✓ over what stands above the keys. */
   keyboardDone?: boolean
+  /** A menu or small panel of the page is open: a touch on the bars then only closes it. */
+  menuOpen?: boolean
   /** The theme's page colour, `#rrggbb` (useThemeSurfaceColorBlock): the top veil's base, so it
    *  lands on the page in every theme instead of the blur's own grey. '' = none (the bare blur). */
   topScrimColor?: string
@@ -78,6 +80,7 @@ export type TopChromeEventName =
   | 'topChromeRefreshTap'
   | 'topChromeSidebarToggleTap'
   | 'topChromeCreateTap'
+  | 'topChromePressOutside'
   | 'topChromeExpandBottomTap'
   | 'topChromeSelectTab'
   | 'topChromeCloseTab'
@@ -118,6 +121,10 @@ export async function setTopChromeStateBlock(options: TopChromeStateBlock): Prom
 /** Only this one word: the rest of the chrome stays as it was last told. */
 export async function setKeyboardDoneShownBlock(shown: boolean): Promise<void> {
   await TopChrome.setState({ keyboardDone: shown })
+}
+
+export async function setMenuOpenBlock(open: boolean): Promise<void> {
+  await TopChrome.setState({ menuOpen: open })
 }
 
 export async function showTopChromeBlock(): Promise<void> {

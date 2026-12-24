@@ -77,6 +77,17 @@ function pressed(target: EventTarget | null) {
   }
 }
 
+/** Whether what is on top is a menu or a small panel, which a press outside closes. */
+export function isPopoverOpenBlock(): boolean {
+  const top = stack[stack.length - 1]
+  return top !== undefined && !top.modal
+}
+
+/** A press the page cannot hear, on the iPhone's and iPad's own bars: outside of everything in the page. */
+export function pressOutsidePageBlock(): void {
+  pressed(document.documentElement)
+}
+
 function escape(event: KeyboardEvent, top: OverlayEntryBlock) {
   // An editor inside a sheet leaves editing on Escape; the sheet waits for the next one
   const held = event.target instanceof Element && event.target.closest('[data-prevent-sheet-escape="true"]')

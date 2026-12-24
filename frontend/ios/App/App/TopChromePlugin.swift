@@ -67,6 +67,7 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
         let tabsPayload = call.getString("tabsPayload")
         let pageLook = call.getString("pageLook")
         let bottomBarHidden = call.getBool("bottomBarHidden")
+        let menuOpen = call.getBool("menuOpen")
         let canRefresh = call.getBool("canRefresh")
         let syncActive = call.getBool("syncActive")
         let syncCompleted = call.getInt("syncCompleted")
@@ -135,6 +136,7 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
             if let bottomBarHidden {
                 state.isBottomBarHidden = bottomBarHidden
             }
+            if let menuOpen { state.isMenuOpen = menuOpen }
             if let canRefresh {
                 state.canRefresh = canRefresh
             }
@@ -227,6 +229,10 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
 
     func emitSidebarToggleTap() {
         notifyListeners("topChromeSidebarToggleTap", data: [:])
+    }
+
+    func emitPressOutside() {
+        notifyListeners("topChromePressOutside", data: [:])
     }
 
     func emitCreateTap() {
