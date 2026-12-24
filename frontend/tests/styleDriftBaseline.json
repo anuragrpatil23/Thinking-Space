@@ -48,9 +48,6 @@
  "components/lego_blocks/integrations/RssReelCardBlock.tsx": {
   "handMadeButton": 1
  },
- "components/lego_blocks/integrations/RssReelsBlock.tsx": {
-  "handMadeButton": 1
- },
  "components/lego_blocks/integrations/WorkspaceProfilesSettingsBlock.tsx": {
   "handMadeButton": 2
  },
