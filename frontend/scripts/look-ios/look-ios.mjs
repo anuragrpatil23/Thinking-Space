@@ -9,6 +9,7 @@
 //     --ipad        an iPad; --os 26.5 another system; --device NAME another device
 //     --dark        the app in dark; --landscape; --text SIZE (accessibility-large …)
 //     --contrast    "Increase contrast" is on; --solid  "Reduce transparency" is on
+//     --keys        a real keyboard is connected: none on the screen
 //     --set key=value   a setting in the app's web storage, as often as needed
 //     --vault small|full|empty   (full without it), --add-files FILE.json
 //     --out DIR     where the pictures go; --sheet also puts 8 small ones on one sheet
@@ -40,7 +41,7 @@ function parseArgs(argv) {
   const opts = { pages: [], set: {}, vault: 'full', os: '27.0' }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
-    if (['--build', '--build-shell', '--ipad', '--dark', '--contrast', '--solid', '--landscape', '--sheet', '--keep', '--all'].includes(a)) opts[a.slice(2)] = true
+    if (['--build', '--build-shell', '--ipad', '--dark', '--contrast', '--solid', '--landscape', '--sheet', '--keep', '--all', '--keys'].includes(a)) opts[a.slice(2)] = true
     else if (['--os', '--device', '--text', '--vault', '--out', '--add-files'].includes(a)) opts[a.slice(2)] = argv[++i]
     else if (a === '--set') { const [, key, value] = /^([^=]+)=([\s\S]*)$/.exec(argv[++i]); opts.set[key] = value }
     else if (a.startsWith('--')) throw new Error(`no such option: ${a}`)
@@ -163,7 +164,7 @@ async function look(opts) {
     // iOS's own "Speed up your typing" lies over the keyboard the first time a device types.
     simctl('spawn', id, 'defaults', 'write', 'com.apple.keyboard.preferences', 'DidShowContinuousPathIntroduction', '-bool', 'true')
     // A `key:` step is a keyboard on a cable to iOS: it keeps its own one down from then on, in later runs too.
-    simctl('spawn', id, 'defaults', 'write', 'com.apple.keyboard.preferences', 'AutomaticMinimizationEnabled', '-bool', 'false')
+    simctl('spawn', id, 'defaults', 'write', 'com.apple.keyboard.preferences', 'AutomaticMinimizationEnabled', '-bool', opts.keys ? 'true' : 'false')
     const bundleId = execFileSync('plutil', ['-extract', 'CFBundleIdentifier', 'raw', join(APP, 'Info.plist')], { encoding: 'utf8' }).trim()
     if (!on || building) spawnSync('xcrun', ['simctl', 'uninstall', id, bundleId])
     simctl('install', id, APP)

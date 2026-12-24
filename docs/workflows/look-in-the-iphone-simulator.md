@@ -10,7 +10,7 @@ npm run look:ios -- --build "settings@Appearance@edge"          # build, then an
 npm run look:ios -- --ipad --dark --sheet "thinking-space?file=Every%20shape.md@Full screen@scroll:down"
 ```
 
-It builds the app without signing, starts the Simulator with no window, gives it the made-up vault of `npm run look` (and a made-up book), and drives it from outside as a finger does. Never the real vault, never iCloud, never the person's device. The Simulator is off again afterwards; `--keep` leaves it on for the next run. One at a time on a Mac: it refuses to start beside another. `--contrast` and `--solid` turn on "Increase contrast" and "Reduce transparency"; a step `names` writes the whole screen as VoiceOver reads it, the bars too, to `names-N.txt`. All options stand at the top of `frontend/scripts/look-ios/look-ios.mjs`.
+It builds the app without signing, starts the Simulator with no window, gives it the made-up vault of `npm run look` (and a made-up book), and drives it from outside as a finger does. Never the real vault, never iCloud, never the person's device. The Simulator is off again afterwards; `--keep` leaves it on for the next run. One at a time on a Mac: it refuses to start beside another. `--contrast` and `--solid` turn on "Increase contrast" and "Reduce transparency"; `--keys` is a real keyboard connected, none on the screen; a step `names` writes the whole screen as VoiceOver reads it, the bars too, to `names-N.txt`. All options stand at the top of `frontend/scripts/look-ios/look-ios.mjs`.
 
 It says **only what is wrong**, a line for each. Open a picture when a line, or a sheet (`--sheet`, eight small pictures on one), shows something odd; not all of them.
 

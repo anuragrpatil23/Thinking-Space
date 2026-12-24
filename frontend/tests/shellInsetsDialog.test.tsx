@@ -25,8 +25,8 @@ it('takes back iOS’s push of the window once a dialog stands clear of the keyb
   expect(scrollTo).toHaveBeenCalledWith(0, 0)
 })
 
-it('does so for an open note too, and brings the line that is written on into view', () => {
-  document.body.innerHTML = '<div class="ts-md-viewer-root"><div id="text" contenteditable="true" tabindex="0"><p>one</p><p id="last">two</p></div></div>'
+it.each(['ts-md-viewer-root', 'ltm-newthought-shell'])('does so for an open note and New note too (%s), and brings the line that is written on into view', (page) => {
+  document.body.innerHTML = `<div class="${page}"><div id="text" contenteditable="true" tabindex="0"><p>one</p><p id="last">two</p></div></div>`
   const text = document.getElementById('text')!
   Object.defineProperty(text, 'isContentEditable', { value: true }) // jsdom has none
   const shown: Element[] = []
