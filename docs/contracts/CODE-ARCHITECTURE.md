@@ -84,6 +84,13 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - A direct import must not pull a heavy library into startup or into opening a note ([STARTUP-PERFORMANCE.md](STARTUP-PERFORMANCE.md)).
 - Caution: keep service orchestrators thin. Move shared algorithms, scanners, adapters, and transformation logic into service lego blocks.
 
+## Layers
+
+- The folder says what a file rests on. Lowest first: `services/lego_blocks/units`, `services/lego_blocks/integrations`, `services/orchestrators`, `components/lego_blocks/units` and `hooks` (these two may use each other), `components/lego_blocks/integrations`, `components/orchestrators`, `pages`. A file imports from its own layer and the ones before it, never from a later one, also not with `import()`. A type may come from anywhere.
+- No circles: two files that need each other to load share something that belongs in a third.
+- No file that only hands on another. The kit is the exception, and so is a file in `services/` that hands on one beside the main process (`electron/src/`), because both sides use the same code.
+- `frontend/tests/layers.test.ts`, part of `npm run check`, compares the app with `frontend/tests/layersBaseline.json`, the places where this is not true yet. That list gets shorter, never longer; the check takes off what was mended. `npm run layers` says what to do about each.
+
 ## File Size
 
 - A source file (in `frontend/src`, `frontend/electron/src` and `frontend/scripts`) stays at or under 1,000 lines. A longer one cannot be read in one go, so people and agents change it from a part of it.

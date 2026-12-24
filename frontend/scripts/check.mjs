@@ -33,6 +33,7 @@ const jobs = [
 const counts = [
   ['sizes', 'node', ['scripts/file-size.mjs', '--check']],
   ['style', 'node', ['scripts/style-drift.mjs', '--check']],
+  ['layers', 'node', ['scripts/layers.mjs', '--check']],
   ...[
     ['private sizes', 'file-size.mjs', 'fileSizeBaseline.json'],
     ['private style', 'style-drift.mjs', 'styleDriftBaseline.json'],
