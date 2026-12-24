@@ -27,13 +27,13 @@ export function unmountDocumentsBlock(documents: MountedDocumentBlock[], path: s
   return left.length === documents.length ? documents : left
 }
 
-/** After `fromPath`, a file or a folder, became `toPath`. */
-export function moveMountedDocumentsBlock(documents: MountedDocumentBlock[], fromPath: string, toPath: string): MountedDocumentBlock[] {
+/** After `fromPath`, a file or a folder, became `toPath`. Those that were `edited` open in the editor again. */
+export function moveMountedDocumentsBlock(documents: MountedDocumentBlock[], fromPath: string, toPath: string, edited: string[] = []): MountedDocumentBlock[] {
   if (!documents.some(document => isSameOrInsideBlock(document.path, fromPath))) return documents
   const moved: MountedDocumentBlock[] = []
   for (const document of documents) {
     const path = remapPathAfterMoveBlock(document.path, fromPath, toPath)
-    if (!moved.some(other => other.path === path)) moved.push({ ...document, path })
+    if (!moved.some(other => other.path === path)) moved.push(path === document.path ? document : { path, initialMode: edited.includes(document.path) ? 'edit' : 'view' })
   }
   return moved
 }

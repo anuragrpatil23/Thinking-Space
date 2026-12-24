@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Check, ChevronLeft, ChevronRight, Folder } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -24,7 +24,8 @@ export interface NoteSettingsPanelBlockProps {
   isTodo: boolean
   /** File name, with or without `.md` — shown without it. */
   filename: string
-  onFilenameChange: (value: string) => void
+  /** Once the name is typed. False: it keeps the one it had. */
+  onRename: (value: string) => Promise<boolean>
   todoDate: string
   onTodoDateChange: (value: string) => void
   todoItemCount: number
@@ -118,11 +119,9 @@ function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () =
         </RowBlock>
       ) : (
         <RowBlock label="Name" touch={props.touch}>
-          <InlineEditorBlock
-            value={props.filename.replace(/\.md$/i, '')}
-            onChange={props.onFilenameChange}
-            markdown={false}
-            ariaLabel="Note name"
+          <NoteNameFieldBlock
+            name={props.filename.replace(/\.md$/i, '')}
+            onRename={props.onRename}
             className={cn(
               '-mx-2 flex min-w-0 flex-1 items-center overflow-hidden rounded-md px-2 transition-colors hover:bg-muted/60 focus-within:bg-muted/80',
               props.touch ? 'h-11' : 'h-9',
@@ -178,6 +177,37 @@ function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () =
         </p>
       )}
     </>
+  )
+}
+
+/** The name is taken when it is typed out: Enter, or going elsewhere, also when the panel closes. Not at every
+ *  key: each one would be another file. */
+export function NoteNameFieldBlock({ name, onRename, className }: { name: string; onRename: (name: string) => Promise<boolean>; className?: string }) {
+  const typedRef = useRef(name)
+  /** Goes up when a name was refused: the field shows the old one again. */
+  const [refusals, setRefusals] = useState(0)
+  useEffect(() => { typedRef.current = name }, [name, refusals])
+  const take = () => {
+    const typed = typedRef.current.trim()
+    if (typed === name) return
+    typedRef.current = name // Enter, and then the focus leaves: once
+    void onRename(typed).then((isDone) => { if (!isDone) setRefusals(count => count + 1) })
+  }
+  const takeRef = useRef(take)
+  takeRef.current = take
+  useEffect(() => () => takeRef.current(), [])
+  return (
+    <InlineEditorBlock
+      key={refusals}
+      value={name}
+      onChange={(next) => { typedRef.current = next }}
+      onCommit={take}
+      onBlur={take}
+      onCancel={() => { typedRef.current = name; setRefusals(count => count + 1) }}
+      markdown={false}
+      ariaLabel="Note name"
+      className={className}
+    />
   )
 }
 

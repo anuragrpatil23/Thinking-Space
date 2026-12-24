@@ -170,6 +170,21 @@ describe('a file changed by something else', () => {
   })
 })
 
+it.each(['view', 'edit'] as const)('Refresh, or a sync at its set time, does not take the note off the page meanwhile (%s)', async (mode) => {
+  await open(mode)
+  const box = mode === 'edit' ? editor() : screen.getByTestId('reading')
+  const release = holdNextRead()
+  await vault.fs.write(path, 'first')
+  refresh()
+  await pass(100)
+  expect(box.isConnected).toBe(true)
+  if (mode === 'edit') type('first, typed here')
+  release()
+  await pass(3000)
+  expect(box.isConnected).toBe(true)
+  if (mode === 'edit') expect(vault.files.get(path)).toBe('first, typed here')
+})
+
 describe('a save that fails', () => {
   it('is tried again by itself, with the words typed since', async () => {
     await open('edit')
