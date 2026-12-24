@@ -3,6 +3,7 @@ import {
   pruneRevisionHistoryBlock,
   writeRevisionSnapshotBlock,
 } from '@/services/lego_blocks/integrations/revisionHistoryBlock'
+import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { contentHashBlock } from '@/services/lego_blocks/units/contentHashBlock'
 import { splitFrontmatterDocumentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
@@ -166,6 +167,15 @@ export async function readMarkdownDocument(
   }
 }
 
+const CHANGED_SINCE_OPENED = 'This file changed since you opened it. Reload latest content before saving.'
+
+/** Not what was read a moment ago, whatever the date says: that one is known to be old. */
+function readFreshBlock(path: string): Promise<MarkdownReadCacheEntry> {
+  markdownReadCacheByPath.delete(path)
+  markdownReadInFlightByPath.delete(path)
+  return readMarkdownDocumentShared(path)
+}
+
 export async function saveMarkdownDocument(params: {
   path: string
   content: string
@@ -188,7 +198,7 @@ export async function saveMarkdownDocument(params: {
   const changed = hashProvided ? hashChanged : contentProvided ? contentChanged : mtimeChanged
   if (changed) {
     throw new MarkdownDocumentConflictError(
-      'This file changed since you opened it. Reload latest content before saving.',
+      CHANGED_SINCE_OPENED,
       {
         currentMtime: current.mtime,
         currentHash: current.hash,
@@ -209,7 +219,14 @@ export async function saveMarkdownDocument(params: {
     revisionPath = await writeRevisionSnapshotBlock(params.path, currentContent)
   }
 
-  await fs.write(params.path, finalContent)
+  try {
+    await fs.write(params.path, finalContent, { expected: currentContent })
+  } catch (error) {
+    if (!(error instanceof VaultFileChangedError) || error.isGone) throw error
+    // Something else wrote it since the look above.
+    const now = await readFreshBlock(params.path)
+    throw new MarkdownDocumentConflictError(CHANGED_SINCE_OPENED, { currentMtime: now.mtime, currentHash: now.hash, currentContent: now.content })
+  }
   if (revisionPath) {
     await pruneRevisionHistoryBlock(revisionPath).catch((error) => {
       console.warn('[markdownDocumentsOrch] Failed to prune revision history:', error)

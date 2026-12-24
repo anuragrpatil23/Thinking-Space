@@ -102,7 +102,7 @@ export async function saveGoogleDocDocument(params: {
     revisionPath = await writeRevisionSnapshotBlock(params.path, currentBytes)
   }
 
-  await fs.writeBytes(params.path, nextBytes)
+  await fs.writeBytes(params.path, nextBytes, { expected: currentBytes })
   if (revisionPath) {
     await pruneRevisionHistoryBlock(revisionPath).catch((error) => {
       console.warn('[googleDocDocumentsOrch] Failed to prune revision history:', error)

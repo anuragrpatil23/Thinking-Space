@@ -65,7 +65,7 @@ export async function rewriteMovedPathReferencesOrch(
       const content = await readSoon(fs, isNow)
       const rewritten = rewriteMovedPathsInMarkdownBlock(content, filePath, normalizedSourcePath, normalizedTargetPath, candidatePathsBeforeMove, filesBeforeMove)
       if (rewritten === content) return
-      await fs.write(isNow, rewritten)
+      await fs.write(isNow, rewritten, { expected: content })
       updatedFiles += 1
     } catch (error) {
       // The index can name a note that is gone; that one has no links to mend

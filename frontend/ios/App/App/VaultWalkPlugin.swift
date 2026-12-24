@@ -19,6 +19,8 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "untrash", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "move", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "copy", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "write", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "leftovers", returnType: CAPPluginReturnPromise),
     ]
 
     /// Reads for a vault sync. Reading a file iCloud has not downloaded blocks its
@@ -194,6 +196,73 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             }
             return [:]
+        }
+    }
+
+    // MARK: - Writing (VaultFileWrite.swift)
+
+    /// Of its own: a write that waits for iCloud must not hold up a move or a read, nor they a write.
+    private let writeQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 8
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+
+    /// Long enough for iCloud to bring a note, short enough that nobody is left wondering.
+    private static let writeWaits = 10.0
+
+    /// `data` is a text, or bytes in base64 when `bytes` is set, and so is `expected`: the whole file as it has to
+    /// be for this write to go on. `mustBeNew`: only under a name that is free. The page keeps the writes of one
+    /// file in their order.
+    @objc func write(_ call: CAPPluginCall) {
+        writeQueue.addOperation {
+            do {
+                let url = try self.insideURL(call)
+                let isBytes = call.getBool("bytes") ?? false
+                guard let given = call.getString("data"), let data = isBytes ? Data(base64Encoded: given) : Data(given.utf8) else {
+                    throw Refused(code: nil, says: "data is required")
+                }
+                var base = VaultFileWrite.Base.anything
+                if call.getBool("mustBeNew") ?? false {
+                    base = .nothing
+                } else if let expected = call.getString("expected") {
+                    if isBytes {
+                        guard let bytes = Data(base64Encoded: expected) else { throw Refused(code: nil, says: "expected cannot be read") }
+                        base = .bytes(bytes)
+                    } else {
+                        base = .text(expected)
+                    }
+                }
+                try VaultFileWrite.write(data, to: url, over: base, within: Self.writeWaits)
+                call.resolve()
+            } catch let refused as VaultFileWrite.Refused {
+                switch refused {
+                case .changed: call.reject("This file changed since it was read.", "CHANGED")
+                case .gone: call.reject("This file is not there any more.", "GONE")
+                case .exists: call.reject("Something else has that name", "EXISTS")
+                case .waited(notDownloaded: true): call.reject("Not saved yet: iCloud is still bringing this file to this device.", "WAITED")
+                case .waited(notDownloaded: false): call.reject("Not saved yet: iCloud or another app is busy with this file.", "WAITED")
+                }
+            } catch let refused as Refused {
+                call.reject(refused.says, refused.code)
+            } catch {
+                call.reject(error.localizedDescription)
+            }
+        }
+    }
+
+    /// Texts a write that was ended left beside a name with nothing under it.
+    @objc func leftovers(_ call: CAPPluginCall) {
+        guard let root = call.getString("root"), !root.isEmpty else {
+            call.reject("root is required")
+            return
+        }
+        let excluded = Set(call.getArray("excludedDirNames", String.self) ?? [])
+        DispatchQueue.global(qos: .utility).async {
+            call.resolve(["files": VaultFileWrite.leftovers(in: self.rootURL(root), notIn: excluded).map {
+                ["temp": $0.temp, "target": $0.target, "at": $0.at.timeIntervalSince1970 * 1000]
+            }])
         }
     }
 
