@@ -5,7 +5,7 @@ copy has a folder of its own name). `errors-<day>.txt` holds each different erro
 `crash-<time>-<kind>.txt` one thing that stopped. The person sees the same in Settings, About,
 Problems, and by Tools, Show Error Log in Finder.
 
-What may stand in them is a contract: [SECURITY.md](../../contracts/SECURITY.md), "The error log".
+What may stand in them is a contract: [vault-and-files.md](../../contracts/security/vault-and-files.md), "The error log".
 Desktop only. The web app, iPhone and iPad keep no log.
 
 | Part | File |

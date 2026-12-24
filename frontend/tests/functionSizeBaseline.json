@@ -76,7 +76,6 @@
  "src/components/lego_blocks/integrations/SettingsRssSectionBlock.tsx › SettingsRssSectionBlock": 177,
  "src/components/lego_blocks/integrations/SourceEnvCheckBlock.tsx › SourceEnvCheckBlock": 198,
  "src/components/lego_blocks/integrations/ThisWeekDigestBlock.tsx › ThisWeekDigestBlock": 386,
- "src/components/lego_blocks/integrations/TodayFileActivityBlock.tsx › TodayFileActivityBlock": 236,
  "src/components/lego_blocks/integrations/UniversalSearchBlock.tsx › UniversalSearchBlock": 198,
  "src/components/lego_blocks/integrations/UrlDocumentBlock.tsx › UrlDocumentBlock": 422,
  "src/components/lego_blocks/integrations/VaultExplorerBlock.tsx › VaultExplorerBlockInner": 394,
