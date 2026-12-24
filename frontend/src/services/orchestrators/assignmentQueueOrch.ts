@@ -1,3 +1,4 @@
+import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 import {
   listProjectSessionDigestsBlock,
   listSessionProjectsBlock,
@@ -339,7 +340,7 @@ export async function createUndertakingOrch(
   const key = undertakingKeyFromTitleBlock(projectId, title, (await listUndertakingFilesBlock(projectId)).map(r => r.key))
   const sections = await listSectionsBlock(projectId)
   const section = params.section?.trim() || sections[0]?.key || ''
-  const today = new Date().toISOString().slice(0, 10)
+  const today = isoDayLocalBlock(new Date())
 
   const record: UndertakingRecord = {
     uuid: newUuidBlock(),

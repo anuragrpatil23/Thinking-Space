@@ -1,6 +1,7 @@
 // TypeScript port of backend/app/tools/file_activity.py
 // Uses VaultFS abstraction — works on web (via backend) or Capacitor (local fs).
 
+import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 import type { VaultFS, VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
 import { recentNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
 import { readProjectsBlock } from '@/services/lego_blocks/integrations/projectsStorageBlock'
@@ -28,19 +29,13 @@ function filterIgnoredPaths(entries: VaultEntry[], ignoredPaths: string[]): Vaul
   return entries.filter(entry => !ignoredPaths.some(prefix => entry.path.startsWith(prefix)))
 }
 
-function dateFromTimestamp(ts: number): string {
-  const d = new Date(ts * 1000)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
+const dateFromTimestamp = (ts: number): string => isoDayLocalBlock(ts * 1000)
 
 function daysInRange(start: Date, end: Date): string[] {
   const result: string[] = []
   const cur = new Date(start)
   while (cur < end) {
-    result.push(cur.toISOString().slice(0, 10))
+    result.push(isoDayLocalBlock(cur))
     cur.setDate(cur.getDate() + 1)
   }
   return result
@@ -59,8 +54,8 @@ export async function getMonthActivity(
 
   const monthStart = new Date(year, month - 1, 1)
   const monthEnd = month === 12 ? new Date(year + 1, 0, 1) : new Date(year, month, 1)
-  const startStr = monthStart.toISOString().slice(0, 10)
-  const endStr = monthEnd.toISOString().slice(0, 10)
+  const startStr = isoDayLocalBlock(monthStart)
+  const endStr = isoDayLocalBlock(monthEnd)
 
   const dayCreated: Record<string, number> = {}
   const dayModified: Record<string, number> = {}
@@ -151,8 +146,8 @@ export async function getSectionMonthActivity(
 
   const monthStart = new Date(year, month - 1, 1)
   const monthEnd = month === 12 ? new Date(year + 1, 0, 1) : new Date(year, month, 1)
-  const startStr = monthStart.toISOString().slice(0, 10)
-  const endStr = monthEnd.toISOString().slice(0, 10)
+  const startStr = isoDayLocalBlock(monthStart)
+  const endStr = isoDayLocalBlock(monthEnd)
 
   type FileEntry = { path: string; section: string; size_bytes: number; timestamp: string }
   const byDate: Record<string, { created: FileEntry[]; modified: FileEntry[] }> = {}
