@@ -169,7 +169,7 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | read a file or a download once for many rows, or keep a download between visits | `defineTabReadCacheBlock` |
 | let the person add a photo of a thing; any other file | `TabPhotoDialogBlock`; `FileDropBlock` |
 | keep original files (PDFs, statements, receipts): take them in, list, fingerprint, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
-| read, list or change any text file in the vault (the person's own notes, a CSV another program writes) | `readTabVaultNoteOrch`, `readTabVaultTextOrch`, `listTabVaultFilesOrch`, `writeTabVaultTextOrch` |
+| read, list or change any text file in the vault (notes, another program's CSV) | `readTabVaultNoteOrch`, `readTabVaultTextOrch`, `listTabVaultFilesOrch`, `writeTabVaultTextOrch`, `changeTabVaultTextOrch` |
 | let the person delete files they ticked (to the Trash, after the app asks them) | `trashTabFilesOrch` |
 | let the person ask the tab's tables in SQL (an Access-like query page) | `useTabSqlBlock` + `SqlQueryFieldBlock`, the answer in a `DataTableBlock` (UIKit) |
 | find or open the person's notes | `searchTabVaultOrch`; from DocumentKit `useReadVaultFileBlock` (over your page), `useOpenVaultFileBlock` (goes to it) |

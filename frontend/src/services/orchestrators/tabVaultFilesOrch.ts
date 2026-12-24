@@ -1,3 +1,4 @@
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { isCertainlyMissingBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { parseMarkdownFrontmatterBlock } from '@/services/lego_blocks/units/markdownFrontmatterBlock'
@@ -124,6 +125,19 @@ export class TabVaultFileChangedBlock extends Error {
   }
 }
 
+function fileToWrite(path: string): string {
+  const target = insideVault(path, 'File')
+  if (target === TAB_FOLDER_GRANTS_ROOT_BLOCK || target.startsWith(`${TAB_FOLDER_GRANTS_ROOT_BLOCK}/`)) {
+    throw new Error(`"${path}" is where the folders the person gave each tab are kept. Only Settings writes there.`)
+  }
+  return target
+}
+
+/** Bytes that are not text were lost in the reading; written back, they would be lost for good. */
+function refuseUnlessText(now: string | null, path: string): void {
+  if (now?.includes('\uFFFD')) throw new Error(`"${path}" is not a plain text file. Nothing was saved.`)
+}
+
 /**
  * Write a text file anywhere in the vault. `was` is the text the tab read before it made its
  * change, or null for a file that should not be there yet. When the file says something else by
@@ -133,10 +147,7 @@ export class TabVaultFileChangedBlock extends Error {
  * kept after a good write.
  */
 export async function writeTabVaultTextOrch(tab: string, path: string, text: string, { was }: { was: string | null }): Promise<void> {
-  const target = insideVault(path, 'File')
-  if (target === TAB_FOLDER_GRANTS_ROOT_BLOCK || target.startsWith(`${TAB_FOLDER_GRANTS_ROOT_BLOCK}/`)) {
-    throw new Error(`"${path}" is where the folders the person gave each tab are kept. Only Settings writes there.`)
-  }
+  const target = fileToWrite(path)
   if (was !== null && typeof was !== 'string') {
     throw new Error(`Say what "${path}" said when it was read (was: the text), or was: null for a new file.`)
   }
@@ -145,8 +156,7 @@ export async function writeTabVaultTextOrch(tab: string, path: string, text: str
     const now = await textIfThere(fs, target)
     if (now === text) return
     if (now !== was) throw new TabVaultFileChangedBlock(target, now)
-    // Bytes that are not text were lost in the reading; written back, they would be lost for good.
-    if (now?.includes('\uFFFD')) throw new Error(`"${path}" is not a plain text file. Nothing was saved.`)
+    refuseUnlessText(now, path)
     const folder = parentOf(target)
     if (now === null && folder && !(await fs.exists(folder).catch(() => false))) await fs.mkdir(folder)
     await fs.write(target, text, { expected: now }).catch(async (error: unknown) => {
@@ -156,4 +166,22 @@ export async function writeTabVaultTextOrch(tab: string, path: string, text: str
     if ((await fs.read(target)) !== text) throw new Error(`"${path}" did not save correctly.`)
   })
   announceTabWriteBlock(tab)
+}
+
+/**
+ * Change a text file by a rule that holds whatever it says by now: a row added, one value set.
+ * `change` is given the text as it is then, or null when there is no such file, and answers the
+ * whole new text, or null to leave it. It can be asked twice, so it does nothing but answer. For
+ * what a person changed on screen use writeTabVaultTextOrch, which refuses when the file moved on.
+ */
+export async function changeTabVaultTextOrch(tab: string, path: string, change: (now: string | null) => string | null): Promise<void> {
+  const target = fileToWrite(path)
+  let isChanged = false
+  await changeFileBlock(target, (now) => {
+    const next = change(now)
+    isChanged = next !== null && next !== now
+    if (isChanged) refuseUnlessText(now, path)
+    return next
+  })
+  if (isChanged) announceTabWriteBlock(tab)
 }

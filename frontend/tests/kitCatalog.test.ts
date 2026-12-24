@@ -35,7 +35,7 @@ const USED_IN_A_PRIVATE_TAB = new Set(`
   ChecksBlock MarkdownTableBlock MoonStillBlock NumberMarkBlock NumberedNameBlock OpeningPageBlock PagePanelBlock
   ProjectColorAreaBlock RecordPanelLeadBlock
   RecordPanelTextBlock SessionTimelineBlock TableBarBlock
-  centreOnBoardBlock defineTabReadCacheBlock findTabVaultFileOrch
+  centreOnBoardBlock changeTabVaultTextOrch defineTabReadCacheBlock findTabVaultFileOrch
   readSoFarSectionsOrch sittingAtBlock useLeftSessionTabsBlock useNamedSessionsBlock useOpenSessionsBlock useOpenTabBlock
   usePlanWeekBlock useReadVaultFileBlock useSessionStateBlock useWeekShareUsedBlock
 `.trim().split(/\s+/))

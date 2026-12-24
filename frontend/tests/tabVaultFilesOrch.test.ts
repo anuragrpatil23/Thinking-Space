@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetVaultFSInstance, setVaultFSInstance, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { appendTabLogRowOrch, defineTabLogOrch, onTabDataChangedOrch } from '@/services/orchestrators/tabDataOrch'
 import {
+  changeTabVaultTextOrch,
   listTabVaultFilesOrch,
   readTabVaultNoteOrch,
   readTabVaultTextOrch,
@@ -187,5 +188,23 @@ describe('writing a file anywhere in the vault', () => {
     await expect(writeTabVaultTextOrch(TAB, log.path, 'mine', { was })).rejects.toBeInstanceOf(TabVaultFileChangedBlock)
     await append
     expect(await onDisk(log.path)).toContain('2026-03-02')
+  })
+
+  it('changes a file as it is then, so that two rows added at once are both kept, and says so', async () => {
+    const heard: string[] = []
+    const stop = onTabDataChangedOrch(tab => heard.push(tab))
+    const add = (row: string) => changeTabVaultTextOrch(TAB, 'garden/new/harvest.csv', now => `${now ?? 'crop\n'}${row}\n`)
+    await Promise.all([add('peas'), add('beans')])
+    await changeTabVaultTextOrch(TAB, 'garden/new/harvest.csv', () => null)
+    stop()
+    expect(await onDisk('garden/new/harvest.csv')).toBe('crop\npeas\nbeans\n')
+    expect(heard).toEqual([TAB, TAB])
+  })
+
+  it('changes nothing it may not write, or cannot read as text', async () => {
+    await expect(changeTabVaultTextOrch(TAB, 'personal-tabs/_granted/garden.json', () => '[]')).rejects.toThrow(/Only Settings/)
+    await writeFile(join(root, 'photo.txt'), Buffer.from([0xff, 0xfe, 0x41]))
+    await expect(changeTabVaultTextOrch(TAB, 'photo.txt', now => `${now}!`)).rejects.toThrow(/not a plain text file/)
+    expect((await readFile(join(root, 'photo.txt'))).length).toBe(3)
   })
 })
