@@ -16,6 +16,7 @@ import {
 } from '@/services/lego_blocks/integrations/dashboardActivityBlock'
 import { getDayActivity as scanDayActivity } from '@/services/lego_blocks/integrations/fileActivityBlock'
 import { readFileActivityIgnoredPaths } from '@/services/orchestrators/fileActivityOrch'
+import { hasRecentNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
 import type { DayDetail } from '@/services/lego_blocks/units/typesBlock'
 
 export const HOME_SNAPSHOT_PATH = '.thinking-space/home-snapshot.json'
@@ -45,6 +46,19 @@ export async function loadHomeSnapshot(fs: VaultFS): Promise<HomeSnapshot | null
   } catch {
     return null
   }
+}
+
+let startSnapshot: Promise<HomeSnapshot | null> | null = null
+
+/**
+ * What Home shows on the Mac while the vault is still being listed at the start: the saved snapshot,
+ * when it is of today. Null once the list is there; the cards read the file once between them.
+ */
+export async function loadStartHomeSnapshot(fs: VaultFS, today: string): Promise<HomeSnapshot | null> {
+  if (hasRecentNotesBlock()) return null
+  startSnapshot ??= loadHomeSnapshot(fs)
+  const snapshot = await startSnapshot
+  return isHomeSnapshotFreshForToday(snapshot, today) && !hasRecentNotesBlock() ? snapshot : null
 }
 
 export async function writeHomeSnapshot(

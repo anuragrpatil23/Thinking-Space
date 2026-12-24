@@ -6,7 +6,7 @@ import { getDayActivity } from '@/services/orchestrators/fileActivityOrch'
 import type { DayDetail } from '@/services/lego_blocks/units/typesBlock'
 import type { DashboardHighlights } from '@/services/lego_blocks/integrations/dashboardActivityBlock'
 import { getVaultFS, getPlatformName } from '@/services/lego_blocks/integrations/fsBlock'
-import { loadHomeSnapshot } from '@/services/lego_blocks/integrations/homeSnapshotBlock'
+import { loadHomeSnapshot, loadStartHomeSnapshot } from '@/services/lego_blocks/integrations/homeSnapshotBlock'
 import { readVaultUiPreferencesOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import { LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
@@ -120,7 +120,15 @@ export default function TodayFileActivityOrch({
           void live()
         })
     } else {
-      void live()
+      // The snapshot first, while the vault is still being listed; then what is there now.
+      void loadStartHomeSnapshot(getVaultFS(), today).then((snapshot) => {
+        if (cancelled) return
+        if (snapshot) {
+          setData(snapshot.today)
+          setLoading(false)
+        }
+        void live()
+      })
     }
 
     return () => {

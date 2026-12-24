@@ -6,6 +6,7 @@ import {
 } from '@/services/lego_blocks/integrations/dashboardActivityBlock'
 import {
   loadHomeSnapshot,
+  loadStartHomeSnapshot,
   sliceDashboardSnapshotForRange,
 } from '@/services/lego_blocks/integrations/homeSnapshotBlock'
 
@@ -99,7 +100,15 @@ export function useDashboardActivityBlock(
           void live()
         })
     } else {
-      void live()
+      // The snapshot first, while the vault is still being listed; then what is there now.
+      void loadStartHomeSnapshot(fs, isoDayLocal(new Date())).then((snapshot) => {
+        if (cancelled) return
+        if (snapshot) {
+          setSeries(sliceDashboardSnapshotForRange(snapshot, startIso, endIso))
+          setLoading(false)
+        }
+        void live()
+      })
     }
 
     return () => {
