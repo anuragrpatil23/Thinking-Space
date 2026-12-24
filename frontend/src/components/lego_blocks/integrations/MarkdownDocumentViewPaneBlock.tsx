@@ -103,7 +103,7 @@ export default function MarkdownDocumentViewPaneBlock({
           transform: isHeaderHidden ? `translateY(-${headerHeight}px)` : undefined,
         }}
       >
-        <div className={cn('flex min-w-0 items-center gap-1', showPill && 'rounded-press border border-border/60 bg-glass/95 px-1.5 py-1 shadow-float backdrop-blur-xl', showPill && !hideTopBarInView && 'mt-2')}>
+        <div className={cn('flex min-w-0 items-center gap-1', showPill && 'rounded-press border border-border/60 bg-glass px-1.5 py-1 shadow-float', showPill && !hideTopBarInView && 'mt-2')}>
           <MarkdownSectionContentsBlock
             content={displayContent}
             container={contentScrollRef.current}

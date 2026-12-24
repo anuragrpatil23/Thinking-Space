@@ -119,7 +119,7 @@ export default function PdfMarkSettingsBlock({
           label={highlighting ? 'Highlight colour' : 'Pen colour and width'}
           align="center"
           gap={8}
-          className="flex items-center !rounded-full border border-border/60 !bg-glass/85 px-1.5 py-1 !shadow-float backdrop-blur-xl"
+          className="flex items-center !rounded-full border border-border/60 !bg-glass px-1.5 py-1 !shadow-float"
         >
           {(highlighting ? HIGHLIGHT_COLOURS : PDF_MARK_PALETTE_BLOCK).map((color) => {
             const chosen = color.key === activeKey

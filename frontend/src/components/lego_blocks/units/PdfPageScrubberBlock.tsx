@@ -45,7 +45,7 @@ export default function PdfPageScrubberBlock({
     >
       <div
         className={cn(
-          'flex w-full max-w-md items-center gap-3 rounded-full border border-border/60 bg-card/90 px-4 py-2 shadow-lg backdrop-blur',
+          'flex w-full max-w-md items-center gap-3 rounded-full border border-border/60 bg-card px-4 py-2 shadow-lg',
           shown && 'pointer-events-auto',
         )}
         onClick={(event) => event.stopPropagation()}

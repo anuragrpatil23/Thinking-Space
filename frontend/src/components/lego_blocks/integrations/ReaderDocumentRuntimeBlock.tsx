@@ -220,7 +220,7 @@ export function ReaderDocumentRuntimeBlock({
               '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
               '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',
               titleAway
-                ? 'pointer-events-none overflow-visible border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass/85 [&>div]:shadow-float [&>div]:backdrop-blur-xl'
+                ? 'pointer-events-none overflow-visible border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass [&>div]:shadow-float'
                 : 'pointer-events-auto border-border/50 bg-paper [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
             )}
           />
