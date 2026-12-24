@@ -9,6 +9,7 @@ import { inspect } from 'node:util'
 
 import { EXCLUDED_DIRS } from '../../src/services/lego_blocks/units/vaultConstantsBlock'
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat } from '../../src/services/lego_blocks/integrations/fsBlock'
+import { isCertainlyMissingBlock } from '../../src/services/lego_blocks/integrations/readIfThereBlock'
 import { STORAGE_KEYS } from '../../src/services/lego_blocks/units/storageKeyBlock'
 import {
   invokeCapabilityOrch,
@@ -97,7 +98,7 @@ export class NodeVaultFS implements VaultFS {
   }
 
   async create(relPath: string, data: string): Promise<void> {
-    if (await this.exists(relPath)) {
+    if (!(await isCertainlyMissingBlock(this, relPath))) {
       throw new Error(`File already exists: ${relPath}`)
     }
     await this.write(relPath, data)

@@ -108,6 +108,8 @@ the file instead of writing another.
 | frontmatter in a note | `services/lego_blocks/units/yamlNoteBlock.ts` |
 | to read or write one line of CSV | `services/lego_blocks/units/csvLineBlock.ts` |
 | a set of things to fetch on a schedule, with a record of what was asked and came back | a tab: `defineTabSyncOrch` (`services/orchestrators/tabSyncOrch.ts`); the engine under it: `services/orchestrators/syncEngineOrch.ts` with `services/lego_blocks/units/syncPlanBlock.ts` ([feed-and-sync-engine.md](reference/blocks/feed-and-sync-engine.md)) |
+| to know that a vault file is not there, before writing one | `services/lego_blocks/integrations/readIfThereBlock.ts`. `exists` also says no when it could not tell |
+| to write a file from the main process or the command line | `electron/src/lego_blocks/atomicWriteBlock.ts`; a line on a log: `appendLinesBlock.ts`; to change a small JSON file: read it with `jsonFileBlock.ts` ([DURABILITY.md](contracts/DURABILITY.md)) |
 | a folder for a child process of the main process | `electron/src/lego_blocks/childProcessCwdBlock.ts`. Pass it to every spawn ([SECURITY.md](contracts/SECURITY.md)) |
 
 A personal tab takes its helpers from the kit, not from these paths.

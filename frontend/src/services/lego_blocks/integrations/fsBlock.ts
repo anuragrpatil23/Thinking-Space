@@ -18,6 +18,7 @@ import type { WebPageApiBlock } from '@/services/lego_blocks/units/webPageApiBlo
 import type { GithubThreadsApiBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 import type { ClaudeSessionsApiBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 import { replacePhoneFileBlock } from '@/services/lego_blocks/integrations/phoneFileReplaceBlock'
+import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { atomicTempPathBlock } from '@/services/lego_blocks/units/atomicWriteNamingBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, parseLinkedDocumentPathBlock, plainLinkedErrorBlock, type LinkedDocumentKindBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
@@ -537,7 +538,7 @@ export class ElectronVaultFS implements VaultFS {
   }
 
   async create(path: string, data: string): Promise<void> {
-    if (await this.exists(path)) throw new Error(`File already exists: ${path}`)
+    if (!(await isCertainlyMissingBlock(this, path))) throw new Error(`File already exists: ${path}`)
     await this.write(path, data)
   }
 
@@ -1018,7 +1019,7 @@ export class BrowserVaultFS implements VaultFS {
   }
 
   async create(filePath: string, data: string): Promise<void> {
-    if (await this.exists(filePath)) throw new Error(`File already exists: ${filePath}`)
+    if (!(await isCertainlyMissingBlock(this, filePath))) throw new Error(`File already exists: ${filePath}`)
     await this.write(filePath, data)
   }
 
@@ -1127,8 +1128,7 @@ export class BrowserVaultFS implements VaultFS {
   }
 
   async process(filePath: string, fn: (data: string) => string): Promise<void> {
-    const content = await this.read(filePath)
-    await this.write(filePath, fn(content))
+    await this.write(filePath, fn(await this.read(filePath)))
   }
 }
 
