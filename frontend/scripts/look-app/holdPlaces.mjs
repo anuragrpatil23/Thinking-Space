@@ -164,11 +164,15 @@ export function lowerLimits(limits, measured) {
 
 const row = (place, now) => `${place.padEnd(40)} made ${now.made.toFixed(0).padStart(4)}  grows ${now.grows.toFixed(1).padStart(5)}  keeps ${now.keeps.toFixed(1).padStart(5)}  graphics ${now.graphics.toFixed(0).padStart(4)}${now.moves.length ? `  moves ${now.moves.length}` : ''}`
 
+/** Ended also when the run is stopped from outside. */
+const openRooms = new Set()
+process.once('exit', () => { for (const room of openRooms) room.end() })
+
 /** The hidden app, open and settled, for one place after another. `onTabs` is told the tabs in its side rail. */
 async function openRoom({ from, files, onTabs }) {
   const room = makeRoom({ from, files })
-  process.once('exit', room.end)
-  const end = () => { process.off('exit', room.end); room.end() }
+  openRooms.add(room)
+  const end = () => { openRooms.delete(room); room.end() }
   try {
     const { app } = await room.open([], START_MS)
     const page = await app.firstWindow({ timeout: START_MS })
