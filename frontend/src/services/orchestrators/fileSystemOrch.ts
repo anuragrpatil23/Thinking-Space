@@ -488,6 +488,7 @@ export async function copyVaultPathOrch(sourcePath: string, targetPath: string):
   if (isElectron()) {
     const api = window.electronAPI
     if (!api?.copyPath) throw new Error('Copy is unavailable in this desktop build')
+    if (!await api.exists(getElectronVaultRoot(), fromPath)) throw new Error(`Path does not exist: "${fromPath}"`)
     await api.copyPath(getElectronVaultRoot(), fromPath, toPath)
     return
   }

@@ -12,7 +12,7 @@ import AppRoutesBlock from '@/pages/AppRoutesBlock'
 import AppTopBarBlock from '@/components/lego_blocks/integrations/AppTopBarBlock'
 import BackgroundActivityBannerBlock from '@/components/lego_blocks/integrations/BackgroundActivityBannerBlock'
 import BackgroundSyncBlock from '@/components/lego_blocks/integrations/BackgroundSyncBlock'
-import VaultUnreadableBannerBlock from '@/components/lego_blocks/integrations/VaultUnreadableBannerBlock'
+import VaultAwayBannerBlock from '@/components/lego_blocks/integrations/VaultAwayBannerBlock'
 import { useAiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
 import { useAppPlacesBlock } from '@/components/lego_blocks/hooks/shared/useAppPlacesBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
@@ -220,7 +220,7 @@ function App() {
 
   // After useVaultSetupGateBlock: effects run in order, and on iOS the first
   // sync can only read the vault once access to its folder is restored.
-  const { syncActionRunning, lastSyncedAt, lastSyncAttemptAt, lastSyncSummary, runSyncAction } =
+  const { syncActionRunning, lastSyncedAt, lastSyncAttemptAt, lastSyncSummary, runSyncAction, startSyncAgain } =
     useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority: windowContext.isBackgroundAuthority })
 
   const handleNativeSync = useCallback(() => {
@@ -471,9 +471,7 @@ function App() {
     <AppErrorFrameBlock currentRoute={currentRoute} errors={runtimeErrors} aiRunsOpen={aiRunsOpen} onCloseAiRuns={closeAiRuns}>
       {appContent}
       <BackgroundActivityBannerBlock />
-        {lastSyncSummary?.error && !needsVaultSetup && (
-          <VaultUnreadableBannerBlock error={lastSyncSummary.error} onRetry={handleNativeSync} />
-        )}
+        {!needsVaultSetup && <VaultAwayBannerBlock syncError={lastSyncSummary?.error} onRetry={handleNativeSync} onBack={startSyncAgain} />}
         <ClosedUnexpectedlyBlock />
     </AppErrorFrameBlock>
   )

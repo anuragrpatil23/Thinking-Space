@@ -10,6 +10,7 @@ import { isLinkedDocumentPathBlock, parseLinkedDocumentPathBlock, plainLinkedErr
 import { recordSelfWriteBlock } from '@/services/lego_blocks/units/selfWriteTrackerBlock'
 import { isWindowsFolderBlock, withAppSlashesBlock } from '@/services/lego_blocks/units/windowsPathBlock'
 import { VaultFileChangedError, type VaultWriteBaseBlock } from '@/services/lego_blocks/units/vaultFileChangedBlock'
+import { setVaultGoneBlock, VaultGoneErrorBlock } from '@/services/lego_blocks/units/vaultGoneBlock'
 import { assertValidVaultPathBlock, vaultPathOrNullBlock } from '@/services/lego_blocks/units/vaultPathCheckBlock'
 
 /** Main refuses a write over another text than was read (atomicWriteBlock.ts, FILE_CHANGED_MARK_BLOCK). Only its words cross the bridge. */
@@ -43,6 +44,13 @@ export class ElectronVaultFS implements VaultFS {
     if (isLinkedDocumentPathBlock(path)) throw new Error('Linked folders are read-only.')
   }
 
+  /** Main makes the folders a file needs, the vault's own too when it is gone. So it is asked for first. */
+  async refuseWhenGone(): Promise<void> {
+    const isThere = await this.api.exists(this.vaultRoot, '')
+    setVaultGoneBlock(isThere ? null : this.vaultRoot)
+    if (!isThere) throw new VaultGoneErrorBlock(this.vaultRoot)
+  }
+
   async read(path: string): Promise<string> {
     const linked = this.linkedTarget(path)
     if (linked && isGithubLinkedTargetBlock(linked)) return remoteLinkedCodeReadBlock(linked)
@@ -62,6 +70,7 @@ export class ElectronVaultFS implements VaultFS {
       return
     }
     const safePath = assertValidVaultPathBlock('write', path)
+    await this.refuseWhenGone()
     await this.api.write(this.vaultRoot, safePath, data, expected).catch((error: unknown) => throwWriteRefusedBlock(error, path, expected))
     recordSelfWriteBlock(safePath)
   }
@@ -86,6 +95,7 @@ export class ElectronVaultFS implements VaultFS {
     this.refuseLinkedWrite(path)
     const safePath = assertValidVaultPathBlock('writeBytes', path)
     if (this.api.writeBytesBase64) {
+      await this.refuseWhenGone()
       await this.api.writeBytesBase64(this.vaultRoot, safePath, bytesToBase64Block(data), expected && bytesToBase64Block(expected))
         .catch((error: unknown) => throwWriteRefusedBlock(error, path, expected))
       recordSelfWriteBlock(safePath)
@@ -146,6 +156,7 @@ export class ElectronVaultFS implements VaultFS {
   async mkdir(path: string): Promise<void> {
     this.refuseLinkedWrite(path)
     const safePath = assertValidVaultPathBlock('mkdir', path, { allowEmpty: true })
+    await this.refuseWhenGone()
     return this.api.mkdir(this.vaultRoot, safePath)
   }
 

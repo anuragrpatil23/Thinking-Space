@@ -19,7 +19,8 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 - Sweep stale temps per directory, on the first write into it, never at startup; leave a running process's temp.
 - Every backend needs its own answer. On the phone only `VaultFileWrite.swift` writes: the Filesystem plugin's rename deletes the old file first.
 - A change to a text that was read is written with `expected`, that whole text (never a date): another on disk refuses it.
-- No write before a good read (`readIfThereBlock`): a failed read is not an empty file, null means certainly not there; with the vault gone it throws.
+- No write before a good read (`readIfThereBlock`): a failed read is not an empty file, null means certainly not there.
+- Both throw with the vault gone: it is never made.
 - A name for a new, renamed or moved file is free only when `isCertainlyMissingBlock` says so; `create` refuses otherwise.
 - Writing a file others write too: apply this window's changes to the file as it is now. A tab's files are held while they are changed, and read once more before the write (`tabWritesBlock.ts`).
 - One writer per note, one write at a time. After it, compare the file with what was meant.
@@ -46,12 +47,12 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 - Every path that clears or replaces `content` goes through one function: flush both tiers, only then transition. It requires durability, not publication.
 - If the flush or save fails, the transition is cancelled, not the text.
 - A toggle must not be destructive: a change of note kind keeps both documents.
-- Flush on unmount, `beforeunload` and `pagehide`.
+- Flush on unmount, `beforeunload`, `pagehide`.
 - On quit main broadcasts a flush and waits, bounded. A window answers once, when every write landed (`beforeQuitBlock`).
 
 ## Drafts
 
-- Restore drops no line of either text: what is typed is saved first, then the two are joined; a step that cannot keep a text calls it off. Before Restore nothing is written.
+- Restore drops no line of either text: what is typed is saved first, then the two are joined; a step that cannot keep a text calls it off. Nothing is written before.
 - A restored draft goes only when a save was read back with its text in it. A restore that is undone keeps its draft.
 - The offer stays until the person chooses. Discard has an Undo.
 - A drawing's draft never goes into a note; tasks go only to To Do mode.
@@ -72,7 +73,7 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 
 ## Testing
 
-- Crash safety is shown by fault injection: after an abort at any step, files and journal together hold every character typed.
+- Crash safety is shown by faults: after an abort at any step, files and journal together hold every character typed.
 - Also required: the round trip `setEditorBody(editorBody(c)) === c`, the transition matrix, and that typing, deleting and leaving leaves no empty file.
 - The decisions live in `noteComposerBlock`, tested, not inline.
 
