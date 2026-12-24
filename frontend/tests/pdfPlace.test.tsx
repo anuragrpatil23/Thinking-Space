@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePdfPlaceBlock } from '@/components/lego_blocks/hooks/shared/usePdfPlaceBlock'
+import { useScrollHidesTitleBlock } from '@/components/lego_blocks/hooks/shared/useScrollHidesTitleBlock'
 import { currentPdfPageBlock } from '@/services/lego_blocks/units/pdfCurrentPageBlock'
 
 // A pane of 100 pages, each `pageHeight` tall, that scrolls as a browser's would.
@@ -49,6 +50,11 @@ describe('where the reader is in a PDF', () => {
     pageHeight = 600
     rerender({ ...props, viewportWidth: 600, displayedScale: 0.6 })
     expect(pane.scrollTop).toBeCloseTo(49 * 600 + 0.3 * 600, 0)
+  })
+
+  it('knows the page when the place was put back before it could listen', () => {
+    pane.scrollTop = 14_300
+    expect(open().setPageNumber).toHaveBeenLastCalledWith(15)
   })
 
   it('is not moved by being hidden and shown again', () => {
@@ -107,5 +113,17 @@ describe('the page being read', () => {
   })
   it('is the last page at the end of the document', () => {
     expect(at(99_200, 1000, true)).toBe(100)
+  })
+})
+
+describe('the name of a PDF', () => {
+  it('stays when the reader opens at a remembered place, and leaves when a hand scrolls on', () => {
+    const onChromeHiddenChange = vi.fn()
+    renderHook(() => useScrollHidesTitleBlock({ viewportRef: { current: pane }, gestureActiveRef: { current: false }, ownScrollUntilRef: { current: 0 }, onChromeHiddenChange }))
+    scrollTo(14_300)
+    expect(onChromeHiddenChange).not.toHaveBeenCalled()
+    pane.dispatchEvent(new Event('wheel', { bubbles: true }))
+    scrollTo(14_400)
+    expect(onChromeHiddenChange).toHaveBeenLastCalledWith(true)
   })
 })

@@ -12,7 +12,8 @@ const ARRIVED_MS_BLOCK = 160
    there only shows blank paper rushing by. */
 const GLIDE_SCREENS_BLOCK = 3
 
-const viewTopOf = (pane: HTMLElement) =>
+/** Where reading starts in the pane: under the header and controls laid over it. */
+export const viewTopOf = (pane: HTMLElement) =>
   pane.getBoundingClientRect().top + (parseFloat(getComputedStyle(pane).scrollPaddingTop) || 0)
 
 /* Where the reader is in an open PDF: which page, the same words when the
@@ -100,6 +101,9 @@ export function usePdfPlaceBlock({ path, numPages, viewportRef, pageRefs, setPag
     pane.addEventListener('scroll', onScroll, { passive: true })
     pane.addEventListener('wheel', onHand, { passive: true })
     pane.addEventListener('touchstart', onHand, { passive: true })
+    /* The remembered place is put back before paint, and its scroll event can pass
+       before this listens: a book read last on another device stayed blank at page 1. */
+    if (pane.scrollTop > 0) look()
     return () => {
       pane.removeEventListener('scroll', onScroll)
       pane.removeEventListener('wheel', onHand)

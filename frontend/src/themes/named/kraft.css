@@ -48,6 +48,9 @@
   /* Dark in both modes: tooltips, consoles */
   --ink: 240 6% 10%;
   --ink-foreground: 240 5% 96%;
+  /* How deep a project's name is by day, and how light by night (tones.css) */
+  --project-name-day: 0.44;
+  --project-name-night: 0.77;
   /* The main action, focus, what is on */
   --primary: 0 0% 9%;
   --primary-foreground: 0 0% 100%;
@@ -62,9 +65,6 @@
   --warning: 26 90% 37%;
   --destructive: 0 72% 48%;
 }
-
-/* The sidebar is brown paper, darker than the page: a project's name on it is deeper (tones.css). */
-[data-ltm-theme='kraft']:not(.dark) .ltm-window-part { --project-name-day: 0.44; }
 
 .dark[data-ltm-theme='kraft'],
 [data-ltm-theme='kraft'] .dark {
@@ -113,6 +113,9 @@
   /* Dark in both modes: tooltips, consoles */
   --ink: 37 13% 23.3%;
   --ink-foreground: 240 5% 96%;
+  /* How deep a project's name is by day, and how light by night (tones.css) */
+  --project-name-day: 0.44;
+  --project-name-night: 0.77;
   /* The main action, focus, what is on */
   --primary: 0 0% 95%;
   --primary-foreground: 0 0% 9%;

@@ -611,7 +611,7 @@ function MarkdownTextDocumentRuntimeBlock({
           {!loading && !error && <DocumentProblemBlock message={navigationError} className={isIosPhone ? 'px-3 pt-2.5' : 'px-6 pt-4'} />}
 
           {!loading && !error && content !== null && !isEditing && isExcalidrawDoc && (
-            <ExcalidrawDocumentBlock content={content} filePath={path} onOpenPath={openLinkedPath} onViewportSamplerChange={handleCanvasViewportSampler} className="flex-1 min-h-0" />
+            <ExcalidrawDocumentBlock content={content} filePath={path} onOpenPath={openLinkedPath} onViewportSamplerChange={handleCanvasViewportSampler} toolsHost={readingToolsHost} className="flex-1 min-h-0" />
           )}
 
           {!loading && !error && content !== null && !isEditing && !isExcalidrawDoc && isHtmlDoc && (

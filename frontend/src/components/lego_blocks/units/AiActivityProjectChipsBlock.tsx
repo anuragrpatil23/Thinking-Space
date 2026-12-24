@@ -21,8 +21,6 @@ interface AiActivityProjectChipsBlockProps {
   projects: ActivityProject[]
   activeProject: string | null
   onSelect: (project: string | null) => void
-  /** The sessions are still being read, so none yet is not "none". */
-  loading?: boolean
   /** When true, noise buckets ([auto-commit], [telegram]) are hidden. */
   hideNoise?: boolean
 }
@@ -31,7 +29,6 @@ export default function AiActivityProjectChipsBlock({
   projects,
   activeProject,
   onSelect,
-  loading = false,
   hideNoise = true,
 }: AiActivityProjectChipsBlockProps) {
   const { hostRef, isDark } = useDarkModeClassBlock()
@@ -43,7 +40,7 @@ export default function AiActivityProjectChipsBlock({
   if (visible.length === 0) {
     return (
       <div className="text-xs text-muted-foreground">
-        {loading ? 'Loading sessions…' : 'No projects in these days.'}
+        No projects in these days.
       </div>
     )
   }

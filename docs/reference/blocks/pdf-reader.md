@@ -80,6 +80,13 @@ react-pdf's `<Page>`.
   pill once the title is away; with the header hidden it floats from the start.
   In focus mode (full screen) the pill stays on screen while you scroll; only
   the page scrubber at the bottom hides and returns.
+- **Opening at the remembered place is not the reader scrolling** (2026-12-24).
+  It slid the name away before anybody had touched the page, so
+  `useScrollHidesTitleBlock` waits for the first wheel, touch, click or key. The
+  place is kept and put back at the first line under the header
+  (`viewTopOf`), and `usePdfPlaceBlock` looks once when it starts to listen:
+  the scroll of a place read on another device can pass before that, and the
+  book stayed blank at page 1.
 - `pdfWorkerBlock.ts` — where pdf.js finds its worker. The reader loads only when
   a PDF is opened, so nothing else may assume pdf.js is set up: whoever opens a
   PDF calls `configurePdfWorkerBlock()` first (the reading digest's text pass
