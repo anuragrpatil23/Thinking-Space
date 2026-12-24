@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import { getVaultAssetIndexRecords, getVaultFileIndexRecords, onCacheTablesWrittenBlock } from '@/services/lego_blocks/integrations/dbBlock'
+import { getVaultIndexPaths, getVaultIndexRecordsByPaths, onCacheTablesWrittenBlock } from '@/services/lego_blocks/integrations/dbBlock'
+import { listMarkBlock } from '@/services/lego_blocks/units/contentHashBlock'
 
 // A sync writes its tables one after the other; one look after the last of them is enough.
 const SETTLE_MS = 250
 
-/** What the index says of the vault's files, as one line to compare: every path, and for `edits` files when they changed. */
+/** What the index says of the vault's files, as a short mark to compare: every path, and for `edits` files when they changed. */
 async function listed(edits: (path: string) => boolean): Promise<string> {
-  const [notes, others] = await Promise.all([getVaultFileIndexRecords(), getVaultAssetIndexRecords()])
-  return [...notes, ...others].map(file => edits(file.path) ? `${file.path}:${file.mtime}:${file.size}` : file.path).sort().join('\n')
+  const paths = await getVaultIndexPaths()
+  const edited = await getVaultIndexRecordsByPaths(paths.filter(edits))
+  return `${listMarkBlock(paths)} ${listMarkBlock(edited.map(file => `${file.path}:${file.mtime}:${file.size}`))}`
 }
 
 /**

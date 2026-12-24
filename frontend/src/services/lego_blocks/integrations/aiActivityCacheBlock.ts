@@ -19,6 +19,7 @@
 // hook and the activity panel never duplicate the vault walk.
 
 import type { VaultFS, VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
+import { rareWriteBlock } from '@/services/lego_blocks/units/rareWriteBlock'
 import { walkedNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
 import { walkVaultFoldersBlock } from '@/services/lego_blocks/integrations/walkVaultFoldersBlock'
 import {
@@ -48,7 +49,7 @@ import {
 import {
   readAiActivityCacheStoreBlock,
   resetAiActivityCacheStoreBlock,
-  writeAiActivityCacheStoreBlock,
+  keepAiActivityCacheBlock,
   type AiActivityCacheFile,
 } from '@/services/lego_blocks/integrations/aiActivityCacheStoreBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -173,7 +174,7 @@ async function readCache(fs: VaultFS): Promise<CacheFile> {
 }
 
 async function writeCache(fs: VaultFS, cache: CacheFile): Promise<void> {
-  await writeAiActivityCacheStoreBlock(fs, cache, vaultRootKey())
+  await keepAiActivityCacheBlock(fs, cache, vaultRootKey())
 }
 
 export interface LoadResult {
@@ -191,6 +192,11 @@ export interface LoadResult {
 let _snapshot: { result: LoadResult; ts: number } | null = null
 let _inflight: Promise<LoadResult> | null = null
 
+/** For the next start, which shows it until its own load is there: a copy of everything, so not at each load. */
+const snapshotWriter = rareWriteBlock(async () => {
+  if (_snapshot) await writePersistedAiActivitySnapshotBlock(CACHE_VERSION, vaultRootKey(), _snapshot.result.sessions)
+}, { everyMs: 15 * 60_000, hiddenMs: 5 * 60_000 })
+
 export function getCachedSnapshot(): LoadResult | null {
   return _snapshot?.result ?? null
 }
@@ -198,6 +204,7 @@ export function getCachedSnapshot(): LoadResult | null {
 export function clearAiActivitySnapshot(): void {
   _snapshot = null
   _inflight = null
+  snapshotWriter.drop()
   resetAiActivityCacheStoreBlock()
   // Drop the device-persisted snapshot too — callers clear when the session
   // sources change, and a stale seed would resurrect excluded sessions for a
@@ -574,7 +581,7 @@ export async function loadAiActivity(
     setWakingTimesBlock(wakingTimesBlock(writingSpansBlock(result.sessions)))
     _snapshot = { result, ts: Date.now() }
     _inflight = null
-    void writePersistedAiActivitySnapshotBlock(CACHE_VERSION, vaultRootKey(), result.sessions)
+    void snapshotWriter.ask()
     notifySnapshotListeners()
     return result
   }).catch(err => {

@@ -1,16 +1,15 @@
 // Device-local IndexedDB persistence for AI-activity data.
 //
-// Two records, both keyed to (CACHE_VERSION, vaultRoot):
+// Two kinds of record, both keyed to (CACHE_VERSION, vaultRoot):
 //   - snapshot: the final deduped session list from the last successful load.
 //     A cold app launch (iOS kills the WKWebView whenever the app backgrounds;
 //     an Electron relaunch loses the module-level snapshot) paints from this
 //     instantly while the real vault load runs in the background.
-//   - disk-cache mirror: the parsed contents of the vault's shared month
-//     files (`.thinking-space/ai-activity-cache/`, see
-//     aiActivityCacheStoreBlock), tagged with their combined stat
-//     fingerprint. When no month changed, the loader skips the multi-MB
-//     bridge reads + JSON.parse entirely (on iOS those reads also risk an
-//     iCloud re-download stall).
+//   - mirrored months: the parsed contents of the vault's shared month files
+//     (`.thinking-space/ai-activity-cache/`, see aiActivityCacheStoreBlock), a
+//     row each, tagged with the file's stat fingerprint. A month whose file did
+//     not change skips the multi-MB bridge read + JSON.parse (on iOS those reads
+//     also risk an iCloud re-download stall), and one that did costs only itself.
 //
 // This is derived data only — the vault stays the source of truth (locked
 // decision #3), and a version or vaultRoot mismatch simply falls back to the
@@ -29,22 +28,23 @@ interface AiActivitySnapshotRecord {
   sessions: ParsedSession[]
 }
 
-interface AiActivityDiskCacheMirrorRecord {
-  /** Fixed key — one mirror per storage partition. */
-  id: string
-  version: number
-  vaultRoot: string
-  /** `${mtime}:${size}` of the vault cache file this mirror was parsed from. */
+export interface AiActivityMirroredMonthBlock {
+  month: string
+  /** `${mtime}:${size}` of the month's file as it was read or written. */
   fingerprint: string
   sessions: Record<string, ParsedSession>
   updatedAt: number
-  /** Month → hash of what its file says, on the device that writes the files; none in a mirror from before 2026-12-24. */
-  hashes?: Record<string, string>
+  /** What the file says, as a short hash; on the device that writes the files. */
+  hash?: string
+}
+interface AiActivityMirroredMonthRecord extends AiActivityMirroredMonthBlock {
+  version: number
+  vaultRoot: string
 }
 
 class AiActivitySnapshotDB extends Dexie {
   snapshots!: Table<AiActivitySnapshotRecord>
-  diskCacheMirrors!: Table<AiActivityDiskCacheMirrorRecord>
+  months!: Table<AiActivityMirroredMonthRecord>
 
   constructor() {
     super('ThinkingSpaceAiActivitySnapshot')
@@ -52,6 +52,8 @@ class AiActivitySnapshotDB extends Dexie {
       snapshots: '&id',
       diskCacheMirrors: '&id',
     })
+    // One row held every month, and was written whole for each change.
+    this.version(2).stores({ diskCacheMirrors: null, months: '&month' })
   }
 }
 
@@ -104,41 +106,36 @@ export async function clearPersistedAiActivitySnapshotBlock(): Promise<void> {
   }
 }
 
-export async function readPersistedDiskCacheMirrorBlock(
+/** The mirrored months whose file is still as it was: `fingerprints` says how each is now. */
+export async function readMirroredMonthsBlock(
   version: number,
   vaultRoot: string,
-  fingerprint: string,
-): Promise<Pick<AiActivityDiskCacheMirrorRecord, 'sessions' | 'updatedAt' | 'hashes'> | null> {
+  fingerprints: ReadonlyMap<string, string>,
+): Promise<AiActivityMirroredMonthBlock[]> {
+  if (fingerprints.size === 0) return []
   try {
-    const rec = await getDb().diskCacheMirrors.get(RECORD_ID)
-    if (!rec || rec.version !== version || rec.vaultRoot !== vaultRoot) return null
-    if (rec.fingerprint !== fingerprint) return null
-    if (!rec.sessions || typeof rec.sessions !== 'object') return null
-    return { sessions: rec.sessions, updatedAt: rec.updatedAt, hashes: rec.hashes }
+    const rows = await getDb().months.bulkGet([...fingerprints.keys()])
+    return rows.filter((row): row is AiActivityMirroredMonthRecord => row !== undefined && row.version === version
+      && row.vaultRoot === vaultRoot && row.fingerprint === fingerprints.get(row.month) && Boolean(row.sessions) && typeof row.sessions === 'object')
   } catch {
-    return null
+    return []
   }
 }
 
-export async function writePersistedDiskCacheMirrorBlock(
+/** Mirror these months; one that has no file any more (it is not in `there`) goes. */
+export async function writeMirroredMonthsBlock(
   version: number,
   vaultRoot: string,
-  fingerprint: string,
-  sessions: Record<string, ParsedSession>,
-  updatedAt: number,
-  hashes: Record<string, string>,
+  months: AiActivityMirroredMonthBlock[],
+  there: Iterable<string>,
 ): Promise<void> {
   try {
-    await getDb().diskCacheMirrors.put({
-      id: RECORD_ID,
-      version,
-      vaultRoot,
-      fingerprint,
-      sessions,
-      updatedAt,
-      hashes,
-    })
+    const { months: table } = getDb()
+    const known = new Set(there)
+    const gone = (await table.toCollection().primaryKeys() as string[]).filter(month => !known.has(month))
+    if (gone.length > 0) await table.bulkDelete(gone)
+    if (months.length > 0) await table.bulkPut(months.map(month => ({ ...month, version, vaultRoot })))
   } catch {
-    // Persistence failures are silent — next load re-reads the vault file.
+    // Persistence failures are silent — next load re-reads the vault's files.
   }
 }

@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const index = vi.hoisted(() => ({ notes: [] as { path: string; mtime: number; size: number }[], written: undefined as undefined | (() => void) }))
 vi.mock('@/services/lego_blocks/integrations/dbBlock', () => ({
-  getVaultFileIndexRecords: async () => index.notes,
-  getVaultAssetIndexRecords: async () => [],
+  getVaultIndexPaths: async () => index.notes.map(note => note.path),
+  getVaultIndexRecordsByPaths: async (paths: string[]) => index.notes.filter(note => paths.includes(note.path)),
   onCacheTablesWrittenBlock: (_tables: string[], listener: () => void) => { index.written = listener; return () => { index.written = undefined } },
 }))
 
