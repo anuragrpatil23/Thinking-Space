@@ -31,12 +31,12 @@ The same outside a screen, for a sync or a row action:
 
 | Piece | What it does |
 |---|---|
-| `loadTabRecordsOrch`, `loadTabThingsOrch` | The records (`{ records, unreadable }`), or the things in use, outside a screen: a sync's `things`. |
-| `addTabRecordOrch`, `updateTabRecordOrch`, `updateTabLogRowOrch` | The hooks' `add` and `update` outside a screen, for a sync that changes what is kept, and for the save of a `useTabDraftBlock`. They throw when they fail; the hooks say it in a notice instead. What is on screen follows by itself. |
-| `loadTabLogRowsOrch` | A log's rows outside a hook, for one figure from each of many logs. |
-| `appendTabLogRowOrch` | Adds a row outside a hook. Show your own notice. |
-| `appendTabLogRowsOrch` | Many rows in one write. With a `key`, rows already there are replaced. |
-| `loadTabSettingsOrch` | Those choices outside a screen: `const { settings } = await loadTabSettingsOrch(tabId, DEFAULTS)`. For a sync. |
+| `loadTabRecordsOrch`, `loadTabThingsOrch` | The records (`{ records, unreadable }`), or the things in use: a sync's `things`. |
+| `addTabRecordOrch`, `updateTabRecordOrch`, `updateTabLogRowOrch` | The hooks' `add` and `update`, for a sync that changes what is kept, and the save of a `useTabDraftBlock`. They throw when they fail; the hooks say it in a notice instead. What is on screen follows by itself. |
+| `loadTabLogRowsOrch` | A log's rows, for one figure from each of many logs. |
+| `appendTabLogRowOrch` | Adds a row. Show your own notice. |
+| `appendTabLogRowsOrch` | Many in one write. With a `key`, rows already there are replaced. |
+| `loadTabSettingsOrch` | Those choices: `const { settings } = await loadTabSettingsOrch(tabId, DEFAULTS)`. For a sync. |
 
 Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 
@@ -44,7 +44,7 @@ Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 
 | Piece | What it does |
 |---|---|
-| `useTabLoadBlock` | Loads anything, with the three moments every view has: `const gaps = useTabLoadBlock({ tab: TAB, name: 'gaps', load: readGaps, watch: 'Garden/gaps' })` (`TabLoadOptionsBlock`) → `{ status, value, error, reload, setValue }` (a `TabLoadBlock`). The last answer shows at once when the page is opened again; a look that finds nothing new gives the same object back, so nothing is drawn again; a later look that fails keeps it and says why in `error`, so show both. `watch` is the vault folder or file it is read from (or a function of the answer): a change there is heard on the desktop and read once it settles. Where nothing can be heard (the phone, the web, no `watch`) coming back reads it again. No timer, and nothing is read behind another place. `keep: 'device'` also keeps the answer for the next start, for plain data. Your own records, logs and settings have hooks of their own, above. |
+| `useTabLoadBlock` | Loads anything: `const gaps = useTabLoadBlock({ tab: TAB, name: 'gaps', load: readGaps, watch: 'Garden/gaps' })` (`TabLoadOptionsBlock`) → `{ status, value, error, reload, setValue }` (a `TabLoadBlock`). The last answer shows at once when the page is opened again; a look that finds nothing new gives the same object back, so nothing is drawn again; a later look that fails keeps it and says why in `error`, so show both. `watch` is the vault folder or file it is read from (or a function of the answer): a change there is heard on the desktop and read once it settles. Where nothing can be heard (the phone, the web, no `watch`) coming back reads it again. No timer, and nothing is read behind another place. `keep: 'device'` also keeps the answer for the next start, for plain data. Your own records, logs and settings have hooks of their own, above. |
 
 ## Files of any kind
 
@@ -63,15 +63,16 @@ For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): dro
 
 ## Any text file in the vault
 
-For a tab that works on what the person already keeps: their notes, a CSV another program writes, a folder of transcripts. A tab may read and write the whole vault; there is no list of folders and nothing to allow first. A path is from the top of the vault (`projects/garden.md`). Hidden folders and files (`.git`, `.obsidian`, `.thinking-space`) are the apps' own and are refused. Load with these inside `useTabLoadBlock`, so the page follows the files.
+For what the person already keeps: their notes, a CSV another program writes, a folder of transcripts. A tab may read and write the whole vault; nothing is allowed first. A path is from the top of the vault (`projects/garden.md`). Hidden ones (`.git`, `.obsidian`, `.thinking-space`) are the apps' own and refused. Load inside `useTabLoadBlock`: the page follows the files.
 
 | Piece | What it does |
 |---|---|
 | `readTabVaultTextOrch` | `await readTabVaultTextOrch(path)` → the file's text, or `null` only when there certainly is no such file. Throws when it is there and cannot be read (iCloud has not brought it down, no permission): show that, never treat it as empty. |
 | `readTabVaultNoteOrch` | A markdown note taken apart: `{ fields, body, text }` (a `TabVaultNoteBlock`), or `null`. `fields` is what stands between the `---` lines, a day as `"2026-12-23"`; check each before using it, for anyone may have typed it. `text` is the whole file, for `was` below. |
 | `listTabVaultFilesOrch` | `await listTabVaultFilesOrch('projects', { deep: true, extensions: ['.md'] })` (`TabVaultListOptionsBlock`) → `TabFileBlock`s (`path, name, size, modified`), by path. `deep` goes into the folders inside it; `''` is the whole vault. A folder that is not there gives `[]`; one that cannot be read throws. On a phone, a file not downloaded yet can be missing from the list. |
-| `writeTabVaultTextOrch` | `await writeTabVaultTextOrch(tabId, path, text, { was })`. `was` is the text you read before making the change, or `null` for a new file (its folder is made). If the file says something else by now, nothing is written and it throws. On the desktop a write that is cut off leaves the old file whole; no copy of the old text is kept after a good write. Change the smallest part of what you read, so the rest of the person's file stays as they wrote it. There is no delete: [`trashTabFilesOrch`](#files-of-any-kind). The gallery's Files view shows the whole of it. |
-| `TabVaultFileChangedBlock` | **An error, not something to draw.** What `writeTabVaultTextOrch` throws when the file changed meanwhile: `path`, and `now`, the text there now (`null` when it is gone). Offer both, and to save again pass `was: error.now`. |
+| `writeTabVaultTextOrch` | `await writeTabVaultTextOrch(tabId, path, text, { was })`. `was` is the text you read before making the change, or `null` for a new file (its folder is made). If the file says something else by now, nothing is written and it throws. A write that is cut off leaves the old file whole; no copy of the old text is kept. Change the smallest part, so the rest stays as the person wrote it. There is no delete: [`trashTabFilesOrch`](#files-of-any-kind). The gallery's Files view shows it. |
+| `changeTabVaultTextOrch` | `await changeTabVaultTextOrch(tabId, path, now => next)`: for a change that is right whatever the file says by now (a row added), also when another window writes at the same time. `now` is `null` when there is no file; answer the whole new text, or `null` to leave it. May be asked twice. |
+| `TabVaultFileChangedBlock` | **An error, not something to draw.** What `writeTabVaultTextOrch` throws when the file changed meanwhile: `path`, and `now`, the text there now (`null` when it is gone). Offer both; to save again pass `was: error.now`. |
 
 ## Kept for a while
 

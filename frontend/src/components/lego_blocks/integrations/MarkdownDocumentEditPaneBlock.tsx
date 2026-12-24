@@ -6,6 +6,7 @@ import { resolveWikilinkAssetTargetOrch, resolveWikilinkTargetOrch } from '@/ser
 import { openFileInNewTabOrch } from '@/services/orchestrators/fileSystemOrch'
 import MarkdownRichEditorBlock, { type MarkdownRichEditorBlockHandle } from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
 import { DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import type { EditorCursorHintBlock } from '@/components/lego_blocks/units/editorCursorHintBlock'
 import { cn } from '@/lib/utils'
 import { type StewardMetadataSuggestion } from '@/services/orchestrators/stewardMetadataOrch'
 import { type NoteFindQuery } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
@@ -70,7 +71,7 @@ export default function MarkdownDocumentEditPaneBlock({
   openLinkedPath: ((path: string) => void) | undefined
   openRelatedThoughtPath: ((path: string) => void) | undefined
   path: string
-  pendingEditCaretHintRef: MutableRefObject<{ before: string; after: string; } | null>
+  pendingEditCaretHintRef: MutableRefObject<EditorCursorHintBlock | null>
   reportEditFindMatches: (next: { count: number; current: number; }) => void
   saveError: string | null
   saving: boolean

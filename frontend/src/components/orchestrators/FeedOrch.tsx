@@ -14,6 +14,7 @@ import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { loadRssItemByIdOrch, readRssFeedPreferencesOrch } from '@/services/orchestrators/rssFeedOrch'
 import type { RssArticleNavStateBlock, RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import { cn } from '@/lib/utils'
 
 /* The Feed: everything the person follows, and the article they are reading beside it.
 
@@ -104,8 +105,9 @@ export default function FeedOrch() {
     <FeedThemeDigestViewBlock entry={digest} feeds={feeds} onOpenItem={openFromDigest} onClose={digestScreen.close} />
   ) : null
 
-  // On a phone the open article is the next screen
-  if (phone && reader) return <div className="ltm-page-push-in h-full min-h-0">{reader}</div>
+  // On a phone the open article is the next screen. In the same place of the same tree as beside the list: an iPad's
+  // window made narrow and wide again keeps the reader, and where one was in the article.
+  const isReaderAlone = phone && reader !== null
 
   const list = (
     <RssFeedPanelBlock
@@ -123,7 +125,7 @@ export default function FeedOrch() {
   )
 
   return (
-    <div data-ltm-corner-paper="page" className="flex h-full min-h-0 flex-col bg-paper">
+    <div data-ltm-corner-paper={isReaderAlone ? undefined : 'page'} className={isReaderAlone ? 'ltm-page-push-in h-full min-h-0' : 'flex h-full min-h-0 flex-col bg-paper'}>
       {!phone && <header className="flex min-h-[52px] shrink-0 items-center justify-between gap-x-4 border-b border-border py-2 pl-7 pr-5">
         <h1 className="min-w-0 text-heading font-bold leading-tight tracking-tight">Feed</h1>
         <Button variant="outline" onClick={() => navigate('/settings?tab=rss')}>
@@ -131,17 +133,17 @@ export default function FeedOrch() {
           Sources
         </Button>
       </header>}
-      {phone ? <div className="min-h-0 flex-1">{list}</div> : (
-        <div className="min-h-0 flex-1 [container-type:inline-size]">
-          <div data-reading={Boolean(reader)} className="ltm-list-beside-page grid h-full grid-cols-[clamp(480px,50%,620px)_minmax(0,1fr)] [@container(max-width:700px)]:grid-cols-[320px_minmax(0,1fr)]">
-            {list}
-            {/* An article can be a web page, which is square: it is cut here, where it stands. */}
-            <div data-ltm-corner-paper="page" className="min-h-0 min-w-0 overflow-hidden border-l border-border">
+      <div className={cn('min-h-0', isReaderAlone ? 'h-full' : 'flex-1', !phone && '[container-type:inline-size]')}>
+        <div data-reading={Boolean(reader)} className={phone ? 'h-full min-h-0' : 'ltm-list-beside-page grid h-full grid-cols-[clamp(480px,50%,620px)_minmax(0,1fr)] [@container(max-width:700px)]:grid-cols-[320px_minmax(0,1fr)]'}>
+          {!isReaderAlone && list}
+          {/* An article can be a web page, which is square: it is cut here, where it stands. */}
+          {(!phone || reader) && (
+            <div data-ltm-corner-paper={phone ? undefined : 'page'} className={phone ? 'h-full min-h-0' : 'min-h-0 min-w-0 overflow-hidden border-l border-border'}>
               {reader ?? <EmptyStateBlock fill icon={APP_ICONS.feed} title="Pick an article on the left" />}
             </div>
-          </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   )
 }

@@ -12,7 +12,7 @@ export default function CodeDocumentBodyBlock({ isIosPhone, hold, ...view }: Com
 }) {
   return (
     <div
-      className={cn(isIosPhone ? 'px-2 py-3' : 'px-4 py-5')}
+      className={cn(isIosPhone ? 'px-2 pt-3 pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]' : 'px-4 py-5')}
       onPointerDown={hold.handleViewPointerDown}
       onPointerMove={hold.handleViewPointerMove}
       onPointerUp={hold.clearLongPressTimer}

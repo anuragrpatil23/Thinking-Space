@@ -33,6 +33,8 @@ Toggle: Settings → Reading and writing (`livePreviewSyntaxHiding` in `markdown
 
 Decided 2026-07-17: uniform hold-to-edit kills accidental single-click edits on Electron/desktop and matches the touch gesture — no single-click-to-edit anywhere.
 
+**A finger's tap in the empty paper under the last line** (2026-12-25, `useTapBelowToWriteBlock`) starts writing there, at the end, as Notes does, whatever the toggle says. Only a finger: a mouse and the Pencil do nothing there. A tap on the words, a link or a checkbox, a scroll, a hold, and a tap that only puts a selection or a bar away stay what they are (`useFingerTapBlock`, shared with the book reader). The tap itself changes nothing in the file. `tapBelowToWrite.test.tsx`.
+
 Remaining phases: tables-as-widgets, click-position→cursor mapping, per-profile decoration routing.
 
 ## Every small text box is the same editor

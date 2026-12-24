@@ -16,6 +16,10 @@ import { type ReadingMarkSourceBlock } from '@/services/lego_blocks/units/readin
 import type { Components, Options } from 'react-markdown'
 import type { MarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
 
+/** Around the text. On the phone its end stands clear of the dock; on both there is a finger's room under the last line, to write on there. */
+const PHONE_ROOM = 'px-5 pt-1 pb-[calc(var(--ltm-safe-bottom,0px)+8.5rem)] [&_h1:first-child]:mt-3'
+const ROOM = 'px-8 py-7 [html[data-ltm-ios]_&]:pb-16'
+
 /** A markdown document being read: the rendered view and its panels. Moved out of MarkdownDocumentBlock.tsx unchanged (2026-12-18). */
 export default function MarkdownDocumentViewPaneBlock({
   clearLongPressTimer,
@@ -129,7 +133,7 @@ export default function MarkdownDocumentViewPaneBlock({
       <DocumentAiReadSlotBlock path={path} className={cn(isIosPhone ? 'px-5 pt-4' : 'px-8 pt-6')} />
 
       <div
-        className={cn('space-y-2', isIosPhone ? 'px-5 pb-5 pt-1 [&_h1:first-child]:mt-3' : 'px-8 py-7')}
+        className={cn('space-y-2', isIosPhone ? PHONE_ROOM : ROOM)}
         onPointerDown={handleViewPointerDown}
         onPointerMove={handleViewPointerMove}
         onPointerUp={clearLongPressTimer}

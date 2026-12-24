@@ -50,7 +50,7 @@ export { saveTabFilesOrch, listTabFilesOrch, hashTabFileOrch, moveTabFileOrch, t
 export { trashTabFilesOrch, type TabTrashResultBlock } from '@/services/orchestrators/tabFileTrashOrch'
 
 // ── Any text file in the vault ──
-export { readTabVaultTextOrch, readTabVaultNoteOrch, listTabVaultFilesOrch, writeTabVaultTextOrch, TabVaultFileChangedBlock, type TabVaultNoteBlock, type TabVaultListOptionsBlock } from '@/services/orchestrators/tabVaultFilesOrch'
+export { readTabVaultTextOrch, readTabVaultNoteOrch, listTabVaultFilesOrch, writeTabVaultTextOrch, changeTabVaultTextOrch, TabVaultFileChangedBlock, type TabVaultNoteBlock, type TabVaultListOptionsBlock } from '@/services/orchestrators/tabVaultFilesOrch'
 
 // ── Kept for a while ──
 export { useTabChoiceBlock } from '@/components/lego_blocks/hooks/useTabChoiceBlock'

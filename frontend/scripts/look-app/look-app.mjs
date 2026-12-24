@@ -242,15 +242,17 @@ const checks = {
     const path = 'Files/Made up.epub'
     writeFileSync(join(room.vault, path), await madeUpEpub('one', 12))
     await go(page, fileRoute(path))
+    // Its chapters only: an empty frame of the page has nothing that answers
+    const chapters = () => page.frames().filter((frame) => frame.url().startsWith('blob:'))
     const inBook = (words) => until(`"${words}" in the book`, async () => {
-      for (const frame of page.frames()) if ((await frame.evaluate(() => document.body?.innerText ?? '').catch(() => '')).includes(words)) return true
+      for (const frame of chapters()) if ((await frame.evaluate(() => document.body?.innerText ?? '').catch(() => '')).includes(words)) return true
       return false
     })
     await inBook('Edition one chapter 1')
     for (let turn = 0; turn < 4; turn += 1) { await page.keyboard.press('ArrowRight'); await sleep(900) }
     const before = await until('the place in the book', () => place('thinkspc:epub-reading-positions', path))
     let chapter = 0
-    for (const frame of page.frames()) chapter = Number((await frame.evaluate(() => document.body?.innerText ?? '').catch(() => '')).match(/Edition one chapter (\d+)/)?.[1] ?? chapter)
+    for (const frame of chapters()) chapter = Number((await frame.evaluate(() => document.body?.innerText ?? '').catch(() => '')).match(/Edition one chapter (\d+)/)?.[1] ?? chapter)
     await picture('replaced-book-1')
     writeFileSync(join(room.vault, path), await madeUpEpub('two, later', 12))
     await inBook(`Edition two, later chapter ${chapter}`)

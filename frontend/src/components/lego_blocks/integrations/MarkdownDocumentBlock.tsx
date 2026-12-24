@@ -8,6 +8,7 @@ import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILay
 import { useMarkdownHeaderMenuEntriesBlock } from '@/components/lego_blocks/hooks/useMarkdownHeaderMenuEntriesBlock'
 import type { EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
 import { useDocumentRenameBlock } from '@/components/lego_blocks/hooks/shared/useDocumentRenameBlock'
+import FindBarRoomBlock from '@/components/lego_blocks/units/FindBarRoomBlock'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
 import { canChangeVaultPathsOrch } from '@/services/orchestrators/fileSystemOrch'
@@ -169,9 +170,10 @@ function MarkdownTextDocumentRuntimeBlock({
     path, kind, content, loading, errored: error !== null, active, isEditing, countsAsReading, surfaceRef, scrollRef: contentScrollRef,
   })
 
-  // Holding goes into the editor at the place held, on every device. A click stays reading.
+  // Holding goes into the editor at the place held, on every device; a finger's tap under the last line, at the end. A click stays reading.
   const longPressToEditActive = editorSettings.livePreviewSyntaxHiding && kind.canHoldToEdit
-  const hold = useHoldToEditBlock({ enabled: longPressToEditActive && !loading && !error, startEditing: editing.startEditing })
+  const wholeTextIsRead = active && isProse && !isLinkedDocument && !isEditing && !loading && !error && content !== null && !pendingFullRender
+  const hold = useHoldToEditBlock({ enabled: longPressToEditActive && !loading && !error, startEditing: editing.startEditing, isEditing, tapBelow: wholeTextIsRead, scrollRef: contentScrollRef })
   useDocumentPreloadBlock({ kind, isEditing, noteSettled: content !== null && !pendingFullRender })
 
   const hideTopBarInView = !isEditing && topBarHidden
@@ -183,8 +185,7 @@ function MarkdownTextDocumentRuntimeBlock({
   const find = useNoteFindBarBlock({ active, findCapable: isProse, isEditing, loading, headerRoom: header.isHeaderHidden ? 0 : header.headerHeight })
 
   // By the surface, not by isNativePlatform(), which is true on Electron too.
-  const isMobileNativeSurface = isIosSurface || layout.surface === 'capacitor-android'
-  const showMiniNavRail = layout.mode === 'desktop' && !isMobileNativeSurface && !isHtmlDoc
+  const showMiniNavRail = layout.mode === 'desktop' && !isIosSurface && layout.surface !== 'capacitor-android' && !isHtmlDoc
   const miniNavAiTouch = useNoteAiTouchBlock(path, showMiniNavRail)
   const properties = useDocumentPropertiesBlock({ content, draft, isEditing, setDraft: file.setDraft })
   const canRenameInHeader = canChangeVaultPathsOrch() && !kind.isExternalDocument && !isLinkedDocument && !!(onOpenPathForEdit || onOpenPath)
@@ -207,9 +208,7 @@ function MarkdownTextDocumentRuntimeBlock({
   })
   const headerMenuEntries = useMarkdownHeaderMenuEntriesBlock({ path, isIosPhone, setNavigationError })
 
-  if (!active) {
-    return <div className={cn('h-full min-h-0 bg-paper', className)} aria-hidden="true" />
-  }
+  if (!active) return <div className={cn('h-full min-h-0 bg-paper', className)} aria-hidden="true" />
 
   const stateRoom = cn(!isEditing && !isExcalidrawDoc && !isHtmlDoc && 'px-6 py-5')
   const isReady = !loading && !error && content !== null
@@ -244,6 +243,7 @@ function MarkdownTextDocumentRuntimeBlock({
         setReadingToolsHost={setReadingToolsHost} mindmapOpen={viewMindmapPanelOpen} setMindmapOpen={setViewMindmapPanelOpen}
         onClose={onClose} showCloseButton={showCloseButton} onOpenAsNotebook={onOpenAsNotebook}
       />
+      {isIosSurface && find.findBarOpen && <FindBarRoomBlock scrollRef={contentScrollRef} />}
       {loading && <div className={stateRoom}><LoadingStateBlock shape="text" label="Opening the note" /></div>}
       {error && <div className={stateRoom}><DocumentFailedBlock message={error} /></div>}
       {linkPreview.card}
