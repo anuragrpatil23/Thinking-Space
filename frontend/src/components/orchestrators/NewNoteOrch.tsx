@@ -321,12 +321,12 @@ export default function NewNoteOrch() {
     <NoteSettingsPanelBlock
       isTodo={composer.makeThisTodo}
       filename={composer.filename}
-      onFilenameChange={composer.setFilename}
+      onRename={composer.renameNote}
       todoDate={composer.todoDateStr}
       onTodoDateChange={composer.setTodoDateStr}
       todoItemCount={composer.todoItemCount}
       noteKind={composer.noteKind}
-      onNoteKindChange={composer.setNoteKind}
+      onNoteKindChange={(kind) => { void composer.chooseNoteKind(kind) }}
       folder={composer.destinationPath}
       suggestedFolders={suggestedFolders}
       onPickFolder={(path) => {

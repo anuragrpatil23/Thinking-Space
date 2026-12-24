@@ -1,7 +1,9 @@
 // Another folder for New Note. With text on screen the note goes along, by
-// `moveNoteOrch`; without, the page opens the note of that folder.
+// `moveNoteOrch`; without, the page opens the note of that folder. Another name for
+// a note that is there renames its file. And when the file is renamed or moved from
+// elsewhere (the file list), the page goes along.
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { NoteDestinationBlock } from '@/components/lego_blocks/hooks/shared/useNoteDestinationBlock'
 import type { NoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
@@ -9,8 +11,11 @@ import type { NoteJournalsBlock } from '@/components/lego_blocks/hooks/shared/us
 import type { NoteNoticesBlock } from '@/components/lego_blocks/hooks/shared/useNoteNoticesBlock'
 import type { NoteSavingBlock, NoteToSaveBlock } from '@/components/lego_blocks/hooks/shared/useNoteSavingBlock'
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
-import type { NoteKindBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { ensureMarkdownFilenameBlock, rebaseBufferOntoWriteBlock, type NoteKindBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { normalizeSegmentsBlock } from '@/services/lego_blocks/units/noteDestinationsBlock'
+import { onFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
+import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
+import { canChangeVaultPathsOrch, renameVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
 import { moveNoteOrch } from '@/services/orchestrators/moveNoteOrch'
 
 export function useNoteMoveBlock({ note, text, file, journals, saving, destination, setBase, setFilename, notices }: {
@@ -29,34 +34,40 @@ export function useNoteMoveBlock({ note, text, file, journals, saving, destinati
   const { setError, setMessage } = notices
 
   const [moving, setMoving] = useState(false)
-  const moveNote = async (base: string[], byHand: boolean, kind: Exclude<NoteKindBlock, 'todo'>) => {
+  const moveNote = async (base: string[], byHand: boolean, kind: Exclude<NoteKindBlock, 'todo'>, filename = note.filename) => {
     if (moving) return
     setMoving(true)
     setError(null)
     setMessage(null)
     try {
       const folder = byHand ? base : destination.under(base)
-      const moved = await moveNoteOrch({
-        content: contentRef.current,
-        folder: folder.join('/'),
-        filename: note.filename,
-        kind,
-        emotions: note.emotions,
-        tags: note.tags,
-        origin: {
-          path: note.targetPath,
-          lastWritten: savedRef.current,
-          sessionStart: file.foundRef.current,
-          createdHere: file.createdHereRef.current,
-        },
+      await saving.alone(async () => {
+        const content = contentRef.current
+        const moved = await moveNoteOrch({
+          content,
+          folder: folder.join('/'),
+          filename,
+          kind,
+          emotions: note.emotions,
+          tags: note.tags,
+          origin: {
+            path: note.targetPath,
+            lastWritten: savedRef.current,
+            sessionStart: file.foundRef.current,
+            createdHere: file.createdHereRef.current,
+          },
+        })
+        setBase(base, byHand)
+        setFilename(moved.filename)
+        // Typing went on meanwhile, so it is joined in.
+        const next = rebaseBufferOntoWriteBlock({ submitted: content, onDisk: moved.file.content, current: contentRef.current })
+        file.arrive(moved.path, moved.file, next, true)
+        if (next === moved.file.content) journals.note.resolve()
+        else journals.note.record({ content: next, targetPath: moved.path, createdTarget: true })
+        setMessage(`Moved to ${moved.path}.${moved.originNote}`)
       })
-      setBase(base, byHand)
-      setFilename(moved.filename)
-      file.arrive(moved.path, moved.file, moved.file.content, true)
       saving.forgetFailures()
-      journals.note.resolve()
       destination.rememberUse(folder)
-      setMessage(`Moved to ${moved.path}.${moved.originNote}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not move the note')
     } finally {
@@ -89,5 +100,45 @@ export function useNoteMoveBlock({ note, text, file, journals, saving, destinati
     goTo(destination.projects.find(({ key }) => key === projectKey)?.segments ?? [], false)
   )
 
-  return { moving, applyDestinationPath, selectProject }
+  /** Another name. False: the note keeps the one it had. */
+  const renameNote = async (typed: string): Promise<boolean> => {
+    if (!typed.trim()) return false
+    const name = ensureMarkdownFilenameBlock(typed)
+    if (name === note.filename) return true
+    // Without text, the page opens the note of that name.
+    if (!contentRef.current.trim() || note.kind === 'todo') { setFilename(name); return true }
+    setError(null)
+    if (!(await saving.saveFirst())) {
+      setError('Not renamed: this note could not be saved first.')
+      return false
+    }
+    const path = file.knownRef.current?.path
+    if (!path) return false
+    if (!canChangeVaultPathsOrch()) {
+      await moveNote(destination.base, false, note.kind, name)
+      return file.knownRef.current?.path !== path
+    }
+    try {
+      await renameVaultPathOrch(path, name)
+      return true
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not rename the note')
+      return false
+    }
+  }
+
+  const followRef = useRef((_from: string, _to: string) => {})
+  followRef.current = (from, to) => {
+    const path = file.knownRef.current?.path
+    const next = path && remapPathAfterMoveBlock(path, from, to)
+    if (!next || next === path) return
+    const folder = normalizeSegmentsBlock(next)
+    setFilename(folder.pop() ?? note.filename)
+    if (folder.join('/') !== destination.path) setBase(folder, true)
+    file.follow(next)
+    saving.forgetFailures()
+  }
+  useEffect(() => onFileMovedBlock((from, to) => followRef.current(from, to)), [])
+
+  return { moving, applyDestinationPath, selectProject, renameNote }
 }

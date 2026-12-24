@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { NoteDestinationBlock } from '@/components/lego_blocks/hooks/shared/useNoteDestinationBlock'
 import type { NoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
 import type { NoteJournalsBlock } from '@/components/lego_blocks/hooks/shared/useNoteJournalsBlock'
+import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
 import { useNoteSaveTimesBlock } from '@/components/lego_blocks/hooks/shared/useNoteSaveTimesBlock'
 import type { NoteNoticesBlock } from '@/components/lego_blocks/hooks/shared/useNoteNoticesBlock'
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
@@ -18,6 +19,7 @@ import { keepTextAsDraftBlock } from '@/services/lego_blocks/integrations/keepTe
 import { unsavedPartOfDraftBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import {
+  bufferHasUnsavedTextBlock,
   noteEditorBodyBlock,
   rebaseBufferOntoWriteBlock,
   shouldRequestSaveBlock,
@@ -58,6 +60,18 @@ function saveStateOf({ saving, isDirty, hasFailed, isInFile }: Record<'saving' |
   if (saving) return 'saving'
   if (isDirty) return hasFailed ? 'failed' : 'dirty'
   return isInFile ? 'saved' : 'idle'
+}
+
+/** Runs what writes the note one after the other. Two saves at once made a new note twice, and a save during a
+ *  move wrote to the file it was moved from. */
+function useOneAtATime() {
+  const running = useRef<Promise<unknown> | null>(null)
+  return useCallback(async <T,>(work: () => Promise<T>): Promise<T> => {
+    while (running.current) await running.current.catch(() => undefined)
+    const run = work()
+    running.current = run
+    try { return await run } finally { running.current = null }
+  }, [])
 }
 
 /** What is saved with the text. */
@@ -114,7 +128,8 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
   }
 
   const writeNote = async (submitted: string, path: string, kind: Exclude<NoteKindBlock, 'todo'>) => {
-    const version = file.known?.path === path ? file.known.version : null
+    const known = file.knownRef.current
+    const version = known?.path === path ? known.version : null
     const { path: written, onDisk } = await writeNoteOrch({
       path, version, kind, content: submitted, folder: destination.path, filename: note.filename, emotions: note.emotions, tags: note.tags,
     })
@@ -134,7 +149,7 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
    *  device or by hand. Creating it can never succeed. The two are different notes,
    *  so this one takes the next free name, and auto-save writes it there. */
   const takeNextName = async (error: unknown): Promise<boolean> => {
-    if (file.known?.version || !(error instanceof Error) || !error.message.startsWith('File already exists')) return false
+    if (file.knownRef.current?.version || !(error instanceof Error) || !error.message.startsWith('File already exists')) return false
     const taken = note.filename
     const free = await findFreeNoteFilenameBlock(destination.path, taken).catch(() => null)
     if (!free || free === taken) return false
@@ -145,7 +160,9 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
     return true
   }
 
-  const save = async () => {
+  const saveNow = async () => {
+    // Moved or renamed a moment ago: this render still has the old place. The page saves again once it is drawn.
+    if (!isTodo && file.knownRef.current?.path !== targetPath) return
     // The text as it is now: the page is told it only when typing rests.
     const submitted = text.textNow()
     const items = isTodo ? splitTodoItemsBlock(noteEditorBodyBlock(submitted, parseNoteCanvasBlock)) : []
@@ -185,8 +202,23 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
       setSaving(false)
     }
   }
+  const saveNowRef = useRef(saveNow)
+  saveNowRef.current = saveNow
+  const alone = useOneAtATime()
+  const isUnsaved = useCallback(() => bufferHasUnsavedTextBlock(contentRef.current, savedRef.current), [contentRef, savedRef])
+  const save = async () => {
+    if (isTodo) return saveNow()
+    await alone(async () => { if (contentRef.current !== savedRef.current) await saveNowRef.current() })
+  }
   const saveRef = useRef(save)
   saveRef.current = save
+
+  /** Before the note goes elsewhere. False: some of what was typed is not in its file. */
+  const saveFirst = useCallback(async (): Promise<boolean> => {
+    if (isUnsaved()) await saveRef.current()
+    return !isUnsaved()
+  }, [isUnsaved])
+  useOpenFileToSaveBlock(!isTodo && file.known?.version ? file.known.path : null, saveFirst)
 
   /** ⌘S: now, instead of when typing rests. Silent when there is nothing to do:
    *  a reflex that raises an error teaches people to stop pressing it. */
@@ -209,6 +241,8 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
     save,
     /** The save of the latest render, for what runs later than its own. */
     saveRef,
+    saveFirst,
+    alone,
     requestSave,
     saving,
     canSave,
