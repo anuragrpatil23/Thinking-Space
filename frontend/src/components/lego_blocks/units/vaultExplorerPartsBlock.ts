@@ -71,6 +71,9 @@ export interface InlineRenameState {
   value: string
 }
 
+/** Where a row's menu was asked for, and the row. */
+export interface ExplorerMenuAtBlock { x: number; y: number; path: string; kind: ExplorerPathKind }
+
 export type ExplorerViewModeBlock = 'tree' | 'compact' | 'grid'
 
 // The legacy 'list' (Numbered list) view is subsumed by compact mode; migrate

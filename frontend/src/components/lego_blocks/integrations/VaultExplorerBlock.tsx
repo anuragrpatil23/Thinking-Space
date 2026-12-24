@@ -23,12 +23,11 @@ import {
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
 import ExplorerFileInfoBlock from '@/components/lego_blocks/units/ExplorerFileInfoBlock'
 import ExplorerPathBarBlock from '@/components/lego_blocks/units/ExplorerPathBarBlock'
-import NotebookTocBlock from '@/components/lego_blocks/integrations/NotebookTocBlock'
+import ExplorerGridBlock from '@/components/lego_blocks/integrations/ExplorerGridBlock'
 import { UNIVERSAL_SEARCH_INLINE_FILTER_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
 import { useExplorerFolderLabelsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFolderLabelsBlock'
 import HighlightedNameBlock from '@/components/lego_blocks/units/HighlightedNameBlock'
 import SearchResultSummaryBlock from '@/components/lego_blocks/units/SearchResultSummaryBlock'
-import { countNotebookPages, type NotebookEntry } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
 import { WindowedRowsBlock } from '@/components/lego_blocks/units/WindowedRowsBlock'
 import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPathBlock'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
@@ -46,7 +45,6 @@ import {
   readPersistedExplorerState,
 } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import {
-  buildNotebookEntriesFromLoadedNodes,
   collectRefreshPaths,
   FOLDER_MAP_FILENAME,
   getFileIcon,
@@ -54,6 +52,7 @@ import {
   PINNED_MAP_TOOLTIP,
   setPathDragDataBlock,
   type ExplorerActionResult,
+  type ExplorerMenuAtBlock,
   type ExplorerPathKind,
   type ExplorerViewModeBlock,
   type InlineRenameState,
@@ -80,8 +79,6 @@ import { useShownUserProfileBlock } from '@/components/lego_blocks/hooks/shared/
 import { useTimeOfDayBlock } from '@/components/lego_blocks/hooks/shared/useTimeOfDayBlock'
 import { sessionProjectsBlock, sessionProjectsLabelBlock } from '@/services/lego_blocks/units/sessionProjectsBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
-import { writeSortOrdersBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
-import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
 
 function VaultExplorerBlockInner({
   loadEntries,
@@ -153,7 +150,7 @@ function VaultExplorerBlockInner({
   const [compactSearchOpen, setCompactSearchOpen] = useState(false)
   const calmSearchInputRef = useRef<HTMLInputElement | null>(null)
   const [dropOverPath, setDropOverPath] = useState<string | null>(null)
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; path: string; kind: ExplorerPathKind } | null>(null)
+  const [contextMenu, setContextMenu] = useState<ExplorerMenuAtBlock | null>(null)
   const [pendingRename, setPendingRename] = useState<PendingRenameState | null>(null)
   const [inlineRename, setInlineRename] = useState<InlineRenameState | null>(null)
   const [showInfoPanel, setShowInfoPanel] = useState(false)
@@ -362,86 +359,6 @@ function VaultExplorerBlockInner({
   }, [canDropNodes, canDropPaths, loadPath, loadedPaths, onDropNode, onMovePath])
 
   const isExpanded = useCallback((path: string) => expandedPaths.includes(path), [expandedPaths])
-
-  const filteredNotebookEntries = useMemo(() => {
-    const notebookEntries = buildNotebookEntriesFromLoadedNodes(nodes, expandedPaths)
-    if (!normalizedQuery) return notebookEntries
-
-    function filterEntries(items: NotebookEntry[]): NotebookEntry[] {
-      const next: NotebookEntry[] = []
-
-      for (const item of items) {
-        if (item.kind === 'file') {
-          if (pathMatchesSearch(item.path)) next.push(item)
-          continue
-        }
-
-        const children = item.children ? filterEntries(item.children) : []
-        if (pathMatchesSearch(item.path) || children.length > 0) {
-          next.push({ ...item, children })
-        }
-      }
-
-      return next
-    }
-
-    return filterEntries(notebookEntries)
-  }, [expandedPaths, nodes, normalizedQuery, pathMatchesSearch])
-
-  const handleNotebookReorderFiles = useCallback(async (folderPath: string, orderedPaths: string[]) => {
-    try {
-      await writeSortOrdersBlock(orderedPaths)
-      await writeNotebookSidecarBlock(folderPath, orderedPaths)
-      void loadPath(folderPath, true)
-    } catch (err) {
-      console.error('Failed to persist explorer notebook reorder:', err)
-    }
-  }, [loadPath])
-
-  const handleNotebookSelectPage = useCallback((path: string) => {
-    setSelectedFilePath(path)
-    setSelectedFolderPath(getParentPath(path))
-    onSelectFile?.(path)
-    onOpenFile(path)
-  }, [onOpenFile, onSelectFile])
-
-  const handleNotebookSelectFolder = useCallback((path: string) => {
-    setSelectedFilePath(null)
-    setSelectedFolderPath(path)
-  }, [])
-
-  const handleNotebookEntryContextMenu = useCallback((entry: NotebookEntry, event: React.MouseEvent) => {
-    event.preventDefault()
-    event.stopPropagation()
-    if (entry.kind === 'file') {
-      setSelectedFilePath(entry.path)
-      setSelectedFolderPath(getParentPath(entry.path))
-    } else {
-      setSelectedFolderPath(entry.path)
-    }
-    setContextMenu({
-      x: event.clientX,
-      y: event.clientY,
-      path: entry.path,
-      kind: entry.kind,
-    })
-  }, [])
-
-  const handleNotebookEntryContextMenuRequest = useCallback((entry: NotebookEntry, anchorRect: DOMRect) => {
-    if (entry.kind === 'file') {
-      setSelectedFilePath(entry.path)
-      setSelectedFolderPath(getParentPath(entry.path))
-    } else {
-      setSelectedFilePath(null)
-      setSelectedFolderPath(entry.path)
-    }
-    setContextMenu({
-      x: anchorRect.left + Math.min(anchorRect.width / 2, 24),
-      y: anchorRect.top + Math.min(anchorRect.height / 2, 16),
-      path: entry.path,
-      kind: entry.kind,
-    })
-  }, [])
 
   const rowRefKey = useCallback((kind: ExplorerPathKind, path: string) => `${kind}:${path}`, [])
 
@@ -1180,54 +1097,6 @@ function VaultExplorerBlockInner({
   }, [filterActive, loadPath, renderPath, rootNode.error, rootNode.loaded, rootNode.loading, searchRanking])
   const { treeProps, wantedPath } = useFileTreeKeysBlock({ rows: treeContent, selectedPaths: [selectedFilePath, selectedFolderPath], onToggle: toggleFolder, onRename: beginInlineRename })
 
-  const notebookContent = useMemo(() => {
-    if (viewMode !== 'grid') return null
-    if (filteredNotebookEntries.length === 0) {
-      return (
-        <div className="px-3 py-4 text-sm text-muted-foreground">
-          {normalizedQuery
-            ? 'No matching files in the expanded folders.'
-            : 'Expand one or more folders to use grid view.'}
-        </div>
-      )
-    }
-
-    return (
-      <NotebookTocBlock
-        entries={filteredNotebookEntries}
-        activeEntryPath={selectedFilePath ?? selectedFolderPath}
-        activePagePath={activeFilePath}
-        onScrollToPage={() => {}}
-        onSelectPage={handleNotebookSelectPage}
-        onSelectFolder={handleNotebookSelectFolder}
-        onToggleFolder={toggleFolder}
-        onOpenFile={onOpenFile}
-        onReorderFiles={handleNotebookReorderFiles}
-        viewMode="grid"
-        onViewModeChange={() => {}}
-        totalPages={countNotebookPages(filteredNotebookEntries)}
-        showHeader={false}
-        onEntryContextMenu={handleNotebookEntryContextMenu}
-        onEntryContextMenuRequest={handleNotebookEntryContextMenuRequest}
-      />
-    )
-  }, [
-    activeFilePath,
-    filteredNotebookEntries,
-    handleNotebookEntryContextMenu,
-    handleNotebookEntryContextMenuRequest,
-    handleNotebookReorderFiles,
-    handleNotebookSelectPage,
-    handleNotebookSelectFolder,
-    normalizedQuery,
-    onOpenFile,
-    selectedFilePath,
-    selectedFolderPath,
-    toggleFolder,
-    viewMode,
-  ])
-
-
   return (
     <div
       className={cn(
@@ -1591,7 +1460,12 @@ function VaultExplorerBlockInner({
         } : undefined}
       >
         {viewMode === 'grid'
-          ? notebookContent
+          ? (
+            <ExplorerGridBlock
+              {...{ nodes, expandedPaths, normalizedQuery, pathMatchesSearch, selectedFilePath, selectedFolderPath, activeFilePath, setSelectedFilePath, setSelectedFolderPath, setContextMenu, loadPath, onSelectFile, onOpenFile }}
+              onToggleFolder={toggleFolder}
+            />
+          )
           : (
             <div {...(Array.isArray(treeContent) && treeProps)} className={cn(viewMode === 'compact' && 'ltm-explorer-compact')}>
               {Array.isArray(treeContent) ? <WindowedRowsBlock rows={treeContent} keepPaths={[selectedFilePath, selectedFolderPath, inlineRename?.path, pendingRename?.path, dropOverPath, wantedPath]} /> : treeContent}
