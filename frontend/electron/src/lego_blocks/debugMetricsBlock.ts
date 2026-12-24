@@ -1,38 +1,40 @@
 import { execFile } from 'child_process';
-import { app } from 'electron';
+import { app, webContents } from 'electron';
 import * as os from 'os';
+import { appDiskUseBlock, type AppDiskUseBlock } from './appDiskUseBlock';
 import { resolveChildCwdBlock } from './childProcessCwdBlock';
 import { readProblemsBlock } from './problemsBlock';
+import { readPartMemoryBlock, readStartedProgramsBlock } from './processMemoryBlock';
 
-export interface DebugProcessMetricBlock {
+/** `main` runs the app, `page` is what one sees, `web` a site shown in it, `started` a program the app started. */
+export type DebugPartKindBlock = 'main' | 'page' | 'web' | 'graphics' | 'network' | 'helper' | 'started';
+
+export interface DebugPartBlock {
   pid: number;
-  type: string;
+  kind: DebugPartKindBlock;
+  /** The site's host, the helper's or the program's own name; null where the kind says it all. */
   name: string | null;
-  serviceName: string | null;
+  memoryBytes: number;
+  /** The most it ever held since it started. Null where nobody counts it. */
+  peakBytes: number | null;
   cpuPercent: number;
-  idleWakeupsPerSecond: number;
-  workingSetBytes: number;
-  peakWorkingSetBytes: number;
   threads: number | null;
 }
 
 export interface DebugPerformanceSnapshotBlock {
   appCpuPercent: number;
-  appMemoryWorkingSetBytes: number;
-  appMemoryPeakWorkingSetBytes: number;
-  processCount: number;
+  /** Every part and started program together. */
+  memoryBytes: number;
+  /** False where only Electron's estimate is to be had (not a Mac): shared code is in it once for each part. */
+  isMemoryExact: boolean;
+  parts: DebugPartBlock[];
   threadCount: number | null;
-  browserProcessCount: number;
-  rendererProcessCount: number;
-  utilityProcessCount: number;
-  gpuProcessCount: number;
   logicalCpuCount: number;
-  gpuProcessCpuPercent: number | null;
-  gpuProcessMemoryWorkingSetBytes: number | null;
   gpuRenderer: string | null;
   gpuModel: string | null;
   gpuFeatureStatus: Record<string, string>;
-  topProcesses: DebugProcessMetricBlock[];
+  /** Null until it was counted: that takes some seconds, and nobody waits for it. */
+  disk: AppDiskUseBlock | null;
   /** The latest of the error log and crash reports, for Settings, About. Null while there is no log. */
   problems: ReturnType<typeof readProblemsBlock>;
 }
@@ -150,62 +152,61 @@ async function readThreadCountsBlock(pids: number[]): Promise<ThreadCountMapBloc
   return {};
 }
 
+/** The host of the site each web view's process shows. */
+function webHostsBlock(): Map<number, string> {
+  const hosts = new Map<number, string>();
+  for (const each of webContents.getAllWebContents()) {
+    try { if (each.getType() === 'webview') hosts.set(each.getOSProcessId(), new URL(each.getURL()).host || 'a page of yours'); } catch { /* closing, or nowhere yet */ }
+  }
+  return hosts;
+}
+
+function partOf(metric: Electron.ProcessMetric, webHosts: Map<number, string>): Pick<DebugPartBlock, 'kind' | 'name'> {
+  if (metric.type === 'Browser') return { kind: 'main', name: null };
+  if (metric.type === 'GPU') return { kind: 'graphics', name: null };
+  if (metric.type === 'Tab') {
+    const host = webHosts.get(metric.pid);
+    return host ? { kind: 'web', name: host } : { kind: 'page', name: null };
+  }
+  const name = readStringBlock(metric.name) ?? readStringBlock(metric.serviceName) ?? metric.type;
+  return /network/i.test(name) ? { kind: 'network', name: null } : { kind: 'helper', name };
+}
+
 export async function readDebugPerformanceSnapshotBlock(): Promise<DebugPerformanceSnapshotBlock> {
-  const metrics = app.getAppMetrics();
-  const pidList = metrics.map(metric => metric.pid).filter(pid => Number.isFinite(pid));
-  const [gpuDetails, threadCounts] = await Promise.all([
+  const metrics = app.getAppMetrics().filter(({ pid }) => Number.isFinite(pid));
+  const own = new Set(metrics.map(({ pid }) => pid));
+  const started = await readStartedProgramsBlock(own);
+  const [gpuDetails, threadCounts, memory] = await Promise.all([
     readGpuDetailsBlock(),
-    readThreadCountsBlock(pidList),
+    readThreadCountsBlock([...own]),
+    readPartMemoryBlock([...own, ...started.map(({ pid }) => pid)]),
   ]);
-
-  const processes: DebugProcessMetricBlock[] = metrics.map((metric) => ({
-    pid: metric.pid,
-    type: metric.type,
-    name: readStringBlock(metric.name),
-    serviceName: readStringBlock(metric.serviceName),
-    cpuPercent: roundMetricBlock(metric.cpu.percentCPUUsage),
-    idleWakeupsPerSecond: roundMetricBlock(metric.cpu.idleWakeupsPerSecond),
-    workingSetBytes: kilobytesToBytesBlock(metric.memory.workingSetSize),
-    peakWorkingSetBytes: kilobytesToBytesBlock(metric.memory.peakWorkingSetSize),
-    threads: threadCounts[metric.pid] ?? null,
-  }));
-
-  const gpuProcesses = processes.filter(processMetric => processMetric.type === 'GPU');
-  const browserProcessCount = processes.filter(processMetric => processMetric.type === 'Browser').length;
-  const rendererProcessCount = processes.filter(processMetric => processMetric.type === 'Tab').length;
-  const utilityProcessCount = processes.filter(processMetric => processMetric.type === 'Utility').length;
+  const webHosts = webHostsBlock();
+  const parts: DebugPartBlock[] = [
+    ...metrics.map((metric) => ({
+      pid: metric.pid,
+      ...partOf(metric, webHosts),
+      memoryBytes: memory?.get(metric.pid)?.bytes ?? kilobytesToBytesBlock(metric.memory.workingSetSize),
+      peakBytes: memory?.get(metric.pid)?.peakBytes ?? null,
+      cpuPercent: roundMetricBlock(metric.cpu.percentCPUUsage),
+      threads: threadCounts[metric.pid] ?? null,
+    })),
+    ...started.map(({ pid, name, bytes, cpuPercent }) => ({
+      pid, kind: 'started' as const, name, memoryBytes: memory?.get(pid)?.bytes ?? bytes, peakBytes: memory?.get(pid)?.peakBytes ?? null, cpuPercent: roundMetricBlock(cpuPercent), threads: null,
+    })),
+  ].sort((left, right) => right.memoryBytes - left.memoryBytes);
 
   return {
-    appCpuPercent: roundMetricBlock(processes.reduce((sum, processMetric) => sum + processMetric.cpuPercent, 0)),
-    appMemoryWorkingSetBytes: processes.reduce((sum, processMetric) => sum + processMetric.workingSetBytes, 0),
-    appMemoryPeakWorkingSetBytes: processes.reduce((sum, processMetric) => sum + processMetric.peakWorkingSetBytes, 0),
-    processCount: processes.length,
-    threadCount:
-      Object.keys(threadCounts).length > 0
-        ? processes.reduce((sum, processMetric) => sum + (processMetric.threads ?? 0), 0)
-        : null,
-    browserProcessCount,
-    rendererProcessCount,
-    utilityProcessCount,
-    gpuProcessCount: gpuProcesses.length,
+    appCpuPercent: roundMetricBlock(parts.reduce((sum, part) => sum + part.cpuPercent, 0)),
+    memoryBytes: parts.reduce((sum, part) => sum + part.memoryBytes, 0),
+    isMemoryExact: memory !== null && metrics.every(({ pid }) => memory.has(pid)),
+    parts,
+    threadCount: Object.keys(threadCounts).length > 0 ? parts.reduce((sum, part) => sum + (part.threads ?? 0), 0) : null,
     logicalCpuCount: os.cpus().length,
-    gpuProcessCpuPercent:
-      gpuProcesses.length > 0
-        ? roundMetricBlock(gpuProcesses.reduce((sum, processMetric) => sum + processMetric.cpuPercent, 0))
-        : null,
-    gpuProcessMemoryWorkingSetBytes:
-      gpuProcesses.length > 0
-        ? gpuProcesses.reduce((sum, processMetric) => sum + processMetric.workingSetBytes, 0)
-        : null,
     gpuRenderer: gpuDetails.gpuRenderer,
     gpuModel: gpuDetails.gpuModel,
     gpuFeatureStatus: readGpuFeatureStatusBlock(),
-    topProcesses: [...processes]
-      .sort((left, right) => {
-        if (right.cpuPercent !== left.cpuPercent) return right.cpuPercent - left.cpuPercent;
-        return right.workingSetBytes - left.workingSetBytes;
-      })
-      .slice(0, 5),
+    disk: appDiskUseBlock(),
     problems: readProblemsBlock(),
   };
 }
