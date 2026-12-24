@@ -61,12 +61,13 @@ export function useNativeTopEdgeBlock({ enabled, isNewThoughtRoute, pathname, ro
   const topScrimHidden = isNewThoughtRoute || pageTopInsetMode !== 'default'
   // With the veil gone the page itself stands under the clock, in its own colour (a Night book in a
   // light app), and iOS fades it there in the colour it is told.
+  // Home runs its own picture under the clock, so the veil keeps its bare material there ('' = none).
+  const onHome = pathname === '/' || pathname === '/home-canvas'
   const pageTopColor = usePageTopColorBlock(
     enabled && (nativeChromeImmersed || topScrimHidden),
     `${route} ${themeSurfaceColor} ${nativeChromeImmersed} ${pageTopInsetMode} ${pageReportedDarkSurface}`,
+    onHome,
   )
-  // Home runs its own picture under the clock, so the veil keeps its bare material there ('' = none).
-  const onHome = pathname === '/' || pathname === '/home-canvas'
   const topScrimColor = pageTopColor ?? (onHome ? '' : themeSurfaceColor)
   const nativeTopBarDark = nativeChromeImmersed && pageTopColor
     ? isDarkColorBlock(pageTopColor)

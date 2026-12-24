@@ -9,7 +9,7 @@ const SETTLED_MS = 420
  * come to rest. `sign` is anything that changes when the page there may be another one. No timer runs
  * on: two readings for each change.
  */
-export function usePageTopColorBlock(active: boolean, sign: string): string | undefined {
+export function usePageTopColorBlock(active: boolean, sign: string, onPicture = false): string | undefined {
   const [color, setColor] = useState<string | undefined>(undefined)
   useEffect(() => {
     if (!active) {
@@ -18,7 +18,7 @@ export function usePageTopColorBlock(active: boolean, sign: string): string | un
     }
     let frame = 0
     let timer: ReturnType<typeof setTimeout> | undefined
-    const read = () => setColor(readPageTopColorBlock())
+    const read = () => setColor(readPageTopColorBlock(onPicture))
     const readSoon = () => {
       cancelAnimationFrame(frame)
       clearTimeout(timer)
@@ -32,6 +32,6 @@ export function usePageTopColorBlock(active: boolean, sign: string): string | un
       cancelAnimationFrame(frame)
       clearTimeout(timer)
     }
-  }, [active, sign])
+  }, [active, sign, onPicture])
   return color
 }
