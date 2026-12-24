@@ -30,7 +30,7 @@
 // Chrome runs headless with a throwaway profile: nothing opens on the screen and nothing is shared
 // with the person's own Chrome.
 
-/* global window, indexedDB, localStorage, Image, OffscreenCanvas, document, atob -- used inside page.evaluate, which runs in the browser */
+/* global window, indexedDB, localStorage, Image, OffscreenCanvas, document, MutationObserver, atob -- used inside page.evaluate, which runs in the browser */
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
 import { createServer } from 'node:net'

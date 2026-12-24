@@ -307,7 +307,7 @@ const RssReadingRowBlock = memo(function RssReadingRowBlock({
         {/* The AI's summary when it has read the article; otherwise the feed's own teaser */}
         {summary && (
           <span className={cn('mt-0.5 line-clamp-2 text-body leading-snug', soft)}>
-            {item.aiSummary && <span className="mr-1 rounded bg-tone-violet-vivid/15 px-1 py-px text-micro font-bold text-tone-violet-strong" title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>}
+            {item.aiSummary && <span className="rounded bg-tone-violet-vivid/15 px-1 py-px text-micro font-bold text-tone-violet-strong" title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>}{item.aiSummary && ' '}
             {summary}
           </span>
         )}

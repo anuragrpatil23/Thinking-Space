@@ -32,7 +32,7 @@ describe('names, states and headings', () => {
   })
 
   it('the name that opens a row of the shared table is a button, inside its cell', () => {
-    render(<DataTableBlock rows={[{ id: 'a', name: 'Dune', pages: 412 }]} rowKey={row => row.id} onRowClick={vi.fn()} columns={[{ key: 'name', label: 'Name' }, { key: 'pages', label: 'Pages' }]} />)
+    render(<DataTableBlock rows={[{ id: 'a', name: 'Dune', pages: 412 }]} rowKey={row => row.id} onRowClick={vi.fn()} columns={[{ key: 'name', header: 'Name' }, { key: 'pages', header: 'Pages' }]} />)
     const cell = screen.getByRole('cell', { name: 'Dune' })
     expect(within(cell).getByRole('button', { name: 'Dune' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: '412' })).toBeNull()
