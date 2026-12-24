@@ -199,7 +199,7 @@ const checks = {
     await go(page, '/thinking-space'); await words(page, 'Garden plan')
     await choose(appName, 'Settings…'); await at('/settings')
     await choose('File', 'New Note'); await at('/new-thought')
-    await choose('Go', 'Reading'); await at('/reading')
+    await choose('Go', 'Graph'); await at('/vault-graph') // not Reading: some copies send its address on to another
     await choose('Go', 'Back'); await at('/new-thought')
     await choose('Go', 'Quick Search…'); await page.getByRole('dialog').first().waitFor()
     await page.keyboard.press('Escape'); await page.getByRole('dialog').first().waitFor({ state: 'hidden' })
