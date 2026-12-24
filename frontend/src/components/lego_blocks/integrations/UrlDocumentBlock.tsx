@@ -176,7 +176,7 @@ function UrlDocumentBlock({
     catch { return 'Website' }
   }, [displayUrl])
   useElectronPageEventsBlock(page, { url: resolvedUrl, isTrusted, scrollerRef })
-  const { areaRef: contentAreaRef, loadError: inlineLoadError } = useInlinePageBlock({ enabled: isCapacitorRuntime && isTrusted, url: resolvedUrl, suspended: Boolean(suspended), theme: inlineWebViewTheme, reloadKey })
+  const { areaRef: contentAreaRef, loadError: inlineLoadError } = useInlinePageBlock({ enabled: isCapacitorRuntime && isTrusted, url: resolvedUrl, suspended: Boolean(suspended) || !routeActive, theme: inlineWebViewTheme, reloadKey })
   const frameLoadError = useFrameLoadError(!isElectronRuntime && !isCapacitorRuntime, resolvedUrl, reloadKey)
   const pageLoadError = electronLoadError ?? inlineLoadError ?? frameLoadError
 

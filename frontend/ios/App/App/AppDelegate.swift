@@ -678,47 +678,55 @@ public class InlineWebViewPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDeleg
             self.edgeSwipeOverlay?.removeFromSuperview()
             self.edgeSwipeOverlay = nil
             self.isSuspended = false
+            self.isAwayWithApp = false
         }
     }
 
     /// Internal: suspend for app background (called from bridge VC, not from JS).
     func suspendWebView() {
         DispatchQueue.main.async {
-            guard let wkView = self.inlineWebView, !self.isSuspended else { return }
-            self.suspendedFrame = wkView.frame
-            wkView.frame = CGRect(x: -9999, y: 0, width: wkView.frame.width, height: wkView.frame.height)
-            self.edgeSwipeOverlay?.isHidden = true
-            self.isSuspended = true
+            guard self.inlineWebView != nil, !self.isSuspended else { return }
+            self.putAway()
+            self.isAwayWithApp = true
         }
     }
 
     /// Internal: resume after app foreground (called from bridge VC, not from JS).
     func resumeWebView() {
         DispatchQueue.main.async {
-            guard let wkView = self.inlineWebView, self.isSuspended else { return }
-            wkView.frame = self.suspendedFrame
-            self.edgeSwipeOverlay?.isHidden = false
-            if let overlay = self.edgeSwipeOverlay {
-                overlay.frame = CGRect(x: 0, y: self.suspendedFrame.minY, width: 28, height: self.suspendedFrame.height)
-            }
-            self.isSuspended = false
+            // One the page itself had put away, under a sheet or the search, stays away until the page brings it back.
+            guard self.isAwayWithApp else { return }
+            self.bringBack(to: self.suspendedFrame)
         }
     }
 
     private var isSuspended = false
+    /// Put away only because the app went to the background.
+    private var isAwayWithApp = false
     private var suspendedFrame: CGRect = .zero
+
+    private func putAway() {
+        guard let wkView = inlineWebView else { return }
+        if !isSuspended { suspendedFrame = wkView.frame }
+        wkView.frame = CGRect(x: -9999, y: 0, width: wkView.frame.width, height: wkView.frame.height)
+        edgeSwipeOverlay?.isHidden = true
+        isSuspended = true
+    }
+
+    private func bringBack(to frame: CGRect) {
+        inlineWebView?.frame = frame
+        edgeSwipeOverlay?.isHidden = false
+        edgeSwipeOverlay?.frame = CGRect(x: 0, y: frame.minY, width: 28, height: frame.height)
+        isSuspended = false
+        isAwayWithApp = false
+    }
 
     /// Move the WKWebView offscreen instead of destroying it, preserving all
     /// session state (cookies, scroll position, form data, auth sessions).
     @objc func suspend(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            guard let wkView = self.inlineWebView else {
-                call.resolve(); return
-            }
-            self.suspendedFrame = wkView.frame
-            wkView.frame = CGRect(x: -9999, y: 0, width: wkView.frame.width, height: wkView.frame.height)
-            self.edgeSwipeOverlay?.isHidden = true
-            self.isSuspended = true
+            self.putAway()
+            self.isAwayWithApp = false
             call.resolve()
         }
     }
@@ -731,16 +739,10 @@ public class InlineWebViewPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDeleg
         let h = CGFloat(call.getFloat("height") ?? 0)
 
         DispatchQueue.main.async {
-            guard let wkView = self.inlineWebView, self.isSuspended else {
+            guard self.inlineWebView != nil, self.isSuspended else {
                 call.resolve(["resumed": false]); return
             }
-            let frame = self.nativeFrame(x: x, y: y, width: w, height: h)
-            wkView.frame = frame
-            self.edgeSwipeOverlay?.isHidden = false
-            if let overlay = self.edgeSwipeOverlay {
-                overlay.frame = CGRect(x: 0, y: frame.minY, width: 28, height: frame.height)
-            }
-            self.isSuspended = false
+            self.bringBack(to: self.nativeFrame(x: x, y: y, width: w, height: h))
             call.resolve(["resumed": true])
         }
     }
@@ -752,6 +754,8 @@ public class InlineWebViewPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDeleg
         let h = CGFloat(call.getFloat("height") ?? 0)
         DispatchQueue.main.async {
             let frame = self.nativeFrame(x: x, y: y, width: w, height: h)
+            // Turned or resized while it is away: that is where it comes back to.
+            if self.isSuspended { self.suspendedFrame = frame; call.resolve(); return }
             self.inlineWebView?.frame = frame
             if let overlay = self.edgeSwipeOverlay {
                 overlay.frame = CGRect(x: 0, y: frame.minY, width: 28, height: frame.height)
