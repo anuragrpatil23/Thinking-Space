@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { noteKindFolderBlock, numberedFilenameBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import {
-  noteKindFolderBlock,
-  numberedFilenameBlock,
   projectDestinationsBlock,
   projectForSegmentsBlock,
   unreachableQuickDestinationPathsBlock,
   vaultRelativeProjectRootBlock,
-} from '@/services/lego_blocks/units/noteComposerBlock'
+} from '@/services/lego_blocks/units/noteDestinationsBlock'
 
 /** Shaped like the real `.thinking-space/projects.json`, including the two
  *  cases that are projects but not destinations. */

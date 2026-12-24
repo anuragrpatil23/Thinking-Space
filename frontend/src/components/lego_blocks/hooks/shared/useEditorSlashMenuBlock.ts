@@ -1,7 +1,7 @@
 // The `/` menu of the note editor: when it is open, what it lists, and the keys
 // that are its own while it is. How it looks is `EditorSlashCommandMenuBlock`.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react'
 import { Prec } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 
@@ -13,6 +13,80 @@ import {
 } from '@/components/lego_blocks/units/editorCommandsBlock'
 import { openSlashQueryBlock, slashCommandQueryBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
 import type { EditorSlashMenuPositionBlock } from '@/components/lego_blocks/units/EditorSlashCommandMenuBlock'
+
+interface MenuKeys {
+  isOpen: () => boolean
+  move: (delta: number) => void
+  accept: () => boolean
+  close: () => void
+}
+
+// Before CodeMirror's own: Enter would make a new line, Tab would indent.
+// Closed, each passes the key on.
+const menuKeys = (nav: MutableRefObject<MenuKeys>) => Prec.highest(keymap.of([
+  {
+    key: 'ArrowDown',
+    run: () => {
+      if (!nav.current.isOpen()) return false
+      nav.current.move(1)
+      return true
+    },
+  },
+  {
+    key: 'ArrowUp',
+    run: () => {
+      if (!nav.current.isOpen()) return false
+      nav.current.move(-1)
+      return true
+    },
+  },
+  {
+    key: 'Enter',
+    run: () => {
+      if (!nav.current.isOpen()) return false
+      return nav.current.accept()
+    },
+  },
+  {
+    key: 'Tab',
+    run: () => {
+      if (!nav.current.isOpen()) return false
+      return nav.current.accept()
+    },
+  },
+  {
+    key: 'Escape',
+    run: () => {
+      if (!nav.current.isOpen()) return false
+      nav.current.close()
+      return true
+    },
+  },
+]))
+
+/** Anchors the panel to the caret, in coordinates relative to the editor root
+ *  (which is `position: relative`). Flips above the caret when the panel would
+ *  not fit below — measured against the root, not the window, because the
+ *  editor is often a bounded pane rather than the full page. */
+function menuPosition(view: EditorView, root: HTMLElement, from: number): EditorSlashMenuPositionBlock | null {
+  const coords = view.coordsAtPos(from)
+  if (!coords) return null
+
+  const rootRect = root.getBoundingClientRect()
+  const PANEL_MAX_HEIGHT = 304 // matches max-h-[19rem] in the menu
+  const GAP = 6
+  const PANEL_WIDTH = 312 // matches w-[19.5rem]
+
+  const left = Math.max(
+    8,
+    Math.min(coords.left - rootRect.left, rootRect.width - PANEL_WIDTH - 8),
+  )
+  const spaceBelow = rootRect.bottom - coords.bottom
+  if (spaceBelow < PANEL_MAX_HEIGHT + GAP) {
+    return { left, bottom: rootRect.bottom - coords.top + GAP }
+  }
+  return { left, top: coords.bottom - rootRect.top + GAP }
+}
 
 export function useEditorSlashMenuBlock({ enabled, editorViewRef, editorRootRef, applyPatch }: {
   /** Off in a code file, where a `/` is a `/`. */
@@ -46,33 +120,6 @@ export function useEditorSlashMenuBlock({ enabled, editorViewRef, editorRootRef,
     setActiveId(prev => (prev && commands.some(({ id }) => id === prev) ? prev : commands[0]?.id ?? null))
   }, [commands, query])
 
-  /** Anchors the panel to the caret, in coordinates relative to the editor root
-   *  (which is `position: relative`). Flips above the caret when the panel would
-   *  not fit below — measured against the root, not the window, because the
-   *  editor is often a bounded pane rather than the full page. */
-  const measure = useCallback((from: number) => {
-    const view = editorViewRef.current
-    const root = editorRootRef.current
-    if (!view || !root) return null
-    const coords = view.coordsAtPos(from)
-    if (!coords) return null
-
-    const rootRect = root.getBoundingClientRect()
-    const PANEL_MAX_HEIGHT = 304 // matches max-h-[19rem] in the menu
-    const GAP = 6
-    const PANEL_WIDTH = 312 // matches w-[19.5rem]
-
-    const left = Math.max(
-      8,
-      Math.min(coords.left - rootRect.left, rootRect.width - PANEL_WIDTH - 8),
-    )
-    const spaceBelow = rootRect.bottom - coords.bottom
-    if (spaceBelow < PANEL_MAX_HEIGHT + GAP) {
-      return { left, bottom: rootRect.bottom - coords.top + GAP }
-    }
-    return { left, top: coords.bottom - rootRect.top + GAP }
-  }, [editorRootRef, editorViewRef])
-
   const applyCommand = useCallback((command: EditorCommandBlock) => {
     const view = editorViewRef.current
     if (!view) return
@@ -93,7 +140,7 @@ export function useEditorSlashMenuBlock({ enabled, editorViewRef, editorRootRef,
 
   // Set while drawing, not in an effect: the keys are set up once and read this,
   // so it has to be right before the next key.
-  const nav = useRef<{ isOpen: () => boolean; move: (delta: number) => void; accept: () => boolean; close: () => void }>(null!)
+  const nav = useRef<MenuKeys>(null!)
   nav.current = {
     isOpen: () => query != null && commands.length > 0,
     move: (delta) => {
@@ -119,51 +166,12 @@ export function useEditorSlashMenuBlock({ enabled, editorViewRef, editorRootRef,
       return
     }
     setQuery(open.query)
-    if (update.docChanged || update.selectionSet || update.geometryChanged) setPosition(measure(open.from))
-  }), [enabled, measure])
+    if (update.docChanged || update.selectionSet || update.geometryChanged) {
+      setPosition(editorRootRef.current && menuPosition(update.view, editorRootRef.current, open.from))
+    }
+  }), [editorRootRef, enabled])
 
-  // Before CodeMirror's own: Enter would make a new line, Tab would indent.
-  // Closed, each passes the key on.
-  const keys = useMemo(() => Prec.highest(keymap.of([
-    {
-      key: 'ArrowDown',
-      run: () => {
-        if (!nav.current.isOpen()) return false
-        nav.current.move(1)
-        return true
-      },
-    },
-    {
-      key: 'ArrowUp',
-      run: () => {
-        if (!nav.current.isOpen()) return false
-        nav.current.move(-1)
-        return true
-      },
-    },
-    {
-      key: 'Enter',
-      run: () => {
-        if (!nav.current.isOpen()) return false
-        return nav.current.accept()
-      },
-    },
-    {
-      key: 'Tab',
-      run: () => {
-        if (!nav.current.isOpen()) return false
-        return nav.current.accept()
-      },
-    },
-    {
-      key: 'Escape',
-      run: () => {
-        if (!nav.current.isOpen()) return false
-        nav.current.close()
-        return true
-      },
-    },
-  ])), [])
+  const keys = useMemo(() => menuKeys(nav), [])
 
   return {
     listener,

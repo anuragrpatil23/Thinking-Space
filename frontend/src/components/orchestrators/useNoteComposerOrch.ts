@@ -32,7 +32,6 @@ import {
   computeNoteContentMetaBlock,
   ensureMarkdownFilenameBlock,
   normalizePickableNoteKindBlock,
-  normalizeSegmentsBlock,
   noteKindFolderBlock,
   noteTitleFromFilenameBlock,
   readJsonStorageBlock,
@@ -42,8 +41,8 @@ import {
   type NoteContentMetaBlock,
   type NoteKindBlock,
   type NoteSaveStateBlock,
-  type ProjectDestinationBlock,
 } from '@/services/lego_blocks/units/noteComposerBlock'
+import { normalizeSegmentsBlock, type ProjectDestinationBlock } from '@/services/lego_blocks/units/noteDestinationsBlock'
 import type { NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
 import { tasksWithDraftBlock } from '@/services/lego_blocks/units/noteDraftRestoreBlock'
 import { moveNoteOrch } from '@/services/orchestrators/moveNoteOrch'

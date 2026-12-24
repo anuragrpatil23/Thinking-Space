@@ -25,7 +25,7 @@ import {
   unreachableQuickDestinationPathsBlock,
   withSuffixBlock,
   writeDestinationUsageCountsBlock,
-} from '@/services/lego_blocks/units/noteComposerBlock'
+} from '@/services/lego_blocks/units/noteDestinationsBlock'
 import {
   readNewThoughtQuickDestinationsPreferenceOrch,
   setNewThoughtQuickDestinationsPreferenceOrch,
@@ -61,7 +61,7 @@ export function useNoteDestinationBlock(firstKindFolder: string | null) {
   const rememberUse = useCallback((used: string[]) => {
     const normalized = normalizeSegmentsBlock(used)
     if (normalized.length === 0) return
-    addRecent(DESTINATION_RECENTS_KEY_BLOCK, normalized)
+    addRecentFolderBlock(DESTINATION_RECENTS_KEY_BLOCK, normalized)
     setRecent(readRecentDestinationsBlock())
     setUsageCounts((previous) => {
       const key = normalized.join('/')
@@ -74,7 +74,7 @@ export function useNoteDestinationBlock(firstKindFolder: string | null) {
   /** The folder chosen now, as one gone looking for. Once per pick, for the same reason. */
   const rememberBrowsed = useCallback(() => {
     if (segments.length === 0) return
-    addRecent(BROWSED_DESTINATIONS_KEY_BLOCK, segments, BROWSED_DESTINATIONS_LIMIT_BLOCK)
+    addRecentFolderBlock(BROWSED_DESTINATIONS_KEY_BLOCK, segments, BROWSED_DESTINATIONS_LIMIT_BLOCK)
     setBrowsed(readBrowsedDestinationsBlock())
   }, [segments])
 
@@ -97,7 +97,7 @@ export function useNoteDestinationBlock(firstKindFolder: string | null) {
       if (stored.length === 0) stored = readLegacyQuickDestinationsBlock()
       if (cancelled || stored.length === 0) return
       for (const path of unreachableQuickDestinationPathsBlock(stored, projects)) {
-        addRecent(BROWSED_DESTINATIONS_KEY_BLOCK, normalizeSegmentsBlock(path), BROWSED_DESTINATIONS_LIMIT_BLOCK)
+        addRecentFolderBlock(BROWSED_DESTINATIONS_KEY_BLOCK, normalizeSegmentsBlock(path), BROWSED_DESTINATIONS_LIMIT_BLOCK)
       }
       setBrowsed(readBrowsedDestinationsBlock())
       clearLegacyQuickDestinationsBlock()
