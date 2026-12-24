@@ -104,6 +104,8 @@ interface EpubDocumentBlockProps {
   countsAsReading?: boolean
   /** Where the document header wants the toolbar docked; null floats it. */
   toolbarHost?: HTMLElement | null
+  /** The header is away and the docked row floats over the page as a pill. */
+  toolbarIsPill?: boolean
   /** Height of header chrome laid over the top of this area, in px. */
   topInset?: number
   className?: string
@@ -111,7 +113,7 @@ interface EpubDocumentBlockProps {
 
 export default function EpubDocumentBlock({
   path, loadFile, onExternalLink, slotSelector, renderSlot, active = true, countsAsReading = false,
-  toolbarHost = null, topInset = 0, className,
+  toolbarHost = null, toolbarIsPill = false, topInset = 0, className,
 }: EpubDocumentBlockProps) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const deskRef = useRef<HTMLDivElement | null>(null)
@@ -224,7 +226,7 @@ export default function EpubDocumentBlock({
         <div aria-hidden="true" className="absolute inset-x-0 top-0 z-10 h-9 [-webkit-app-region:drag]" />
       )}
       <ReaderToolbarBlock
-        host={docked ? toolbarHost : null} safeTop={safeTop}
+        host={docked ? toolbarHost : null} safeTop={safeTop} onNight={look === 'night' && (!docked || toolbarIsPill)}
         end={<ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />}
       >
         <EpubToolbarBlock

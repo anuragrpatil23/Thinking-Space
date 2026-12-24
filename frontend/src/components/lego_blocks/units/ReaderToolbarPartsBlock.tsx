@@ -19,11 +19,13 @@ export { ReadingPacerBlock } from '@/components/lego_blocks/units/ReadingPacerBl
 /** Where the controls are: docked into the document header (`host`), or a pill
  *  floating over the page when there is none. Floating under a visible header
  *  read as a second bar of chrome stacked on the first. The pill never hides. */
-export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, end, children }: {
+export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onNight = false, end, children }: {
   host: HTMLElement | null
   /** The status bar the pill has to clear. */
   safeTop?: string
   dockedClassName?: string
+  /** A pill over a dark page in a light app: it goes dark with the page. Not for a docked row. */
+  onNight?: boolean
   /** Always in view at the end, however far the other controls are scrolled. */
   end: ReactNode
   children: ReactNode
@@ -34,14 +36,16 @@ export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, end
       {end}
     </>
   )
+  const night = onNight && 'dark text-foreground'
   if (host) {
-    return createPortal(<div className={cn('flex items-center gap-0.5 [&_button]:h-8', dockedClassName)}>{controls}</div>, host)
+    return createPortal(<div className={cn('flex items-center gap-0.5 [&_button]:h-8', dockedClassName, night)}>{controls}</div>, host)
   }
   return (
     <div
       className={cn(
         'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-full border border-border/60 bg-glass px-1.5 py-1 shadow-float',
         '[&_button]:h-8',
+        night,
         isElectron() && '[-webkit-app-region:no-drag]',
       )}
       style={{ top: `calc(${safeTop} + 0.5rem)` }}

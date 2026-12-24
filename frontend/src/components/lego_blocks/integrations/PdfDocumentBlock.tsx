@@ -58,6 +58,8 @@ interface PdfDocumentBlockProps {
   active?: boolean
   /** Where the document header wants the toolbar docked; null floats it. */
   toolbarHost?: HTMLElement | null
+  /** The header is away and the docked row floats over the page as a pill. */
+  toolbarIsPill?: boolean
   /** Height of header chrome laid over the top of this viewport, in px. The
    *  first page starts below it; later pages scroll under it. */
   topInset?: number
@@ -74,7 +76,7 @@ export default function PdfDocumentBlock({
   countsAsReading = false,
   page: askedPage,
   active = true,
-  toolbarHost = null,
+  toolbarHost = null, toolbarIsPill = false,
   topInset = 0,
   onChromeHiddenChange,
 }: PdfDocumentBlockProps) {
@@ -228,7 +230,7 @@ export default function PdfDocumentBlock({
       )}
 
       <PdfToolbarBlock
-        host={docked ? toolbarHost : null}
+        host={docked ? toolbarHost : null} onNight={paper === 'night' && (!docked || toolbarIsPill)}
         focusMode={focusMode}
         onToggleFocus={toggleFocusMode}
         path={path}

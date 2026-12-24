@@ -246,7 +246,7 @@ export function ReaderDocumentRuntimeBlock({
               path={path}
               active={active}
               countsAsReading={countsAsReading && !isLinkedDocumentPathBlock(path)}
-              toolbarHost={topBarHidden ? null : toolbarHost}
+              toolbarHost={topBarHidden ? null : toolbarHost} toolbarIsPill={titleAway}
               topInset={topBarHidden ? 0 : shortBook ? chromeHeight - titleHeight : chromeHeight}
               className="h-full"
             />
@@ -256,7 +256,7 @@ export function ReaderDocumentRuntimeBlock({
             path={path}
             active={active}
             countsAsReading={countsAsReading && !isLinkedDocumentPathBlock(path)}
-            toolbarHost={topBarHidden ? null : toolbarHost}
+            toolbarHost={topBarHidden ? null : toolbarHost} toolbarIsPill={titleAway}
             topInset={topBarHidden ? 0 : chromeHeight}
             onChromeHiddenChange={setScrolledAway}
             className="h-full"
