@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from 'react'
 import type { EpubReadingPlaceBlock } from '@/components/lego_blocks/hooks/shared/useEpubReadingPositionBlock'
 import type { useEpubReadingMarksBlock } from '@/components/lego_blocks/hooks/shared/useEpubReadingMarksBlock'
+import { useFileChangedElsewhereBlock } from '@/components/lego_blocks/hooks/shared/useFileChangedElsewhereBlock'
 import { applyEpubSettingBlock, type EpubSettingBlock } from '@/components/lego_blocks/units/epubSettingBlock'
 import type { EpubMarkViewBlock, EpubOverlayerBlock } from '@/components/lego_blocks/units/epubMarkDrawingBlock'
 import { finishActiveEpubFlipBlock } from '@/components/lego_blocks/units/epubPageFlipBlock'
 import { flattenTocBlock, type TocEntryBlock } from '@/services/lego_blocks/units/epubContentsBlock'
+import { sameBytesBlock } from '@/services/lego_blocks/units/sameBytesBlock'
 import { readerProblemTextBlock } from '@/services/lego_blocks/units/readerProblemTextBlock'
 import { readEpubDocumentOrch } from '@/services/orchestrators/epubDocumentsOrch'
 import { takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
@@ -71,6 +73,18 @@ export function useOpenEpubBlock(params: {
   const nowRef = useRef(params)
   nowRef.current = params
 
+  /* Something else wrote the book. What is open stays until the new one is read. */
+  const [replaced, setReplaced] = useState<{ path: string; file: File } | null>(null)
+  const openFileRef = useRef<File | null>(null)
+  useFileChangedElsewhereBlock(path, () => {
+    if (nowRef.current.loadFile) return
+    void readEpubDocumentOrch(path).then(async (file) => {
+      const [before, after] = await Promise.all([openFileRef.current?.arrayBuffer(), file.arrayBuffer()])
+      if (nowRef.current.path !== path || (before && sameBytesBlock(new Uint8Array(before), new Uint8Array(after)))) return
+      setReplaced({ path, file })
+    }).catch(() => undefined)
+  })
+
   useEffect(() => {
     const host = hostRef.current
     if (!host) return
@@ -119,11 +133,12 @@ export function useOpenEpubBlock(params: {
       try {
         const { loadFile } = nowRef.current
         const [file, foliate, overlay] = await Promise.all([
-          loadFile ? loadFile() : readEpubDocumentOrch(path),
+          loadFile ? loadFile() : replaced?.path === path ? replaced.file : readEpubDocumentOrch(path),
           import('@/vendor/foliate-js/view.js'),
           import('@/vendor/foliate-js/overlayer.js'),
         ])
         if (cancelled) return
+        openFileRef.current = file
         const book = await foliate.makeBook(file)
         if (cancelled) return
         /* Safety before anything renders. No hook, no book. */
@@ -145,7 +160,7 @@ export function useOpenEpubBlock(params: {
       view?.close()
       view?.remove()
     }
-  }, [path, hostRef, place, viewRef])
+  }, [path, hostRef, place, viewRef, replaced])
 
   /* Look changes restyle the open book in place; no re-open, and the CFI
      keeps the reader on the same sentence through the reflow. */
