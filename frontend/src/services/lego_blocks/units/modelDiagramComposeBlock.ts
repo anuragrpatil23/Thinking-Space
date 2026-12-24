@@ -36,179 +36,190 @@ export function expandModelSpecBlock(spec: ModelSpec, resolve: ModelResolveBlock
   return expand(spec, resolve, maxDepth, [])
 }
 
-function expand(spec: ModelSpec, resolve: ModelResolveBlock, maxDepth: number, stack: string[]): ModelExpandResultBlock {
-  const uses = spec.uses ?? []
-  if (uses.length === 0) return { ok: true, value: spec, parts: [] }
+/** The flat spec while it is being made. */
+interface ExpandingBlock {
+  axes: Record<string, number>
+  tensors: ModelTensorBlock[]
+  tensorById: Map<string, ModelTensorBlock>
+  blocks: ModelRepeatBlock[]
+  stream: string[]
+  streams: Record<string, string[]>
+  parts: ModelUsePartBlock[]
+  /** The caller's own step about each id. */
+  stepText: Map<string, ModelStepBlock>
+  made: Map<string, { ops: ModelOpBlock[]; steps: ModelStepBlock[]; block: boolean }>
+}
 
-  const problems: ModelFormatProblemBlock[] = []
-  const axes: Record<string, number> = { ...spec.axes }
-  const tensors: ModelTensorBlock[] = [...spec.tensors]
-  const tensorById = new Map(tensors.map(t => [t.id, t]))
-  const blocks: ModelRepeatBlock[] = [...spec.blocks]
-  const stream = [...spec.stream]
-  const streams: Record<string, string[]> = Object.fromEntries(Object.entries(spec.streams).map(([tower, line]) => [tower, [...line]]))
-  const parts: ModelUsePartBlock[] = []
-  const stepText = new Map<string, ModelStepBlock>()
-  for (const step of spec.steps) if (!stepText.has(step.id)) stepText.set(step.id, step)
-  const made = new Map<string, { ops: ModelOpBlock[]; steps: ModelStepBlock[]; block: boolean }>()
+/** One use, and the model it calls, already flat. */
+interface CallBlock {
+  use: ModelUseBlock
+  flat: ModelSpec
+  signature: ReturnType<typeof modelSpecSignatureBlock>
+  subParts: ModelUsePartBlock[]
+  problem: (message: string) => void
+}
+type MapAxesBlock = (list: ModelAxisRefBlock[]) => ModelAxisRefBlock[]
+type RenamedBlock = (list: string[]) => string[]
 
-  const sizeIn = (table: Record<string, number>) => (axis: ModelAxisRefBlock): number | null => typeof axis === 'number' ? axis : table[axis] ?? null
-  const showShape = (shape: Array<number | null>) => `[${shape.map(n => n ?? '?').join(', ')}]`
+const sizeIn = (table: Record<string, number>) => (axis: ModelAxisRefBlock): number | null => typeof axis === 'number' ? axis : table[axis] ?? null
+const showShape = (shape: Array<number | null>) => `[${shape.map(n => n ?? '?').join(', ')}]`
 
-  for (const use of uses) {
-    const at = `ops ${use.id}`
-    const problem = (message: string) => problems.push({ at, message })
-    if (stack.includes(use.model)) { problem(`The model "${use.model}" uses itself: ${[...stack, use.model].join(' -> ')}.`); continue }
-    if (stack.length >= maxDepth) { problem(`Models are used more than ${maxDepth} deep (${[...stack, use.model].join(' -> ')}).`); continue }
-    const callee = resolve(use.model)
-    if (!callee) { problem(`The model "${use.model}" is not found.`); continue }
-    const sub = expand(callee, resolve, maxDepth, [...stack, use.model])
-    if (!sub.ok) { for (const p of sub.problems) problems.push({ at: `${at} > ${p.at}`, message: p.message }); continue }
-    const flat = sub.value
-    const signature = modelSpecSignatureBlock(callee)
-    const before = problems.length
+/** Ports: as many as the called model has, in its order. */
+function checkPorts({ use, signature, problem }: CallBlock): void {
+  if (use.in.length !== signature.inputs.length) {
+    problem(`"${use.model}" takes ${signature.inputs.length} input${signature.inputs.length === 1 ? '' : 's'} (${signature.inputs.join(', ') || 'none'}), but "in" gives ${use.in.length}.`)
+  }
+  if (use.out.length !== signature.outputs.length) {
+    problem(`"${use.model}" gives ${signature.outputs.length} output${signature.outputs.length === 1 ? '' : 's'} (${signature.outputs.join(', ') || 'none; its file can name them in "outputs"'}), but "out" names ${use.out.length}.`)
+  }
+  for (const id of signature.inputs) if (signature.outputs.includes(id)) problem(`"${use.model}" has "${id}" as both an input and an output.`)
+}
 
-    // Ports: as many as the called model has, in its order.
-    if (use.in.length !== signature.inputs.length) {
-      problem(`"${use.model}" takes ${signature.inputs.length} input${signature.inputs.length === 1 ? '' : 's'} (${signature.inputs.join(', ') || 'none'}), but "in" gives ${use.in.length}.`)
+/** Axes: set by "with", shared with the caller when name and size agree, otherwise the use's own. */
+function nameAxes({ use, flat, signature, problem }: CallBlock, axes: Record<string, number>): MapAxesBlock {
+  const axisName = new Map<string, string>()
+  for (const name of Object.keys(use.with)) {
+    if (!(name in flat.axes)) problem(`"with" sets "${name}", which is not an axis of "${use.model}".`)
+    else if (!signature.params.includes(name)) problem(`"with" sets "${name}", which "${use.model}" does not let a caller set (its params are ${signature.params.join(', ') || 'none'}).`)
+  }
+  for (const [name, size] of Object.entries(flat.axes)) {
+    const set = use.with[name]
+    if (typeof set === 'string') { axisName.set(name, set); continue }
+    if (set === undefined && axes[name] === size) { axisName.set(name, name); continue }
+    const own = `${use.id}/${name}`
+    axisName.set(name, own)
+    axes[own] = typeof set === 'number' ? set : size
+  }
+  return list => list.map(axis => typeof axis === 'number' ? axis : axisName.get(axis) ?? axis)
+}
+
+/** Tensors: a port is the caller's tensor; every other one becomes the use's own. */
+function bindTensors({ use, flat, signature, problem }: CallBlock, { axes, tensors, tensorById }: ExpandingBlock, mapAxes: MapAxesBlock): { inner: string[]; renamed: RenamedBlock } {
+  const calleeTensor = new Map(flat.tensors.map(t => [t.id, t]))
+  const tensorName = new Map<string, string>()
+  const bind = (ports: string[], bound: string[], what: string) => ports.forEach((port, i) => {
+    const mine = bound[i]
+    if (mine === undefined) return
+    tensorName.set(port, mine)
+    const theirs = calleeTensor.get(port)
+    const ours = tensorById.get(mine)
+    if (!theirs) { problem(`"${use.model}" names "${port}" as an ${what}, which is not one of its tensors.`); return }
+    if (!ours) { problem(`"${mine}" is not one of this model's tensors.`); return }
+    const a = mapAxes(theirs.axes).map(sizeIn(axes))
+    const b = ours.axes.map(sizeIn(axes))
+    if (a.length !== b.length || a.some((n, k) => n !== b[k])) {
+      problem(`The ${what} "${port}" of "${use.model}" is ${showShape(a)}, but "${mine}" is ${showShape(b)}.`)
     }
-    if (use.out.length !== signature.outputs.length) {
-      problem(`"${use.model}" gives ${signature.outputs.length} output${signature.outputs.length === 1 ? '' : 's'} (${signature.outputs.join(', ') || 'none; its file can name them in "outputs"'}), but "out" names ${use.out.length}.`)
-    }
-    for (const id of signature.inputs) if (signature.outputs.includes(id)) problem(`"${use.model}" has "${id}" as both an input and an output.`)
+  })
+  bind(signature.inputs, use.in, 'input')
+  bind(signature.outputs, use.out, 'output')
+  const inner: string[] = []
+  for (const tensor of flat.tensors) {
+    if (tensorName.has(tensor.id)) continue
+    const id = `${use.id}/${tensor.id}`
+    tensorName.set(tensor.id, id)
+    if (tensorById.has(id)) { problem(`The tensor id "${id}" is already taken in this model.`); continue }
+    const copy: ModelTensorBlock = { ...tensor, id, axes: mapAxes(tensor.axes) }
+    tensors.push(copy)
+    tensorById.set(id, copy)
+    inner.push(id)
+  }
+  return { inner, renamed: list => list.map(id => tensorName.get(id) ?? id) }
+}
 
-    // Axes: set by "with", shared with the caller when name and size agree, otherwise the use's own.
-    const axisName = new Map<string, string>()
-    for (const name of Object.keys(use.with)) {
-      if (!(name in flat.axes)) problem(`"with" sets "${name}", which is not an axis of "${use.model}".`)
-      else if (!signature.params.includes(name)) problem(`"with" sets "${name}", which "${use.model}" does not let a caller set (its params are ${signature.params.join(', ') || 'none'}).`)
-    }
-    for (const [name, size] of Object.entries(flat.axes)) {
-      const set = use.with[name]
-      if (typeof set === 'string') { axisName.set(name, set); continue }
-      if (set === undefined && axes[name] === size) { axisName.set(name, name); continue }
-      const own = `${use.id}/${name}`
-      axisName.set(name, own)
-      axes[own] = typeof set === 'number' ? set : size
-    }
-    const mapAxes = (list: ModelAxisRefBlock[]) => list.map(axis => typeof axis === 'number' ? axis : axisName.get(axis) ?? axis)
-
-    // Tensors: a port is the caller's tensor; every other one becomes the use's own.
-    const calleeTensor = new Map(flat.tensors.map(t => [t.id, t]))
-    const tensorName = new Map<string, string>()
-    const bind = (ports: string[], bound: string[], what: string) => ports.forEach((port, i) => {
-      const mine = bound[i]
-      if (mine === undefined) return
-      tensorName.set(port, mine)
-      const theirs = calleeTensor.get(port)
-      const ours = tensorById.get(mine)
-      if (!theirs) { problem(`"${use.model}" names "${port}" as an ${what}, which is not one of its tensors.`); return }
-      if (!ours) { problem(`"${mine}" is not one of this model's tensors.`); return }
-      const a = mapAxes(theirs.axes).map(sizeIn(axes))
-      const b = ours.axes.map(sizeIn(axes))
-      if (a.length !== b.length || a.some((n, k) => n !== b[k])) {
-        problem(`The ${what} "${port}" of "${use.model}" is ${showShape(a)}, but "${mine}" is ${showShape(b)}.`)
-      }
-    })
-    bind(signature.inputs, use.in, 'input')
-    bind(signature.outputs, use.out, 'output')
-    const inner: string[] = []
-    for (const tensor of flat.tensors) {
-      if (tensorName.has(tensor.id)) continue
-      const id = `${use.id}/${tensor.id}`
-      tensorName.set(tensor.id, id)
-      if (tensorById.has(id)) { problem(`The tensor id "${id}" is already taken in this model.`); continue }
-      const copy: ModelTensorBlock = { ...tensor, id, axes: mapAxes(tensor.axes) }
-      tensors.push(copy)
-      tensorById.set(id, copy)
-      inner.push(id)
-    }
-    const renamed = (list: string[]) => list.map(id => tensorName.get(id) ?? id)
-
-    // Ops: the called model's own, without its `input` ops, which the caller's tensors stand in for.
-    const dropped = new Set<string>()
-    const produced = new Set<string>()
-    const ops: ModelOpBlock[] = []
-    for (const op of flat.ops) {
-      if (op.kind === 'input') {
-        dropped.add(op.id)
-        for (const id of op.out) {
-          if (!signature.inputs.includes(id)) problem(`The input op "${op.id}" of "${use.model}" gives out "${id}", which is not one of its inputs, so nothing here stands for it.`)
-        }
-        continue
-      }
+/** Ops: the called model's own, without its `input` ops, which the caller's tensors stand in for. */
+function takeOps({ use, flat, signature, problem }: CallBlock, mapAxes: MapAxesBlock, renamed: RenamedBlock): { ops: ModelOpBlock[]; dropped: Set<string> } {
+  const calleeTensor = new Set(flat.tensors.map(t => t.id))
+  const dropped = new Set<string>()
+  const produced = new Set<string>()
+  const ops: ModelOpBlock[] = []
+  for (const op of flat.ops) {
+    if (op.kind === 'input') {
+      dropped.add(op.id)
       for (const id of op.out) {
-        produced.add(id)
-        if (signature.inputs.includes(id)) problem(`The op "${op.id}" of "${use.model}" gives out "${id}", which is one of its inputs.`)
+        if (!signature.inputs.includes(id)) problem(`The input op "${op.id}" of "${use.model}" gives out "${id}", which is not one of its inputs, so nothing here stands for it.`)
       }
-      const copy: ModelOpBlock = { ...op, id: `${use.id}/${op.id}`, in: renamed(op.in), out: renamed(op.out), weights: renamed(op.weights) }
-      if (op.block) copy.block = `${use.id}/${op.block}`
-      if (op.state) copy.state = mapAxes(op.state)
-      ops.push(copy)
+      continue
     }
-    for (const id of signature.outputs) {
-      if (calleeTensor.has(id) && !produced.has(id) && !signature.inputs.includes(id)) problem(`No op of "${use.model}" gives out its output "${id}".`)
+    for (const id of op.out) {
+      produced.add(id)
+      if (signature.inputs.includes(id)) problem(`The op "${op.id}" of "${use.model}" gives out "${id}", which is one of its inputs.`)
     }
+    const copy: ModelOpBlock = { ...op, id: `${use.id}/${op.id}`, in: renamed(op.in), out: renamed(op.out), weights: renamed(op.weights) }
+    if (op.block) copy.block = `${use.id}/${op.block}`
+    if (op.state) copy.state = mapAxes(op.state)
+    ops.push(copy)
+  }
+  for (const id of signature.outputs) {
+    if (calleeTensor.has(id) && !produced.has(id) && !signature.inputs.includes(id)) problem(`No op of "${use.model}" gives out its output "${id}".`)
+  }
+  return { ops, dropped }
+}
 
-    // A repeat is drawn as a repeated block, which cannot hold another block.
-    const asBlock = use.repeat > 1
-    if (asBlock) {
-      if (flat.blocks.length > 0) problem(`"${use.model}" has blocks of its own (${flat.blocks.map(b => b.id).join(', ')}), so it cannot be repeated as one block.`)
-      if (use.in.length !== use.out.length) problem(`A repeated use hands its outputs back in as its inputs, but it has ${use.in.length} in and ${use.out.length} out.`)
-      else use.in.forEach((id, i) => {
-        const a = tensorById.get(id)?.axes.map(sizeIn(axes))
-        const b = tensorById.get(use.out[i])?.axes.map(sizeIn(axes))
-        if (a && b && (a.length !== b.length || a.some((n, k) => n !== b[k]))) {
-          problem(`A repeated use hands "${use.out[i]}" back in as "${id}", but they are ${showShape(b)} and ${showShape(a)}.`)
-        }
-      })
+/** A repeat is drawn as a repeated block, which cannot hold another block. */
+function checkRepeat({ use, flat, problem }: CallBlock, { axes, tensorById }: ExpandingBlock): void {
+  if (flat.blocks.length > 0) problem(`"${use.model}" has blocks of its own (${flat.blocks.map(b => b.id).join(', ')}), so it cannot be repeated as one block.`)
+  if (use.in.length !== use.out.length) problem(`A repeated use hands its outputs back in as its inputs, but it has ${use.in.length} in and ${use.out.length} out.`)
+  else use.in.forEach((id, i) => {
+    const a = tensorById.get(id)?.axes.map(sizeIn(axes))
+    const b = tensorById.get(use.out[i])?.axes.map(sizeIn(axes))
+    if (a && b && (a.length !== b.length || a.some((n, k) => n !== b[k]))) {
+      problem(`A repeated use hands "${use.out[i]}" back in as "${id}", but they are ${showShape(b)} and ${showShape(a)}.`)
     }
-    if (problems.length > before) continue
+  })
+}
 
-    for (const block of flat.blocks) {
-      blocks.push({ ...block, id: `${use.id}/${block.id}`, ops: block.ops.filter(id => !dropped.has(id)).map(id => `${use.id}/${id}`) })
-    }
-    if (asBlock) {
-      const block: ModelRepeatBlock = { id: use.id, ops: ops.map(op => op.id), repeat: use.repeat }
-      if (use.name) block.name = use.name
-      if (use.pattern) block.pattern = use.pattern
-      blocks.push(block)
-      for (const op of ops) op.block = use.id
-    }
-    const steps = flat.steps.filter(step => !dropped.has(step.id)).map(step => ({ ...step, id: `${use.id}/${step.id}` }))
-    made.set(use.id, { ops, steps, block: asBlock })
+/** Puts a call that fits into the flat spec: its blocks, steps, stream and parts. */
+function placeCall({ use, flat, subParts }: CallBlock, into: ExpandingBlock, { ops, dropped, inner, renamed }: ReturnType<typeof takeOps> & ReturnType<typeof bindTensors>): void {
+  const { blocks, stream, streams, parts, stepText, made } = into
+  const repeated = use.repeat > 1
+  for (const block of flat.blocks) {
+    blocks.push({ ...block, id: `${use.id}/${block.id}`, ops: block.ops.filter(id => !dropped.has(id)).map(id => `${use.id}/${id}`) })
+  }
+  if (repeated) {
+    const block: ModelRepeatBlock = { id: use.id, ops: ops.map(op => op.id), repeat: use.repeat }
+    if (use.name) block.name = use.name
+    if (use.pattern) block.pattern = use.pattern
+    blocks.push(block)
+    for (const op of ops) op.block = use.id
+  }
+  const steps = flat.steps.filter(step => !dropped.has(step.id)).map(step => ({ ...step, id: `${use.id}/${step.id}` }))
+  made.set(use.id, { ops, steps, block: repeated })
 
-    // The used model's stream takes its place in the caller's line, when both its ends are on that line.
-    const line = renamed(flat.stream)
-    if (line.length >= 2) {
-      for (const mine of [stream, ...Object.values(streams)]) {
-        const from = mine.indexOf(line[0])
-        const to = mine.indexOf(line[line.length - 1])
-        if (from >= 0 && to > from) { mine.splice(from, to - from + 1, ...line); break }
-      }
-    }
-
-    const part: ModelUsePartBlock = { id: use.id, model: use.model, repeat: use.repeat, ops: ops.map(op => op.id), tensors: inner }
-    if (use.name) part.name = use.name
-    const said = stepText.get(use.id)
-    if (said) part.text = said.text
-    parts.push(part)
-    for (const p of sub.parts) {
-      parts.push({ ...p, id: `${use.id}/${p.id}`, ops: p.ops.map(id => `${use.id}/${id}`), tensors: renamed(p.tensors) })
+  // The used model's stream takes its place in the caller's line, when both its ends are on that line.
+  const line = renamed(flat.stream)
+  if (line.length >= 2) {
+    for (const mine of [stream, ...Object.values(streams)]) {
+      const from = mine.indexOf(line[0])
+      const to = mine.indexOf(line[line.length - 1])
+      if (from >= 0 && to > from) { mine.splice(from, to - from + 1, ...line); break }
     }
   }
-  if (problems.length > 0) return { ok: false, problems }
 
-  // Ops in file order, each use's ops where the use stood.
+  const part: ModelUsePartBlock = { id: use.id, model: use.model, repeat: use.repeat, ops: ops.map(op => op.id), tensors: inner }
+  if (use.name) part.name = use.name
+  const said = stepText.get(use.id)
+  if (said) part.text = said.text
+  parts.push(part)
+  for (const p of subParts) {
+    parts.push({ ...p, id: `${use.id}/${p.id}`, ops: p.ops.map(id => `${use.id}/${id}`), tensors: renamed(p.tensors) })
+  }
+}
+
+// Ops in file order, each use's ops where the use stood.
+function opsInOrder(spec: ModelSpec, uses: ModelUseBlock[], made: ExpandingBlock['made']): ModelOpBlock[] {
   const ops: ModelOpBlock[] = []
   const usesAt = (index: number): ModelUseBlock[] => uses.filter(use => use.at === index)
   for (let i = 0; i <= spec.ops.length; i++) {
     for (const use of usesAt(i)) ops.push(...made.get(use.id)!.ops)
     if (i < spec.ops.length) ops.push(spec.ops[i])
   }
+  return ops
+}
 
-  // Steps: a used model's steps stand where the caller's step names the use;
-  // when no step names it, just before the first step about something after it.
+// Steps: a used model's steps stand where the caller's step names the use;
+// when no step names it, just before the first step about something after it.
+function stepsInOrder(spec: ModelSpec, uses: ModelUseBlock[], made: ExpandingBlock['made']): ModelStepBlock[] {
   const opIndex = new Map(spec.ops.map((op, i) => [op.id, i]))
   const blockIndex = new Map(spec.blocks.map(b => [b.id, Math.min(...b.ops.map(id => opIndex.get(id) ?? Infinity))]))
   const named = new Set(spec.steps.map(step => step.id))
@@ -230,6 +241,52 @@ function expand(spec: ModelSpec, resolve: ModelResolveBlock, maxDepth: number, s
     steps.push(step)
   }
   for (const use of waiting) steps.push(...made.get(use.id)!.steps)
+  return steps
+}
+
+function expand(spec: ModelSpec, resolve: ModelResolveBlock, maxDepth: number, stack: string[]): ModelExpandResultBlock {
+  const uses = spec.uses ?? []
+  if (uses.length === 0) return { ok: true, value: spec, parts: [] }
+
+  const problems: ModelFormatProblemBlock[] = []
+  const tensors: ModelTensorBlock[] = [...spec.tensors]
+  const into: ExpandingBlock = {
+    axes: { ...spec.axes },
+    tensors,
+    tensorById: new Map(tensors.map(t => [t.id, t])),
+    blocks: [...spec.blocks],
+    stream: [...spec.stream],
+    streams: Object.fromEntries(Object.entries(spec.streams).map(([tower, line]) => [tower, [...line]])),
+    parts: [],
+    stepText: new Map(),
+    made: new Map(),
+  }
+  for (const step of spec.steps) if (!into.stepText.has(step.id)) into.stepText.set(step.id, step)
+
+  for (const use of uses) {
+    const at = `ops ${use.id}`
+    const problem = (message: string) => problems.push({ at, message })
+    if (stack.includes(use.model)) { problem(`The model "${use.model}" uses itself: ${[...stack, use.model].join(' -> ')}.`); continue }
+    if (stack.length >= maxDepth) { problem(`Models are used more than ${maxDepth} deep (${[...stack, use.model].join(' -> ')}).`); continue }
+    const callee = resolve(use.model)
+    if (!callee) { problem(`The model "${use.model}" is not found.`); continue }
+    const sub = expand(callee, resolve, maxDepth, [...stack, use.model])
+    if (!sub.ok) { for (const p of sub.problems) problems.push({ at: `${at} > ${p.at}`, message: p.message }); continue }
+    const call: CallBlock = { use, flat: sub.value, signature: modelSpecSignatureBlock(callee), subParts: sub.parts, problem }
+    const before = problems.length
+    checkPorts(call)
+    const mapAxes = nameAxes(call, into.axes)
+    const bound = bindTensors(call, into, mapAxes)
+    const taken = takeOps(call, mapAxes, bound.renamed)
+    if (use.repeat > 1) checkRepeat(call, into)
+    if (problems.length > before) continue
+    placeCall(call, into, { ...taken, ...bound })
+  }
+  if (problems.length > 0) return { ok: false, problems }
+
+  const { axes, blocks, stream, streams, parts, made } = into
+  const ops = opsInOrder(spec, uses, made)
+  const steps = stepsInOrder(spec, uses, made)
 
   // The kinds' shape rules again, now that the caller's sizes are set into the used models.
   const shapes = checkModelSpecShapesBlock({ axes, tensors, ops })

@@ -81,7 +81,6 @@
  "src/services/lego_blocks/units/formatExcalidrawBlock.ts › normalizeBookStructure": 163,
  "src/services/lego_blocks/units/lzStringBlock.ts › lzDecompress": 174,
  "src/services/lego_blocks/units/methodDiagramLayoutBlock.ts › layoutMethodDiagramBlock": 229,
- "src/services/lego_blocks/units/modelDiagramComposeBlock.ts › expand": 203,
  "src/services/lego_blocks/units/parseTranscriptEventsBlock.ts › parseTranscriptEventsBlock": 171,
  "src/services/orchestrators/aiActivitySessionDigestOrch.ts › ensureSessionDigestOrch": 200,
  "src/services/orchestrators/stewardMetadataOrch.ts › generateStewardMetadataSuggestionForFileOrch": 151,
