@@ -77,7 +77,7 @@ piece that exists under a feature's own name should be made general, not written
   markdown view/edit provider — never add page-local editors), etc.
 - **`services/orchestrators/`** — workflow modules the UI calls: `vaultSyncOrch` (vault→Dexie),
   `fileSystemOrch`, `chatOrch`, `intelligenceOrch`, `capabilityRouterOrch`,
-  `extensionLoaderOrch`, `vaultGraphOrch`, `aiActivity*Orch`, ... Each one is a real
+  `vaultGraphOrch`, `aiActivity*Orch`, ... Each one is a real
   workflow (several blocks, state, ordered reads and writes, error handling). When one call to
   one service block is enough, UI imports the block directly; there are no pass-through `*Orch`s.
 - **`services/lego_blocks/integrations/`** — the workhorses:
@@ -88,7 +88,7 @@ piece that exists under a feature's own name should be made general, not written
   - `aiKeysClientBlock.ts` — the AI keys as the app uses them (held by main, or the Keychain on iOS; never read here).
   - `aiChatBlock.ts`, `aiProviderBlock.ts` — user chat; `intelligence/` — internal AI tasks.
   - `capabilityRegistryBlock.ts` — typed capability contracts.
-  - `extension*Block.ts`, `excalidraw*Block.ts`, `telegram*Block.ts`, `vaultGraphBlock.ts`, ...
+  - `excalidraw*Block.ts`, `telegram*Block.ts`, `vaultGraphBlock.ts`, ...
 - **`services/lego_blocks/units/`** — primitives: `yamlNoteBlock.ts` (frontmatter
   parse/stringify/validate), `storageKeyBlock.ts` (localStorage keys + electron write-through
   for the vault root), `vaultConstantsBlock.ts`, intelligence units

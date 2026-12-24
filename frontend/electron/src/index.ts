@@ -182,10 +182,6 @@ import {
 import { readDebugPerformanceSnapshotBlock } from './lego_blocks/debugMetricsBlock';
 import { EXCLUDED_DIRS } from './lego_blocks/vaultConstantsBlock';
 import { walkVaultBlock } from './lego_blocks/vaultWalkBlock';
-import {
-  invokeSandboxedExtensionActionBlock,
-  type ExtensionRuntimeInvokePayload,
-} from './lego_blocks/extensionRuntimeSandboxBlock';
 
 // Graceful handling of unhandled errors.
 unhandled();
@@ -904,10 +900,6 @@ interface ElectronCapabilityInvokePayload {
     actor?: { kind: CapabilityActorKind; id?: string };
     requestId?: string;
     dryRun?: boolean;
-    extensionContext?: {
-      extensionId: string;
-      extensionRegistryKey?: string;
-    };
   };
   apiBaseUrl?: string;
 }
@@ -1114,21 +1106,6 @@ ipcMain.handle('capabilities:invoke', async (_event, payload: ElectronCapability
   // The capability runner reads and writes under this root: it must be a vault the user chose.
   assertAuthorizedVaultRootBlock(payload.vaultRoot);
   return runCapabilityRunnerViaViteNode('invoke', payload);
-});
-
-// -- Extension runtime sandbox invoke --
-ipcMain.handle('extension-runtime:invoke', async (_event, payload: ExtensionRuntimeInvokePayload) => {
-  if (!payload || typeof payload !== 'object') {
-    throw new Error('Extension runtime payload must be an object.');
-  }
-  if (!payload.vaultRoot || typeof payload.vaultRoot !== 'string') {
-    throw new Error('Extension runtime payload requires a string "vaultRoot".');
-  }
-  // Extension code is loaded from `<vaultRoot>/.extensions`: never from a root the renderer merely named.
-  assertAuthorizedVaultRootBlock(payload.vaultRoot);
-  return invokeSandboxedExtensionActionBlock(payload, {
-    runCapability: (invokePayload) => runCapabilityRunnerViaViteNode('invoke', invokePayload as ElectronCapabilityInvokePayload),
-  });
 });
 
 // -- Linked folders --

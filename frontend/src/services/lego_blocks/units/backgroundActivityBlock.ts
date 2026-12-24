@@ -10,7 +10,6 @@ export type BackgroundActivityKind =
   | 'sync'
   | 'capability'
   | 'rebuild'
-  | 'extension'
   | 'ai'
   | 'stall'
   | 'generic'
