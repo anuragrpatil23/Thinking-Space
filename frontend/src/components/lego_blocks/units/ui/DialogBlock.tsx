@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
+import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { useOpensFromBlock } from '@/components/lego_blocks/hooks/shared/useOpensFromBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
@@ -37,6 +38,8 @@ export function DialogBlock({
   const Surface = onSubmit ? 'form' : 'div'
   const surfaceRef = useRef<HTMLElement | null>(null)
   useOpensFromBlock(surfaceRef)
+  // The iPhone's and iPad's bars lie over the page and would not dim with it.
+  useNativeChromeImmersionBlock(true)
   // A form starts in its first field, so that typing goes on without a click. After the overlay's own
   // effect, which gave the surface the focus if it may have it; a field with `autoFocus` keeps its own.
   // Not under a finger: the keyboard would come up over what the dialog says.
@@ -48,8 +51,9 @@ export function DialogBlock({
   }, [isForm])
   return (
     // Centred in what the keyboard and the status bar leave of the screen (App.tsx sets both; 0 without them).
+    // With a keyboard, 3rem more: its round ✓ stands above it at the right, where the main button is.
     <OverlaySurfaceBlock layer={130} onClose={() => { if (!busy) onClose() }} focusIn="always" data-prevent-sheet-escape="true">
-    <div className="fixed inset-0 flex items-center justify-center p-4 pb-[calc(1rem+var(--ltm-keyboard-inset,0px))] pt-[max(1rem,var(--ltm-safe-top,0px))] [-webkit-app-region:no-drag]">
+    <div className="fixed inset-0 flex items-center justify-center p-4 pb-[calc(1rem+var(--ltm-keyboard-inset,0px)+min(var(--ltm-keyboard-inset,0px),3rem))] pt-[max(1rem,var(--ltm-safe-top,0px))] [-webkit-app-region:no-drag]">
       <div className="absolute inset-0 ltm-scrim" onClick={busy ? undefined : onClose} />
       <Surface
         ref={(node: HTMLElement | null) => { surfaceRef.current = node }}

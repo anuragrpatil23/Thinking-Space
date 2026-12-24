@@ -144,12 +144,13 @@ final class LookUITests: XCTestCase {
     /// The middle of what reads `label`, what takes a press first. A place and not the element: XCTest
     /// refuses an element it takes for covered, and a finger does not.
     private func found(_ label: String) throws -> XCUICoordinate {
-        let screen = app.frame
+        // An iPad window that is not the whole screen stands somewhere on it, which the app's own frame does not say.
+        let screens = [app.frame, app.windows.firstMatch.frame]
         for _ in 0..<12 {
             for query in matching(label) where query.firstMatch.exists {
                 for element in query.allElementsBoundByIndex.prefix(8) {
                     let box = element.frame
-                    if box.width > 0, box.height > 0, screen.contains(CGPoint(x: box.midX, y: box.midY)) {
+                    if box.width > 0, box.height > 0, screens.contains(where: { $0.contains(CGPoint(x: box.midX, y: box.midY)) }) {
                         return element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                     }
                 }
