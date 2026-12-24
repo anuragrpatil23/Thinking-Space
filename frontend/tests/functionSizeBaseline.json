@@ -63,7 +63,6 @@
  "src/components/lego_blocks/units/StarfieldBlock.tsx › Starfield": 155,
  "src/components/lego_blocks/units/TranscriptViewBlock.tsx › TranscriptViewBlock": 235,
  "src/components/lego_blocks/units/ui/ChartCanvasBlock.tsx › ChartCanvasBlock": 220,
- "src/components/lego_blocks/units/ui/DataTableChartBlock.tsx › DataTableChartBlock": 241,
  "src/components/lego_blocks/units/ui/DataTableHeadBlock.tsx › DataTableHeadBlock": 167,
  "src/components/lego_blocks/units/ui/InlineEditorSurfaceBlock.tsx › InlineEditorSurfaceBlock": 176,
  "src/components/lego_blocks/units/ui/NumberGridBlock.tsx › NumberGridBlock": 169,
