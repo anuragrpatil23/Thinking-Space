@@ -65,6 +65,7 @@ export default function AiActivityDrillProjectTotalsBlock({
           <button
             key={project}
             type="button"
+            aria-pressed={onSelectProject ? active : undefined}
             onClick={onSelectProject ? () => onSelectProject(active ? null : project) : undefined}
             className={cn(
               'inline-flex items-center gap-1.5 px-1 py-0.5 text-caption transition-opacity',

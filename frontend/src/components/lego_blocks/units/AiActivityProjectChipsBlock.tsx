@@ -70,6 +70,7 @@ export default function AiActivityProjectChipsBlock({
           <button
             key={p.name}
             type="button"
+            aria-pressed={active}
             onClick={() => onSelect(active ? null : p.name)}
             className={cn(
               'flex items-center gap-1.5 rounded border border-transparent px-1.5 py-0.5 text-left text-caption transition-colors [@media(pointer:coarse)]:min-h-11',

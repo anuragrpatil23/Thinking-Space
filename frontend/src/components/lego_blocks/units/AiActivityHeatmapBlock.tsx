@@ -108,7 +108,7 @@ function useGridScroller(loading: boolean) {
   return { scrollerRef, containerWidth }
 }
 
-/** Selecting with the mouse: a day by a press, several by a drag or a press with Shift, a month by its name. */
+/** Selecting: a day by a press, several by a drag or a press with Shift, a month by its name. A press of Enter, Space or VoiceOver is a click with no mouse in it. */
 function useDaySelection({ startIso, endIso, selectedDate, onSelectDate, onSelectRange }: Pick<AiActivityHeatmapBlockProps, 'startIso' | 'endIso' | 'selectedDate' | 'onSelectDate' | 'onSelectRange'>) {
   const [dragAnchor, setDragAnchor] = useState<string | null>(null)
 
@@ -128,6 +128,7 @@ function useDaySelection({ startIso, endIso, selectedDate, onSelectDate, onSelec
   }
 
   function pressDay(date: string, event: ReactMouseEvent) {
+    if (event.type === 'click') return event.shiftKey && selectedDate ? selectDays(daysBetween(selectedDate, date)) : releaseDay(date)
     if (event.button !== 0) return // a right click opens the menu, and must not begin a drag
     if (event.shiftKey && selectedDate) selectDays(daysBetween(selectedDate, date))
     else setDragAnchor(date)

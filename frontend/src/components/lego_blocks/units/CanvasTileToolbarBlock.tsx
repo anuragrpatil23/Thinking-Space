@@ -320,6 +320,7 @@ function ToolbarFontSize({ tile, theme, onSetFontSize }: PartProps & Pick<Props,
           <button
             key={key}
             onClick={() => onSetFontSize(tile.id, key)}
+            aria-pressed={active}
             title={`Text ${key.toUpperCase()}`}
             style={{
               ...buttonStyle(theme),
@@ -433,6 +434,7 @@ function ToolbarRefreshInterval({ tile, theme, onSetWidgetRefreshSec }: PartProp
             return (
               <button
                 key={opt.label}
+                aria-pressed={active}
                 onClick={() => {
                   onSetWidgetRefreshSec(tile.id, opt.value)
                   setRefreshIntervalOpen(false)

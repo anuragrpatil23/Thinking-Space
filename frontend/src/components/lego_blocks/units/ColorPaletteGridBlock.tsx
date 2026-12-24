@@ -82,6 +82,7 @@ function ColorSwatchButtonBlock({
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onClick}
       className={cn(
         'h-3 w-3 shrink-0 rounded-sm border',

@@ -81,7 +81,8 @@ function ProjectCombobox({
           {matches.map(p => (
             <button
               key={p}
-              type="button"
+              type="button" role="option" aria-selected={p === value}
+              onClick={() => { onChange(p); setOpen(false) }}
               onMouseDown={e => { e.preventDefault(); onChange(p); setOpen(false) }}
               className="flex w-full items-center px-2.5 py-1 text-left text-label leading-4 text-foreground/85 hover:bg-foreground/[0.06]"
             >
@@ -90,7 +91,8 @@ function ProjectCombobox({
           ))}
           {trimmed && !exactExists && (
             <button
-              type="button"
+              type="button" role="option" aria-selected={false}
+              onClick={() => { onChange(trimmed); setOpen(false) }}
               onMouseDown={e => { e.preventDefault(); onChange(trimmed); setOpen(false) }}
               className="flex w-full items-center gap-1.5 border-t border-border/30 px-2.5 py-1 text-left text-label leading-4 text-foreground/85 hover:bg-foreground/[0.06]"
             >

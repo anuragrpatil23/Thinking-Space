@@ -105,6 +105,7 @@ function TocEntry({
         <button
           type="button"
           ref={(node) => registerEntryButton(entry.path, node)}
+          aria-current={isSelected ? 'page' : undefined}
           className={cn(
             'flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left transition-colors',
             isSelected
@@ -182,6 +183,7 @@ function TocEntry({
       <button
         type="button"
         ref={(node) => registerEntryButton(entry.path, node)}
+        aria-current={isActive ? 'page' : undefined}
         className={cn(
           'group flex w-full items-center gap-1 rounded-md px-1.5 py-1.5 text-left text-label leading-4 transition-colors',
           isActive
