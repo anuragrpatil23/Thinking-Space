@@ -5,7 +5,7 @@ import { act, renderHook } from '@testing-library/react'
 import { useState } from 'react'
 import { expect, it } from 'vitest'
 
-import { useTableEditsBlock } from '@/components/lego_blocks/hooks/shared/useTableEditsBlock'
+import { useTableDocumentEditsBlock } from '@/components/lego_blocks/hooks/shared/useTableDocumentEditsBlock'
 import type { TableDocumentBlock } from '@/services/lego_blocks/units/tableDocumentSchemaBlock'
 
 const TABLE = {
@@ -17,10 +17,10 @@ const TABLE = {
 function table() {
   return renderHook(() => {
     const [draft, setDraft] = useState<TableDocumentBlock | null>(TABLE)
-    return useTableEditsBlock({ draft, loading: false, change: (updater) => setDraft((now) => now && updater(now)) })
+    return useTableDocumentEditsBlock({ draft, loading: false, change: (updater) => setDraft((now) => now && updater(now)) })
   }).result
 }
-const values = (edits: ReturnType<typeof useTableEditsBlock>) => edits.rows.map((row) => row.map(({ value }) => value).join('|'))
+const values = (edits: ReturnType<typeof useTableDocumentEditsBlock>) => edits.rows.map((row) => row.map(({ value }) => value).join('|'))
 
 it('fills up short rows', () => {
   expect(values(table().current)).toEqual(['a|b|c', 'd||'])

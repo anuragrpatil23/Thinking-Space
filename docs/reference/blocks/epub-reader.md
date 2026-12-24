@@ -2,6 +2,12 @@
 
 Part of the [key blocks reference](README.md). **Open when:** touching EPUB page turns, live slots, or the vendored reader.
 
+**Which file has which job:** `EpubDocumentBlock` opens the book, keeps scripts out of it and turns
+its pages; `epubBookShapeBlock` decides how large the book is and whether it lies open at two pages;
+`EpubBookFrameBlock` draws it on the desk (page edges, spine, live places); `useEpubSlotsBlock`
+measures those places; `useEpubTurnGesturesBlock` turns by trackpad and finger; `EpubToolbarBlock`
+is the controls.
+
 - EPUB page turns on touch (2026-11-27): on an iPad a swipe turns one page
   with the 3D leaf (`epubPageFlipBlock`), spread or single page.
   `EpubDocumentBlock` takes the touch events in the capture phase and stops

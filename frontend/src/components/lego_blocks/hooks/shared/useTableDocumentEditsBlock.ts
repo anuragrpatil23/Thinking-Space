@@ -23,7 +23,7 @@ const clampBlock = (value: number, max: number) => Math.max(0, Math.min(max, val
 
 /* The open sheet of a table: which cells are chosen, and what can be done to
    them. Every change goes through the file's `change`. */
-export function useTableEditsBlock({ draft, change, loading }: Pick<TableFileBlock, 'draft' | 'change' | 'loading'>) {
+export function useTableDocumentEditsBlock({ draft, change, loading }: Pick<TableFileBlock, 'draft' | 'change' | 'loading'>) {
   const [cell, setCell] = useState<CellPlaceBlock>(FIRST_CELL_BLOCK)
   const [selection, setSelection] = useState<{ min: CellPlaceBlock; max: CellPlaceBlock }>(ONLY_FIRST_CELL_BLOCK)
   /** A cell the grid has to bring into view: that of a new column. */
@@ -108,4 +108,4 @@ export function useTableEditsBlock({ draft, change, loading }: Pick<TableFileBlo
   }
 }
 
-export type TableEditsBlock = ReturnType<typeof useTableEditsBlock>
+export type TableDocumentEditsBlock = ReturnType<typeof useTableDocumentEditsBlock>

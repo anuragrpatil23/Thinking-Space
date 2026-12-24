@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo } from 'react'
 import { useOpenOutsideBlock } from '@/components/lego_blocks/hooks/shared/useOpenOutsideBlock'
-import { useTableEditsBlock } from '@/components/lego_blocks/hooks/shared/useTableEditsBlock'
+import { useTableDocumentEditsBlock } from '@/components/lego_blocks/hooks/shared/useTableDocumentEditsBlock'
 import { useTableFileBlock } from '@/components/lego_blocks/hooks/shared/useTableFileBlock'
 import { GoogleSheetSettingsBlock } from '@/components/lego_blocks/integrations/GoogleSheetSettingsBlock'
 import GoogleWorkspaceViewerBlock from '@/components/lego_blocks/integrations/GoogleWorkspaceViewerBlock'
@@ -33,7 +33,7 @@ function TableDocumentBlock({
 }: TableDocumentBlockProps) {
   const file = useTableFileBlock({ path, initialMode, onSaved })
   const { draft, isEditing, loading, error } = file
-  const edits = useTableEditsBlock(file)
+  const edits = useTableDocumentEditsBlock(file)
   const { sheet, range } = edits
   const outside = useOpenOutsideBlock(path)
   useEffect(() => { if (isEditing) preloadInlineEditorBlock() }, [isEditing])
