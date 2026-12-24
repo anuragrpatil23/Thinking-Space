@@ -4,6 +4,7 @@ import { noteTextNodesBlock, touchesNoteTextBlock } from '@/components/lego_bloc
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
 import { takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
+import { useShownHighlightsBlock } from '@/components/lego_blocks/hooks/shared/useShownHighlightsBlock'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import {
   READING_HIGHLIGHT_COLORS_BLOCK,
@@ -125,6 +126,7 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
   const { rect: selectionRect, text: selectionText, range: selectionRange, clearSelection, holdSelection } =
     useTextSelectionBlock({ containerRef, enabled: session !== null })
 
+  const putHighlight = useShownHighlightsBlock()
   const highlightName = useCallback((key: string) => `tsmark-${instance}-${key}`, [instance])
 
   /* Paint. Runs when the marks change and whenever the rendered text does —
@@ -132,8 +134,7 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
      observer is for. */
   useEffect(() => {
     const container = containerRef.current
-    const registry = typeof CSS !== 'undefined' ? CSS.highlights : undefined
-    if (!container || !registry || typeof Highlight === 'undefined') return
+    if (!container || typeof Highlight === 'undefined') return
 
     let frame: number | null = null
     const paintBlock = () => {
@@ -164,8 +165,7 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
       target?.startContainer.parentElement?.scrollIntoView({ block: 'center' })
       for (const color of READING_HIGHLIGHT_COLORS_BLOCK) {
         const ranges = byColor.get(color.key)
-        if (ranges) registry.set(highlightName(color.key), new Highlight(...ranges))
-        else registry.delete(highlightName(color.key))
+        putHighlight(highlightName(color.key), ranges ? new Highlight(...ranges) : null)
       }
     }
     const scheduleBlock = () => {
@@ -178,10 +178,10 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
     return () => {
       observer.disconnect()
       if (frame !== null) cancelAnimationFrame(frame)
-      for (const color of READING_HIGHLIGHT_COLORS_BLOCK) registry.delete(highlightName(color.key))
+      for (const color of READING_HIGHLIGHT_COLORS_BLOCK) putHighlight(highlightName(color.key), null)
       paintedRef.current = new Map()
     }
-  }, [containerRef, contentKey, highlightName, marks])
+  }, [containerRef, contentKey, highlightName, marks, putHighlight])
 
   /* A tap on painted words opens that mark's bar. */
   useEffect(() => {
