@@ -24,6 +24,18 @@ Part of the [key blocks reference](README.md). **Open when:** touching post-its,
 - **Typing while the file is read** (`tests/noteComposerSlowRead.test.tsx`). Two ways to lose text, both fixed 2026-12-24. The words typed after the read began were dropped, because they were taken at its start and not at its end. And the editor takes over a changed text only once typing has rested (200 ms in `@uiw/react-codemirror`), so the next key came with the old text around it and dropped the file's. The editor now says what it showed before each key (`onChange`'s `before`), and `typeOntoContentBlock` replays the key.
 - **The blank line after the frontmatter is not shown** (`noteEditorBodyBlock`). Every writer puts one there; shown, it moved a new note's words down at the first save. An empty line typed at the top is kept and shown.
 - `frontend/src/components/lego_blocks/integrations/MarkdownRichEditorBlock.tsx` — **`drawSelection` is off on iPhone** (`drawSelection: !isIphoneRuntime`, 2026-08-01). It replaces the browser selection with CM6's own div layer and makes the native one transparent, but iOS hangs its grabbers, loupe, and second caret off the *real* selection — with it on you get a highlight you cannot adjust, no handles, and rectangles overhanging the text. The cost is the tuned `.cm-cursor` (2.5px accent caret + easeOutCubic glide, `iaTypographyProfileBlock`), which is that same div layer: gone on iPhone, and not recoverable — a native caret is not positionable by CSS. `.cm-content { caret-color }` takes the colour back and nothing else. Gate any caret styling on `isIphoneRuntime`, not `compactMobile`: where drawSelection is on it sets `caret-color: transparent`, and re-colouring there paints two carets. Toggling drawSelection per selection state was considered and rejected — the swap would land mid-long-press, exactly when iOS decides whether to attach grabbers, and it reintroduces a reconfigure on every selection change.
+- **The editor itself: where to change what** (taken apart by job, 2026-12-24). `frontend/src/components/lego_blocks/integrations/MarkdownRichEditorBlock.tsx` sets CodeMirror up and puts the parts together.
+
+  | To change… | Read |
+  |---|---|
+  | its text, between the page and CodeMirror | `useEditorTextBlock` |
+  | type, measure, caret, gutters | `richEditorThemeBlock` |
+  | the `/` menu; the list that opens on `[[` | `useEditorSlashMenuBlock`; `useWikilinkPickerBlock`, `EditorWikilinkPickerBlock` |
+  | an AI suggestion reviewed in the text | `useInlineDiffReviewBlock` (what a decision does), `inlineDiffWidgetBlock` (the boxes) |
+  | the AI panel; the formatting bar; AI, Mindmap and Formatting in a title bar; the right-click menu | `EditorAiPanelBlock`, `EditorFormattingBarBlock`, `EditorHeaderControlsBlock`, `EditorContextMenuBlock` |
+  | a pasted picture; Paste as Table; where a click in the read page lands | `pastePictureBlock`, `usePasteAsTableBlock`, `editorCursorHintBlock` |
+
+  An extension is made once and reads what changes through a ref: a new one makes CodeMirror set up all of them again.
 - **An open text file, a note or a drawing: where to change what** (taken apart by job, 2026-12-24). `MarkdownTextDocumentRuntimeBlock` in `MarkdownDocumentBlock.tsx` puts these together, switches between reading and editing, and draws the page. All are in `frontend/src/components/lego_blocks/hooks/shared/`.
 
   | To change… | Read |
