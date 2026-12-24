@@ -82,28 +82,14 @@ export function methodValuesSourceBlock(values: MethodValues | null): MethodSour
 }
 const isSource = (from: MethodValues | MethodSourceBlock | null): from is MethodSourceBlock => !!from && typeof (from as MethodSourceBlock).about === 'function'
 
-/**
- * Lay a method out. The numbers come from a source: a values file (given as it is, or null before it is in), or
- * anything else that answers the same few questions, such as a training run at one of its steps.
- */
-export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | MethodSourceBlock | null, state: MethodDiagramStateBlock): ModelDiagramSceneBlock {
-  const source = isSource(from) ? from : methodValuesSourceBlock(from), { values, run } = source
-  const parts = new Map(spec.parts.map((p) => [p.id, p]))
-  // Before the numbers are in, the parts stand in the size of an ordinary text.
-  const field = methodFieldBlock(values?.attempts ?? [{ id: '', words: new Array(176).fill(''), first_marked: 0, ended: 'stopped' }])
-  const focus = state.focus && spec.steps.some((s) => s.id === state.focus) ? state.focus : null
-  // a step in view that is not one of the method's own is one inside a part that opens
-  const within = !!state.focus && !focus
-  // the step each part is shown in
-  const stepOf = new Map(spec.steps.flatMap((s, n) => [s.id, ...(s.with ?? [])].map((id) => [id, n] as [string, number])))
-  const stopOf = (id: string) => spec.steps[stepOf.get(id)!].id
+interface BoxBlock { x: number; y: number; w: number; h: number; row: number }
+interface RowBlock { ids: string[]; h: number }
 
-  // ---- where each part stands
-  // A part without a size has nothing to draw (its data is absent): it stands nowhere, and no line goes to it.
-  const sizes = new Map<string, MethodShapeBlock | null>(spec.parts.map((p) => [p.id, methodPartSizeBlock(p, { values, field, run })]))
+/** Where each part stands: where the file says, or in rows, as wide as it takes to stay low enough. */
+function placeParts(spec: MethodSpec, sizes: Map<string, MethodShapeBlock | null>): { placed: boolean; boxes: Map<string, BoxBlock>; rows: RowBlock[]; rowY: number[] } {
   const placed = spec.rows ? placeMethodRowsBlock(spec, sizes) : null
-  const boxes = new Map<string, { x: number; y: number; w: number; h: number; row: number }>(placed ?? [])
-  let rows: { ids: string[]; h: number }[] = []
+  const boxes = new Map<string, BoxBlock>(placed ?? [])
+  let rows: RowBlock[] = []
   for (let wide = ROW_WIDTH; !placed; wide *= 1.2) {
     rows = []
     let x = 0
@@ -120,40 +106,56 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
   }
   const rowY: number[] = []
   rows.forEach((r, n) => { rowY.push(n ? rowY[n - 1] - rows[n - 1].h / 2 - GAP_Y - r.h / 2 : 0); for (const id of r.ids) boxes.get(id)!.y = rowY[n] })
+  return { placed: !!placed, boxes, rows, rowY }
+}
 
-  // A step frames its own part, and any part it shows along with it that stands next to that and is small. A second
-  // field of words would halve the size of both, so the others keep their shapes outside the view.
-  // Where the file places the parts, a step frames all that it shows.
-  const framed = new Set(placed ? spec.parts.map((p) => p.id) : spec.steps.flatMap((s) => {
+// A step frames its own part, and any part it shows along with it that stands next to that and is small. A second
+// field of words would halve the size of both, so the others keep their shapes outside the view.
+// Where the file places the parts, a step frames all that it shows.
+function framedParts(spec: MethodSpec, placed: boolean, boxes: Map<string, BoxBlock>, fieldWidth: number): Set<string> {
+  return new Set(placed ? spec.parts.map((p) => p.id) : spec.steps.flatMap((s) => {
     const at = spec.parts.findIndex((p) => p.id === s.id)
-    const near = [spec.parts[at - 1], spec.parts[at + 1]].filter((p) => p && s.with?.includes(p.id) && boxes.get(p.id)!.row === boxes.get(s.id)!.row && boxes.get(p.id)!.w < field.w / 2)
+    const near = [spec.parts[at - 1], spec.parts[at + 1]].filter((p) => p && s.with?.includes(p.id) && boxes.get(p.id)!.row === boxes.get(s.id)!.row && boxes.get(p.id)!.w < fieldWidth / 2)
     return [s.id, ...near.map((p) => p.id)]
   }))
+}
 
-  const scene: ModelDiagramSceneBlock = {
-    stops: [], strip: [], all: { cx: 0, cy: 0, hw: 1, hh: 1 }, grids: [], slabs: [], rods: [], lines: [], sprites: [], dots: [], labels: [],
-    what: [], weights: [], at: null, tokens: [], batch: 1, passes: null, legend: legendOf(spec), dense: false, heads: null, examples: null, open: null,
-  }
+/** What every step of the layout reads, and the scene it adds to. */
+interface LayingOutBlock extends ReturnType<typeof placeParts> {
+  spec: MethodSpec
+  scene: ModelDiagramSceneBlock
+  source: MethodSourceBlock
+  parts: Map<string, MethodPartBlock>
+  field: ReturnType<typeof methodFieldBlock>
+  framed: Set<string>
+  /** The step in view, when it is one of the method's own. */
+  focus: string | null
+  /** The step each part is shown in, by its place and by its id. */
+  stepOf: Map<string, number>
+  stopOf: (id: string) => string
+  context: (p: MethodPartBlock) => MethodPartContextBlock
+}
+type PathsBlock = Map<string, [V3, V3][]>
 
-  // ---- the word in use
-  const total = values?.attempts.reduce((s, a) => s + a.words.length, 0) ?? 0
-  let t = Math.max(0, Math.min(state.t, total - 1)), attempt = 0
-  while (values && t >= values.attempts[attempt].words.length) t -= values.attempts[attempt++].words.length
-  const kept = new Map<string, MethodInnerBlock>()
-  const context = (p: MethodPartBlock): MethodPartContextBlock => {
-    const grid = values?.parts[p.id]?.before
-    return { values, run, number: stepOf.get(p.id)! + 1, within, view: state.focus, box: (id) => boxes.get(id) ?? null, keep: (inner) => { kept.set(inner.id, inner) }, kept: (id) => kept.get(id) ?? null, field, parts, scene, at: { attempt, word: t }, cell: Math.max(0, Math.min(state.sel[p.id] ?? 0, (grid ? grid.length * grid[0].length : 1) - 1)), focus: stopOf(p.id) === focus, aside: !!focus && stopOf(p.id) !== focus, stop: stopOf(p.id), framed: framed.has(p.id) }
-  }
+/** A line along a route with an arrow head at its end; gives back the end and the direction it comes in from. */
+function drawArrow(scene: ModelDiagramSceneBlock, route: V3[], ink: ModelDiagramColBlock): { tip: V3; d: number; dx: number; dy: number } {
+  for (let n = 0; n + 1 < route.length; n++) scene.rods.push({ a: route[n], b: route[n + 1], r: 0.09, color: ink, opacity: 1 })
+  const a = route[route.length - 2], b = route[route.length - 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = ((b[0] - a[0]) / d) * 0.4, dy = ((b[1] - a[1]) / d) * 0.4
+  for (const s of [1, -1]) scene.rods.push({ a: b, b: [b[0] - dx * 1.6 + s * dy * 0.9, b[1] - dy * 1.6 - s * dx * 0.9, b[2]], r: 0.09, color: ink, opacity: 1 })
+  return { tip: b, d, dx, dy }
+}
 
-  // ---- the lines that join each part to what it reads
-  const paths = new Map<string, [V3, V3][]>()
-  let over = 0
-  // a line to a row further down runs beside the rows between, never through them
-  const channel = Math.max(...[...boxes.values()].map((b) => b.x + b.w / 2)) + 5
-  let farRight = channel - 5
-  // Where the file places the parts, a line takes its path from where the two stand, in the colour of what it carries,
-  // with an arrow head, and with the sign of what is done on the way in.
-  for (const p of placed ? spec.parts : []) {
+function dashes(scene: ModelDiagramSceneBlock, a: V3, b: V3, r: number, color: 'fg' | 'muted'): void {
+  const far = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const on = (d: number): V3 => [a[0] + ((b[0] - a[0]) * d) / far, a[1] + ((b[1] - a[1]) * d) / far, 0]
+  for (let d = 0; d < far; d += DASH + DASH_GAP) scene.rods.push({ a: on(d), b: on(Math.min(d + DASH, far)), r, color, opacity: 1 })
+}
+
+// Where the file places the parts, a line takes its path from where the two stand, in the colour of what it carries,
+// with an arrow head, and with the sign of what is done on the way in.
+function joinPlacedParts({ spec, scene, parts, boxes, stopOf }: LayingOutBlock): PathsBlock {
+  const paths: PathsBlock = new Map()
+  for (const p of spec.parts) {
     const to = boxes.get(p.id), kind = methodPartKindBlock(p)!, mine: [V3, V3][] = []
     paths.set(p.id, mine)
     if (!to) continue
@@ -161,14 +163,21 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
       const from = boxes.get(id)
       if (!from) continue
       const route = routeMethodJoinBlock(from, to), ink: ModelDiagramColBlock = kind.inkIn ?? methodPartKindBlock(parts.get(id)!)!.ink ?? 'neuron'
-      for (let n = 0; n + 1 < route.length; n++) { mine.push([route[n], route[n + 1]]); scene.rods.push({ a: route[n], b: route[n + 1], r: 0.09, color: ink, opacity: 1 }) }
-      const a = route[route.length - 2], b = route[route.length - 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = ((b[0] - a[0]) / d) * 0.4, dy = ((b[1] - a[1]) / d) * 0.4
-      for (const s of [1, -1]) scene.rods.push({ a: b, b: [b[0] - dx * 1.6 + s * dy * 0.9, b[1] - dy * 1.6 - s * dx * 0.9, b[2]], r: 0.09, color: ink, opacity: 1 })
+      for (let n = 0; n + 1 < route.length; n++) mine.push([route[n], route[n + 1]])
+      const { tip: b, d, dx, dy } = drawArrow(scene, route, ink)
       if (kind.sign && d > 3) scene.sprites.push({ p: [b[0] - dx * 5, b[1] - dy * 5, 0.4], text: kind.sign, stop: stopOf(p.id) })
       if (p.line) scene.labels.push({ p: [(route[0][0] + route[1][0]) / 2, (route[0][1] + route[1][1]) / 2 + 0.9, 0.2], cls: ink === 'neuron' ? 'pu' : ink === 'ex' ? 'ex' : 'sl', parts: [['', p.line]], tag: '*', rank: 55, mode: 'slide' })
     }
   }
-  for (const p of placed ? [] : spec.parts) {
+  return paths
+}
+
+/** The lines between parts that stand in rows, and how far right the furthest of them runs. */
+function joinRowParts({ spec, scene, source: { values }, boxes, rows, rowY, field, focus, stopOf }: LayingOutBlock, channel: number): { paths: PathsBlock; farRight: number } {
+  const paths: PathsBlock = new Map()
+  let over = 0
+  let farRight = channel - 5
+  for (const p of spec.parts) {
     const to = boxes.get(p.id)!
     const mine: [V3, V3][] = []
     p.in.forEach((id, k) => {
@@ -199,8 +208,11 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
     for (const [a, b] of mine) scene.rods.push({ a, b, r: 0.1, color: stopOf(p.id) === focus ? 'neuron' : ['muted', 'bg', 0.35], opacity: 1 })
     if (mine.length) scene.dots.push({ p: mine[mine.length - 1][1], r: 0.32, color: stopOf(p.id) === focus ? 'neuron' : 'muted' })
   }
+  return { paths, farRight }
+}
 
-  // ---- the parts, their titles and their stops
+/** The parts themselves, each with its title or its name. */
+function drawParts({ spec, scene, placed, boxes, framed, stepOf, context }: LayingOutBlock): void {
   for (const p of spec.parts) {
     const b = boxes.get(p.id), n = stepOf.get(p.id)!, chip = spec.steps[n].name ?? nameOf(p)
     if (!b) continue
@@ -211,6 +223,10 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
     if (spec.steps[n].id !== p.id) { if (framed.has(p.id)) scene.labels.push({ p: [b.x, b.y + b.h / 2 + 2.6, 0], cls: 'sec', parts: [['nm', nameOf(p)]], tag: `step:${spec.steps[n].id}`, rank: 47, mode: 'nudge', anchor: 'bottom' }); continue }
     scene.labels.push({ p: [b.x, b.y + b.h / 2 + 2.6, 0], cls: 'ttl', parts: [['', `${n + 1}. ${chip}`]], tag: '*', stop: p.id, rank: 80, mode: 'slide', short: String(n + 1), anchor: 'bottom' })
   }
+}
+
+/** A stop for each step: what it frames, the lines it lights up, and its place in the strip. */
+function addStops({ spec, scene, placed, parts, boxes, framed, context }: LayingOutBlock, paths: PathsBlock): void {
   for (const [n, s] of spec.steps.entries()) {
     const p = parts.get(s.id)!, b = boxes.get(s.id) ?? { x: 0, y: 0, w: 0, h: 0, row: 0 }
     const mine = [s.id, ...(s.with ?? []), ...(s.view ?? [])].filter((id) => framed.has(id) && boxes.has(id)).map((id) => boxes.get(id)!)
@@ -234,17 +250,10 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
     if (last && 'label' in last && last.label === stop.group) last.stops.push(stop.id)
     else scene.strip.push({ label: stop.group, stops: [stop.id] })
   }
+}
 
-  const all = [...boxes.values()]
-  const x0 = Math.min(...all.map((b) => b.x - b.w / 2))
-  const y0 = Math.min(...all.map((b) => b.y - b.h / 2)), y1 = Math.max(...all.map((b) => b.y + b.h / 2))
-  const dashes = (a: V3, b: V3, r: number, color: 'fg' | 'muted') => {
-    const far = Math.hypot(b[0] - a[0], b[1] - a[1])
-    const on = (d: number): V3 => [a[0] + ((b[0] - a[0]) * d) / far, a[1] + ((b[1] - a[1]) * d) / far, 0]
-    for (let d = 0; d < far; d += DASH + DASH_GAP) scene.rods.push({ a: on(d), b: on(Math.min(d + DASH, far)), r, color, opacity: 1 })
-  }
-
-  // ---- a check: an outline round its parts in each row, which says it is not part of the loop
+/** A check: an outline round its parts in each row, which says it is not part of the loop. */
+function outlineChecks({ spec, scene, boxes }: LayingOutBlock): void {
   for (const s of spec.steps.filter((x) => x.check)) {
     const mine = [s.id, ...(s.with ?? [])].filter((id) => boxes.has(id)).map((id) => boxes.get(id)!)
     for (const [n, row] of [...new Set(mine.map((m) => m.row))].entries()) {
@@ -252,21 +261,21 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
       const [l, r] = [Math.min(...here.map((m) => m.x - m.w / 2)) - 5, Math.max(...here.map((m) => m.x + m.w / 2)) + 5]
       const [lo, hi] = [Math.min(...here.map((m) => m.y - m.h / 2)) - 5, Math.max(...here.map((m) => m.y + m.h / 2)) + 2]
       const corner: V3[] = [[l, lo, 0], [r, lo, 0], [r, hi, 0], [l, hi, 0]]
-      corner.forEach((c, k) => dashes(c, corner[(k + 1) % 4], 0.12, 'muted'))
+      corner.forEach((c, k) => dashes(scene, c, corner[(k + 1) % 4], 0.12, 'muted'))
       if (!n) scene.labels.push({ p: [(l + r) / 2, lo - 6, 0], cls: 'sec', parts: [['nm', 'a check, not part of the loop']], tag: '*', rank: 60, mode: 'nudge' })
     }
   }
+}
 
-  // ---- the loop: from the model after the update, round the outside, back to the first part
+/** The loop: from the model after the update, round the outside, back to the first part. Gives back how far left the drawing now runs. */
+function drawLoop({ spec, scene, placed, parts, boxes, rows, rowY }: LayingOutBlock, { x0, y0, y1 }: { x0: number; y0: number; y1: number }): number {
   let left = x0
   if (spec.loop && placed) {
     // where the file places the parts, the loop is a line like any other, with its words on it
     const a = boxes.get(spec.loop.from), b = boxes.get(spec.loop.to)
     if (a && b) {
       const route = routeMethodJoinBlock(a, b), ink: ModelDiagramColBlock = methodPartKindBlock(parts.get(spec.loop.from)!)!.ink ?? 'fg'
-      for (let n = 0; n + 1 < route.length; n++) scene.rods.push({ a: route[n], b: route[n + 1], r: 0.09, color: ink, opacity: 1 })
-      const p = route[route.length - 2], q = route[route.length - 1], d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, dx = ((q[0] - p[0]) / d) * 0.4, dy = ((q[1] - p[1]) / d) * 0.4
-      for (const s of [1, -1]) scene.rods.push({ a: q, b: [q[0] - dx * 1.6 + s * dy * 0.9, q[1] - dy * 1.6 - s * dx * 0.9, q[2]], r: 0.09, color: ink, opacity: 1 })
+      drawArrow(scene, route, ink)
       scene.labels.push({ p: [(route[0][0] + route[1][0]) / 2, (route[0][1] + route[1][1]) / 2 + 0.9, 0.2], cls: 'ex', parts: [['', spec.loop.label]], tag: '*', rank: 55, mode: 'slide' })
     }
   } else if (spec.loop) {
@@ -274,14 +283,89 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
     const wide = Math.max(LOOP_WORDS, (y1 - y0) * LOOP_WORDS_TALL)
     const side = x0 - LOOP_OUT, out = from.x - from.w / 2 - MODEL_ROOM - 2, under = rowY[from.row] - rows[from.row].h / 2 - 7
     const route: V3[] = [[from.x - from.w / 2, from.y - from.h / 4, 0], [out, from.y - from.h / 4, 0], [out, under, 0], [side, under, 0], [side, to.y, 0], [to.x - to.w / 2 - 1.2, to.y, 0]]
-    for (let n = 0; n + 1 < route.length; n++) dashes(route[n], route[n + 1], 0.3, 'fg')
+    for (let n = 0; n + 1 < route.length; n++) dashes(scene, route[n], route[n + 1], 0.3, 'fg')
     const tip = route[route.length - 1]
     for (const dy of [1.8, -1.8]) scene.rods.push({ a: tip, b: [tip[0] - 2.6, tip[1] + dy, 0], r: 0.3, color: 'fg', opacity: 1 })
     scene.labels.push({ p: [side - wide / 2, (to.y + under) / 2, 0], cls: 'sec', parts: [...wrap(spec.loop.label).map((l) => ['nm', l] as [string, string]), ...wrap(spec.loop.note).map((l) => ['', l] as [string, string])], tag: '*', rank: 85, mode: 'fixed' })
     left = side - wide
   }
+  return left
+}
+
+/** The words under the drawing for the step of this part. */
+function partWords({ spec, scene, placed, parts, boxes, stepOf, context }: LayingOutBlock, part: MethodPartBlock, open: boolean): void {
+  const step = spec.steps[stepOf.get(part.id)!]
+  // where the file places the parts the walk-through is a numbered loop, and the card says which step of how many this is
+  const items: ModelDiagramCardItemBlock[] = [{ t: 'h2', text: placed ? `Step ${stepOf.get(part.id)! + 1} of ${spec.steps.length}: ${step.name ?? nameOf(part)}` : step.name ?? nameOf(part) }, { t: 'p', text: step.text }]
+  if (step.check) items.push({ t: 'note', text: 'This step is a check on how the training went. It is not part of the training loop.' })
+  if (spec.loop && (part.id === spec.loop.from || step.with?.includes(spec.loop.from))) items.push({ t: 'note', text: `${spec.loop.label}. ${spec.loop.note}` })
+  if (part.note) items.push({ t: 'note', text: part.note })
+  // a model shown along with the step's own part still opens its page from here
+  const models = (step.with ?? []).map((id) => parts.get(id)!).filter((p) => p.kind === 'model')
+  const shown = (p: MethodPartBlock): ModelDiagramCardItemBlock[] => [...(p.note ? [{ t: 'note' as const, text: p.note }] : []), ...methodPartCardBlock(p, context(p))]
+  // a side piece has no step of its own, so what it has to say is said with the part it stands beside
+  const sides = (step.with ?? []).map((id) => parts.get(id)!).filter((p) => p.side_of !== undefined && p.kind !== 'model' && boxes.has(p.id))
+  // the sum written out has one home, the stage's top left corner, as on a model's page
+  const sum = methodEquationBlock(part, context(part))
+  if (sum.length) scene.labels.push({ p: [boxes.get(part.id)!.x, boxes.get(part.id)!.y, 0.4], cls: 'pu eqn', parts: sum.map((l) => ['', l] as [string, string]), tag: `step:${step.id}`, rank: 900, mode: 'dock' })
+  scene.what = [...items, ...methodPartCardBlock(part, context(part)), ...(sum.length ? [{ t: 'h3' as const, text: 'The sum, written out' }, ...sum.map((text) => ({ t: 'formula' as const, text }))] : []), ...models.flatMap(shown), ...sides.flatMap(shown)]
+  if (open) scene.open = methodPartTableBlock(part, context(part)) ?? methodPartCardBlock(part, context(part))
+}
+
+/**
+ * Lay a method out. The numbers come from a source: a values file (given as it is, or null before it is in), or
+ * anything else that answers the same few questions, such as a training run at one of its steps.
+ */
+export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | MethodSourceBlock | null, state: MethodDiagramStateBlock): ModelDiagramSceneBlock {
+  const source = isSource(from) ? from : methodValuesSourceBlock(from), { values, run } = source
+  const parts = new Map(spec.parts.map((p) => [p.id, p]))
+  // Before the numbers are in, the parts stand in the size of an ordinary text.
+  const field = methodFieldBlock(values?.attempts ?? [{ id: '', words: new Array(176).fill(''), first_marked: 0, ended: 'stopped' }])
+  const focus = state.focus && spec.steps.some((s) => s.id === state.focus) ? state.focus : null
+  // a step in view that is not one of the method's own is one inside a part that opens
+  const within = !!state.focus && !focus
+  // the step each part is shown in
+  const stepOf = new Map(spec.steps.flatMap((s, n) => [s.id, ...(s.with ?? [])].map((id) => [id, n] as [string, number])))
+  const stopOf = (id: string) => spec.steps[stepOf.get(id)!].id
+
+  // ---- where each part stands
+  // A part without a size has nothing to draw (its data is absent): it stands nowhere, and no line goes to it.
+  const sizes = new Map<string, MethodShapeBlock | null>(spec.parts.map((p) => [p.id, methodPartSizeBlock(p, { values, field, run })]))
+  const standing = placeParts(spec, sizes), { placed, boxes } = standing
+  const framed = framedParts(spec, placed, boxes, field.w)
+
+  const scene: ModelDiagramSceneBlock = {
+    stops: [], strip: [], all: { cx: 0, cy: 0, hw: 1, hh: 1 }, grids: [], slabs: [], rods: [], lines: [], sprites: [], dots: [], labels: [],
+    what: [], weights: [], at: null, tokens: [], batch: 1, passes: null, legend: legendOf(spec), dense: false, heads: null, examples: null, open: null,
+  }
+
+  // ---- the word in use
+  const total = values?.attempts.reduce((s, a) => s + a.words.length, 0) ?? 0
+  let t = Math.max(0, Math.min(state.t, total - 1)), attempt = 0
+  while (values && t >= values.attempts[attempt].words.length) t -= values.attempts[attempt++].words.length
+  const kept = new Map<string, MethodInnerBlock>()
+  const context = (p: MethodPartBlock): MethodPartContextBlock => {
+    const grid = values?.parts[p.id]?.before
+    return { values, run, number: stepOf.get(p.id)! + 1, within, view: state.focus, box: (id) => boxes.get(id) ?? null, keep: (inner) => { kept.set(inner.id, inner) }, kept: (id) => kept.get(id) ?? null, field, parts, scene, at: { attempt, word: t }, cell: Math.max(0, Math.min(state.sel[p.id] ?? 0, (grid ? grid.length * grid[0].length : 1) - 1)), focus: stopOf(p.id) === focus, aside: !!focus && stopOf(p.id) !== focus, stop: stopOf(p.id), framed: framed.has(p.id) }
+  }
+
+  const all: LayingOutBlock = { ...standing, spec, scene, source, parts, field, framed, focus, stepOf, stopOf, context }
+
+  // ---- the lines that join each part to what it reads
+  // a line to a row further down runs beside the rows between, never through them
+  const channel = Math.max(...[...boxes.values()].map((b) => b.x + b.w / 2)) + 5
+  const { paths, farRight } = placed ? { paths: joinPlacedParts(all), farRight: channel - 5 } : joinRowParts(all, channel)
+
+  // ---- the parts, their titles and their stops, the checks and the loop
+  drawParts(all)
+  addStops(all, paths)
+  const stood = [...boxes.values()]
+  const x0 = Math.min(...stood.map((b) => b.x - b.w / 2))
+  const y0 = Math.min(...stood.map((b) => b.y - b.h / 2)), y1 = Math.max(...stood.map((b) => b.y + b.h / 2))
+  outlineChecks(all)
+  const left = drawLoop(all, { x0, y0, y1 })
   scene.all = { cx: (left + farRight) / 2, cy: (y0 + y1) / 2 + 2, hw: (farRight - left) / 2 + 5, hh: (y1 - y0) / 2 + 8 }
-  if (placed) { const x1 = Math.max(...all.map((b) => b.x + b.w / 2)); scene.all = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + 1, hw: (x1 - x0) / 2 + 9, hh: (y1 - y0) / 2 + 5 } }
+  if (placed) { const x1 = Math.max(...stood.map((b) => b.x + b.w / 2)); scene.all = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + 1, hw: (x1 - x0) / 2 + 9, hh: (y1 - y0) / 2 + 5 } }
 
   // ---- a part that opened into a drawing of its own: its steps follow the method's, and one of them may be the step in view
   const inner = [...kept.values()][0] ?? null
@@ -293,24 +377,8 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
 
   // ---- the words under the drawing
   const part = focus ? parts.get(focus)! : null
-  if (part) {
-    const step = spec.steps[stepOf.get(part.id)!]
-    // where the file places the parts the walk-through is a numbered loop, and the card says which step of how many this is
-    const items: ModelDiagramCardItemBlock[] = [{ t: 'h2', text: placed ? `Step ${stepOf.get(part.id)! + 1} of ${spec.steps.length}: ${step.name ?? nameOf(part)}` : step.name ?? nameOf(part) }, { t: 'p', text: step.text }]
-    if (step.check) items.push({ t: 'note', text: 'This step is a check on how the training went. It is not part of the training loop.' })
-    if (spec.loop && (part.id === spec.loop.from || step.with?.includes(spec.loop.from))) items.push({ t: 'note', text: `${spec.loop.label}. ${spec.loop.note}` })
-    if (part.note) items.push({ t: 'note', text: part.note })
-    // a model shown along with the step's own part still opens its page from here
-    const models = (step.with ?? []).map((id) => parts.get(id)!).filter((p) => p.kind === 'model')
-    const shown = (p: MethodPartBlock): ModelDiagramCardItemBlock[] => [...(p.note ? [{ t: 'note' as const, text: p.note }] : []), ...methodPartCardBlock(p, context(p))]
-    // a side piece has no step of its own, so what it has to say is said with the part it stands beside
-    const sides = (step.with ?? []).map((id) => parts.get(id)!).filter((p) => p.side_of !== undefined && p.kind !== 'model' && boxes.has(p.id))
-    // the sum written out has one home, the stage's top left corner, as on a model's page
-    const sum = methodEquationBlock(part, context(part))
-    if (sum.length) scene.labels.push({ p: [boxes.get(part.id)!.x, boxes.get(part.id)!.y, 0.4], cls: 'pu eqn', parts: sum.map((l) => ['', l] as [string, string]), tag: `step:${step.id}`, rank: 900, mode: 'dock' })
-    scene.what = [...items, ...methodPartCardBlock(part, context(part)), ...(sum.length ? [{ t: 'h3' as const, text: 'The sum, written out' }, ...sum.map((text) => ({ t: 'formula' as const, text }))] : []), ...models.flatMap(shown), ...sides.flatMap(shown)]
-    if (state.open) scene.open = methodPartTableBlock(part, context(part)) ?? methodPartCardBlock(part, context(part))
-  } else if (within && inner) {
+  if (part) partWords(all, part, !!state.open)
+  else if (within && inner) {
     scene.what = inner.scene.what; scene.weights = inner.scene.weights; scene.open = inner.scene.open
   } else scene.what = [{ t: 'h2', text: spec.name }, { t: 'p', text: spec.summary }, ...(spec.loop ? [{ t: 'note' as const, text: `${spec.loop.label}. ${spec.loop.note}` }] : []), ...source.about()]
   return scene
