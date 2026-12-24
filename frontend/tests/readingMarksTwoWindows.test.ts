@@ -60,12 +60,12 @@ vi.stubGlobal('navigator', {
   },
 })
 
+import * as library from '@/services/orchestrators/readingLibraryOrch'
+import * as oneWindow from '@/services/orchestrators/readingMarksOrch'
 import type { ReadingMarkBlock } from '@/services/lego_blocks/units/readingMarkBlock'
 
-const oneWindow = await import('@/services/orchestrators/readingMarksOrch')
 vi.resetModules()
 const otherWindow = await import('@/services/orchestrators/readingMarksOrch')
-const library = await import('@/services/orchestrators/readingLibraryOrch')
 
 const source = { id: 'pdf-one', kind: 'pdf' as const, path: 'Books/one.pdf' }
 const dir = `reading/highlights/${source.id}`

@@ -28,6 +28,7 @@ import {
 import { saveOpenFilesBlock, tellFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
+import { moveReadingMarkSourcesOrch } from './readingMarksOrch'
 import { moveReadingPositionsOrch } from './pdfReadingPositionSyncOrch'
 import { syncSingleFile } from './vaultSyncOrch'
 
@@ -240,6 +241,7 @@ export async function moveWithLinksOrch(sourcePath: string, targetPath: string, 
     throw error
   }
   void moveReadingPositionsOrch(from, to).catch(error => console.warn('[files] the reading places did not follow', error))
+  void moveReadingMarkSourcesOrch(from, to).catch(error => console.warn('[files] the highlights did not follow', error))
   tellFileMovedBlock(from, to, edited)
   const mended = inTurnWithOthers(async () => {
     // One cut off before this comes first: this one may have moved the same file on

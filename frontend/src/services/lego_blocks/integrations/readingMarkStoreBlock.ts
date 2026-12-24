@@ -117,6 +117,20 @@ export async function writeReadingMarkFileBlock(
   await fs.write(`${dir}/${readingMarkFileNameBlock(install, kind)}`, serializeReadingMarkFileBlock(file))
 }
 
+/** Every device's file of a source goes to another folder. All are read before the first is written, and each is
+ *  taken away only once it is there: cut off in between, marks are there twice and never gone. */
+export async function moveReadingMarkFolderBlock(fs: VaultFS, fromId: string, toId: string): Promise<void> {
+  const [from, to] = [sourceDirBlock(fromId), sourceDirBlock(toId)]
+  const names = (await listDirBlock(fs, from))?.files ?? []
+  const files = await Promise.all(names.map(async (name) => ({ name, text: await fs.read(`${from}/${name}`) })))
+  await ensureDirBlock(fs, to)
+  for (const { name, text } of files) {
+    if (!(await isCertainlyMissingBlock(fs, `${to}/${name}`))) continue
+    await fs.write(`${to}/${name}`, text)
+    await fs.delete(`${from}/${name}`)
+  }
+}
+
 /** The folder name of every source that has marks. */
 export async function listReadingMarkSourceIdsBlock(fs: VaultFS): Promise<string[]> {
   return ((await listDirBlock(fs, READING_MARKS_DIR_BLOCK))?.folders ?? []).filter((name) => !name.startsWith('.'))

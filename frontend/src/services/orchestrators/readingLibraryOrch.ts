@@ -25,6 +25,7 @@ import {
   readReadingReviewEventsBlock,
 } from '@/services/lego_blocks/integrations/readingReviewStoreBlock'
 import {
+  freshestReadingSourceBlock,
   liveReadingMarksBlock,
   mergeReadingMarkFilesBlock,
   type LiveReadingMarkBlock,
@@ -67,18 +68,7 @@ export async function loadReadingLibraryOrch(): Promise<ReadingLibraryOrch> {
       if (files.length === 0) return null
       const marks = liveReadingMarksBlock(mergeReadingMarkFilesBlock(files))
       if (marks.length === 0) return null
-      /* Every device writes the source; the one that touched it last has the
-         freshest path. */
-      let source = files[0].file.source
-      let newest = -1
-      for (const { file } of files) {
-        for (const mark of Object.values(file.marks)) {
-          if (mark.upd > newest) {
-            newest = mark.upd
-            source = file.source
-          }
-        }
-      }
+      const source = freshestReadingSourceBlock(files) ?? files[0].file.source
       return { source, marks, latest: marks.reduce((latest, entry) => Math.max(latest, entry.mark.upd), 0) }
     }))
     for (const entry of batch) if (entry) sources.push(entry)
