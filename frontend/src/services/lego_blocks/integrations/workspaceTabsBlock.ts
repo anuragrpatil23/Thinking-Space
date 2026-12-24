@@ -1,3 +1,4 @@
+import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 import { feedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
 import { HOME_SECTION_PAGES_BLOCK } from '@/services/lego_blocks/units/homeSectionPagesBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
@@ -187,7 +188,7 @@ export function getPlaceLabelBlock(route: string, labelByPath: Map<string, strin
   const filePath = pathname === '/thinking-space' ? search.get('file')?.trim() : undefined
   if (filePath) {
     const name = safeDecodeURIComponent(filePath).split('/').filter(Boolean).pop() || 'File'
-    return name.replace(/(\.excalidraw)?\.md$/i, '') || name
+    return shownFileNameBlock(name)
   }
   return getTabLabel(route, labelByPath)
 }

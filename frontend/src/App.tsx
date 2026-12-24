@@ -44,6 +44,7 @@ import { preloadWhenIdleBlock } from '@/components/lego_blocks/units/Preloadable
 import { PRELOADED_PAGES } from '@/pages/appPagesBlock'
 import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { readSchedulerSettingsBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
+import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 import { getTabLabel, getPlaceLabelBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { onAppRequestBlock } from '@/services/lego_blocks/units/appRequestsBlock'
 import { deriveAppSurfaceBlock } from '@/services/lego_blocks/units/appSurfaceBlock'
@@ -152,18 +153,19 @@ function App() {
   // (Reading opens on its textbooks where this build has them: led there straight, not by way of a redirect)
   const resolveWorkspaceNavigationRoute = useCallback((route: string) => keptTabRoutes[route] ?? (route === '/reading' && PrivateTextbooksBlock ? '/textbooks' : route), [keptTabRoutes])
 
-  // A phone shows one tab at a time, so its pill names the place on screen (getPlaceLabelBlock).
-  const shellTabLabel = layout.mode === 'phone' ? getPlaceLabelBlock(currentRoute, placeLabelByPath) : activeWorkspaceTabLabel
+  // A phone shows one tab at a time, so its pill names the place on screen (getPlaceLabelBlock); the iPad's pill does too.
+  const namesPlaces = layout.mode === 'phone' || layout.surface === 'capacitor-ios'
+  const shellTabLabel = namesPlaces ? getPlaceLabelBlock(currentRoute, placeLabelByPath) : activeWorkspaceTabLabel
   const workspaceTabItems = useMemo<AppWorkspaceTabBlockModel[]>(
     () => workspaceTabs.map(tab => ({
       id: tab.id,
       label: tab.id === activeWorkspaceTabId
         ? shellTabLabel
         : (typeof tab.label === 'string' && tab.label.trim().length > 0
-            ? tab.label
+            ? (namesPlaces ? shownFileNameBlock(tab.label.replace(/^Space · /, '')) : tab.label)
             : getTabLabel(tab.route, routeLabelByPath)),
     })),
-    [activeWorkspaceTabId, shellTabLabel, routeLabelByPath, workspaceTabs],
+    [activeWorkspaceTabId, namesPlaces, shellTabLabel, routeLabelByPath, workspaceTabs],
   )
 
   const { compactNav, keyboardVisible, topInset, drawerBottomInset, mainStageStyle, commandPaletteTopPadding, commandPaletteBottomPadding, drawerTriggerStyle } = useShellInsetsBlock(layout, useNativeTopChrome)

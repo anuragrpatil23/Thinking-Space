@@ -12,6 +12,7 @@ import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/Co
 import { DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
 import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
+import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 import { cn } from '@/lib/utils'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
@@ -190,7 +191,7 @@ export function ReaderDocumentRuntimeBlock({
                 {isIosPhone ? null : format === 'epub'
                   ? <BookOpenText className="h-4 w-4 shrink-0 text-muted-foreground" />
                   : <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
-                <span className="truncate font-medium">{filename}</span>
+                <span className="truncate font-medium">{layout.surface === 'capacitor-ios' ? shownFileNameBlock(filename) : filename}</span>
               </div>
               {breadcrumb && <div className="mt-0.5 truncate text-label leading-4 text-muted-foreground">{breadcrumb}</div>}
             </div>

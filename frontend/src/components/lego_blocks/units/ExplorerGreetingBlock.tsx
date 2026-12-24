@@ -61,11 +61,14 @@ function shouldGreetBlock(): boolean {
 
 export default function ExplorerGreetingBlock({
   name,
+  title,
   large = false,
   helloNonce = 0,
   className,
 }: {
   name?: string | null
+  /** The list's own name in place of the greeting: the iPad, where it is a page's heading. */
+  title?: string
   /** iOS large-title size (at rest at the top of the explorer). */
   large?: boolean
   /** Each change brings him back for the easter-egg hello. */
@@ -122,7 +125,7 @@ export default function ExplorerGreetingBlock({
           large ? 'text-heading font-medium tracking-[-0.015em]' : 'text-title font-medium tracking-[-0.005em]',
         )}
       >
-        {parts.name ? `${parts.greeting}, ${parts.name}` : parts.greeting}
+        {title ?? (parts.name ? `${parts.greeting}, ${parts.name}` : parts.greeting)}
       </span>
       {visit && (
         /* At the far end of the row, in the open space before the icons.

@@ -22,12 +22,12 @@ type RowMenuActions = Pick<VaultExplorerBlockProps,
   | 'onShowInGraph'
 > & { runContextAction: RunExplorerActionBlock; beginInlineRename: (path: string, kind: ExplorerPathKind) => void }
 
-/** What the menu of a row in the file list offers. */
+/** What the menu of a row in the file list offers. `ios`: on the iPhone and iPad, fewer, and only what works there. */
 export function explorerRowMenuEntriesBlock(at: ExplorerMenuAtBlock, {
   onOpenFileAsRuledNotebook, onCreateFolder, onCreateFile, onCreateCsvFile, onCreateDrawing, onCreateLink, onCopyAbsolutePath, onOpenInNewTab,
   onOpenInNewWindow, onDuplicateFile, onRenamePath, onDeleteFile, onDeleteFolder, onOpenInFinder, onOpenFolderAsNotebook, onShowInGraph,
   runContextAction, beginInlineRename,
-}: RowMenuActions): ContextMenuEntryBlock[] {
+}: RowMenuActions, ios = false): ContextMenuEntryBlock[] {
   const parentPath = at.kind === 'folder' ? at.path : getParentPath(at.path)
   const filePath = at.path
   const showFileActions = at.kind === 'file'
@@ -55,5 +55,12 @@ export function explorerRowMenuEntriesBlock(at: ExplorerMenuAtBlock, {
     { key: 'sep2', kind: 'separator' },
     { key: 'delete', label: 'Delete', disabled: !onDelete, destructive: true, onClick: () => { void runContextAction(onDelete ? () => onDelete(filePath) : undefined, { refreshPath: getParentPath(filePath) }) } },
   ]
-  return entries
+  if (!ios) return entries
+  /* Under a finger: what is about this row, in three groups, and Delete last by itself. The rest is where it is
+     looked for: new things beside a file are in the list's own buttons, and a phone has no Finder and no path. */
+  const byKey = new Map(entries.map(entry => [entry.key, entry]))
+  return (showFileActions ? IOS_FILE_ROWS : IOS_FOLDER_ROWS).flatMap(key => byKey.get(key) ?? [])
 }
+
+const IOS_FILE_ROWS = ['open-tab', 'open-ruled-notebook', 'show-in-graph', 'sep1', 'rename', 'duplicate', 'sep2', 'delete']
+const IOS_FOLDER_ROWS = ['new-file', 'new-folder', 'new-csv', 'sep1', 'open-notebook', 'show-in-graph', 'rename', 'sep2', 'delete']
