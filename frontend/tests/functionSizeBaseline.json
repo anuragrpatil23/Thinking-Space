@@ -27,7 +27,6 @@
  "src/components/lego_blocks/integrations/CanvasTileBlock.tsx › CanvasTileBlockImpl": 188,
  "src/components/lego_blocks/integrations/CanvasWebWidgetPickerBlock.tsx › CanvasWebWidgetPickerBlock": 268,
  "src/components/lego_blocks/integrations/CascadingFolderPickerBlock.tsx › CascadingFolderPicker": 313,
- "src/components/lego_blocks/integrations/ChainTranscriptSlideOverBlock.tsx › ChainTranscriptSlideOverBlock": 347,
  "src/components/lego_blocks/integrations/ConnectionKeySheetBlock.tsx › ConnectionKeySheetBlock": 214,
  "src/components/lego_blocks/integrations/DebugPanelBlock.tsx › DebugPanelBlock": 161,
  "src/components/lego_blocks/integrations/DestinationPickerSheetBlock.tsx › DestinationPickerSheetBlock": 225,

@@ -92,7 +92,7 @@ All in `components/lego_blocks/`.
 | The table of sittings. Each row asks for its own title, through `useChainDigestBlock` | `integrations/AiActivityDayTableBlock.tsx`; one row `AiActivitySittingRowBlock.tsx`, what a press opens below it `AiActivitySittingDetailBlock.tsx` |
 | Trend, Totals | `integrations/AiActivityTrendSectionBlock.tsx`, `units/AiActivityAggregateBlock.tsx` (its table `AiActivityPeriodTableBlock.tsx`, its graph `AiActivityPeriodGraphBlock.tsx`) |
 | Plan limits | `integrations/AiPlanUsageSectionBlock.tsx`, explained in [ai-plan-usage.md](ai-plan-usage.md) |
-| The transcript of a row | `integrations/ChainTranscriptSlideOverBlock.tsx` |
+| The transcript of a row | `integrations/ChainTranscriptSlideOverBlock.tsx` (loading: `useChainTranscriptBlock`; finding words: `useTranscriptSearchBlock`; one session: `units/TranscriptSessionBlock.tsx`) |
 | The phone Home tile | `integrations/AiActivityHomeTileBlock.tsx` |
 | "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, rows in `ProjectWorkRowBlock.tsx`. A project, its lines and its day squares count time by one rule (`mergedDurationMsBlock`: the sittings, overlaps once) and days by `wakingDayBlock`, so no line is longer than its project; lines that ran side by side can add up to more |
 | What is unfiled, and what was suggested for it | `services/orchestrators/assignmentQueueOrch.ts`; `thinkspc ai_activity.assignment.queue` shows it. The owner's private tab (So Far) only counts it |
