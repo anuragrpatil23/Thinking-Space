@@ -275,7 +275,7 @@ const checks = {
     const folder = await app.evaluate(({ app: main }) => main.getPath('logs'))
     if (!folder.startsWith(join(room.home, 'Library', 'Logs'))) fail(`the log is not in the room but in ${folder}`)
     const names = () => readdirSync(folder)
-    const errors = () => names().filter((name) => name.startsWith('errors-')).map((name) => readFileSync(join(folder, name), 'utf8')).join('')
+    const errors = () => names().filter((name) => /^errors-.*\.txt$/.test(name)).map((name) => readFileSync(join(folder, name), 'utf8')).join('')
     const crashes = (kind) => names().filter((name) => name.endsWith(`-${kind}.txt`))
     const line = (words) => page.getByRole('status').filter({ hasText: words })
     const none = async (when) => { await sleep(1500); if (await line('unexpectedly').count()) fail(`the quiet line stands ${when}`) }

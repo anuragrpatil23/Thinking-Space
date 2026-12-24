@@ -1,9 +1,8 @@
-import type { DayDetail, MonthData, SectionMonthData } from '@/services/lego_blocks/units/typesBlock'
+import type { MonthData, SectionMonthData } from '@/services/lego_blocks/units/typesBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   readFileActivityIgnoredPaths,
   getMonthActivity as scanMonthActivity,
-  getDayActivity as scanDayActivity,
   getSectionMonthActivity as scanSectionMonthActivity,
 } from '@/services/lego_blocks/integrations/fileActivityBlock'
 import { getStorageItem, setJsonStorageItem, setStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -35,12 +34,6 @@ export async function getMonthActivity(year: number, month: number, ignoredPaths
   const fs = getVaultFS()
   const ignored = ignoredPaths ?? readFileActivityIgnoredPaths()
   return scanMonthActivity(fs, year, month, ignored)
-}
-
-export async function getDayActivity(date: string, ignoredPaths?: string[]): Promise<DayDetail> {
-  const fs = getVaultFS()
-  const ignored = ignoredPaths ?? readFileActivityIgnoredPaths()
-  return scanDayActivity(fs, date, ignored)
 }
 
 export async function getSectionMonthActivity(

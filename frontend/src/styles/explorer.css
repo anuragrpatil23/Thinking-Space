@@ -1,0 +1,245 @@
+/* The file list and the document beside it. */
+
+@layer components {
+  .ltm-thinking-space-shell .ltm-thinking-space-explorer-surface {
+    margin: 0;
+    border-radius: 0;
+    border: 0;
+    border-left: 0;
+    box-shadow: none;
+  }
+
+  .ltm-thinking-space-shell .ltm-thinking-space-explorer-surface .ltm-shell-segment-header,
+  .ltm-thinking-space-shell .ltm-thinking-space-explorer-surface .ltm-shell-segment-footer {
+    background: transparent;
+  }
+
+  .ltm-thinking-space-shell .ltm-thinking-space-explorer-chrome {
+    box-shadow: none;
+  }
+
+  .ltm-thinking-space-shell .ltm-vault-explorer-search-wrap {
+    border-bottom: 0;
+  }
+
+  .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-folder-row .ltm-explorer-folder-icon,
+  .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-file-row .ltm-explorer-file-icon {
+    color: var(--explorer-icon);
+  }
+
+  .dark .ltm-explorer-row {
+    --ltm-folder-shade: white;
+  }
+
+  .ltm-app-shell:not([data-ltm-explorer-icon-style='filled']) .ltm-explorer-folder-solid,
+  .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-folder-outline {
+    display: none;
+  }
+
+  .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-glyph {
+    fill: currentColor;
+    stroke: currentColor;
+  }
+
+  .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-glyph * {
+    fill: currentColor;
+  }
+
+  .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-file-row[data-selected='true'] .ltm-explorer-file-icon {
+    color: var(--selected-accent-icon);
+  }
+
+  .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-file-row[data-path$='.pdf' i]:not([data-selected='true']) .ltm-explorer-file-icon {
+    color: rgb(255 176 176);
+  }
+
+  .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-file-row[data-path$='.txt' i]:not([data-selected='true']) .ltm-explorer-file-icon {
+    color: var(--explorer-icon-quiet);
+  }
+
+  /* Compact explorer view: denser rows + VS Code-style vertical indent guides.
+     One line per indent level, rendered per-row so lines only appear where
+     there's real nesting. Hidden until the explorer is hovered; the guide on
+     the selected item's trail stays brighter. */
+  .ltm-explorer-compact .ltm-explorer-row {
+    position: relative;
+    padding-top: 0.14rem;
+    padding-bottom: 0.14rem;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .ltm-explorer-compact .ltm-explorer-map-section-header {
+    padding-top: 0.1rem;
+    padding-bottom: 0.1rem;
+  }
+  .ltm-explorer-guide-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background-color: var(--explorer-guide);
+    opacity: 0;
+    transition: opacity 120ms ease;
+    pointer-events: none;
+  }
+  .ltm-explorer-compact:hover .ltm-explorer-guide-line {
+    opacity: 1;
+  }
+  /* Guides and route are one drawing: same columns, same stroke. Opaque, since
+     pieces overlap and a translucent line would show dots where they do. */
+  .ltm-explorer-picking-guide,
+  .ltm-explorer-picking-guide-end,
+  .ltm-explorer-route-hook {
+    --line: color-mix(in srgb, hsl(var(--foreground)) 15%, hsl(var(--background)));
+    pointer-events: none;
+    animation: ltm-fade-in 160ms ease-out;
+  }
+  /* Two levels, only while a folder is being picked (explorerGuidesBlock). */
+  .ltm-explorer-picking-guide {
+    position: absolute;
+    top: -0.5px;
+    bottom: -0.5px;
+    width: 2px;
+    margin-left: -1px;
+    background-color: var(--line);
+  }
+  .ltm-explorer-picking-guide[data-start='true'] {
+    top: 3px;
+    border-radius: 1px 1px 0 0;
+  }
+  .ltm-explorer-picking-guide-end {
+    position: relative;
+    height: 0;
+  }
+  .ltm-explorer-picking-guide-end::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background-color: var(--line);
+  }
+  /* The route, through the space its folders' arrows would take: an L per
+     folder, hanging from the middle of its own row up over `--rows` rows
+     toward the L above. Each L stands on its own: it starts a little below
+     the step above and stops short of the next step's line, so the route
+     reads as a flight of separate steps, not one joined line (2026-12-16). */
+  .ltm-explorer-route-hook {
+    position: absolute;
+    bottom: calc(50% - 1px);
+    box-sizing: border-box;
+    width: 8px;
+    height: calc(var(--rows) * 100% - 10px);
+    margin-left: -1px;
+    border: 0 solid var(--line);
+    border-left-width: 2px;
+    border-bottom-width: 2px;
+    border-bottom-left-radius: 4px;
+  }
+  .ltm-explorer-route-hook[data-first='true'] {
+    height: calc((var(--rows) - 0.5) * 100% - 3px);
+  }
+  /* Round ends, which a border cannot have: a dot on each end of every L. */
+  .ltm-explorer-route-hook::before,
+  .ltm-explorer-route-hook::after {
+    content: '';
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background-color: var(--line);
+  }
+  .ltm-explorer-route-hook::before {
+    top: -1px;
+    left: -2px;
+  }
+  .ltm-explorer-route-hook::after {
+    right: -1px;
+    bottom: -2px;
+  }
+  /* The box on the route: from just left of the icon to the row's right edge,
+     and the row's height less a hair. The margins undo the row's padding. */
+  .ltm-explorer-route-pill {
+    --row-pad: 0.375rem;
+    --gap-above: 1px;
+    --gap-below: 1px;
+    position: relative;
+    align-self: stretch;
+    margin: calc(var(--gap-above) - var(--row-pad)) -0.5rem calc(var(--gap-below) - var(--row-pad)) -0.375rem;
+    /* Uneven gaps must not move the text off the row's middle. */
+    padding: max(0px, var(--gap-below) - var(--gap-above)) 0.5rem max(0px, var(--gap-above) - var(--gap-below)) 0.375rem;
+    border-radius: inherit;
+  }
+  .ltm-explorer-compact .ltm-explorer-route-pill {
+    --row-pad: 0.14rem;
+  }
+  /* Boxes in consecutive rows are one stepped shape: no gap, and corners only
+     on its outside. They overlap a hair so no zoom level shows a seam. */
+  .ltm-explorer-folder-row[data-selected='true']:has(+ .ltm-explorer-folder-row[data-selected='true']) .ltm-explorer-route-pill {
+    --gap-below: -0.5px;
+    border-bottom-right-radius: 0;
+  }
+  .ltm-explorer-folder-row[data-selected='true'] + .ltm-explorer-folder-row[data-selected='true'] .ltm-explorer-route-pill {
+    --gap-above: -0.5px;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .ltm-explorer-guide-line[data-active='true'] {
+    background-color: var(--explorer-guide-active);
+    width: 1.5px;
+  }
+
+  .ltm-thinking-space-shell .ltm-thinking-space-document-stage {
+    border-left: 0;
+    border-radius: calc(var(--ltm-shell-main-panel-radius) - 0.22rem);
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at top left, rgb(255 255 255 / 0.08), transparent 48%),
+      var(--page-fill);
+  }
+
+  /* No margin beside the explorer: the stage's own background already marks
+     the boundary, and a margin left the explorer's scrollbar floating in a
+     strip of dead space. */
+  .ltm-thinking-space-shell[data-ltm-explorer-open='true'] .ltm-thinking-space-document-stage {
+    margin-left: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  /* Electron: the board this stage sits in is rounded to
+     --ltm-board-corner-radius. The stage's own, larger design radius clipped
+     the document to a tighter curve than the board behind it, leaving a
+     crescent of board colour in the corners — invisible around a white note,
+     plain around a dark HTML page that runs to the edge. Same curve as the
+     board, so nothing shows through. */
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-thinking-space-shell .ltm-thinking-space-document-stage {
+    border-top-right-radius: var(--ltm-board-corner-radius);
+    border-bottom-right-radius: var(--ltm-board-corner-radius);
+  }
+
+  /* iPhone: the document stage IS the whole screen (push-detail view), so
+     the Electron corner treatment (rounded right, flat left — shaped to sit
+     beside the explorer) reads as a glitch. Full-bleed square.
+
+     iPad portrait (tablet) gets the same treatment for the same reason: no
+     explorer sits beside the document there either, so the rounded right
+     corner draws an arc in the band under the native top bar and the
+     `margin-left` leaves a pale sliver down the left edge — together they read
+     as a stray border around the document (2026-08-02). Landscape (desktop)
+     keeps the shape: the explorer IS beside it there. */
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-thinking-space-document-stage,
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='tablet'] .ltm-thinking-space-document-stage,
+  .ltm-app-shell[data-ltm-ios-phone='true'] .ltm-thinking-space-document-stage {
+    border-radius: 0;
+    margin-left: 0;
+  }
+
+  .ltm-thinking-space-shell[data-ltm-explorer-open='true'] .ltm-thinking-space-explorer-surface {
+    border-right: 0;
+  }
+}

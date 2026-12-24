@@ -25,7 +25,7 @@ export function ExplorerFolderShapeBlock({ open, className }: { open: boolean; c
 }
 
 /** A folder row's icon. The "Outline" icon style keeps its line icons; which
- *  of the two shows is up to index.css, since the style is set on the shell. */
+ *  of the two shows is up to styles/explorer.css, since the style is set on the shell. */
 export default function ExplorerFolderIconBlock({ open, className }: { open: boolean; className?: string }) {
   const Outline = open ? APP_ICONS.folderOpen : APP_ICONS.folder
   const shared = cn('ltm-explorer-folder-icon h-3.5 w-3.5 shrink-0', className)

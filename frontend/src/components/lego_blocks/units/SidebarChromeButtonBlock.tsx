@@ -23,7 +23,7 @@ export interface SidebarChromeButtonBlockProps {
   wrap?: boolean
 }
 
-// The panel's own surface, so it reads as part of the sidebar below it (index.css).
+// The panel's own surface, so it reads as part of the sidebar below it (styles/shell.css).
 const BASE_BUTTON_CLASS = 'ltm-sidebar-chrome-toggle'
 
 const VARIANT_CLASSES: Record<NonNullable<SidebarChromeButtonBlockProps['variant']>, string> = {

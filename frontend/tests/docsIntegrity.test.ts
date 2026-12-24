@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest'
 //   - no workflow, blocks or kit page grows into a monolith an agent has to load whole
 //   - no contract grows past what can be read before a job, and one that puts its rules first keeps them short
 //   - the tabs-repository template's own links hold
-//   - every contract is in CLAUDE.md's contracts table
+//   - every contract is in CLAUDE.md's contracts table, and every security area in SECURITY.md's
 //   - CLAUDE.md stays inside its size budget
 //
 // When one fails, fix the doc (or the index), not the test.
@@ -118,17 +118,12 @@ describe('docs integrity', () => {
   // A contract is read before every job in its area. Its rules come first, one line each; the why goes under
   // the heading below, or into docs/history/ or docs/reference/blocks/.
   const WHY_HEADING = '\n## Why, and the details\n'
-  // No name is added here.
-  const CONTRACTS_STILL_TOO_LONG: Record<string, number> = {
-    // A security rule is never kept out for its length: no limit until its split is agreed.
-    'docs/contracts/SECURITY.md': Infinity,
-  }
 
   it('keeps every contract short enough to read before a job, its rules first', () => {
     const tooBig: string[] = []
     for (const path of DOCS.filter(path => path.startsWith('docs/contracts/'))) {
       const text = read(path)
-      const limit = CONTRACTS_STILL_TOO_LONG[path] ?? 16_000
+      const limit = 16_000
       if (text.length > limit) tooBig.push(`${path} has ${text.length} characters and may have ${limit}`)
       const rules = text.split(WHY_HEADING)
       if (rules.length > 1 && rules[0].length > 6_000) tooBig.push(`${path} has ${rules[0].length} characters of rules and may have 6000`)
@@ -163,7 +158,12 @@ describe('docs integrity', () => {
     const claude = read('CLAUDE.md')
     const contracts = DOCS.filter(path => path.startsWith('docs/contracts/'))
     expect(contracts.length).toBeGreaterThan(5)
-    expect(contracts.filter(path => !claude.includes(`(${path})`))).toEqual([])
+    // The security contract has a file for each area, and its own table that leads to them
+    const areas = contracts.filter(path => path.startsWith('docs/contracts/security/'))
+    const security = read('docs/contracts/SECURITY.md')
+    expect(areas.length).toBeGreaterThan(5)
+    expect(areas.filter(path => !security.includes(`(${relative('docs/contracts', path)})`))).toEqual([])
+    expect(contracts.filter(path => !areas.includes(path) && !claude.includes(`(${path})`))).toEqual([])
   })
 
   it('keeps CLAUDE.md inside its budget', () => {

@@ -37,7 +37,8 @@ Status (what is in progress or next) is in none of them. The person's own instru
 
 | Doc | Covers |
 |---|---|
-| [contracts/SECURITY.md](contracts/SECURITY.md) | Electron hardening, vault path guards, outbound bridges, secrets |
+| [contracts/SECURITY.md](contracts/SECURITY.md) | what holds everywhere in Electron, the list of protected files, and which area's file to read |
+| [contracts/security/](contracts/security/) | the security rules, one file per area: windows, files, linked folders, network, sessions, secrets, tabs, drawings |
 | [contracts/STARTUP-PERFORMANCE.md](contracts/STARTUP-PERFORMANCE.md) | code-split boundaries and the startup JS budget |
 | [contracts/IOS-MEMORY.md](contracts/IOS-MEMORY.md) | WebContent memory kills and how to diagnose them |
 | [contracts/ENERGY.md](contracts/ENERGY.md) | timers, the screen wake lock |

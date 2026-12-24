@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { appCss } from './appCss'
 
 // What a phone needs from the shared styles, each lost once without anyone seeing it on a Mac.
 const read = (file: string) => readFileSync(resolve(__dirname, '../src', file), 'utf8')
-const css = read('index.css')
+const css = appCss()
 const touch = read('themes/touch.css')
 
 describe('small screens', () => {

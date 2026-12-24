@@ -1,13 +1,7 @@
-import { Suspense, lazy, memo, useCallback, useEffect, useRef, useState } from 'react'
-
-// Code-split boundary: keeps recharts out of the startup bundle.
-const DashboardChartsBlock = lazy(() => import('@/components/lego_blocks/integrations/DashboardChartsBlock'))
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import ThisWeekDigestBlock from '@/components/lego_blocks/integrations/ThisWeekDigestBlock'
 import AiActivityPanelBlock from '@/components/lego_blocks/integrations/AiActivityPanelBlock'
-import TodayFileActivityBlock from '@/components/lego_blocks/integrations/TodayFileActivityBlock'
 import HomeWelcomeBlock from '@/components/lego_blocks/integrations/HomeWelcomeBlock'
-import { useDashboardActivityBlock } from '@/components/lego_blocks/hooks/shared/useDashboardActivityBlock'
-import { readVaultUiPreferencesOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import {
   useCanvasThemeBlock,
   type CanvasThemeTokens,
@@ -23,9 +17,7 @@ interface AnchorElementProps {
 }
 
 // aiActivity + thisWeek have an *initial* height only — actual height is
-// measured at runtime and the panels below cascade off them. Order top→bottom:
-// aiActivity → thisWeek → charts → today. Both intrinsic panels sit near the
-// top of the stack so their expansion pushes everything below in one shot.
+// measured at runtime, and This Week moves down as AI Activity grows.
 const ANCHOR_ELEMENTS = {
   // Welcome ends at -300, exactly where the card starts, and centres the mission
   // in the space under the greeting (`fillHeight`). The card used to start at
@@ -33,8 +25,6 @@ const ANCHOR_ELEMENTS = {
   welcome: { w: 640, h: 240, offsetY: -540 },
   aiActivity: { w: 880, initialH: 620, offsetY: -300 },
   thisWeek: { w: 880, initialH: 700, gap: 40 },
-  charts: { w: 880, h: 360, gap: 40 },
-  today: { w: 880, h: 440, gap: 40 },
 } as const
 
 // Hard cap for intrinsic panels — beyond this the card scrolls internally
@@ -163,19 +153,9 @@ function FloatingPanel({
 
 function HomeAnchorTileBlockImpl({ centerX, centerY, onContentBottomChange }: AnchorElementProps) {
   const theme = useCanvasThemeBlock()
-  const activity = useDashboardActivityBlock('30d')
-  const [showDailyHighlights, setShowDailyHighlights] = useState(false)
 
-  useEffect(() => {
-    let cancelled = false
-    readVaultUiPreferencesOrch()
-      .then(prefs => { if (!cancelled) setShowDailyHighlights(prefs.showDailyHighlights) })
-      .catch(() => { /* leave off */ })
-    return () => { cancelled = true }
-  }, [])
-
-  // Measured height of the AI-Activity tile — drives the cascade of every
-  // panel below it, and (via callback) the canvas world height. Seeded from
+  // Measured height of the AI-Activity tile — places This Week below it, and
+  // (via callback) sets the canvas world height. Seeded from
   // `initialH` so first paint uses a sensible layout before ResizeObserver
   // reports the real value.
   const [aiActivityHeight, setAiActivityHeight] = useState<number>(ANCHOR_ELEMENTS.aiActivity.initialH)
@@ -213,18 +193,10 @@ function HomeAnchorTileBlockImpl({ centerX, centerY, onContentBottomChange }: An
     [],
   )
 
-  // Legacy home tiles (the "Activity" charts panel + "What you did today" file-
-  // activity panel) are hidden — the AI-Activity panel now covers this ground.
-  // Kept wired (imports, layout, components) behind this flag so they can be
-  // flipped back on without reconstructing anything.
-  const SHOW_SECONDARY_PANELS = false
-
   const w = 880
   const welcomeSpec = ANCHOR_ELEMENTS.welcome
   const aiSpec = ANCHOR_ELEMENTS.aiActivity
-  const chartsSpec = ANCHOR_ELEMENTS.charts
   const thisWeekSpec = ANCHOR_ELEMENTS.thisWeek
-  const todaySpec = ANCHOR_ELEMENTS.today
 
   const welcome = {
     x: centerX - welcomeSpec.w / 2,
@@ -236,45 +208,22 @@ function HomeAnchorTileBlockImpl({ centerX, centerY, onContentBottomChange }: An
   const aiActivityBottom = aiActivityTop + aiActivityHeight
   const thisWeekTop = aiActivityBottom + thisWeekSpec.gap
   const thisWeekBottom = thisWeekTop + thisWeekHeight
-  const chartsTop = thisWeekBottom + chartsSpec.gap
-  const chartsBottom = chartsTop + chartsSpec.h
-  const todayTop = chartsBottom + todaySpec.gap
-  const todayBottom = todayTop + todaySpec.h
 
   const aiActivity = { x: centerX - w / 2, y: aiActivityTop, w }
   const thisWeek = { x: centerX - w / 2, y: thisWeekTop, w }
-  const charts = { x: centerX - w / 2, y: chartsTop, w, h: chartsSpec.h }
-  const today = { x: centerX - w / 2, y: todayTop, w, h: todaySpec.h }
 
   const notifyBottom = useCallback(
     (bottom: number) => onContentBottomChange?.(bottom),
     [onContentBottomChange],
   )
-  // Canvas world height follows the last *visible* tile — This Week when the
-  // secondary panels are hidden, otherwise the Today panel at the cascade end.
-  const contentBottom = SHOW_SECONDARY_PANELS ? todayBottom : thisWeekBottom
-  useEffect(() => { notifyBottom(contentBottom) }, [contentBottom, notifyBottom])
+  // The canvas world ends where the last panel does.
+  useEffect(() => { notifyBottom(thisWeekBottom) }, [thisWeekBottom, notifyBottom])
 
   return (
     <div className={theme.isDark ? 'dark' : ''}>
       <FloatingPanel {...welcome} variant="text" theme={theme}>
         <HomeWelcomeBlock fillHeight />
       </FloatingPanel>
-
-      {SHOW_SECONDARY_PANELS && (
-        <FloatingPanel {...charts} theme={theme}>
-          <Suspense fallback={null}>
-            <DashboardChartsBlock
-              series={activity.series}
-              loading={activity.loading}
-              error={activity.error}
-              preset={activity.preset}
-              onPresetChange={activity.setPreset}
-              showDailyHighlights={showDailyHighlights}
-            />
-          </Suspense>
-        </FloatingPanel>
-      )}
 
       <FloatingPanel
         {...thisWeek}
@@ -286,15 +235,6 @@ function HomeAnchorTileBlockImpl({ centerX, centerY, onContentBottomChange }: An
         <ThisWeekDigestBlock />
       </FloatingPanel>
 
-      {SHOW_SECONDARY_PANELS && (
-        <FloatingPanel {...today} theme={theme}>
-          <TodayFileActivityBlock
-            highlights={activity.series?.highlights ?? null}
-            highlightsLoading={activity.loading}
-          />
-        </FloatingPanel>
-      )}
-
       <FloatingPanel {...aiActivity} theme={theme} innerRef={aiActivityRef}>
         {/* The AI-Activity panel caps its own drill table internally, so
             the outer card grows only through header+heatmap+timeline — the
@@ -305,7 +245,7 @@ function HomeAnchorTileBlockImpl({ centerX, centerY, onContentBottomChange }: An
   )
 }
 
-// Memo prevents this whole subtree (charts, this-week digest, today activity) from
+// Memo prevents this whole subtree (the AI activity charts, the this-week digest) from
 // re-rendering on every wheel pan/zoom in HomeCanvasOrch — its props are
 // constants for the lifetime of the page.
 const HomeAnchorTileBlock = memo(HomeAnchorTileBlockImpl)

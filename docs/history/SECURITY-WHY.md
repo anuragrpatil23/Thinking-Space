@@ -1,6 +1,6 @@
 # How the security rules came to be
 
-Moved word for word out of [SECURITY.md](../contracts/SECURITY.md) on 2026-12-24: when each rule was written, who asked for it or agreed to it, what went wrong before, and reasons that are not themselves a limit. The rules are there. Where the two differ, the contract is right.
+Moved word for word out of [SECURITY.md](../contracts/SECURITY.md) on 2026-12-24: when each rule was written, who asked for it or agreed to it, what went wrong before, and reasons that are not themselves a limit. The rules are there and, since later that day, in a file for each area beside it. Where the two differ, the contract is right.
 
 Each heading is the rule a piece stood in.
 

@@ -20,10 +20,91 @@ import type { AiProvider } from '@/services/orchestrators/chatOrch'
 type StewardProps = ComponentProps<typeof AiStewardPanelBlock>
 type RelatedProps = ComponentProps<typeof RelatedThoughtsPanelBlock>
 
+type Assist = ReturnType<typeof useAiAssistRuntimeBlock>
+
+/** Which model answers, what is running, and how the last run went. */
+function ModelRow({ assist, disabled, stewardRunning }: { assist: Assist; disabled: boolean; stewardRunning: boolean }) {
+  const {
+    aiSelectionLoading, assistResultPill, assistRunningAction, providerOptions, selectedModel, selectedProvider,
+    setSelectedProvider, setThinkEnabled, showThinkToggle, thinkEnabled,
+  } = assist
+  const running = aiSelectionLoading ? 'resolving model'
+    : stewardRunning ? 'steward running'
+      : assistRunningAction ? `assist running: ${assistRunningAction}`
+        : null
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/50 bg-background/70 px-2 py-1">
+      {selectedProvider && selectedModel ? (
+        <div className="inline-flex min-w-0 items-center gap-1">
+          <NativeSelectBlock
+            bare
+            aria-label="AI provider"
+            value={selectedProvider}
+            onChange={event => setSelectedProvider(event.target.value as AiProvider)}
+            disabled={aiSelectionLoading || disabled}
+            className="h-6 max-w-[12rem] text-label leading-4 [field-sizing:content] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-lead [@media(pointer:coarse)]:leading-6"
+          >
+            {providerOptions.map(({ provider, label, available }) => <option key={provider} value={provider} disabled={!available}>{label}</option>)}
+          </NativeSelectBlock>
+          <span className="text-label leading-4 text-foreground">/</span>
+          <span className="max-w-[12rem] truncate text-label leading-4 text-foreground">{selectedModel}</span>
+        </div>
+      ) : (
+        <span className="text-label leading-4 text-foreground">No AI provider</span>
+      )}
+      <span className={cn(
+        'text-label leading-4',
+        running ? 'text-warning' : 'text-muted-foreground',
+      )}>
+        {`State: ${running ?? 'idle'}`}
+      </span>
+      {showThinkToggle && (
+        <label className="ml-auto inline-flex items-center gap-1.5">
+          <span className="text-label leading-4 text-muted-foreground">Think</span>
+          <Switch
+            checked={!!thinkEnabled}
+            onCheckedChange={(checked) => setThinkEnabled(checked)}
+            disabled={aiSelectionLoading || disabled}
+            className="h-5 w-9 [&>span]:h-4 [&>span]:w-4 [&>span[data-state=checked]]:translate-x-4"
+          />
+        </label>
+      )}
+      {assistResultPill && (
+        <StateLineBlock inline kind={assistResultPill.tone === 'success' ? 'done' : assistResultPill.tone === 'error' ? 'failed' : 'empty'}>{assistResultPill.text}</StateLineBlock>
+      )}
+    </div>
+  )
+}
+
+/** While a suggestion is reviewed in the text: how far it is, and all of it at once. */
+function ReviewActions({ review, summary }: { review: InlineDiffReviewBlock; summary: NonNullable<InlineDiffReviewBlock['render']>['summary'] }) {
+  return (
+    <div className="rounded-md border border-border/60 bg-background px-3 py-2">
+      <div className="text-label leading-4 text-muted-foreground">
+        Inline review active in editor:
+        {' '}
+        <span className="text-foreground">pending {summary.pending}</span>
+        {' • '}
+        <span className="text-foreground">accepted {summary.accepted}</span>
+        {' • '}
+        <span className="text-foreground">rejected {summary.rejected}</span>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button type="button" variant="outline" onClick={review.acceptAll}>Accept all</Button>
+        <Button type="button" variant="outline" destructive onClick={review.rejectAll}>Reject all</Button>
+        <Button type="button" variant="outline" title="Takes the rejected ones away and accepts all that are left" onClick={review.acceptRest}>Accept the rest</Button>
+        <Button type="button" onClick={review.finish}>Finish review</Button>
+        <Button type="button" variant="outline" onClick={review.cancel}>Cancel and restore original</Button>
+      </div>
+    </div>
+  )
+}
+
 export default function EditorAiPanelBlock({ text, onTextChange, assist, review, disabled, helperText, steward, related }: {
   text: string
   onTextChange: (next: string) => void
-  assist: ReturnType<typeof useAiAssistRuntimeBlock>
+  assist: Assist
   review: InlineDiffReviewBlock
   disabled: boolean
   helperText?: string
@@ -35,11 +116,6 @@ export default function EditorAiPanelBlock({ text, onTextChange, assist, review,
     aiSelectionLoading,
     selectedProvider,
     selectedModel,
-    providerOptions,
-    setSelectedProvider,
-    showThinkToggle,
-    thinkEnabled,
-    setThinkEnabled,
     assistRunningAction,
     assistError,
     assistResultPill,
@@ -51,53 +127,10 @@ export default function EditorAiPanelBlock({ text, onTextChange, assist, review,
   } = assist
   const [relatedThoughtsOpen, setRelatedThoughtsOpen] = useState(false)
   const [stewardRunning, setStewardRunning] = useState(false)
-  const running = aiSelectionLoading ? 'resolving model'
-    : steward && stewardRunning ? 'steward running'
-      : assistRunningAction ? `assist running: ${assistRunningAction}`
-        : null
 
   return (
     <div className="space-y-3 border-b border-border/30 bg-muted/[0.08] px-5 py-4 sm:px-6">
-      <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/50 bg-background/70 px-2 py-1">
-        {selectedProvider && selectedModel ? (
-          <div className="inline-flex min-w-0 items-center gap-1">
-            <NativeSelectBlock
-              bare
-              aria-label="AI provider"
-              value={selectedProvider}
-              onChange={event => setSelectedProvider(event.target.value as AiProvider)}
-              disabled={aiSelectionLoading || disabled}
-              className="h-6 max-w-[12rem] text-label leading-4 [field-sizing:content] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-lead [@media(pointer:coarse)]:leading-6"
-            >
-              {providerOptions.map(({ provider, label, available }) => <option key={provider} value={provider} disabled={!available}>{label}</option>)}
-            </NativeSelectBlock>
-            <span className="text-label leading-4 text-foreground">/</span>
-            <span className="max-w-[12rem] truncate text-label leading-4 text-foreground">{selectedModel}</span>
-          </div>
-        ) : (
-          <span className="text-label leading-4 text-foreground">No AI provider</span>
-        )}
-        <span className={cn(
-          'text-label leading-4',
-          running ? 'text-warning' : 'text-muted-foreground',
-        )}>
-          {`State: ${running ?? 'idle'}`}
-        </span>
-        {showThinkToggle && (
-          <label className="ml-auto inline-flex items-center gap-1.5">
-            <span className="text-label leading-4 text-muted-foreground">Think</span>
-            <Switch
-              checked={!!thinkEnabled}
-              onCheckedChange={(checked) => setThinkEnabled(checked)}
-              disabled={aiSelectionLoading || disabled}
-              className="h-5 w-9 [&>span]:h-4 [&>span]:w-4 [&>span[data-state=checked]]:translate-x-4"
-            />
-          </label>
-        )}
-        {assistResultPill && (
-          <StateLineBlock inline kind={assistResultPill.tone === 'success' ? 'done' : assistResultPill.tone === 'error' ? 'failed' : 'empty'}>{assistResultPill.text}</StateLineBlock>
-        )}
-      </div>
+      <ModelRow assist={assist} disabled={disabled} stewardRunning={steward !== null && stewardRunning} />
 
       {steward && (
         <>
@@ -155,26 +188,7 @@ export default function EditorAiPanelBlock({ text, onTextChange, assist, review,
         promptHistory={customPromptHistory}
         statusPill={assistResultPill}
         helperText={helperText}
-        inlineReviewActionsSlot={review.render ? (
-          <div className="rounded-md border border-border/60 bg-background px-3 py-2">
-            <div className="text-label leading-4 text-muted-foreground">
-              Inline review active in editor:
-              {' '}
-              <span className="text-foreground">pending {review.render.summary.pending}</span>
-              {' • '}
-              <span className="text-foreground">accepted {review.render.summary.accepted}</span>
-              {' • '}
-              <span className="text-foreground">rejected {review.render.summary.rejected}</span>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Button type="button" variant="outline" onClick={review.acceptAll}>Accept all</Button>
-              <Button type="button" variant="outline" destructive onClick={review.rejectAll}>Reject all</Button>
-              <Button type="button" variant="outline" title="Takes the rejected ones away and accepts all that are left" onClick={review.acceptRest}>Accept the rest</Button>
-              <Button type="button" onClick={review.finish}>Finish review</Button>
-              <Button type="button" variant="outline" onClick={review.cancel}>Cancel and restore original</Button>
-            </div>
-          </div>
-        ) : null}
+        inlineReviewActionsSlot={review.render ? <ReviewActions review={review} summary={review.render.summary} /> : null}
       />
 
       {assistSuggestion && (

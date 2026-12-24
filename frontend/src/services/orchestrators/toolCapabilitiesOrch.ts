@@ -75,6 +75,11 @@ export const TOOL_CAPABILITIES: CapabilityAreaBlock<ToolCapabilityInputs, ToolCa
   'tools.files.list_markdown': {
     description: 'List markdown files in the vault.',
     readOnly: true,
+    flags: [{ flag: 'limit', required: false }],
+    examples: [
+      'thinkspc tools.files.list_markdown',
+      'thinkspc tools.files.list_markdown --limit 50',
+    ],
     run: async input => {
       const files = await listFiles(input.limit)
       return { files }
@@ -83,6 +88,10 @@ export const TOOL_CAPABILITIES: CapabilityAreaBlock<ToolCapabilityInputs, ToolCa
   'tools.files.list_pdf': {
     description: 'List PDF files in the vault.',
     readOnly: true,
+    flags: [{ flag: 'limit', required: false }],
+    examples: [
+      'thinkspc tools.files.list_pdf',
+    ],
     run: async input => {
       const files = await listPdfFiles(input.limit)
       return { files }
@@ -91,6 +100,11 @@ export const TOOL_CAPABILITIES: CapabilityAreaBlock<ToolCapabilityInputs, ToolCa
   'tools.folders.list': {
     description: 'List folder paths in the vault.',
     readOnly: true,
+    flags: [{ flag: 'limit', required: false }],
+    examples: [
+      'thinkspc tools.folders.list',
+      'thinkspc tools.folders.list --limit 20',
+    ],
     run: async input => {
       const folders = await listFolders(input.limit)
       return { folders }
@@ -99,6 +113,10 @@ export const TOOL_CAPABILITIES: CapabilityAreaBlock<ToolCapabilityInputs, ToolCa
   'tools.excalidraw.preview': {
     description: 'Preview markdown formatting for Excalidraw import.',
     readOnly: true,
+    flags: [{ flag: 'inputPath', required: true }],
+    examples: [
+      'thinkspc tools.excalidraw.preview --inputPath "notes/diagram.md"',
+    ],
     run: async input => {
       assertNonEmptyString(input.inputPath, 'inputPath')
       const preview = await previewFormat(input.inputPath, input.options)
@@ -108,6 +126,10 @@ export const TOOL_CAPABILITIES: CapabilityAreaBlock<ToolCapabilityInputs, ToolCa
   'tools.excalidraw.format': {
     description: 'Format markdown for Excalidraw and persist output file.',
     readOnly: false,
+    flags: [{ flag: 'inputPath', required: true }],
+    examples: [
+      'thinkspc tools.excalidraw.format --inputPath "notes/diagram.md"',
+    ],
     touched: ({ result }) => result.output_path ? [result.output_path] : [],
     run: async input => {
       assertNonEmptyString(input.inputPath, 'inputPath')
@@ -118,6 +140,10 @@ export const TOOL_CAPABILITIES: CapabilityAreaBlock<ToolCapabilityInputs, ToolCa
   'tools.excalidraw.highlights': {
     description: 'Extract highlighted text from an Excalidraw mindmap, grouped by tree node and color.',
     readOnly: true,
+    flags: [{ flag: 'inputPath', required: true }],
+    examples: [
+      'thinkspc tools.excalidraw.highlights --inputPath "notes/book (formatted for excalidraw) (mindmap full text).excalidraw.md"',
+    ],
     run: async (input, fs) => {
       assertNonEmptyString(input.inputPath, 'inputPath')
       const result = await extractExcalidrawHighlights(input.inputPath, fs)
@@ -127,6 +153,13 @@ export const TOOL_CAPABILITIES: CapabilityAreaBlock<ToolCapabilityInputs, ToolCa
   'tools.transcript.preview': {
     description: 'Preview transcript cleanup output.',
     readOnly: true,
+    flags: [
+      { flag: 'inputText', required: true },
+      { flag: 'headingsText', required: false },
+    ],
+    examples: [
+      'thinkspc tools.transcript.preview --inputText "Speaker 1: Hello..."',
+    ],
     run: async input => {
       assertNonEmptyString(input.inputText, 'inputText')
       const result = previewTranscript(input.inputText, input.headingsText, input.options)
@@ -136,6 +169,16 @@ export const TOOL_CAPABILITIES: CapabilityAreaBlock<ToolCapabilityInputs, ToolCa
   'tools.transcript.clean_save': {
     description: 'Clean a transcript and save markdown output.',
     readOnly: false,
+    flags: [
+      { flag: 'input_text', required: true },
+      { flag: 'output_folder', required: true },
+      { flag: 'output_name', required: true },
+      { flag: 'headings_text', required: false },
+      { flag: 'base_folder', required: false },
+    ],
+    examples: [
+      'thinkspc tools.transcript.clean_save --input_text "Speaker 1: Hello..." --output_folder "transcripts" --output_name "meeting-notes"',
+    ],
     touched: ({ result }) => result.output_path ? [result.output_path] : [],
     run: async (input, fs) => {
       assertNonEmptyString(input.input_text, 'input_text')

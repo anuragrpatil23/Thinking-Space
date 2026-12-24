@@ -26,6 +26,9 @@
  "components/lego_blocks/integrations/NavRailSettingsBlock.tsx": {
   "handMadeButton": 1
  },
+ "components/lego_blocks/integrations/NotePathBlock.tsx": {
+  "handMadeButton": 2
+ },
  "components/lego_blocks/integrations/NotebookTocBlock.tsx": {
   "pixelFontSize": 1
  },
@@ -47,6 +50,9 @@
  },
  "components/lego_blocks/integrations/RssReelCardBlock.tsx": {
   "handMadeButton": 1
+ },
+ "components/lego_blocks/integrations/RssReelsActionsBlock.tsx": {
+  "handMadeButton": 3
  },
  "components/lego_blocks/integrations/RssReelsBlock.tsx": {
   "handMadeButton": 1
@@ -117,9 +123,6 @@
  "components/lego_blocks/units/ui/WorkspacePartsBlock.tsx": {
   "handMadeButton": 1,
   "handMadeLabel": 1
- },
- "components/orchestrators/NewNoteOrch.tsx": {
-  "handMadeButton": 2
  },
  "services/lego_blocks/units/outlineCounterBlock.ts": {
   "capitals": 1

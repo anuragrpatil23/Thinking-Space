@@ -39,7 +39,7 @@ export default function DocumentPaneFrameBlock({
       ref={surfaceRef}
       className={cn(
         // ts-md-viewer-root: a stable hook for surface-level padding
-        // overrides from index.css.
+        // overrides from styles/reading.css.
         'ts-md-viewer-root flex min-h-0 flex-col bg-paper',
         isFullScreen ? 'fixed inset-0 z-[70]' : 'h-full',
         // An HTML page has its own background, so the gutter that is

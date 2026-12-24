@@ -6,7 +6,7 @@
 //
 // Adding a new outbound host (fetch, websocket, embed, iframe, etc.) should be a
 // one-line append here — never an ad-hoc string concatenation inside the CSP
-// template in `setup.ts`. Each entry carries the reason it exists so future
+// template in `contentPolicyBlock.ts`. Each entry carries the reason it exists so future
 // readers (and security review) can tell at a glance why the host is trusted.
 //
 // Infrastructure sources that are not third-party hosts — `${customScheme}://*`,

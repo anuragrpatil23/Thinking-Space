@@ -70,6 +70,9 @@ piece that exists under a feature's own name should be made general, not written
 
 - **`App.tsx`** — routing (react-router `<Route>`), lazy page imports, app-level providers,
   vault-setup gate, tab shell. Big file; new pages plug in here.
+- **`index.css`** — only the list of the app's stylesheets, in the order the browser gets them, which
+  is part of them. `themes/named/` has one file of colours a theme, `themes/` what follows a theme or is
+  shared by every control, `styles/` the app area by area (base, reading, shell, explorer, pages, …).
 - **`pages/`** — thin page components; each mounts an orchestrator. `AppRoutesBlock.tsx` says which address opens which. Don't put feature logic here.
 - **`components/orchestrators/`** — one per major surface: `ThinkingSpaceOrch` (markdown
   workspace), `HomeCanvasOrch`, `NewNoteOrch`,
@@ -104,7 +107,7 @@ the file instead of writing another.
 | "today" in a component that remembers it (state, a memo) | `components/lego_blocks/hooks/shared/useTodayIsoBlock.ts`. The app stays open overnight, so a `new Date()` taken at mount is yesterday by morning |
 | to clean up a vault path, or to know what it is called after a folder above it moved | `services/lego_blocks/units/vaultRelPathBlock.ts`. Text only: it does not say a path is safe to open |
 | to notice that a file changed | `services/lego_blocks/units/contentHashBlock.ts` |
-| frontmatter in a note | `services/lego_blocks/units/yamlNoteBlock.ts` |
+| frontmatter in a note | `services/lego_blocks/units/yamlNoteBlock.ts`; the block as text, cut off or written back: `frontmatterTextBlock.ts` beside it |
 | to read or write one line of CSV | `services/lego_blocks/units/csvLineBlock.ts` |
 | a set of things to fetch on a schedule, with a record of what was asked and came back | a tab: `defineTabSyncOrch` (`services/orchestrators/tabSyncOrch.ts`); the engine under it: `services/orchestrators/syncEngineOrch.ts` with `services/lego_blocks/units/syncPlanBlock.ts` ([feed-and-sync-engine.md](reference/blocks/feed-and-sync-engine.md)) |
 | to know that a vault file is not there, before writing one | `services/lego_blocks/integrations/readIfThereBlock.ts`. `exists` also says no when it could not tell |
