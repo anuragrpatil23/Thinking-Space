@@ -39,8 +39,3 @@ export function expectWalkedNotesBlock(sync: Promise<unknown>): void {
   const mine = coming = Promise.race([sync.catch(() => undefined), new Promise<void>(resolve => { hasCome = resolve })])
   void mine.then(() => { if (coming === mine) coming = null })
 }
-
-/** Whether the list is at hand, so that what was saved from an earlier one is not needed. */
-export function hasRecentNotesBlock(): boolean {
-  return isFresh()
-}

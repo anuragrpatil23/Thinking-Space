@@ -15,6 +15,7 @@
 // migrate and never written again — left in place so an older app build
 // still finds its data.
 
+import { tabCacheHashBlock } from '@/services/lego_blocks/integrations/tabCacheStoreBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
@@ -37,9 +38,10 @@ const SHARD_DIR = '.thinking-space/ai-activity-cache'
 interface MonthMemo {
   fingerprint: string
   sessions: Record<string, ParsedSession>
-  /** Exact text last read or written — kept only where this device writes,
-   *  so a write can skip months whose content did not change. */
-  raw?: string
+  /** What the file says, as a short hash (monthHash) — kept only where this device writes, so a
+   *  write can skip months whose content did not change. Never the text: that was 31 MB of the page
+   *  with 16 MB of files, since one dash or arrow in a text makes every letter two bytes. */
+  hash?: string
 }
 
 let _months = new Map<string, MonthMemo>()
@@ -99,14 +101,14 @@ async function readLegacy(fs: VaultFS, version: number): Promise<AiActivityCache
 /**
  * The whole cache, or null when there is none (or a month can't be read — a
  * partial picture is worse than re-parsing; a device that cannot re-parse gets the
- * error, since "no sessions" would be false). `keepRaw` on the device that
+ * error, since "no sessions" would be false). `willWrite` on the device that
  * writes, so its next write can tell which months actually changed.
  */
 export async function readAiActivityCacheStoreBlock(
   fs: VaultFS,
   version: number,
   vaultRoot: string,
-  keepRaw: boolean,
+  willWrite: boolean,
 ): Promise<AiActivityCacheFile | null> {
   const fingerprints = await statMonths(fs, version)
   if (fingerprints.size === 0) return readLegacy(fs, version)
@@ -137,11 +139,11 @@ export async function readAiActivityCacheStoreBlock(
         throw new Error(`bad month file ${month}`)
       }
       updatedAt = Math.max(updatedAt, parsed.updatedAt ?? 0)
-      next.set(month, { fingerprint, sessions: parsed.sessions, raw: keepRaw ? raw : undefined })
+      next.set(month, { fingerprint, sessions: parsed.sessions, hash: willWrite ? monthHash(raw) : undefined })
     }
   } catch (error) {
     resetAiActivityCacheStoreBlock()
-    if (!keepRaw) throw error
+    if (!willWrite) throw error
     return null
   }
   _months = next
@@ -161,13 +163,10 @@ function monthText(version: number, sessions: Record<string, ParsedSession>, upd
   return JSON.stringify({ version, sessions: sorted, updatedAt })
 }
 
-/** Equal apart from the trailing top-level updatedAt stamp. */
-function sameContent(a: string, b: string): boolean {
-  const body = (text: string) => {
-    const at = text.lastIndexOf(',"updatedAt":')
-    return at >= 0 ? text.slice(0, at) : text
-  }
-  return body(a) === body(b)
+/** A hash of a month's text without its trailing top-level updatedAt stamp, which says nothing of the content. */
+function monthHash(text: string): string {
+  const at = text.lastIndexOf(',"updatedAt":')
+  return tabCacheHashBlock(at >= 0 ? text.slice(0, at) : text)
 }
 
 /** Write the cache, touching only the months whose content changed. */
@@ -191,10 +190,10 @@ export async function writeAiActivityCacheStoreBlock(
     let wrote = false
     for (const [month, sessions] of byMonth) {
       const raw = monthText(cache.version, sessions, cache.updatedAt)
-      const known = _months.get(month)
-      if (known?.raw && sameContent(known.raw, raw)) continue
+      const hash = monthHash(raw)
+      if (_months.get(month)?.hash === hash) continue
       await fs.write(`${SHARD_DIR}/${fileName(cache.version, month)}`, raw)
-      _months.set(month, { fingerprint: '', sessions, raw })
+      _months.set(month, { fingerprint: '', sessions, hash })
       wrote = true
     }
 

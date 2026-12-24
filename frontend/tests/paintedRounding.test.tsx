@@ -58,7 +58,7 @@ it('nothing nearly solid is glass: the blur is not seen, and costs as much as th
 })
 
 it('nothing that floats over a reader, a note or the graph is glass', () => {
-  for (const file of ['units/VaultGraphCanvasBlock', 'units/PdfMarkSettingsBlock', 'units/NoteFindBarBlock', 'units/PdfPageScrubberBlock', 'units/ReaderBackChipBlock', 'integrations/ReaderDocumentRuntimeBlock', 'integrations/EpubDocumentBlock', 'integrations/EpubToolbarBlock', 'units/EpubBookFrameBlock', 'integrations/PdfDocumentBlock', 'integrations/PdfToolbarBlock', 'units/ReaderToolbarPartsBlock', 'integrations/MarkdownDocumentViewPaneBlock']) {
+  for (const file of ['units/VaultGraphCanvasBlock', 'units/VaultGraphNoteCardBlock', 'units/PdfMarkSettingsBlock', 'units/NoteFindBarBlock', 'units/PdfPageScrubberBlock', 'units/ReaderBackChipBlock', 'integrations/ReaderDocumentRuntimeBlock', 'integrations/EpubDocumentBlock', 'integrations/EpubToolbarBlock', 'units/EpubBookFrameBlock', 'integrations/PdfDocumentBlock', 'integrations/PdfToolbarBlock', 'units/ReaderToolbarPartsBlock', 'integrations/MarkdownDocumentViewPaneBlock']) {
     expect(read(`components/lego_blocks/${file}.tsx`), file).not.toContain('backdrop-blur')
   }
   expect(read('components/orchestrators/VaultGraphOrch.tsx')).not.toContain('backdrop-blur')
