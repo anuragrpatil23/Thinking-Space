@@ -38,7 +38,7 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
   max-width: none !important;
   border-left-width: 0 !important;
   box-shadow: none !important;
-  padding-top: var(--safe-area-inset-top) !important;
+  padding-top: var(--ltm-safe-top) !important;
   /* The keyboard too: without it a form's last field and its Add button stay under it. */
   padding-bottom: max(var(--safe-area-inset-bottom), var(--ltm-keyboard-inset, 0px)) !important;
   animation: ltm-sheet-push 340ms cubic-bezier(0.32, 0.72, 0, 1);

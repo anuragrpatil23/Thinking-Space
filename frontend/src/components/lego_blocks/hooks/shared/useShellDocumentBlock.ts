@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 /** What the shell sets on the page around it: no pinch zoom on an iPhone, and a see-through page in the desktop window. */
-export function useShellDocumentBlock({ iPhoneHandsetMode, isElectronDesktopSurface }: { iPhoneHandsetMode: boolean; isElectronDesktopSurface: boolean }) {
+export function useShellDocumentBlock({ iPhoneHandsetMode, iPadNarrowMode, isElectronDesktopSurface }: { iPhoneHandsetMode: boolean; iPadNarrowMode: boolean; isElectronDesktopSurface: boolean }) {
   useEffect(() => {
     if (typeof document === 'undefined') return
     const viewportMeta = document.querySelector('meta[name="viewport"]')
@@ -21,6 +21,11 @@ export function useShellDocumentBlock({ iPhoneHandsetMode, isElectronDesktopSurf
       viewportMeta.setAttribute('content', defaultViewport)
     }
   }, [iPhoneHandsetMode])
+
+  // On <html> for the same reason: a sheet too keeps clear of the bar and the window's own buttons.
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-ltm-pad-narrow', iPadNarrowMode)
+  }, [iPadNarrowMode])
 
   useEffect(() => {
     if (typeof document === 'undefined') return

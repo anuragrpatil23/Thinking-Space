@@ -443,7 +443,7 @@
 
   /* An iPad window as narrow as a phone: the pages are the phone's, but the bar is still the
      iPad's, at the top. What a page keeps clear of the clock, it keeps clear of the bar too. */
-  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-pad-narrow] {
+  html[data-ltm-pad-narrow] {
     --ltm-safe-top: calc(var(--safe-area-inset-top) + 64px);
   }
 
