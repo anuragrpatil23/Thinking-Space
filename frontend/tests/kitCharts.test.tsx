@@ -29,6 +29,13 @@ describe('ChartCanvasBlock', () => {
     expect(container.textContent).toContain('Usual')
   })
 
+  it('shows a line of small amounts as it moves, and writes them', () => {
+    const { container } = render(<ChartCanvasBlock data={[{ day: 1, a: 0.01 }, { day: 2, a: 0.03 }, { day: 3, a: 0.0105 }]} xKey="day" series={[{ key: 'a', label: 'Rate', shape: 'straight' }]} />)
+    const heights = [...container.querySelector('.recharts-line-curve')!.getAttribute('d')!.matchAll(/,([\d.]+)/g)].map(([, y]) => Number(y))
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(100)
+    expect(container.textContent).toContain('0.0150.02')
+  })
+
   it('colours and labels each bar by its row', () => {
     const { container } = render(
       <ChartCanvasBlock kind="bar" bare data={DATA} xKey="day" y={{ domain: [-5, 8] }} series={[{ key: 'a', label: 'Net', round: 'all', colorOf: row => (Number(row.a) >= 0 ? 'green' : 'red'), opacityOf: row => (row.day === 1 ? 1 : 0.5), valueLabel: value => `$${value}` }]} />,

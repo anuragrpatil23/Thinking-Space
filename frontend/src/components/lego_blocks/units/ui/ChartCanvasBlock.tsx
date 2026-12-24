@@ -1,3 +1,4 @@
+import { chartFineDecimalsBlock, chartLineEndsBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { chartColorBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import { useId, useRef, useState, type ReactNode } from 'react'
@@ -217,7 +218,7 @@ function drawYAxis({ y = {}, yDomain, formatValue }: Pick<ChartBlockProps, 'y' |
       // A bar or an area shows an amount by its size, so it must stand on zero. A line shows
       // change by its position, so it is fitted to the data: from zero, a weight moving
       // between 70 and 74 is a flat line that says nothing.
-      domain={y.domain ?? yDomain ?? (anyBars ? [0, 'auto'] : [(low: number) => Math.floor(low - Math.max(Math.abs(low) * 0.01, 0.5)), (high: number) => Math.ceil(high + Math.max(Math.abs(high) * 0.01, 0.5))])}
+      domain={y.domain ?? yDomain ?? (anyBars ? [0, 'auto'] : (ends: readonly [number, number]) => chartLineEndsBlock(ends))}
       allowDecimals={!y.whole}
     />
   )
@@ -262,7 +263,7 @@ export default function ChartCanvasBlock({
   xKey,
   series,
   height = 220,
-  formatValue = value => value.toLocaleString(appLocaleBlock()),
+  formatValue = value => value.toLocaleString(appLocaleBlock(), { maximumFractionDigits: chartFineDecimalsBlock(value, 3) }),
   formatX = value => String(value),
   formatXTitle = formatX,
   band,

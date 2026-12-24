@@ -77,11 +77,28 @@ export function betweenChartScalesBlock(from: ChartScaleBlock, to: ChartScaleBlo
 /** About how many round amounts there is room for, one in `each` pixels. */
 export const chartRoomBlock = ({ range }: ChartScaleBlock, each: number): number => Math.max(3, Math.round(Math.abs(range[1] - range[0]) / each))
 
+/**
+ * How many decimals an amount needs at most, where `usual` would do for one of 1 and more: a rate of 0.0004
+ * is not "0".
+ */
+export const chartFineDecimalsBlock = (value: number, usual: number): number =>
+  (value === 0 || Math.abs(value) >= 1 || !Number.isFinite(value) ? usual : Math.max(usual, Math.min(12, 1 - Math.floor(Math.log10(Math.abs(value))))))
+
+/** The ends of a line chart's own scale: about whole amounts with a little air, or, where all of it lies within less than 1, the round amounts around it. */
+export function chartLineEndsBlock([low, high]: readonly [number, number]): [number, number] {
+  if (high > low && high - low < 1) {
+    const step = chartStepBlock(high - low, 4)
+    return [Number((Math.floor(low / step + 1e-6) * step).toPrecision(12)), Number((Math.ceil(high / step - 1e-6) * step).toPrecision(12))]
+  }
+  const air = (value: number) => Math.max(Math.abs(value) * 0.01, 0.5)
+  return [Math.floor(low - air(low)), Math.ceil(high + air(high))]
+}
+
 /** How many decimals it takes to tell these amounts apart. */
 export function chartDecimalsBlock(values: readonly number[]): number {
   if (values.length < 2) return 3
   const least = Math.min(...values.slice(1).map((value, at) => Math.abs(value - values[at])).filter(gap => gap > 0))
-  return Number.isFinite(least) ? Math.max(0, Math.min(6, Math.ceil(-Math.log10(least) - 1e-9))) : 0
+  return Number.isFinite(least) ? Math.max(0, Math.min(12, Math.ceil(-Math.log10(least) - 1e-9))) : 0
 }
 
 export interface ChartRulerMarkBlock {

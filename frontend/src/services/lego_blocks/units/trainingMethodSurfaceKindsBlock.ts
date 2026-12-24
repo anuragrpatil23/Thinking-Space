@@ -5,7 +5,7 @@ import type { MethodPartBlock } from './methodDiagramFormatBlock'
 import { modelDiagramSignedBlock } from './modelDiagramNumbersBlock'
 import type { ModelDiagramCardItemBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import { MODEL_DIAGRAM_SURFACE_RAMP_BLOCK, modelDiagramSurfaceAxesBlock, modelDiagramSurfacePointBlock, type ModelDiagramSurfaceBlock } from './modelDiagramSurfaceBlock'
-import type { MethodPartContextBlock, MethodPartKindBlock, MethodPartSizingBlock } from './methodDiagramPartsBlock'
+import { methodNumberBlock, type MethodPartContextBlock, type MethodPartKindBlock, type MethodPartSizingBlock } from './methodDiagramPartsBlock'
 import { trainingMethodPenBlock, trainingReadsOnlyBlock } from './trainingMethodPenBlock'
 import { TRAINING_BOWL_REACH_BLOCK, TRAINING_BOWL_SIDE_BLOCK, trainingBowlLossBlock, trainingBowlSharesBlock } from './trainingMethodSourceBlock'
 import { formatStepBlock } from './trainingPictureMathBlock'
@@ -54,7 +54,7 @@ function drawBowl(part: MethodPartBlock, cx: number, cy: number, c: MethodPartCo
   const now = on(0, 0)
   scene.dots.push({ p: now, r: 0.3, color: 'neuron' })
   thin(modelDiagramSurfacePointBlock(G, 0.5, 0.5, 0), now, 'neuron', 0.8)
-  lab(tag, 'pill', now[0] - 3.6, now[1] + 0.9, now[2], [['', `now: loss ${L(0, 0).toFixed(2)}`]], { mode: 'nudge' })
+  lab(tag, 'pill', now[0] - 3.6, now[1] + 0.9, now[2], [['', `now: loss ${methodNumberBlock(L(0, 0))}`]], { mode: 'nudge' })
   // downhill: against the two slopes, which are the right piece's share minus 1 and the wrong piece's share
   const saved = focus.scoreSlopes && !focus.partial ? focus.scoreSlopes : null
   const ga = saved ? saved[focus.right] : bowl.pr - 1, gb = saved ? saved[bowl.wrong] : bowl.pw, size = Math.hypot(ga, gb)
@@ -72,7 +72,7 @@ function drawBowl(part: MethodPartBlock, cx: number, cy: number, c: MethodPartCo
   if (clicked !== undefined && clicked >= 0 && clicked < N * N) {
     const i = clicked % N, j = Math.floor(clicked / N), q = on(at(i), at(j))
     scene.dots.push({ p: q, r: 0.2, color: 'fg' })
-    lab(tag, 'pill', q[0], q[1] + 0.8, q[2], [['', `here: right ${modelDiagramSignedBlock(at(i))}, wrong ${modelDiagramSignedBlock(at(j))}, loss ${losses[clicked].toFixed(2)}`]], { mode: 'nudge' })
+    lab(tag, 'pill', q[0], q[1] + 0.8, q[2], [['', `here: right ${modelDiagramSignedBlock(at(i))}, wrong ${modelDiagramSignedBlock(at(j))}, loss ${methodNumberBlock(losses[clicked])}`]], { mode: 'nudge' })
   }
   // the three axes, in plain words. The numbers sit inside each edge, never at a corner two edges share
   const fa = modelDiagramSurfacePointBlock(G, 0.5, -0.32), fb = modelDiagramSurfacePointBlock(G, 1.5, 0.3)
@@ -85,18 +85,18 @@ function drawBowl(part: MethodPartBlock, cx: number, cy: number, c: MethodPartCo
   }
   const z0 = modelDiagramSurfacePointBlock(G, 0, 1, 0), z1 = modelDiagramSurfacePointBlock(G, 0, 1, TOP)
   rod(z0, z1, 0.05, 'muted')
-  lab(tag, 'ruler', z0[0] - 1.6, z0[1], z0[2], [['', `loss ${lo.toFixed(2)}`]]); lab(tag, 'ruler', z1[0] - 1.6, z1[1], z1[2], [['', `loss ${hi.toFixed(2)}`]])
+  lab(tag, 'ruler', z0[0] - 1.6, z0[1], z0[2], [['', `loss ${methodNumberBlock(lo)}`]]); lab(tag, 'ruler', z1[0] - 1.6, z1[1], z1[2], [['', `loss ${methodNumberBlock(hi)}`]])
   lab(tag, '', (r.x0 + r.x1) / 2, r.y0 - 3.4, 4, [
     ['nm', 'The loss, as two scores move'],
     ['', 'exact for this piece: every other score is held still. The dot is where the model is now'],
-    ['', `the height scale is this step’s own: from the lowest loss on this square (${lo.toFixed(2)}) to the highest (${hi.toFixed(2)})`],
+    ['', `the height scale is this step’s own: from the lowest loss on this square (${methodNumberBlock(lo)}) to the highest (${methodNumberBlock(hi)})`],
     ...(focus.partial ? [['', 'only some shares were saved for a piece you picked: the strongest wrong piece is the largest saved one'] as [string, string]] : []),
   ])
 }
 function cardBowl(_: MethodPartBlock, c: MethodPartContextBlock): Card {
   const r = c.run!
   return [
-    ...(r.guessedRight !== null ? [{ t: 'sizes' as const, lines: [`now: loss ${(-Math.log(Math.max(r.guessedRight, 1e-12))).toFixed(2)} at ${r.stepWords}`] }] : []),
+    ...(r.guessedRight !== null ? [{ t: 'sizes' as const, lines: [`now: loss ${methodNumberBlock(-Math.log(Math.max(r.guessedRight, 1e-12)))} at ${r.stepWords}`] }] : []),
     { t: 'note', text: 'The sheet is exact for this one piece. Training moves every weight at once, for every piece of the batch, so the model does not simply slide down this sheet.' },
   ]
 }
@@ -131,14 +131,14 @@ function drawLandscape(part: MethodPartBlock, cx: number, cy: number, c: MethodP
   if (here && inside.includes(here)) {
     const q = spot(here)
     scene.dots.push({ p: q, r: 0.32, color: 'neuron' })
-    lab(tag, 'pill', q[0], q[1] + 0.9, q[2], [['', `step ${formatStepBlock(here.step)}: loss ${here.loss_on_slice.toFixed(2)} on the slice, ${here.loss.toFixed(2)} in full`]], { mode: 'nudge' })
+    lab(tag, 'pill', q[0], q[1] + 0.9, q[2], [['', `step ${formatStepBlock(here.step)}: loss ${methodNumberBlock(here.loss_on_slice)} on the slice, ${methodNumberBlock(here.loss)} in full`]], { mode: 'nudge' })
   } else if (snapshot) lab(tag, 'or', (r2.x0 + r2.x1) / 2, r2.y1 + 0.6, 4, [['', here ? 'this training step falls outside the slice drawn' : 'this training step has no saved place on the path']])
   const pa = modelDiagramSurfacePointBlock(G2, 0.5, -0.24), pb = modelDiagramSurfacePointBlock(G2, 1.42, 0.3)
   lab(tag, '', pa[0], pa[1], pa[2], [['nm', 'the first direction'], ['', `${Math.round(land.directions_share[0] * 100)}% of the path’s movement`]])
   lab(tag, '', pb[0], pb[1], pb[2], [['nm', 'the second direction'], ['', `${Math.round(land.directions_share[1] * 100)}% of it`]])
   const z0 = modelDiagramSurfacePointBlock(G2, 0, 1, 0), z1 = modelDiagramSurfacePointBlock(G2, 0, 1, HT)
   rod(z0, z1, 0.05, 'muted')
-  lab(tag, 'ruler', z0[0] - 1.6, z0[1], z0[2], [['', `loss ${lo.toFixed(2)}`]]); lab(tag, 'ruler', z1[0] - 1.6, z1[1], z1[2], [['', `loss ${hi.toFixed(2)}`]])
+  lab(tag, 'ruler', z0[0] - 1.6, z0[1], z0[2], [['', `loss ${methodNumberBlock(lo)}`]]); lab(tag, 'ruler', z1[0] - 1.6, z1[1], z1[2], [['', `loss ${methodNumberBlock(hi)}`]])
   lab(tag, '', (r2.x0 + r2.x1) / 2, r2.y0 - 3.4, 4, [
     ['nm', 'The loss landscape, and the path training took'],
     ['', `measured on the saved batch, over a slice of all the weights. The two directions hold ${Math.round(land.share_of_path_held * 100)}% of the path`],
