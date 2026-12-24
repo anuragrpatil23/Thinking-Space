@@ -95,6 +95,8 @@ text calls Restore off; the draft stays on the list.
    if one holds all of the other, that one; otherwise the file with the draft's
    own lines below it. No line of either is dropped. If each has its own
    drawing, the draft gets the next free file name instead.
+   A draft that belongs to no file (kept from a comment, a board, a table) gets a
+   new note, never the one that is open (2026-12-24: it replaced that note's text).
 3. The old journal entry is adopted by the journal of the document it went into,
    and deleted with it: when a save has been read back with this text in it.
 

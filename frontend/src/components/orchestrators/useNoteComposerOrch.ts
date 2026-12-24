@@ -1198,14 +1198,12 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   // The hook has saved what was on screen and joined the draft with its file.
   const adoptRestoredNote = (entry: NoteDraftEntryBlock, note: RestoredNoteBlock) => {
     const base = note.onDisk?.content ?? ''
-    if (note.targetPath) {
-      const segments = normalizeSegmentsBlock(note.targetPath)
-      setFilename(segments.pop() ?? filename)
-      applyBaseSegments(segments, true)
-      // Already read, so the load effect has nothing to do here.
-      setLoadedTargetPath(note.targetPath)
-      setTargetFileState(fileStateBlock(note.targetPath, note.onDisk))
-    }
+    const segments = normalizeSegmentsBlock(note.targetPath)
+    setFilename(segments.pop() ?? filename)
+    applyBaseSegments(segments, true)
+    // Already read, so the load effect has nothing to do here.
+    setLoadedTargetPath(note.targetPath)
+    setTargetFileState(fileStateBlock(note.targetPath, note.onDisk))
     createdTargetRef.current = note.onDisk === null
     sessionOriginContentRef.current = base
     loadedBaseContentRef.current = base
@@ -1243,6 +1241,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       || (!makeThisTodo && Boolean(targetPath) && targetPath !== loadedTargetPath && targetPath !== failedTargetPathRef.current),
     canSave,
     saveFailed: saveFailureCount > 0,
+    folder: destinationPath,
     makeThisTodo,
     switchTo: setNoteKind,
     save,

@@ -154,6 +154,17 @@ describe('Restore when the note has text on disk', () => {
     expect(notes()).toHaveLength(1)
   })
 
+  it('gives a draft that belongs to no file its own note', async () => {
+    const open = `thoughts/${TODAY}.md`
+    const { result } = await openComposer({ [open]: fileText('written this morning\n') }, [draft({ targetPath: null })])
+    act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+    await settle()
+    expect(vault.files.get(open)).toBe(fileText('written this morning\n'))
+    expect(vault.files.get(`thoughts/${TODAY}-2.md`)).toContain('the recovered words')
+    expect(result.current.editorBody).toContain('the recovered words')
+    expect(notes()).toHaveLength(2)
+  })
+
   it('goes on with the note when the draft is its next version', async () => {
     const { result } = await openComposer(
       { [OLD_NOTE]: fileText('one\n') },
