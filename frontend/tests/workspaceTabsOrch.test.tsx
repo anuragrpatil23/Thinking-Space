@@ -117,3 +117,15 @@ it('every tab is there after a restart, however many there are', () => {
   const again = open('/')
   expect([again.current.path, routes(again).length, again.current.tabs.activeWorkspaceTab?.route]).toEqual(['/feed', 31, '/feed?n=29'])
 })
+
+it('a new window opened at Home stays on Home, whatever the other windows have saved', () => {
+  open('/settings')
+  act(() => { vi.advanceTimersByTime(500) })
+  cleanup()
+  const newWindow = { ...windowContext, browserWindowId: 7, sessionId: 'window-new', isMainWindow: false }
+  const { result } = renderHook(() => {
+    const location = useLocation()
+    return { path: location.pathname, tabs: useWorkspaceTabsOrch({ windowContext: newWindow, location, currentRoute: location.pathname, routeLabelByPath: LABELS }) }
+  }, { wrapper: ({ children }) => <MemoryRouter initialEntries={['/']}>{children}</MemoryRouter> })
+  expect([result.current.path, result.current.tabs.workspaceTabs.map(tab => tab.route)]).toEqual(['/', ['/']])
+})
