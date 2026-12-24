@@ -1,0 +1,394 @@
+// The `organizer.*` capabilities: the hierarchy of nodes, read and changed.
+
+import { assertNonEmptyString, touchedNodeBlock, type CapabilityAreaBlock } from '@/services/lego_blocks/units/capabilityAreaBlock'
+import { ALLOWED_RECORD_KINDS, NODE_TYPES, type NodePriority, type NodeStatus, type NodeType, type YAMLCommentEntry, type YAMLFrontmatter } from '@/services/lego_blocks/units/yamlNoteBlock'
+import { assertWritableProjectRootBlock } from '@/services/lego_blocks/integrations/capabilityPolicyBlock'
+import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
+import {
+  createYamlNode,
+  deleteYamlNode,
+  getYamlNode,
+  getYamlNodeByKey,
+  listAllYamlNodes,
+  listYamlChildren,
+  listYamlRootNodes,
+  moveYamlNode,
+  readYamlFrontmatterByPath,
+  renameYamlNode,
+  searchYamlNodes,
+  updateYamlNode,
+} from '@/services/lego_blocks/integrations/yamlHierarchyBlock'
+import { keepEpicStatusInStepOrch, withStatusInStepOnCreate, withStatusInStepOnUpdate } from './organizerStatusOrch'
+
+export interface OrganizerCapabilityInputs {
+  'organizer.nodes.list_roots': {
+    typeFilter?: NodeType
+  }
+  'organizer.nodes.list_children': {
+    parentKey: string
+  }
+  'organizer.nodes.list_all': Record<string, never>
+  'organizer.nodes.search': {
+    query: string
+    limit?: number
+  }
+  'organizer.node.get': {
+    uuid: string
+  }
+  'organizer.node.get_by_key': {
+    key: string
+  }
+  'organizer.node.read_frontmatter': {
+    filePath: string
+  }
+  'organizer.node.create': {
+    type: NodeType
+    title: string
+    parentKey?: string
+    parentUuid?: string
+    parentType?: NodeType
+    tags?: string[]
+    body?: string
+    description?: string
+    comments?: Array<string | YAMLCommentEntry>
+    projectRoot?: string
+    extraFields?: Record<string, unknown>
+  }
+  'organizer.node.rename': {
+    uuid: string
+    newTitle: string
+  }
+  'organizer.node.update': {
+    uuid: string
+    updates: {
+      type?: NodeType
+      title?: string
+      tags?: string[]
+      projectPresetTags?: string[]
+      status?: NodeStatus
+      priority?: NodePriority
+      description?: string
+      comments?: Array<string | YAMLCommentEntry>
+      extraFields?: Record<string, unknown>
+    }
+  }
+  'organizer.node.move': {
+    uuid: string
+    newParentKey: string | null
+  }
+  'organizer.node.delete': {
+    uuid: string
+  }
+}
+
+export interface OrganizerCapabilityOutputs {
+  'organizer.nodes.list_roots': {
+    nodes: NodeRecord[]
+  }
+  'organizer.nodes.list_children': {
+    nodes: NodeRecord[]
+  }
+  'organizer.nodes.list_all': {
+    nodes: NodeRecord[]
+  }
+  'organizer.nodes.search': {
+    nodes: NodeRecord[]
+  }
+  'organizer.node.get': {
+    node: NodeRecord | null
+  }
+  'organizer.node.get_by_key': {
+    node: NodeRecord | null
+  }
+  'organizer.node.read_frontmatter': {
+    frontmatter: YAMLFrontmatter | null
+  }
+  'organizer.node.create': {
+    node: NodeRecord
+  }
+  'organizer.node.rename': {
+    node: NodeRecord
+  }
+  'organizer.node.update': {
+    node: NodeRecord
+  }
+  'organizer.node.move': {
+    node: NodeRecord
+    preview?: {
+      nodeUuid: string
+      fromParentKey: string | null
+      toParentKey: string | null
+      touchedPaths: string[]
+    }
+  }
+  'organizer.node.delete': {
+    deleted: true
+    preview?: {
+      nodeUuid: string
+      filePath?: string
+      parentKey: string | null
+      childCount: number
+      touchedPaths: string[]
+    }
+  }
+}
+
+export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInputs, OrganizerCapabilityOutputs> = {
+  'organizer.nodes.list_roots': {
+    description: 'List root nodes in the organizer hierarchy, optionally filtered by type.',
+    readOnly: true,
+    label: 'Loading organizer roots…',
+    run: async input => {
+      const nodes = await listYamlRootNodes(input.typeFilter)
+      return { nodes }
+    },
+  },
+  'organizer.nodes.list_children': {
+    description: 'List children for a parent node key.',
+    readOnly: true,
+    label: 'Loading children…',
+    run: async input => {
+      assertNonEmptyString(input.parentKey, 'parentKey')
+      const nodes = await listYamlChildren(input.parentKey)
+      return { nodes }
+    },
+  },
+  'organizer.nodes.list_all': {
+    description: 'List all organizer nodes from cache.',
+    readOnly: true,
+    label: 'Loading organizer…',
+    run: async () => {
+      const nodes = await listAllYamlNodes()
+      return { nodes }
+    },
+  },
+  'organizer.nodes.search': {
+    description: 'Search organizer nodes by lexical query.',
+    readOnly: true,
+    label: 'Searching organizer…',
+    run: async input => {
+      assertNonEmptyString(input.query, 'query')
+      const nodes = await searchYamlNodes(input.query, input.limit)
+      return { nodes }
+    },
+  },
+  'organizer.node.get': {
+    description: 'Get an organizer node by uuid.',
+    readOnly: true,
+    run: async input => {
+      assertNonEmptyString(input.uuid, 'uuid')
+      const node = await getYamlNode(input.uuid)
+      return { node: node ?? null }
+    },
+  },
+  'organizer.node.get_by_key': {
+    description: 'Get an organizer node by key.',
+    readOnly: true,
+    run: async input => {
+      assertNonEmptyString(input.key, 'key')
+      const node = await getYamlNodeByKey(input.key)
+      return { node: node ?? null }
+    },
+  },
+  'organizer.node.read_frontmatter': {
+    description: 'Read YAML frontmatter by file path.',
+    readOnly: true,
+    run: async (input, fs) => {
+      assertNonEmptyString(input.filePath, 'filePath')
+      const frontmatter = await readYamlFrontmatterByPath(input.filePath, fs)
+      return { frontmatter }
+    },
+  },
+  'organizer.node.create': {
+    description: 'Create a hierarchy node and persist it to YAML + cache.',
+    readOnly: false,
+    label: 'Creating node…',
+    touched: touchedNodeBlock,
+    run: async (input, fs) => {
+      assertNonEmptyString(input.title, 'title')
+      assertValidNodeType(input.type)
+      assertValidRecordKind(input.extraFields?.record_kind)
+      assertWritableProjectRootBlock(input.projectRoot, 'organizer.node.create')
+      const normalizedCreatePayload = withStatusInStepOnCreate(input)
+      const node = await createYamlNode({ ...normalizedCreatePayload, fs })
+      await keepEpicStatusInStepOrch({
+        changedNodes: [node],
+        changedParentKeys: [input.parentKey],
+        fs,
+      })
+      return { node }
+    },
+  },
+  'organizer.node.rename': {
+    description: 'Rename a node title.',
+    readOnly: false,
+    label: 'Renaming node…',
+    touched: touchedNodeBlock,
+    run: async (input, fs) => {
+      assertNonEmptyString(input.uuid, 'uuid')
+      assertNonEmptyString(input.newTitle, 'newTitle')
+      const node = await renameYamlNode(input.uuid, input.newTitle, fs)
+      return { node }
+    },
+  },
+  'organizer.node.update': {
+    description: 'Update node metadata fields.',
+    readOnly: false,
+    label: 'Updating node…',
+    touched: touchedNodeBlock,
+    run: async (input, fs) => {
+      assertNonEmptyString(input.uuid, 'uuid')
+      if (input.updates.type !== undefined) assertValidNodeType(input.updates.type)
+      assertValidRecordKind(input.updates.extraFields?.record_kind)
+      const existing = await getYamlNode(input.uuid)
+      if (!existing) throw new Error(`Node not found: ${input.uuid}`)
+      const normalizedUpdates = withStatusInStepOnUpdate(existing, input.updates)
+      const manualEpicStatusOverrideKey = (
+        existing.type === 'epic' && normalizedUpdates.status !== undefined
+      )
+        ? existing.key
+        : undefined
+      const node = await updateYamlNode(input.uuid, normalizedUpdates, fs)
+      await keepEpicStatusInStepOrch({
+        changedNodes: [node],
+        changedParentKeys: [existing.parent, node.parent],
+        skipEpicKeys: manualEpicStatusOverrideKey ? [manualEpicStatusOverrideKey] : undefined,
+        fs,
+      })
+      return { node }
+    },
+  },
+  'organizer.node.move': {
+    description: 'Move a node to a new parent key.',
+    readOnly: false,
+    label: 'Moving node…',
+    touched: touchedNodeBlock,
+    run: async (input, fs) => {
+      assertNonEmptyString(input.uuid, 'uuid')
+      const existing = await getYamlNode(input.uuid)
+      const node = await moveYamlNode(input.uuid, input.newParentKey, fs)
+      await keepEpicStatusInStepOrch({
+        changedNodes: [node],
+        changedParentKeys: [existing?.parent, node.parent, input.newParentKey],
+        fs,
+      })
+      return { node }
+    },
+    preview: async input => {
+      assertNonEmptyString(input.uuid, 'uuid')
+      const source = await getYamlNode(input.uuid)
+      if (!source) throw new Error(`Node not found: ${input.uuid}`)
+
+      const fromParentKey = source.parent ?? null
+      let toParentKey: string | null = input.newParentKey
+      let toParentUuid = source.parentUuid
+      let toParentType = source.parentType
+      if (input.newParentKey) {
+        const parent = await getYamlNodeByKey(input.newParentKey)
+        if (!parent) throw new Error(`Parent not found: ${input.newParentKey}`)
+        toParentKey = parent.key
+        toParentUuid = parent.uuid
+        toParentType = parent.type
+      } else {
+        toParentKey = null
+        toParentUuid = undefined
+        toParentType = undefined
+      }
+
+      const previewNode = {
+        ...source,
+        parent: toParentKey ?? undefined,
+        parentUuid: toParentUuid,
+        parentType: toParentType,
+        updatedAt: new Date().toISOString(),
+      }
+
+      return {
+        node: previewNode,
+        preview: {
+          nodeUuid: source.uuid,
+          fromParentKey,
+          toParentKey,
+          touchedPaths: [source.filePath],
+        },
+      }
+    },
+  },
+  'organizer.node.delete': {
+    description: 'Delete a node from cache/source of truth workflow.',
+    readOnly: false,
+    destructive: true,
+    label: 'Deleting node…',
+    touched: ({ preview }) => preview?.touchedPaths ?? [],
+    run: async (input, fs) => {
+      assertNonEmptyString(input.uuid, 'uuid')
+      const existing = await getYamlNode(input.uuid)
+      const childCount = existing ? (await listYamlChildren(existing.key)).length : 0
+      await deleteYamlNode(input.uuid, fs)
+      await keepEpicStatusInStepOrch({
+        changedNodes: [],
+        changedParentKeys: [existing?.parent],
+        fs,
+      })
+      return {
+        deleted: true,
+        preview: existing
+          ? {
+            nodeUuid: existing.uuid,
+            filePath: existing.filePath,
+            parentKey: existing.parent ?? null,
+            childCount,
+            touchedPaths: [existing.filePath],
+          }
+          : undefined,
+      }
+    },
+    preview: async input => {
+      assertNonEmptyString(input.uuid, 'uuid')
+      const target = await getYamlNode(input.uuid)
+      if (!target) {
+        return {
+          deleted: true,
+          preview: {
+            nodeUuid: input.uuid,
+            parentKey: null,
+            childCount: 0,
+            touchedPaths: [],
+          },
+        }
+      }
+
+      const childCount = (await listYamlChildren(target.key)).length
+      return {
+        deleted: true,
+        preview: {
+          nodeUuid: target.uuid,
+          filePath: target.filePath,
+          parentKey: target.parent ?? null,
+          childCount,
+          touchedPaths: [target.filePath],
+        },
+      }
+    },
+  },
+}
+
+function assertValidRecordKind(recordKind: unknown): void {
+  if (recordKind === undefined || recordKind === null || recordKind === '') return
+  if (typeof recordKind !== 'string') {
+    throw new Error(`record_kind must be a string, received ${typeof recordKind}`)
+  }
+  if (!ALLOWED_RECORD_KINDS.includes(recordKind as (typeof ALLOWED_RECORD_KINDS)[number])) {
+    throw new Error(`Invalid record_kind: ${recordKind}`)
+  }
+}
+
+function assertValidNodeType(type: unknown): asserts type is NodeType {
+  if (typeof type !== 'string') {
+    throw new Error(`type must be a string, received ${typeof type}`)
+  }
+  const normalized = type.trim() as NodeType
+  if (!NODE_TYPES.includes(normalized)) {
+    throw new Error(`Invalid type: ${type}`)
+  }
+}

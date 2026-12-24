@@ -2,7 +2,7 @@
 // `sessions`, and what the person's own tabs bring. One entry for each, so that
 // capabilityRunner.ts need not know them apart.
 
-import { CAPABILITY_REGISTRY } from '../../src/services/lego_blocks/integrations/capabilityRegistryBlock'
+import { CAPABILITY_REGISTRY } from '../../src/services/orchestrators/capabilityRegistryOrch'
 import { isSessionsCapabilityBlock, registerSessionsToolsBlock, sessionsArgsBlock, type SessionsToolResult } from '../../src/services/lego_blocks/units/sessionsCapabilityBlock'
 import { isSettingsCapabilityBlock, registerSettingsToolsBlock, settingsArgsBlock } from '../../src/services/lego_blocks/units/settingsCapabilityBlock'
 import { isTabCapabilityBlock, registerTabCommandHostBlock, registerTabCommandsBlock, tabCommandArgsBlock } from '../../src/services/lego_blocks/units/tabCommandBlock'

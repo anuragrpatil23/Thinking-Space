@@ -96,7 +96,7 @@ import {
   type NoteSaveStateBlock,
   type ProjectDestinationBlock,
 } from '@/services/lego_blocks/units/noteComposerBlock'
-import type { CapabilityActor } from '@/services/lego_blocks/integrations/capabilityRegistryBlock'
+import type { CapabilityActor } from '@/services/lego_blocks/units/capabilityAreaBlock'
 import type { CascadingFolderPickerChange } from '@/components/lego_blocks/integrations/CascadingFolderPickerBlock'
 
 /** Long enough that a normal typing pause doesn't write, short enough that

@@ -80,8 +80,6 @@ export const registerTabCommandHostBlock = (next: TabCommandHostBlock | null): v
 
 export const tabCommandsBlock = (): readonly TabCommandBlock[] => commands
 export const isTabCapabilityBlock = (name: string): boolean => byName.has(name)
-/** Whether it is one that changes something. */
-export const isTabWriteBlock = (name: string): boolean => byName.get(name)?.part.readOnly === false
 export const tabCapabilitiesBlock = (): Array<{ name: string; description: string; readOnly: boolean }> =>
   [...byName].map(([name, { part: { description, readOnly } }]) => ({ name, description, readOnly }))
 
