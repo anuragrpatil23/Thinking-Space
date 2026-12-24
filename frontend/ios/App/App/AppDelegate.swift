@@ -228,6 +228,13 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
         inlineWebViewPlugin?.resumeWebView()
     }
 
+    /// A keyboard takes light or dark from the field at the moment it comes up, and the page says a
+    /// moment later what it is: from the night sky to a white note it stayed dark. Called after each
+    /// change; with no keyboard up it does nothing.
+    func keyboardFollowsPage() {
+        webView?.scrollView.subviews.first { $0.isFirstResponder }?.reloadInputViews()
+    }
+
     /// Replace UIKit's form accessory bar — the ‹prev› ‹next› ✓ strip meant for
     /// tabbing between fields in a web form — with our own single Done button.
     /// In a full-screen editor there is exactly one field, so the arrows are

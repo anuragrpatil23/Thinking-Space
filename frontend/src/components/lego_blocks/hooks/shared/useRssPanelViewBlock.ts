@@ -3,7 +3,7 @@ import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/use
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { claimPageTopInsetBlock } from '@/services/lego_blocks/units/pageTopInsetBlock'
 import { nextRssViewModeBlock, type RssViewModeBlock } from '@/services/lego_blocks/units/rssRowsBlock'
-import { dispatchTopChromeAppearanceBlock } from '@/services/lego_blocks/units/topChromeAppearanceBlock'
+import { claimDarkTopBlock } from '@/services/lego_blocks/units/topChromeAppearanceBlock'
 
 /**
  * How the feed panel shows its articles (list, cards or reels), remembered on this device, and the whole
@@ -48,12 +48,8 @@ export function useRssPanelViewBlock({ phone, articleOpen }: { phone: boolean; a
   const reelsOnScreen = reelsFullBleed && routeActive && !articleOpen
   useEffect(() => {
     if (!reelsOnScreen) return
-    const releaseInset = claimPageTopInsetBlock('flush')
-    dispatchTopChromeAppearanceBlock({ dark: true })
-    return () => {
-      releaseInset()
-      dispatchTopChromeAppearanceBlock({ dark: false })
-    }
+    const releases = [claimPageTopInsetBlock('flush'), claimDarkTopBlock()]
+    return () => { for (const release of releases) release() }
   }, [reelsOnScreen])
 
   /** `setViewMode` changes the view for now; `chooseViewMode` is the person's choice, and is remembered. */

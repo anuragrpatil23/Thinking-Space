@@ -237,6 +237,7 @@ final class RootShellViewController: UIViewController {
                     self.view.window?.overrideUserInterfaceStyle = dark ? .dark : .light
                     self.setNeedsStatusBarAppearanceUpdate()
                 }
+                self.bridgeVC.keyboardFollowsPage()
             }
     }
 
