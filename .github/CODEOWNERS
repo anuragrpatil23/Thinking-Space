@@ -6,6 +6,7 @@
 /frontend/electron/src/setup.ts                                      @anuragrpatil23
 /frontend/electron/src/index.ts                                      @anuragrpatil23
 /frontend/electron/src/lego_blocks/vaultFilesIpcBlock.ts             @anuragrpatil23
+/frontend/electron/src/lego_blocks/vaultFolderIpcBlock.ts            @anuragrpatil23
 /frontend/electron/src/lego_blocks/vaultPathGuardBlock.ts            @anuragrpatil23
 /frontend/electron/src/lego_blocks/cspWhitelistBlock.ts              @anuragrpatil23
 /frontend/electron/src/lego_blocks/aiCredentialBlock.ts              @anuragrpatil23

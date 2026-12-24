@@ -145,6 +145,7 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `electron/src/setup.ts` | window sandbox flags, CSP, webview permissions |
 | `electron/src/index.ts` | the IPC surface; all handlers validate untrusted renderer input |
 | `electron/src/lego_blocks/vaultFilesIpcBlock.ts` | what a page may read and change in a vault |
+| `electron/src/lego_blocks/vaultFolderIpcBlock.ts` | which folder is a window's vault: picked or confirmed in a dialog main shows |
 | `electron/src/lego_blocks/vaultPathGuardBlock.ts` | the vault boundary — full-disk access if weakened |
 | `electron/src/lego_blocks/appPageOnlyIpcBlock.ts`, `windowGuardBlock.ts` | which page the bridge answers, what the app's windows may load and open, what a webview is given |
 | `electron/src/lego_blocks/vaultGitBlock.ts`, `openVaultPathBlock.ts` | what a page can make git and the system run |

@@ -63,14 +63,8 @@ import {
   connectClaudeStatusLineForAppBlock,
   disconnectClaudeStatusLineForAppBlock,
 } from './lego_blocks/aiPlanUsageBlock';
-import { promoteAiUsageToVaultBlock } from './lego_blocks/aiUsageVaultMirrorBlock';
-import { readPersistedVaultRootBlock } from './lego_blocks/vaultRootPersistenceBlock';
 import { VAULT_HTML_PAGE_PARTITION_BLOCK, setupVaultHtmlPageSessionBlock } from './lego_blocks/vaultHtmlPageBlock';
-import {
-  authorizeVaultRootBlock,
-  isAuthorizedVaultRootBlock,
-  assertAuthorizedVaultRootBlock,
-} from './lego_blocks/vaultPathGuardBlock';
+import { authorizeVaultRootBlock, assertAuthorizedVaultRootBlock } from './lego_blocks/vaultPathGuardBlock';
 import { atomicWriteFileBlock } from './lego_blocks/atomicWriteBlock';
 import {
   DEFAULT_PROFILE_ID_BLOCK,
@@ -81,26 +75,17 @@ import {
   getProfileWebviewPartitionBlock,
   listProfilesBlock,
   resolveProfileVaultRootBlock,
-  setProfileVaultRootBlock,
   updateProfileBlock,
 } from './lego_blocks/profileRegistryBlock';
 import { readPersistedOpensourceAiBaseUrlBlock } from './lego_blocks/opensourceAiBaseUrlPersistenceBlock';
 import { setupRegionFormatBlock } from './lego_blocks/regionFormatPersistenceBlock';
-import {
-  resolveWriteAiRawEnabledBlock,
-  migrateAiRawIntoAiActivityBlock,
-} from './lego_blocks/vaultWritePrefsPersistenceBlock';
 import {
   invokeClaudeCliChatBlock,
   cancelClaudeCliRequestBlock,
   probeClaudeCliBlock,
   type ClaudeCliChatRequestBlock,
 } from './lego_blocks/claudeCliBlock';
-import {
-  startVaultWatcherBlock,
-  stopVaultWatcherBlock,
-  stopAllVaultWatcherBlocks,
-} from './lego_blocks/vaultWatcherBlock';
+import { stopAllVaultWatcherBlocks } from './lego_blocks/vaultWatcherBlock';
 import {
   checkSourceConfigBlock,
   readSourceConfigBlock,
@@ -132,6 +117,7 @@ import {
 import { installAtStartBlock } from './lego_blocks/startInstallsBlock';
 import { registerSystemIpcBlock } from './lego_blocks/systemIpcBlock';
 import { registerVaultFilesIpcBlock } from './lego_blocks/vaultFilesIpcBlock';
+import { registerVaultFolderIpcBlock } from './lego_blocks/vaultFolderIpcBlock';
 import { runScheduleBlock, type ScheduleRunChunkBlock } from './lego_blocks/scheduleRunnerBlock';
 import { listTranscriptsBlock, readTranscriptBlock } from './lego_blocks/transcriptStoreBlock';
 import {
@@ -147,7 +133,6 @@ import {
   readClaudeHistoryBlock,
   type NativeAiSource,
 } from './lego_blocks/nativeAiSessionsBlock';
-import { harvestAppleScreenTimeBlock } from './lego_blocks/appleScreenTimeDumperBlock';
 import { startHeartbeatBlock, stopHeartbeatBlock } from './lego_blocks/heartbeatBlock';
 import { startProblemsBlock } from './lego_blocks/problemsBlock';
 import { notifyIfOfficialReleaseAheadBlock } from './lego_blocks/localBuildUpdateNoticeBlock';
@@ -1206,74 +1191,11 @@ ipcMain.handle('githubSource:status', async (_event, repo: unknown) => githubLin
 ipcMain.handle('linkedFolders:docRead', async (_event, id: unknown, relPath: unknown) => readLinkedDocumentTextBlock((await linkedPapersFolder(id)).path, relPath));
 ipcMain.handle('linkedFolders:docReadBytes', async (_event, id: unknown, relPath: unknown) => readLinkedDocumentBytesBlock((await linkedPapersFolder(id)).path, relPath));
 ipcMain.handle('linkedFolders:docStat', async (_event, id: unknown, relPath: unknown) => statLinkedDocumentBlock((await linkedPapersFolder(id)).path, relPath));
-// -- Vault folder picker --
-ipcMain.handle('vault:selectFolder', async () => {
-  const result = await dialog.showOpenDialog(myCapacitorApp.getMainWindow(), {
-    properties: ['openDirectory'],
-    title: 'Select your Obsidian vault folder',
-  });
-  if (result.canceled || result.filePaths.length === 0) return null;
-  // User picked this folder in a native dialog — that's the consent moment;
-  // authorize it so vault IPC works before the renderer persists it.
-  authorizeVaultRootBlock(result.filePaths[0]);
-  return result.filePaths[0];
-});
-
+registerVaultFolderIpcBlock(myCapacitorApp);
 // -- App version (Settings -> About) --
 // Sync: the preload needs the value before it exposes the bridge.
 ipcMain.on('app:version:getSync', (event) => {
   event.returnValue = app.getVersion();
-});
-
-// -- Persisted vault root (main-process storage) --
-// Answered per-window: each window belongs to a workspace profile, and its
-// renderer boots against that profile's vault root. The default profile keeps
-// reading the legacy vault-root.json, so single-profile installs see no change.
-ipcMain.on('vault:root:getPersistedSync', (event) => {
-  const profileId = myCapacitorApp.getProfileIdForWebContents(event.sender);
-  const profile = getProfileBlock(profileId);
-  event.returnValue = profile ? resolveProfileVaultRootBlock(profile) : readPersistedVaultRootBlock();
-});
-
-ipcMain.handle('vault:root:setPersisted', async (event, vaultRoot: string | null) => {
-  if (vaultRoot !== null && typeof vaultRoot !== 'string') {
-    throw new Error('Persisted vault root must be a string or null.');
-  }
-  const profileId = myCapacitorApp.getProfileIdForWebContents(event.sender);
-  // The renderer is untrusted: naming a path here must never be what authorizes
-  // it (that would hand a compromised renderer the whole disk through `/`).
-  //   - null clears the stored root.
-  //   - A value that is not an absolute path is a renderer-side marker
-  //     (a browser folder, a Capacitor picker result). It is stored and never
-  //     authorized: no vault IPC may run against it.
-  //   - An absolute path is stored only if it already came through a main-side
-  //     flow (the native picker this session, the persisted root, a profile).
-  //   - The one other case is an old install whose root only ever lived in
-  //     localStorage. The user confirms that folder in a native dialog, which
-  //     is the same consent moment as the picker.
-  const trimmed = typeof vaultRoot === 'string' ? vaultRoot.trim() : '';
-  if (!trimmed) {
-    setProfileVaultRootBlock(profileId, null);
-    return;
-  }
-  if (!path.isAbsolute(trimmed)) {
-    setProfileVaultRootBlock(profileId, trimmed);
-    return;
-  }
-  if (!isAuthorizedVaultRootBlock(trimmed)) {
-    const window = BrowserWindow.fromWebContents(event.sender) ?? myCapacitorApp.getMainWindow();
-    const choice = await dialog.showMessageBox(window, {
-      type: 'question',
-      buttons: ['Use This Folder', 'Cancel'],
-      defaultId: 1,
-      cancelId: 1,
-      message: 'Use this folder as your vault?',
-      detail: `${path.resolve(trimmed)}\n\nThinking Space will be able to read and change the files in this folder.`,
-    });
-    if (choice.response !== 0) throw new Error('Vault folder was not confirmed.');
-    authorizeVaultRootBlock(trimmed);
-  }
-  setProfileVaultRootBlock(profileId, trimmed);
 });
 
 // -- Vault write prefs (gate what the app may write into a vault) --
@@ -1301,63 +1223,6 @@ ipcMain.handle('claudeCli:probe', async () => {
 });
 
 registerVaultFilesIpcBlock(myCapacitorApp);
-
-ipcMain.handle('vault:watch:start', async (_event, vaultRoot: string) => {
-  try {
-    assertAuthorizedVaultRootBlock(vaultRoot);
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
-  }
-  // Fold legacy `ai-raw/` / `ai_raw/` harvested-raw dirs into the unified
-  // `ai-activity/raw/` tree before any code reads or writes it — idempotent,
-  // silent on failure.
-  migrateAiRawIntoAiActivityBlock(vaultRoot);
-  // App-launch trigger for the Apple Screen Time mirror — the renderer
-  // starts the vault watcher once on boot, so this is the natural place to
-  // top up the per-day JSONLs without waiting for the AI Activity panel to
-  // open. Fire-and-forget; FDA denial / unavailability is harmless.
-  // Gated by the vault-write-prefs `writeAiRaw` flag (opt-in for new users,
-  // auto-migrated to on for vaults that already hold harvested raw signals).
-  if (resolveWriteAiRawEnabledBlock(vaultRoot)) {
-    void harvestAppleScreenTimeBlock(vaultRoot).catch(() => undefined);
-  }
-  // Copy this machine's AI usage capture — per-session snapshots and the
-  // usage-over-time log — out of `~/.thinking-space` and into the vault. Opening
-  // a vault is the right moment: it is the first point at which there is
-  // somewhere to copy *to*, and the local copies are on a clock (30 days for
-  // snapshots, a year for the log) against a curve that cannot be rebuilt after
-  // the fact.
-  //
-  // Deliberately its own statement rather than a passenger on the branch above.
-  // It shares that branch's opt-in but nothing else, and the block re-checks the
-  // flag itself — so whatever happens to the harvest beside it, this keeps
-  // standing on its own.
-  try {
-    const promoted = promoteAiUsageToVaultBlock(vaultRoot);
-    if (promoted > 0) console.log(`[ai-usage] mirrored ${promoted} file(s) into the vault`);
-  } catch {
-    // Never let a mirror failure stop the watcher from starting.
-  }
-  return startVaultWatcherBlock(vaultRoot, {
-    onEvent: (root, event) => {
-      // Route only to windows whose profile owns this vault — with multiple
-      // profiles open, broadcasting would leak profile A's file events into
-      // profile B's renderer and trigger spurious resyncs there.
-      for (const win of myCapacitorApp.getWindowsForVaultRootBlock(root)) {
-        win.webContents.send('vault:watch:event', event);
-      }
-    },
-  });
-});
-
-ipcMain.handle('vault:watch:stop', async (_event, vaultRoot: string) => {
-  try {
-    assertAuthorizedVaultRootBlock(vaultRoot);
-  } catch {
-    return { ok: true };
-  }
-  return stopVaultWatcherBlock(vaultRoot);
-});
 
 // Give the renderer a chance to put unsaved text somewhere durable before the
 // process goes away. See docs/contracts/DURABILITY.md.
