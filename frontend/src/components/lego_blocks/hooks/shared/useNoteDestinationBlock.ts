@@ -45,6 +45,22 @@ export function useNoteDestinationBlock(firstKindFolder: string | null, firstFol
   })
   const segments = useMemo(() => withSuffixBlock(base, kindFolder), [base, kindFolder])
 
+  /** Where notes go usually, while one stands in a folder asked for just for it (`visited`). Another folder picked meanwhile is the usual one from then on. */
+  const usualRef = useRef<{ base: string[]; kindFolder: string[]; visited: string } | null>(null)
+  /** The folder of the next new note: `where` for that one only, null for the usual one, nothing for this one. Nothing changes before `go`. */
+  const forNewNote = (where?: string | null) => {
+    const here = { base, kindFolder }
+    const usual = usualRef.current?.visited === segments.join('/') ? usualRef.current : here
+    const next = where ? { base: normalizeSegmentsBlock(where), kindFolder: [] } : where === null ? usual : here
+    const folder = withSuffixBlock(next.base, next.kindFolder).join('/')
+    const go = () => {
+      if (where !== undefined) usualRef.current = where ? { base: usual.base, kindFolder: usual.kindFolder, visited: folder } : null
+      setBase(next.base)
+      setKindFolder(next.kindFolder)
+    }
+    return { folder, go }
+  }
+
   // The person's own projects, as set up in Settings.
   const { projects: allProjects, loading: projectsLoading } = useProjectsBlock()
   const projects = useMemo(() => projectDestinationsBlock(allProjects), [allProjects])
@@ -126,6 +142,7 @@ export function useNoteDestinationBlock(firstKindFolder: string | null, firstFol
       if (byHand) setKindFolder([])
     }, []),
     setKindFolder,
+    forNewNote,
     projects,
     activeProjectKey,
     recent,

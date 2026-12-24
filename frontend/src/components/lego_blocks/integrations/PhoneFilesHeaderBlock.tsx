@@ -11,7 +11,7 @@ export default function PhoneFilesHeaderBlock({ title, cameFrom, onBack, onNewNo
   /** The page one came from, or null at the top. */
   cameFrom: string | null
   onBack: () => void
-  onNewNote?: () => void
+  onNewNote: () => void
   entries: ContextMenuEntryBlock[]
   /** Only in a folder: the dock's own search looks through everything. */
   search: { query: string; onChange: (query: string) => void } | null
@@ -28,11 +28,9 @@ export default function PhoneFilesHeaderBlock({ title, cameFrom, onBack, onNewNo
         )}
         trailing={(
           <>
-            {onNewNote && (
-              <Button type="button" square title={cameFrom === null ? 'New note' : `New note in ${title}`} aria-label={cameFrom === null ? 'New note' : `New note in ${title}`} className="ltm-touch-target" onClick={onNewNote}>
-                <SquarePen strokeWidth={1.75} />
-              </Button>
-            )}
+            <Button type="button" square title={cameFrom === null ? 'New note' : `New note in ${title}`} aria-label={cameFrom === null ? 'New note' : `New note in ${title}`} className="ltm-touch-target" onClick={onNewNote}>
+              <SquarePen strokeWidth={1.75} />
+            </Button>
             <OverflowMenuButtonBlock title="More for this folder" className="ltm-touch-target" entries={entries} />
           </>
         )}

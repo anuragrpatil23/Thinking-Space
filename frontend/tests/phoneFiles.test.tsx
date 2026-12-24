@@ -2,10 +2,12 @@
 // The iPhone's files: one folder at a time, a folder's name goes in and its arrow folds it open in place.
 import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PhoneFilesBlock from '@/components/lego_blocks/integrations/PhoneFilesBlock'
 import { usePhoneFilesPlaceBlock } from '@/components/lego_blocks/hooks/shared/usePhoneFilesPlaceBlock'
 import { invokeNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
+import { answerNewNoteBlock } from '@/services/lego_blocks/units/newNoteRequestBlock'
 import { replaceVaultAssetIndex, replaceVaultFileIndex } from '@/services/lego_blocks/integrations/dbBlock'
 import { phoneFileGroupsBlock, phoneFileWhenBlock } from '@/services/lego_blocks/units/phoneFileWordsBlock'
 
@@ -15,6 +17,7 @@ vi.mock('@/services/lego_blocks/units/topChromeNativeBridgeBlock', async load =>
   ...await load<object>(),
   setNativeNavigationStackBlock: async (stack: string[]) => { phone.stack = [...stack] },
   // PushNavigationCoordinator.swift: the page changes, and the step counts when the slide ends
+  pushNativeNavigationBlock: async (path: string) => { phone.stack.push(path) },
   pushNativeWithForwardBlock: async (path: string, change: () => void) => { change(); phone.stack.push(path) },
 }))
 
@@ -26,6 +29,8 @@ const entries = async (folder: string) => {
 }
 const opened = vi.fn()
 const actions = { onDeleteFile: vi.fn(async () => true), onMoveTo: vi.fn(async () => true), onDeleteFolder: vi.fn(async () => true) }
+const At = () => <output>{useLocation().pathname}</output>
+const inRouter = { wrapper: MemoryRouter }
 function Page() {
   return <PhoneFilesBlock place={usePhoneFilesPlaceBlock(true, false)} actions={actions} loadEntries={entries} onOpenFile={opened} />
 }
@@ -43,7 +48,7 @@ afterEach(cleanup)
 
 describe('a folder', () => {
   it('is gone into by its name, and the way back leads out', async () => {
-    render(<Page />)
+    render(<><Page /><At /></>, inRouter)
     fireEvent.click(await folderRow(/^Projects, 3 files$/))
     expect(await screen.findByRole('heading', { name: 'Projects' })).toBeTruthy()
     fireEvent.click(await screen.findByText('plan'))
@@ -53,13 +58,13 @@ describe('a folder', () => {
   })
 
   it('is folded open by its arrow, as deep as one likes, with its folders only, and stays open', async () => {
-    const { unmount } = render(<Page />)
+    const { unmount } = render(<><Page /><At /></>, inRouter)
     fireEvent.click(await folderRow(/^Show the folders in Projects$/))
     fireEvent.click(await folderRow(/^Show the folders in Garden$/))
     expect(await folderRow(/^Seeds, 1 file$/)).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Explorer' })).toBeTruthy()
     unmount()
-    render(<Page />)
+    render(<><Page /><At /></>, inRouter)
     expect(await folderRow(/^Seeds, 1 file$/)).toBeTruthy()
     // One that holds no folder has no arrow
     expect(screen.queryByRole('button', { name: /the folders in (Seeds|Books)/ })).toBeNull()
@@ -68,18 +73,18 @@ describe('a folder', () => {
   })
 
   it('is where one comes back to', async () => {
-    const { unmount } = render(<Page />)
+    const { unmount } = render(<><Page /><At /></>, inRouter)
     fireEvent.click(await folderRow(/^Books, 1 file$/))
     await screen.findByRole('heading', { name: 'Books' })
     unmount()
-    render(<Page />)
+    render(<><Page /><At /></>, inRouter)
     expect(await screen.findByRole('heading', { name: 'Books' })).toBeTruthy()
     expect(await screen.findByText('EPUB')).toBeTruthy()
   })
 })
 
 it('the last notes of the whole vault stand on top, and not in a folder', async () => {
-  render(<Page />)
+  render(<><Page /><At /></>, inRouter)
   const lately = (await screen.findByText('Lately')).nextElementSibling as HTMLElement
   expect(within(lately).getAllByRole('button')[0].dataset.path).toBe('top.md')
   expect(within(lately).getByText('beans')).toBeTruthy()
@@ -89,7 +94,7 @@ it('the last notes of the whole vault stand on top, and not in a folder', async 
 })
 
 it('a file pushed to the left offers Move and Delete', async () => {
-  render(<Page />)
+  render(<><Page /><At /></>, inRouter)
   fireEvent.click(await folderRow(/^Projects, 3 files$/))
   await screen.findByRole('heading', { name: 'Projects' })
   const row = await screen.findByText('plan')
@@ -114,15 +119,45 @@ it('a long folder is drawn a piece at a time, also while the index is still read
   localStorage.setItem('ltm.phoneFiles.v1', JSON.stringify({ trail: ['Many'] }))
   const load = async () => ({ folders: [], files: many.map(path => path.slice(5)) })
   const Long = () => <PhoneFilesBlock place={usePhoneFilesPlaceBlock(true, false)} actions={actions} loadEntries={load} onOpenFile={opened} />
-  render(<Long />)
+  render(<Long />, inRouter)
   await waitFor(() => expect(document.querySelectorAll('[data-path]')).toHaveLength(80))
   vi.unstubAllGlobals()
+})
+
+describe('the pencil', () => {
+  it('starts a note in the folder one is in, on New Note; at the top where new notes go', async () => {
+    const asked = vi.fn()
+    const leave = answerNewNoteBlock(asked)
+    localStorage.setItem('ltm.phoneFiles.v1', JSON.stringify({ trail: ['Projects/Garden'] }))
+    const { container, unmount } = render(<><Page /><At /></>, inRouter)
+    fireEvent.click(await screen.findByRole('button', { name: 'New note in Garden' }))
+    expect(asked).toHaveBeenLastCalledWith('Projects/Garden')
+    expect(container.querySelector('output')?.textContent).toBe('/new-thought')
+    unmount()
+    localStorage.clear()
+    render(<Page />, inRouter)
+    fireEvent.click(await screen.findByRole('button', { name: 'New note' }))
+    expect(asked).toHaveBeenLastCalledWith(null)
+    leave()
+  })
+
+  it('is a step over the folder, so Back leads there and not out of it', async () => {
+    phone.native = true
+    localStorage.setItem('ltm.phoneFiles.v1', JSON.stringify({ trail: ['Projects/Garden'] }))
+    const { result } = renderHook(() => usePhoneFilesPlaceBlock(true, false), inRouter)
+    await act(() => result.current.writeHere())
+    expect(phone.stack).toEqual(['/thinking-space', '/thinking-space', '/new-thought'])
+    act(() => { invokeNativeBackHandlerBlock() })
+    expect(result.current.folder).toBe('Projects/Garden')
+    act(() => { invokeNativeBackHandlerBlock() })
+    expect(result.current.folder).toBe('')
+  })
 })
 
 describe('the phone’s own steps', () => {
   it('one for each folder gone into, so that the dock’s Back goes out of them', async () => {
     phone.native = true
-    const { result } = renderHook(() => usePhoneFilesPlaceBlock(true, false))
+    const { result } = renderHook(() => usePhoneFilesPlaceBlock(true, false), inRouter)
     await act(() => result.current.enter('Projects/Garden')) // two deep at once, from the open tree
     expect(phone.stack).toHaveLength(2)
     expect(result.current.steps()).toHaveLength(2)
@@ -133,7 +168,7 @@ describe('the phone’s own steps', () => {
 
   it('a second touch while the folder slides in is not another step', async () => {
     phone.native = true
-    const { result } = renderHook(() => usePhoneFilesPlaceBlock(true, false))
+    const { result } = renderHook(() => usePhoneFilesPlaceBlock(true, false), inRouter)
     await act(async () => { await Promise.all([result.current.enter('Books'), result.current.enter('Books')]) })
     expect(phone.stack).toHaveLength(2)
     expect(result.current.cameFrom).toBe('')
@@ -142,7 +177,7 @@ describe('the phone’s own steps', () => {
   it('started inside a folder, Back knows the way out; the whole tree has no steps', async () => {
     phone.native = true
     localStorage.setItem('ltm.phoneFiles.v1', JSON.stringify({ trail: ['Projects', 'Projects/Garden'] }))
-    const { result } = renderHook(() => usePhoneFilesPlaceBlock(true, false))
+    const { result } = renderHook(() => usePhoneFilesPlaceBlock(true, false), inRouter)
     expect(phone.stack).toHaveLength(3)
     act(() => result.current.setWholeTree(true))
     expect(phone.stack).toHaveLength(1)
