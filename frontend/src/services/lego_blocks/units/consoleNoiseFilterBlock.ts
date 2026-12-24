@@ -17,6 +17,8 @@ const LIBRARY_NOISE_PATTERNS: RegExp[] = [
   /The width\(-?\d+\) and height\(-?\d+\) of chart should be greater than 0/,
   // pdf.js, on an iPhone or iPad, for a PDF that does not carry its own fonts: it is drawn in the nearest one.
   /Cannot load system font: .+ installing it could help to improve PDF rendering/,
+  // react-pdf, for a damaged file: the page itself says that it could not be opened, and why.
+  /^(?:Warning: )?InvalidPDFException\b/,
 ]
 
 /** True when a formatted console message is known library dev-noise that should
