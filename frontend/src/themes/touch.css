@@ -15,7 +15,8 @@ html[data-ltm-ios-phone='true'] {
     min-width: 2.75rem !important;
     min-height: 2.75rem !important;
   }
-  .ltm-touch-reach:not(:disabled) {
+  /* One that is placed already (the × in a search field) stays where it is. */
+  .ltm-touch-reach:not(:disabled, .absolute, .fixed) {
     position: relative;
   }
   .ltm-touch-reach:not(:disabled)::after {
