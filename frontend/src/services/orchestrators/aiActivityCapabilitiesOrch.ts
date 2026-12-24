@@ -175,6 +175,15 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
   'ai_activity.undertakings.list': {
     description: 'List a project\'s undertakings with their derived tails — the Thinking Organizer index view.',
     readOnly: true,
+    flags: [
+      { flag: 'projectId', required: true },
+      { flag: 'section', required: false, note: 'filter to one section' },
+    ],
+    examples: [
+      'thinkspc ai_activity.undertakings.list --projectId Garden',
+      'thinkspc ai_activity.undertakings.list --projectId Garden --section garden-sec-beds',
+      'thinkspc --json ai_activity.undertakings.list --projectId Garden   # everything the lines hold',
+    ],
     run: async input => {
       assertNonEmptyString(input.projectId, 'projectId')
       return { undertakings: await listUndertakingsOrch(input.projectId, input.section), sections: await listSectionsBlock(input.projectId) }
@@ -183,6 +192,13 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
   'ai_activity.undertaking.get': {
     description: 'Get one undertaking: stored head plus the tail derived from its chains.',
     readOnly: true,
+    flags: [
+      { flag: 'projectId', required: true },
+      { flag: 'key', required: true },
+    ],
+    examples: [
+      'thinkspc ai_activity.undertaking.get --projectId Garden --key garden-und-soil-tests',
+    ],
     run: async input => {
       assertNonEmptyString(input.projectId, 'projectId')
       assertNonEmptyString(input.key, 'key')
@@ -193,6 +209,17 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
   'ai_activity.undertaking.density': {
     description: 'Pre-bucketed density (active work per bucket) for one undertaking\'s sparkline, over a shared window so a column of strips aligns.',
     readOnly: true,
+    flags: [
+      { flag: 'projectId', required: true },
+      { flag: 'key', required: true },
+      { flag: 'buckets', required: false, note: 'number of equal-width buckets (default 10)' },
+      { flag: 'from', required: false, note: 'shared window start YYYY-MM-DD, to align a column of strips' },
+      { flag: 'to', required: false, note: 'shared window end YYYY-MM-DD' },
+    ],
+    examples: [
+      'thinkspc ai_activity.undertaking.density --projectId Garden --key garden-und-soil-tests --buckets 12',
+      'thinkspc ai_activity.undertaking.density --projectId Garden --key garden-und-soil-tests --buckets 12 --from 2026-05-01 --to 2026-07-31',
+    ],
     run: async input => {
       assertNonEmptyString(input.projectId, 'projectId')
       assertNonEmptyString(input.key, 'key')
@@ -206,6 +233,14 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
   'ai_activity.undertaking.update_head': {
     description: 'Rewrite an undertaking\'s head — the one line stating what came out.',
     readOnly: false,
+    flags: [
+      { flag: 'projectId', required: true },
+      { flag: 'key', required: true },
+      { flag: 'text', required: true, note: 'the one-line head; prefer --text-file for long text' },
+    ],
+    examples: [
+      'thinkspc ai_activity.undertaking.update_head --projectId Garden --key garden-und-soil-tests --text "Drainage is the whole question; the fertiliser is noise around it."',
+    ],
     run: async input => {
       assertNonEmptyString(input.projectId, 'projectId')
       assertNonEmptyString(input.key, 'key')
@@ -216,6 +251,20 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
   'ai_activity.undertaking.tag': {
     description: 'Add, remove, accept, or reject tags on an undertaking, validated against the project vocabulary.',
     readOnly: false,
+    flags: [
+      { flag: 'projectId', required: true },
+      { flag: 'key', required: true },
+      { flag: 'add', required: false, note: 'comma-separated; must exist in tags.yaml unless --allowNew' },
+      { flag: 'remove', required: false, note: 'comma-separated' },
+      { flag: 'accept', required: false, note: 'promote proposedTags to tags' },
+      { flag: 'reject', required: false, note: 'drop proposedTags' },
+      { flag: 'allowNew', required: false, note: 'boolean flag; extends tags.yaml with the new tags' },
+    ],
+    examples: [
+      'thinkspc ai_activity.undertaking.tag --projectId Garden --key garden-und-soil-tests --add "spring,bed 1"',
+      'thinkspc ai_activity.undertaking.tag --projectId Garden --key garden-und-soil-tests --accept "machinery" --reject "source"',
+      'thinkspc ai_activity.undertaking.tag --projectId Garden --key garden-und-soil-tests --add "raised-beds" --allowNew',
+    ],
     run: async input => {
       assertNonEmptyString(input.projectId, 'projectId')
       assertNonEmptyString(input.key, 'key')
@@ -232,6 +281,25 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
     description:
       'Answer, from inside the session, which undertaking(s) it fed. Run it with --dryRun first: that resolves the keys, shows what a --newTitle resembles, and shows what each existing strand already holds (its head and the sessions that fed it) — all before anything is written. Then run it again without --dryRun to record. It is filed by itself, and the person can change it. A new line needs --newTitle, --section and --why, and only when none there is fits.',
     readOnly: false,
+    flags: [
+      { flag: 'sessionId', required: true, note: 'Claude Code session id, not the commit-footer slug' },
+      { flag: 'undertakings', required: true, note: 'comma-separated undertaking keys; a session can feed several, and each becomes its own queue row' },
+      { flag: 'newTitle', required: false, note: 'set when the session opened an undertaking that did not exist; describes exactly one new key, and without it an unknown key is refused as a typo' },
+      { flag: 'head', required: false, note: 'one line of what came out; greedy, so put it last, no quotes needed' },
+      { flag: 'section', required: false },
+      { flag: 'projectId', required: false, note: 'inferred from the session digest when omitted' },
+      { flag: 'dryRun', required: false, note: 'boolean flag; resolves keys, shows what a newTitle resembles and what each existing strand already holds (head, session count, recent sessions), and writes nothing. Run this first.' },
+    ],
+    examples: [
+      '# Look first: resolves the keys and shows what each strand already holds. Writes nothing.',
+      'thinkspc ai_activity.assignment.record --dryRun --sessionId "3f3ea0fb-..." --undertakings garden-und-soil-tests',
+      '# Then record.',
+      'thinkspc ai_activity.assignment.record --sessionId "3f3ea0fb-..." --undertakings garden-und-soil-tests',
+      'thinkspc ai_activity.assignment.record --sessionId "3f3ea0fb-..." --undertakings "garden-und-compost,garden-und-watering"',
+      '# A key that does not exist is refused unless --newTitle says it is a mint.',
+      'thinkspc ai_activity.assignment.record --dryRun --sessionId "3f3ea0fb-..." --undertakings garden-und-new-thing --newTitle "Raised bed plan" --projectId Garden',
+      'thinkspc ai_activity.assignment.record --sessionId "3f3ea0fb-..." --undertakings garden-und-soil-tests --head Drainage is the whole question; the fertiliser is noise',
+    ],
     run: async input => {
       assertNonEmptyString(input.sessionId, 'sessionId')
       if (!Array.isArray(input.undertakings) || input.undertakings.length === 0) {
@@ -255,6 +323,13 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
     description:
       'List chains that still owe a disposition, with what has been proposed for each. Read this before proposing.',
     readOnly: true,
+    flags: [
+      { flag: 'projectId', required: false, note: 'omit to sweep every project that has chains' },
+    ],
+    examples: [
+      'thinkspc ai_activity.assignment.queue',
+      'thinkspc ai_activity.assignment.queue --projectId Garden',
+    ],
     run: async input => {
       return await getAssignmentQueueOrch(input.projectId)
     },
@@ -263,6 +338,18 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
     description:
       'Propose which undertaking each chain belongs to. A proposal is a claim awaiting a human verdict, never an assignment — it changes nothing a reader depends on, which is why a pass may write one unattended.',
     readOnly: false,
+    flags: [
+      {
+        flag: 'proposals',
+        required: true,
+        note: 'JSON array; prefer --proposals-file. Each: {sessionId, projectId, target, confidence, rationale}. target is {kind:"existing",key} | {kind:"new",title} | {kind:"bucket"}',
+      },
+      { flag: 'proposedBy', required: false, note: 'who is proposing; defaults to "agent"' },
+    ],
+    examples: [
+      'thinkspc ai_activity.assignment.propose --proposals-file ./proposals.json --proposedBy kai',
+      'thinkspc ai_activity.assignment.propose --proposals \'[{"chainId":"abc","projectId":"Garden","target":{"kind":"existing","key":"garden-und-soil"},"confidence":0.9,"rationale":"same bed"}]\'',
+    ],
     run: async input => {
       if (!Array.isArray(input.proposals) || input.proposals.length === 0) {
         throw new Error('Missing required field: proposals')
@@ -280,6 +367,16 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
   'ai_activity.chains.list': {
     description: 'List stored chain digests for a project, optionally by date range or undertaking.',
     readOnly: true,
+    flags: [
+      { flag: 'projectId', required: true },
+      { flag: 'from', required: false, note: 'inclusive YYYY-MM-DD' },
+      { flag: 'to', required: false, note: 'inclusive YYYY-MM-DD' },
+      { flag: 'undertaking', required: false },
+    ],
+    examples: [
+      'thinkspc ai_activity.chains.list --projectId Garden --from 2026-07-01',
+      'thinkspc ai_activity.chains.list --projectId Garden --undertaking garden-und-soil-tests',
+    ],
     run: async input => {
       assertNonEmptyString(input.projectId, 'projectId')
       const chains = await listChainsOrch(input)

@@ -2,18 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import * as fsPromises from 'node:fs/promises'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import {
-  buildCLIInvokePayload,
-  buildOrganizerContextFromArgs,
-  installLocalStorageShim,
-  materializeFileBackedInputs,
-  parseOrganizerContextUrl,
-  renderOrganizerContextHelp,
-  renderCapabilityHelp,
-  renderRunnerHelp,
-  resolveCommandShortcut,
-  resolveOutputFormat,
-} from '../scripts/agent/capabilityRunner'
+import { resolveOutputFormat } from '../scripts/agent/answerText'
+import { renderCapabilityHelp, renderRunnerHelp } from '../scripts/agent/commandHelp'
+import { buildCLIInvokePayload, materializeFileBackedInputs, resolveCommandShortcut } from '../scripts/agent/commandLineArgs'
+import { buildOrganizerContextFromArgs, parseOrganizerContextUrl, renderOrganizerContextHelp } from '../scripts/agent/organizerContext'
+import { installLocalStorageShim } from '../scripts/agent/runnerEnvironment'
 import { plainAnswer } from '../scripts/agent/plainAnswer'
 
 const ORIGINAL_VAULT_ROOT = process.env.LTM_VAULT_ROOT

@@ -30,7 +30,7 @@ vi.mock('electron', electronMock)
 vi.mock('../electron/node_modules/electron', electronMock)
 vi.mock('@/services/orchestrators/feedFolderOrch', () => ({ feedFolderOrch: async () => 'feed' }))
 
-import { NodeVaultFS } from '../scripts/agent/capabilityRunner'
+import { NodeVaultFS } from '../scripts/agent/nodeVaultFs'
 import { appendLinesSyncBlock } from '../electron/src/lego_blocks/appendLinesBlock'
 import { atomicWriteBytesBlock, atomicWriteFileBlock, atomicWriteFileSyncBlock } from '../electron/src/lego_blocks/atomicWriteBlock'
 import { connectClaudeStatusLineBlock, disconnectClaudeStatusLineBlock } from '../electron/src/lego_blocks/claudeStatusLineConnectBlock'

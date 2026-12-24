@@ -10,6 +10,9 @@ export interface CapabilityActor {
   id?: string
 }
 
+/** One `--flag`, as `thinkspc <name> --help` lists it. */
+export interface CapabilityFlagBlock { flag: string; required: boolean; note?: string }
+
 export interface CapabilityEntryBlock<Input, Output> {
   description: string
   /** False for whatever writes: policy asks this, and a dry run then never reaches `run`. */
@@ -18,6 +21,9 @@ export interface CapabilityEntryBlock<Input, Output> {
   destructive?: true
   /** What the app shows while it runs. */
   label?: string
+  /** What `thinkspc <name> --help` says it takes, and shows as examples. */
+  flags?: CapabilityFlagBlock[]
+  examples?: string[]
   run: (input: Input, fs?: VaultFS) => Promise<Output>
   /** What a dry run answers. A write without one refuses a dry run. */
   preview?: (input: Input) => Promise<Output>

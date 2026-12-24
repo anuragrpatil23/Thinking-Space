@@ -118,6 +118,10 @@ export const NOTE_CAPABILITIES: CapabilityAreaBlock<NoteCapabilityInputs, NoteCa
     description: 'Read a markdown note as structured frontmatter plus body.',
     readOnly: true,
     label: 'Reading note…',
+    flags: [{ flag: 'path', required: true }],
+    examples: [
+      'thinkspc read_note --path "areas/Health/thoughts/2025-12-19.md"',
+    ],
     run: async (input, fs) => {
       assertNonEmptyString(input.path, 'path')
       return await readNoteBlock(fs ?? getVaultFS(), input.path)
@@ -127,6 +131,15 @@ export const NOTE_CAPABILITIES: CapabilityAreaBlock<NoteCapabilityInputs, NoteCa
     description: 'Write a markdown note with optional frontmatter and safe overwrite control.',
     readOnly: false,
     label: 'Writing note…',
+    flags: [
+      { flag: 'path', required: true },
+      { flag: 'frontmatter', required: false, note: 'JSON object' },
+      { flag: 'body', required: false, note: 'or use --body-file' },
+      { flag: 'overwrite', required: false, note: 'boolean flag' },
+    ],
+    examples: [
+      'thinkspc write_note --path "areas/Health/AI Synthesis/Outputs/Answers/what-are-habits.md" --frontmatter \'{"title":"Answer - What Are Habits?"}\' --body-file ./answer.md',
+    ],
     touched: ({ path }) => path ? [path] : [],
     run: async (input, fs) => {
       assertNonEmptyString(input.path, 'path')
@@ -137,6 +150,14 @@ export const NOTE_CAPABILITIES: CapabilityAreaBlock<NoteCapabilityInputs, NoteCa
     description: 'Patch selected frontmatter fields without rewriting the note body manually.',
     readOnly: false,
     label: 'Updating note…',
+    flags: [
+      { flag: 'path', required: true },
+      { flag: 'set', required: false, note: 'JSON object' },
+      { flag: 'append_unique', required: false, note: 'JSON object of array fields' },
+    ],
+    examples: [
+      'thinkspc patch_note_frontmatter --path "areas/Health/thoughts/2025-12-19.md" --set \'{"related_concepts":["understanding-hunger"]}\' --append_unique \'{"tags":["brain"]}\'',
+    ],
     touched: ({ path }) => path ? [path] : [],
     run: async (input, fs) => {
       assertNonEmptyString(input.path, 'path')
@@ -146,6 +167,19 @@ export const NOTE_CAPABILITIES: CapabilityAreaBlock<NoteCapabilityInputs, NoteCa
   'resolve_ai_synthesis_path': {
     description: 'Resolve the canonical destination path for an AI Synthesis note.',
     readOnly: true,
+    flags: [
+      { flag: 'domain_root', required: true },
+      { flag: 'layer', required: false, note: 'reference, experiential, operational, integrated' },
+      { flag: 'synthesis_type', required: true },
+      { flag: 'source_title', required: false, note: 'for source-shaped source summaries' },
+      { flag: 'concept_root', required: false, note: 'for concept-root grouping' },
+      { flag: 'concept_subpath', required: false, note: 'comma-separated conceptual subfolders' },
+      { flag: 'slug', required: true },
+    ],
+    examples: [
+      'thinkspc resolve_ai_synthesis_path --domain_root "areas/Health" --layer reference --synthesis_type concept --slug what-are-habits',
+      'thinkspc resolve_ai_synthesis_path --domain_root "areas/Health" --layer reference --synthesis_type source_summary --source_title "The Science of Making and Breaking Habits - Huberman" --slug limbic-friction',
+    ],
     touched: ({ path }) => path ? [path] : [],
     run: async (input, fs) => {
       assertNonEmptyString(input.domain_root, 'domain_root')
@@ -157,6 +191,22 @@ export const NOTE_CAPABILITIES: CapabilityAreaBlock<NoteCapabilityInputs, NoteCa
   'create_ai_synthesis_note': {
     description: 'Create an AI Synthesis scaffold note with mechanical metadata and template body.',
     readOnly: false,
+    flags: [
+      { flag: 'domain_root', required: true },
+      { flag: 'layer', required: true, note: 'reference, experiential, operational, integrated' },
+      { flag: 'synthesis_type', required: true },
+      { flag: 'title', required: false },
+      { flag: 'slug', required: false },
+      { flag: 'source_title', required: false, note: 'for source-shaped source summaries' },
+      { flag: 'concept_root', required: false, note: 'for concept-root grouping' },
+      { flag: 'concept_subpath', required: false, note: 'comma-separated conceptual subfolders' },
+      { flag: 'derived_from', required: true, note: 'comma-separated paths' },
+      { flag: 'if_exists', required: false, note: 'error, return_existing, overwrite' },
+    ],
+    examples: [
+      'thinkspc create_ai_synthesis_note --domain_root "areas/Health" --layer reference --synthesis_type concept --title "Concept - What Are Habits?" --slug what-are-habits --derived_from "areas/Health/AI Synthesis/Reference/Sources/science-of-making-and-breaking-habits.md"',
+      'thinkspc create_ai_synthesis_note --domain_root "areas/Health" --layer reference --synthesis_type concept --concept_root "Habits" --concept_subpath "Formation" --title "Concept - What Are Habits?" --slug what-are-habits --derived_from "areas/Health/AI Synthesis/Reference/Sources/The Science of Making and Breaking Habits - Huberman/what-are-habits.md"',
+    ],
     touched: ({ path }) => path ? [path] : [],
     run: async (input, fs) => {
       assertNonEmptyString(input.domain_root, 'domain_root')
@@ -171,6 +221,12 @@ export const NOTE_CAPABILITIES: CapabilityAreaBlock<NoteCapabilityInputs, NoteCa
   'get_impacted_ai_synthesis_notes': {
     description: 'Return likely impacted AI Synthesis notes and missing canonical pages for changed notes.',
     readOnly: true,
+    flags: [
+      { flag: 'changed_paths', required: true, note: 'comma-separated paths' },
+    ],
+    examples: [
+      'thinkspc get_impacted_ai_synthesis_notes --changed_paths "areas/Health/thoughts/2025-12-19.md"',
+    ],
     run: async (input, fs) => {
       if (!Array.isArray(input.changed_paths) || input.changed_paths.length === 0) {
         throw new Error('changed_paths must contain at least one path')
@@ -181,6 +237,14 @@ export const NOTE_CAPABILITIES: CapabilityAreaBlock<NoteCapabilityInputs, NoteCa
   'update_ai_synthesis_compile_state': {
     description: 'Update AI Synthesis compile timestamps and compile_status metadata.',
     readOnly: false,
+    flags: [
+      { flag: 'path', required: true },
+      { flag: 'last_compiled_at', required: false, note: 'ISO-8601; defaults to now' },
+      { flag: 'compile_status', required: true },
+    ],
+    examples: [
+      'thinkspc update_ai_synthesis_compile_state --path "areas/Health/AI Synthesis/Reference/Concepts/what-are-habits.md" --compile_status draft',
+    ],
     touched: ({ path }) => path ? [path] : [],
     run: async (input, fs) => {
       assertNonEmptyString(input.path, 'path')
@@ -191,6 +255,12 @@ export const NOTE_CAPABILITIES: CapabilityAreaBlock<NoteCapabilityInputs, NoteCa
   'list_domain_ai_synthesis_health': {
     description: 'Scan a domain AI Synthesis area for missing, stale, or inconsistent notes.',
     readOnly: true,
+    flags: [
+      { flag: 'domain_root', required: true },
+    ],
+    examples: [
+      'thinkspc list_domain_ai_synthesis_health --domain_root "areas/Health"',
+    ],
     run: async (input, fs) => {
       assertNonEmptyString(input.domain_root, 'domain_root')
       return await listDomainAiSynthesisHealthBlock(fs ?? getVaultFS(), input)
