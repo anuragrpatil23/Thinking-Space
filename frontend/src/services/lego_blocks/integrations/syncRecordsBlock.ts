@@ -45,6 +45,12 @@ export function createSyncRecordsBlock<T extends SyncThingBlock<F>, F extends ob
   const known: SyncKnownBlock<T> = { root: null, things: [], byId: new Map(), ledgers: {}, unreadable: new Map(), problem: null, ready: false }
   const { unreadable } = known
   const unsaved = new Set<string>()
+  /**
+   * Entries, by dataset, whose data is still in the dataset's batch (its `flush` writes it), with what
+   * stood there before. The file gets them once the batch is written: a quit in between must not leave
+   * a record of something that is nowhere.
+   */
+  const held = new Map<string, Map<string, { before: SyncEntryBlock | undefined; since: number }>>()
   let facts: Record<string, F> = {}
   let factsUnsaved = false
   let lastWrite = 0
@@ -79,12 +85,13 @@ export function createSyncRecordsBlock<T extends SyncThingBlock<F>, F extends ob
           // Another vault: what was not saved belongs to the last one
           known.ledgers = {}
           unsaved.clear()
+          held.clear()
           factsUnsaved = false
           onMoved()
         }
         facts = nextFacts
         // A ledger with unsaved entries is newer than its file
-        await Promise.all([...datasetIds()].filter(id => !unsaved.has(id)).map(id => readLedger(at, id)))
+        await Promise.all([...datasetIds()].filter(id => !unsaved.has(id) && !held.has(id)).map(id => readLedger(at, id)))
         Object.assign(known, { root: at, things: list, byId: new Map(list.map(c => [c.id, c])) })
       }
       known.problem = null
@@ -98,6 +105,16 @@ export function createSyncRecordsBlock<T extends SyncThingBlock<F>, F extends ob
   }
   const reload = () => (loading = load().catch(() => { loading = null }))
 
+  /** A dataset's ledger with these entries as they were. */
+  function without(dataset: string, entries: Iterable<[string, { before: SyncEntryBlock | undefined }]>): SyncLedgerBlock {
+    const ledger = { ...known.ledgers[dataset] }
+    for (const [id, { before }] of entries) {
+      if (before) ledger[id] = before
+      else delete ledger[id]
+    }
+    return ledger
+  }
+
   async function save(): Promise<void> {
     const at = known.root
     if (!at) return
@@ -110,7 +127,7 @@ export function createSyncRecordsBlock<T extends SyncThingBlock<F>, F extends ob
     unsaved.clear()
     await Promise.all(ids.map(async (id) => {
       try {
-        const saved = await store.writeLedger(at, id, known.ledgers[id] ?? {})
+        const saved = await store.writeLedger(at, id, without(id, held.get(id) ?? []))
         // With what another device wrote meanwhile, and what came in here during the save
         known.ledgers[id] = mergeLedgersBlock(saved, known.ledgers[id] ?? {})
         unreadable.delete(id)
@@ -130,10 +147,39 @@ export function createSyncRecordsBlock<T extends SyncThingBlock<F>, F extends ob
     /** What was read no longer holds; the next to ask reads again. */
     forget(): void { loading = null },
     setRoster(next: SyncRosterBlock<T>): void { roster = next },
-    /** Where one thing stands for one dataset. */
-    write(dataset: string, id: string, entry: SyncEntryBlock): void {
+    /** Where one thing stands for one dataset. `inBatch`: its data is not written yet, so neither is this. */
+    write(dataset: string, id: string, entry: SyncEntryBlock, inBatch = false): void {
+      const already = held.get(dataset)?.get(id)
+      if (inBatch || already) {
+        if (!held.has(dataset)) held.set(dataset, new Map())
+        held.get(dataset)!.set(id, { before: already ? already.before : known.ledgers[dataset]?.[id], since: already?.since ?? deps.now().getTime() })
+      } else {
+        unsaved.add(dataset)
+      }
       known.ledgers[dataset] = { ...known.ledgers[dataset], [id]: entry }
-      unsaved.add(dataset)
+    },
+    hasBatch: (dataset: string) => held.has(dataset),
+    /** A long run writes its batches now and then too, or a quit would cost all of it. */
+    batchDue: (dataset: string) => [...held.get(dataset)?.values() ?? []].some(h => deps.now().getTime() - h.since > LEDGER_WRITE_EVERY_MS),
+    /** What is in a dataset's batch now, to say how writing it went. What comes in meanwhile is the next batch's. */
+    batch(dataset: string) {
+      const entries = [...held.get(dataset) ?? []]
+      /** Those not replaced or dropped since */
+      const release = () => entries.filter(([id, entry]) => {
+        const batch = held.get(dataset)
+        if (batch?.get(id) !== entry) return false
+        batch.delete(id)
+        if (batch.size === 0) held.delete(dataset)
+        return true
+      })
+      return {
+        written(): void { if (release().length > 0) unsaved.add(dataset) },
+        /** They are as due as they were before. */
+        lost(): void {
+          known.ledgers[dataset] = without(dataset, release())
+          touch()
+        },
+      }
     },
     learn(thing: T, learned: Partial<F>): void {
       facts = { ...facts, [thing.id]: { ...facts[thing.id], ...learned } }
@@ -147,6 +193,7 @@ export function createSyncRecordsBlock<T extends SyncThingBlock<F>, F extends ob
     async startAgain(id: string): Promise<void> {
       try {
         known.ledgers[id] = await store.startAgain(known.root!, id)
+        held.delete(id)
         unreadable.delete(id)
       } catch (err) {
         unreadable.set(id, syncErrorTextBlock(err))

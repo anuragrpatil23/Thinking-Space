@@ -244,6 +244,93 @@ describe('the sync engine', () => {
     expect(engine.read().notices).toEqual([])
     expect(later.calls).toHaveLength(3)
   })
+
+  it('asks again for what was fetched and could not be written, on its own, and records it once it is', async () => {
+    const { engine, vault, run, clock } = rig()
+    let isFull = false
+    const quotes = dataset('quotes', 'yahoo', { flush: async () => { if (isFull) throw new Error('No space left on the disk') } })
+    engine.registerDataset(quotes.d)
+    await run()
+    const before = structuredClone(vault.quotes)
+    expect(Object.keys(before)).toHaveLength(3)
+
+    clock.at += 24 * 60 * 60 * 1000
+    isFull = true
+    await run()
+    expect(vault.quotes).toEqual(before)
+    expect(engine.read().datasets[0].cells.map(c => c.state)).toEqual(['due', 'due', 'due'])
+
+    isFull = false
+    const closed = new Promise<void>(r => engine.onDrained(() => r()))
+    await engine.syncAuto({ scope: 'yours', mode: 'due' })
+    await closed
+    expect(quotes.calls).toHaveLength(9)
+    expect(engine.read().datasets[0].cells.map(c => c.state)).toEqual(['fresh', 'fresh', 'fresh'])
+    expect(Date.parse(vault.quotes.AAPL.okAt!)).toBe(clock.at)
+  })
+
+  it('a quit after the ledgers were saved and before the batch was written: the next start asks again', async () => {
+    const { engine, vault, clock, deps } = rig()
+    let isFlushing = false
+    const quotes = dataset('quotes', 'yahoo', { flush: () => { isFlushing = true; return new Promise(() => {}) } })
+    engine.registerDataset(quotes.d)
+    // Another site's work ends meanwhile, and every ledger that has news is saved
+    engine.registerDataset(dataset('news', 'b', {
+      job: true,
+      sync: async () => {
+        await untilBlock(() => expect(isFlushing).toBe(true))
+        clock.at += 30_000
+        return { outcome: 'fetched' }
+      },
+    }).d)
+    void engine.syncNow('everyone')
+    await untilBlock(() => expect(Object.keys(vault.news ?? {})).toHaveLength(1))
+    expect(quotes.calls).toHaveLength(3)
+    expect(vault.quotes ?? {}).toEqual({})
+
+    const next = createSyncEngineOrch({ ...deps, gate: createSyncSiteGateBlock({ most: 3, sleep: async () => undefined }) })
+    const again = dataset('quotes', 'yahoo', { flush: async () => undefined })
+    next.registerDataset(again.d)
+    const closed = new Promise<void>(r => next.onDrained(() => r()))
+    await next.syncAuto({ scope: 'yours', mode: 'due' })
+    await closed
+    expect(again.calls).toHaveLength(3)
+    expect(Object.keys(vault.quotes)).toHaveLength(3)
+  })
+
+  it('writes the batch during a long run too, so a quit costs little of it', async () => {
+    const { engine, vault, clock } = rig(['A', 'B', 'C', 'D'])
+    const saved: number[] = []
+    let n = 0
+    engine.registerDataset(dataset('filings', 'sec', {
+      flush: async () => { saved.push(n) },
+      sync: async () => {
+        saved.push(-Object.keys(vault.filings ?? {}).length)
+        n += 1
+        clock.at += 15_000
+        return { outcome: 'fetched' }
+      },
+    }).d)
+    const closed = new Promise<void>(r => engine.onDrained(() => r()))
+    await engine.syncNow('yours')
+    await closed
+    // Before each item, how many the vault has (as a minus); after a flush, how many were fetched
+    expect(saved).toEqual([-0, -0, -0, 3, -3, 4])
+    expect(Object.keys(vault.filings)).toHaveLength(4)
+  })
+
+  it('writes the batch at the end when another dataset stopped the site before its last item', async () => {
+    const { engine, vault, run } = rig()
+    let flushed = 0
+    const quotes = dataset('quotes', 'sec', { order: 20, flush: async () => { flushed += 1 } })
+    engine.registerDataset(quotes.d)
+    // Next in line once AAPL's quote is in
+    engine.registerDataset(dataset('stopper', 'sec', { order: 5, needs: ['quotes'], covers: c => c.id === 'AAPL' }, () => new SyncLaneStopBlock('No more today')).d)
+    await run()
+    expect(quotes.calls).toEqual(['AAPL'])
+    expect(flushed).toBe(1)
+    expect(Object.keys(vault.quotes)).toEqual(['AAPL'])
+  })
 })
 
 describe('what must never be mistaken for something else', () => {

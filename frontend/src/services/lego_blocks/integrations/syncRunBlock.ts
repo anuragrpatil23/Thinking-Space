@@ -200,6 +200,18 @@ export function createSyncRunBlock<T extends SyncThingBlock<F>, F extends object
     return dataset.paceMs ?? 0
   }
 
+  /** Let a dataset write what it batched. Only then do its items count as fetched in the vault; when it fails they are asked again. */
+  async function flush(dataset: SyncDatasetBlock<T, F>): Promise<void> {
+    const batch = records.batch(dataset.id)
+    try {
+      await dataset.flush?.(known.root!)
+      batch.written()
+    } catch (err) {
+      batch.lost()
+      park(dataset.lane, `${dataset.label}: what was fetched could not be saved. ${syncErrorTextBlock(err)}`)
+    }
+  }
+
   /** Works one item; returns how long the lane should rest before its next. */
   async function work(item: SyncQueuedBlock, lane: string): Promise<number> {
     const dataset = datasets.get(item.dataset)!
@@ -224,7 +236,7 @@ export function createSyncRunBlock<T extends SyncThingBlock<F>, F extends object
     try {
       const result = await fetchItem(item, dataset, thing)
       if (result.facts && thing) records.learn(thing, result.facts)
-      records.write(dataset.id, item.id, recordResultBlock(result, deps.now().toISOString(), dataset.version))
+      records.write(dataset.id, item.id, recordResultBlock(result, deps.now().toISOString(), dataset.version), Boolean(dataset.flush))
       heldUp.delete(item.key)
       gate.answered(lane)
       if (result.outcome !== 'current') pause = dataset.paceMs ?? 0
@@ -235,10 +247,8 @@ export function createSyncRunBlock<T extends SyncThingBlock<F>, F extends object
       release()
       pause = failed(item, dataset, err)
     }
-    // The dataset's last item of the run: let it write what it batched, and only then save the ledgers
-    if (dataset.flush && (left.get(dataset.id) ?? 0) <= 0) {
-      await dataset.flush(known.root!).catch((err: unknown) => park(lane, `${dataset.label}: what was fetched could not be saved. ${syncErrorTextBlock(err)}`))
-    }
+    // The dataset's last item of the run, or a while since it wrote
+    if (dataset.flush && ((left.get(dataset.id) ?? 0) <= 0 || records.batchDue(dataset.id))) await flush(dataset)
     if (records.saveDue()) await records.save()
     return stopping ? 0 : pause
   }
@@ -288,6 +298,8 @@ export function createSyncRunBlock<T extends SyncThingBlock<F>, F extends object
     try {
       // Nothing can be waiting on anything now; anything left is stuck, and is put off rather than left hanging
       putOffQueue()
+      // A batch whose last items were put off (Stop, a lane that stopped) has not been written yet
+      for (const dataset of datasets.values()) if (records.hasBatch(dataset.id)) await flush(dataset)
       await records.save()
     } finally {
       settling = false
