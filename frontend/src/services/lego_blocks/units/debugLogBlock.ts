@@ -195,13 +195,10 @@ function extractErrorExtraFieldsBlock(error: Error): Record<string, unknown> | n
   return Object.keys(out).length > 0 ? out : null
 }
 
-// Console payloads we never want surfaced in the debug panel. The iOS
-// Filesystem plugin logs natively to console.error before our JS catch
-// runs, so even handled errors (iCloud-stale dirs that we skip during
-// walkVault) would otherwise spam the panel. Match by Capacitor error code
-// since the message text is unstable across plugin versions.
+// Not for the debug panel: Capacitor puts every refusal of the iOS shell in console.error before the
+// caller's own catch runs, and asking for a file that is not there yet is no error. By the code it says.
 const SUPPRESSED_CONSOLE_ERROR_CODES = new Set<string>([
-  'OS-PLUG-FILE-0008', // file/dir does not exist — iCloud-stale child of a directory we're walking
+  'NOT_THERE', // VaultFolder.swift
 ])
 
 function shouldSuppressConsolePayloadBlock(args: unknown[]): boolean {

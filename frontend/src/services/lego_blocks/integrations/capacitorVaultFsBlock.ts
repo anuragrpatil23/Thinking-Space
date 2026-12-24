@@ -1,64 +1,38 @@
 // The vault on the iPhone and iPad, in two modes:
-//   1. Relative mode: vaultRoot is relative (e.g. "LTM-Vault"), uses Directory.Documents
-//   2. Absolute mode: vaultRoot starts with "/", converted to file:// URI, no directory param
+//   1. Relative mode: vaultRoot is a name (e.g. "LTM-Vault") in the app's own Documents
+//   2. Absolute mode: vaultRoot starts with "/", and is the folder the shell knows from its picker
 // The absolute mode is used when the user picks a folder via UIDocumentPickerViewController
 // (including iCloud Drive folders).
 
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat, VaultFileStatBlock } from '@/services/lego_blocks/integrations/fsBlock'
 import { remoteLinkedCodeTargetBlock, remoteLinkedCodeReadBlock, remoteLinkedCodeReadBytesBlock, remoteLinkedCodeStatBlock } from '@/services/lego_blocks/integrations/linkedCodeOnGithubBlock'
 import {
+  askVaultNativeBlock,
   changeVaultFileNativeBlock,
   inOrderBlock,
+  readVaultBytesNativeBlock,
   readVaultFileNativeBlock,
   vaultLeftoversNativeBlock,
   walkVaultNativeBlock,
   writeVaultFileNativeBlock,
   type VaultLeftoverBlock,
+  type VaultNativeEntryBlock,
 } from '@/services/lego_blocks/integrations/vaultWalkPluginBlock'
 import { base64ToBytesBlock, bytesToBase64Block } from '@/services/lego_blocks/units/byteEncodingBlock'
-import { logDebug } from '@/services/lego_blocks/units/debugLogBlock'
 import { isLinkedDocumentPathBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 import type { VaultWriteBaseBlock } from '@/services/lego_blocks/units/vaultFileChangedBlock'
-import { EXCLUDED_DIRS } from '@/services/lego_blocks/units/vaultConstantsBlock'
 import { assertValidVaultPathBlock, vaultPathOrNullBlock } from '@/services/lego_blocks/units/vaultPathCheckBlock'
-import { getSyncExcludedPathPrefixes, isFolderSyncSkippedBlock, isPathSyncExcluded } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 
-// Build a fully-valid URL segment for the iOS Filesystem plugin. The plugin
-// runs `URL(string:)` on the file:// URI; if any character is invalid (e.g. a
-// raw space, '?', or '#'), construction fails and the plugin falls back to
-// `addingPercentEncoding` over the whole string, which re-encodes our literal
-// '%' characters (turning a '?' we encoded as '%3F' into '%253F') and breaks
-// the path. encodeURIComponent encodes everything the URL parser needs —
-// including spaces, '?', '#', and literal '%' — so the plugin accepts the
-// URI as-is and decodes it correctly when hitting the filesystem.
-function encodeFileUriSegmentBlock(segment: string): string {
-  return encodeURIComponent(segment)
-}
-
-function isAlreadyExistsFilesystemErrorBlock(error: unknown): boolean {
-  const maybeRecord = typeof error === 'object' && error !== null ? error as Record<string, unknown> : null
-  const code = typeof maybeRecord?.code === 'string' ? maybeRecord.code : ''
-  const message = error instanceof Error
-    ? error.message
-    : typeof maybeRecord?.message === 'string'
-      ? maybeRecord.message
-      : String(error)
-  const normalized = message.toLowerCase()
-  return code === 'OS-PLUG-FILE-0010'
-    || normalized.includes('already exists')
-    || normalized.includes('cannot be overwritten')
-    || normalized.includes('eexist')
-}
+/** What the shell says in `code` when it refuses. */
+const saysCode = (error: unknown, code: string) => (error as { code?: string } | null)?.code === code
 
 export class CapacitorVaultFS implements VaultFS {
   private vaultRoot: string
-  private isAbsolute: boolean
   /** Only where the system has a Trash: iCloud Drive. The app's own folder on the device has none (tried on iOS 27), and nothing here erases instead. */
   readonly trash?: (path: string) => Promise<string | null>
   readonly untrash?: (path: string, trashedAt: string) => Promise<void>
 
   constructor(vaultRoot: string) {
-    this.isAbsolute = vaultRoot.startsWith('/')
     this.vaultRoot = vaultRoot
     if (!vaultRoot.includes('/Mobile Documents/')) return
     this.trash = async given => {
@@ -68,47 +42,15 @@ export class CapacitorVaultFS implements VaultFS {
     this.untrash = (path, trashedAt) => changeVaultFileNativeBlock('untrash', { root: vaultRoot, path: assertValidVaultPathBlock('untrash', path), trashedAt })
   }
 
-  private resolve(path: string): string {
-    const base = path ? `${this.vaultRoot}/${path}` : this.vaultRoot
-    // Capacitor Filesystem on iOS parses absolute paths as URLs, so '?' and '#'
-    // would be interpreted as query/fragment separators and silently truncate
-    // the path. Percent-encode them (and stray '%') per-segment before building
-    // the file:// URI. The native plugin handles spaces/Unicode itself.
-    if (this.isAbsolute) {
-      const encoded = base
-        .split('/')
-        .map(encodeFileUriSegmentBlock)
-        .join('/')
-      return `file://${encoded}`
-    }
-    return base
-  }
-
-  private async fsOpts(path: string) {
-    if (this.isAbsolute) {
-      return { path: this.resolve(path) }
-    }
-    const { Directory } = await import('@capacitor/filesystem')
-    return { path: this.resolve(path), directory: Directory.Documents }
-  }
-
   async read(path: string): Promise<string> {
     const linked = remoteLinkedCodeTargetBlock(path)
     if (linked) return remoteLinkedCodeReadBlock(linked)
     const safePath = assertValidVaultPathBlock('read', path)
-    return await readVaultFileNativeBlock(this.vaultRoot, safePath) ?? this.readInLine(safePath)
-  }
-
-  /** With an older shell: holds up every other plugin call until the file has come. */
-  private async readInLine(path: string): Promise<string> {
-    const { Filesystem, Encoding } = await import('@capacitor/filesystem')
-    const result = await Filesystem.readFile({ ...await this.fsOpts(path), encoding: Encoding.UTF8 })
-    return result.data as string
+    return readVaultFileNativeBlock(this.vaultRoot, safePath)
   }
 
   async readAside(path: string): Promise<string> {
-    const safePath = assertValidVaultPathBlock('read', path)
-    return await readVaultFileNativeBlock(this.vaultRoot, safePath, true) ?? this.readInLine(safePath)
+    return readVaultFileNativeBlock(this.vaultRoot, assertValidVaultPathBlock('read', path), true)
   }
 
   /** In one step, over what `expected` says, and after what was asked of this file before (`writeVaultFileNativeBlock`). */
@@ -128,15 +70,7 @@ export class CapacitorVaultFS implements VaultFS {
   async readBytes(path: string): Promise<Uint8Array> {
     const linked = remoteLinkedCodeTargetBlock(path)
     if (linked) return remoteLinkedCodeReadBytesBlock(linked)
-    const safePath = assertValidVaultPathBlock('readBytes', path)
-    const { Filesystem } = await import('@capacitor/filesystem')
-    const opts = await this.fsOpts(safePath)
-    const result = await Filesystem.readFile(opts)
-    if (typeof result.data === 'string') {
-      return base64ToBytesBlock(result.data)
-    }
-    const arrayBuffer = await (result.data as Blob).arrayBuffer()
-    return new Uint8Array(arrayBuffer)
+    return base64ToBytesBlock(await readVaultBytesNativeBlock(this.vaultRoot, assertValidVaultPathBlock('readBytes', path)))
   }
 
   async writeBytes(path: string, data: Uint8Array, { expected }: VaultWriteBaseBlock<Uint8Array> = {}): Promise<void> {
@@ -152,142 +86,40 @@ export class CapacitorVaultFS implements VaultFS {
     await this.write(path, data, { expected: null })
   }
 
-  async list(path: string): Promise<ListedFiles> {
-    const safePath = assertValidVaultPathBlock('list', path, { allowEmpty: true })
-    const { Filesystem } = await import('@capacitor/filesystem')
-    const exists = await this.exists(safePath).catch(() => false)
-    if (!exists) return { files: [], folders: [] }
-    const opts = await this.fsOpts(safePath)
-    const result = await Filesystem.readdir(opts)
-    const files: string[] = []
-    const folders: string[] = []
-    for (const f of result.files) {
-      if (f.name.startsWith('.')) continue
-      if (f.type === 'directory') folders.push(f.name)
-      else files.push(f.name)
-    }
-    return { files, folders }
-  }
-
-  // readdir already carries each file's mtime: one bridge call for the folder
-  async listFileStats(path: string): Promise<VaultFileStatBlock[]> {
-    const safePath = assertValidVaultPathBlock('listFileStats', path, { allowEmpty: true })
-    const { Filesystem } = await import('@capacitor/filesystem')
-    const exists = await this.exists(safePath).catch(() => false)
-    if (!exists) return []
-    const result = await Filesystem.readdir(await this.fsOpts(safePath))
-    return result.files
-      .filter(f => f.type !== 'directory' && !f.name.startsWith('.'))
-      .map(f => ({ name: f.name, mtimeMs: Number(f.mtime) || 0, size: Number(f.size) || 0 }))
-  }
-
-  async walkVault(extensions: string[] = ['.md']): Promise<VaultEntry[]> {
-    // Fast path: one native call enumerates the entire tree (VaultWalkPlugin,
-    // FileManager.enumerator). The readdir+stat walk below costs one WKWebView
-    // bridge round trip PER DIRECTORY plus one PER FILE — thousands of
-    // serialized calls that froze the app for minutes on every launch and
-    // foreground sync. Falls back to the JS walk if the plugin is missing
-    // (older installed shell newer web bundle, e.g. right after a rebuild).
+  /** What the folder holds, and nothing when there is no such folder. Throws when nobody can say. */
+  private async entriesOf(path: string): Promise<VaultNativeEntryBlock[]> {
     try {
-      const native = await walkVaultNativeBlock(this.vaultRoot, extensions)
-      if (native) return native
-    } catch (err) {
-      // Not an empty vault: nobody can say what is in it.
-      if ((err as { code?: string } | null)?.code === 'NO_FOLDER') throw err
-      logDebug(
-        'Native vault walk unavailable — falling back to readdir walk',
-        err instanceof Error ? err.message : String(err),
-        'fsBlock',
-      )
+      const { entries } = await askVaultNativeBlock('list', { root: this.vaultRoot, path })
+      return entries.filter(({ name }) => !name.startsWith('.'))
+    } catch (error) {
+      if (saysCode(error, 'NOT_THERE')) return []
+      throw error
     }
+  }
 
-    const extSet = new Set(extensions)
-    const entries: VaultEntry[] = []
-    const excludedPrefixes = getSyncExcludedPathPrefixes()
-
-    // walkByUri: use native-provided URIs from readdir results to avoid
-    // encoding issues with special characters (?, #, %) in filenames.
-    // Parallelized: subdirectories and file stats run concurrently for faster vault scans.
-    const walk = async (dirPath: string, dirUri: string | null, relPrefix: string) => {
-      const { Filesystem } = await import('@capacitor/filesystem')
-      // Use the native URI when available (properly encoded); fall back to constructing our own
-      const opts = dirUri
-        ? { path: dirUri }
-        : this.isAbsolute
-          ? { path: `file://${dirPath}` }
-          : { path: dirPath, directory: (await import('@capacitor/filesystem')).Directory.Documents }
-      const result = await Filesystem.readdir(opts)
-
-      const subdirPromises: Promise<void>[] = []
-      const fileStatPromises: Promise<void>[] = []
-
-      for (const item of result.files) {
-        if (item.name.startsWith('.') || EXCLUDED_DIRS.has(item.name)) continue
-        const relPath = relPrefix ? `${relPrefix}/${item.name}` : item.name
-        if (excludedPrefixes.length > 0 && (item.type === 'directory' ? isFolderSyncSkippedBlock : isPathSyncExcluded)(relPath, excludedPrefixes)) continue
-        // readdir returns a `uri` for each item that's already properly encoded
-        const itemUri: string | undefined = item.uri
-
-        if (item.type === 'directory') {
-          const childDir = `${dirPath}/${item.name}`
-          subdirPromises.push(
-            walk(childDir, itemUri ?? null, relPath).catch(err => {
-              // iCloud may list folder metadata for directories that were
-              // deleted upstream but whose deletion hasn't synced down to this
-              // device yet. The parent readdir returns them as type='directory',
-              // but readdir on the child fails with OS-PLUG-FILE-0008. Catch
-              // here so the failure doesn't bubble through the iOS plugin into
-              // console.error (where it would surface in the debug panel).
-              const message = err instanceof Error ? err.message : String(err)
-              logDebug(`Skipped iCloud-stale subdirectory during walk: ${relPath}`, message, 'fsBlock')
-            }),
-          )
-        } else {
-          const ext = '.' + item.name.split('.').pop()?.toLowerCase()
-          if (!extSet.has(ext || '')) continue
-          // Use the native URI for stat to avoid encoding issues
-          const stOpts = itemUri
-            ? { path: itemUri }
-            : this.isAbsolute
-              ? { path: `file://${dirPath}/${item.name}` }
-              : { path: `${dirPath}/${item.name}`, directory: (await import('@capacitor/filesystem')).Directory.Documents }
-          fileStatPromises.push(
-            Filesystem.stat(stOpts).then(st => {
-              entries.push({
-                path: relPath,
-                size: st.size,
-                mtime: (st.mtime || 0) / 1000,
-                ctime: (st.ctime || st.mtime || 0) / 1000,
-              })
-            }).catch(err => {
-              // iCloud placeholders not yet downloaded — same race as above.
-              const message = err instanceof Error ? err.message : String(err)
-              logDebug(`Skipped iCloud-stale file during walk stat: ${relPath}`, message, 'fsBlock')
-            }),
-          )
-        }
-      }
-
-      // Wait for all subdirectories and file stats in parallel
-      await Promise.all([...subdirPromises, ...fileStatPromises])
+  async list(path: string): Promise<ListedFiles> {
+    const entries = await this.entriesOf(assertValidVaultPathBlock('list', path, { allowEmpty: true }))
+    return {
+      files: entries.filter(({ isFolder }) => !isFolder).map(({ name }) => name),
+      folders: entries.filter(({ isFolder }) => isFolder).map(({ name }) => name),
     }
+  }
 
-    await walk(this.vaultRoot, null, '')
-    return entries
+  async listFileStats(path: string): Promise<VaultFileStatBlock[]> {
+    const entries = await this.entriesOf(assertValidVaultPathBlock('listFileStats', path, { allowEmpty: true }))
+    return entries.filter(({ isFolder }) => !isFolder).map(({ name, mtime, size }) => ({ name, mtimeMs: mtime * 1000, size }))
+  }
+
+  /** One native call for the whole tree. Throws when the folder cannot be reached: that is not an empty vault. */
+  walkVault(extensions: string[] = ['.md']): Promise<VaultEntry[]> {
+    return walkVaultNativeBlock(this.vaultRoot, extensions)
   }
 
   async stat(path: string): Promise<VaultStat> {
     const linked = remoteLinkedCodeTargetBlock(path)
     if (linked) return remoteLinkedCodeStatBlock(linked)
-    const safePath = assertValidVaultPathBlock('stat', path)
-    const { Filesystem } = await import('@capacitor/filesystem')
-    const opts = await this.fsOpts(safePath)
-    const st = await Filesystem.stat(opts)
-    return {
-      size: st.size,
-      mtime: (st.mtime || 0) / 1000,
-      ctime: (st.ctime || st.mtime || 0) / 1000,
-    }
+    const { size, mtime, ctime } = await askVaultNativeBlock('stat', { root: this.vaultRoot, path: assertValidVaultPathBlock('stat', path) })
+    return { size, mtime, ctime }
   }
 
   async exists(path: string): Promise<boolean> {
@@ -299,45 +131,26 @@ export class CapacitorVaultFS implements VaultFS {
     return this.isMissing(safePath).then(missing => !missing, () => false)
   }
 
-  /** True only when a folder that could be listed does not hold it; throws when none could.
-   *  A folder that cannot be listed may itself not be there yet, so its own folder is asked. */
+  /** True only when that is certain, of the vault itself too; throws when nobody can say. What iCloud has not
+   *  brought yet is there: counted as absent, a fresh device put defaults over profile.json. */
   async isMissing(path: string): Promise<boolean> {
-    const parts = path.replace(/\\/g, '/').split('/').filter(Boolean)
-    const name = parts.pop()
-    const { Filesystem, Directory } = await import('@capacitor/filesystem')
-    // The vault itself: only one under Documents has a folder above it that may be asked.
-    if (!name && this.isAbsolute) return false
-    const listed = await (name
-      ? Filesystem.readdir(await this.fsOpts(parts.join('/')))
-      : Filesystem.readdir({ path: '', directory: Directory.Documents })
-    ).catch(async (error: unknown) => {
-      if (name && (parts.length > 0 || !this.isAbsolute) && await this.isMissing(parts.join('/'))) return null
-      throw error
-    })
-    // `.NAME.icloud`: not downloaded yet, but there. Counted as absent, a fresh device put defaults over profile.json.
-    const wanted = name ?? this.vaultRoot.split('/')[0]
-    return !listed?.files.some(entry => entry.name === wanted || entry.name === `.${wanted}.icloud`)
+    const inside = path.replace(/\\/g, '/').split('/').filter(Boolean).join('/')
+    return !(await askVaultNativeBlock('isThere', { root: this.vaultRoot, path: inside })).isThere
   }
 
+  /** The folders on the way too, but never the vault's own when that is gone. */
   async mkdir(path: string): Promise<void> {
-    const safePath = assertValidVaultPathBlock('mkdir', path, { allowEmpty: true })
-    const { Filesystem } = await import('@capacitor/filesystem')
-    const opts = await this.fsOpts(safePath)
-    // Throws when the vault's folder is gone: the plugin would make that again too, empty, on the way to this one.
-    if (!(await this.isMissing(safePath))) return
-    try {
-      await Filesystem.mkdir({ ...opts, recursive: true })
-    } catch (error) {
-      if (isAlreadyExistsFilesystemErrorBlock(error)) return
-      throw error
-    }
+    await askVaultNativeBlock('mkdir', { root: this.vaultRoot, path: assertValidVaultPathBlock('mkdir', path, { allowEmpty: true }) })
   }
 
   async delete(path: string): Promise<void> {
     const safePath = assertValidVaultPathBlock('delete', path)
-    const { Filesystem } = await import('@capacitor/filesystem')
-    const opts = await this.fsOpts(safePath)
-    await this.inOrder(safePath, () => Filesystem.deleteFile(opts))
+    await this.inOrder(safePath, () => askVaultNativeBlock('remove', { root: this.vaultRoot, path: safePath }))
+  }
+
+  /** Where the system finds a file, to hand it to another app. */
+  async address(path: string): Promise<string> {
+    return (await askVaultNativeBlock('address', { root: this.vaultRoot, path: assertValidVaultPathBlock('address', path) })).url
   }
 
   async rename(path: string, newPath: string): Promise<void> {

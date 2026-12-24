@@ -12,24 +12,12 @@ const phone = vi.hoisted(() => ({
   told: [] as string[],
 }))
 const ROOT = '/private/var/mobile/Library/Mobile Documents/iCloud~x/Vault'
-const rel = (path: string) => decodeURIComponent(path.replace('file://', '')).replace(`${ROOT}/`, '')
-
-vi.mock('@capacitor/filesystem', () => ({
-  Directory: { Documents: 'DOCUMENTS' },
-  Encoding: { UTF8: 'utf8' },
-  Filesystem: {
-    readdir: async ({ path }: { path: string }) => {
-      const folder = rel(path) === decodeURIComponent(path.replace('file://', '')) ? '' : `${rel(path)}/`
-      const names = [...phone.files.keys()].filter(name => name.startsWith(folder)).map(name => name.slice(folder.length))
-      return { files: [...new Set(names.map(name => name.split('/')[0]))].map(name => ({ name, type: names.includes(name) ? 'file' : 'directory' })) }
-    },
-    stat: async ({ path }: { path: string }) => { if (!phone.files.has(rel(path))) throw new Error('no such file'); return { size: 1, mtime: 1, type: 'file' } },
-  },
-}))
 
 // VaultWalkPlugin.swift, as it answers: a taken name is refused, and nothing is replaced.
-vi.mock('@capacitor/core', () => ({
-  registerPlugin: () => ({
+vi.mock('@capacitor/core', async () => {
+  const { madeUpLooksBlock } = await import('./helpers/madeUpPhoneBlock')
+  return { registerPlugin: () => ({
+    ...madeUpLooksBlock(() => new Map([...phone.files].map(([path, text]) => [`${ROOT}/${path}`, text]))),
     read: ({ path }: { path: string }) => (phone.neverComes.has(path) ? new Promise(() => {}) : Promise.resolve({ data: phone.files.get(path)! })),
     move: async ({ path, newPath }: { path: string; newPath: string }) => {
       if (phone.refuse) throw new Error(phone.refuse)
@@ -48,8 +36,8 @@ vi.mock('@capacitor/core', () => ({
       return { trashedAt: `/trash/${path}` }
     },
     untrash: async ({ path, trashedAt }: { path: string; trashedAt: string }) => { phone.files.set(path, phone.trash.get(trashedAt)!); phone.trash.delete(trashedAt) },
-  }),
-}))
+  }) }
+})
 
 const { CapacitorVaultFS } = await import('@/services/lego_blocks/integrations/capacitorVaultFsBlock')
 // Its own way of writing has its own test (phoneFileWrite.test.ts).

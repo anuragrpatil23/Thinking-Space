@@ -1,13 +1,12 @@
-// The iOS shell's own plugin (VaultWalkPlugin.swift): lists the vault in one call, and
-// reads a file for a sync without holding up the other plugin calls.
+// The iOS shell's own plugin (VaultWalkPlugin.swift): every look at the vault and every change of it on the iPhone
+// and iPad. It answers only for the folder the person chose. Not Capacitor's Filesystem plugin, which takes any path.
 
 import type { VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
 import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { EXCLUDED_DIRS } from '@/services/lego_blocks/units/vaultConstantsBlock'
 import { getSyncExcludedPathPrefixes, getSyncSkippedPathPrefixesBlock, isPathSyncExcluded } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 
-// Lazily-registered handle for the native tree walker (VaultWalkPlugin in the
-// iOS shell). One bridge call returns the whole vault listing; see walkVault.
+// Lazily-registered handle for VaultWalkPlugin in the iOS shell. One bridge call returns the whole vault's listing.
 interface VaultWalkNativeFileBlock {
   path: string
   size: number
@@ -21,13 +20,27 @@ interface VaultWalkPluginBlock {
     excludedDirNames: string[]
     excludedPrefixes: string[]
   }): Promise<{ files: VaultWalkNativeFileBlock[] }>
-  read(options: { root: string; path: string; forSync: boolean }): Promise<{ data: string }>
+  read(options: { root: string; path: string; forSync?: boolean; bytes?: boolean }): Promise<{ data: string }>
+  list(options: { root: string; path: string }): Promise<{ entries: VaultNativeEntryBlock[] }>
+  stat(options: { root: string; path: string }): Promise<VaultNativeEntryBlock>
+  isThere(options: { root: string; path: string }): Promise<{ isThere: boolean }>
+  mkdir(options: { root: string; path: string }): Promise<void>
+  remove(options: { root: string; path: string }): Promise<void>
+  address(options: { root: string; path: string }): Promise<{ url: string }>
   move(options: { root: string; path: string; newPath: string }): Promise<void>
   copy(options: { root: string; path: string; newPath: string }): Promise<void>
   trash(options: { root: string; path: string }): Promise<{ trashedAt: string | null }>
   untrash(options: { root: string; path: string; trashedAt: string }): Promise<void>
   write(options: { root: string; path: string; data: string; bytes: boolean; expected?: string; mustBeNew: boolean }): Promise<void>
   leftovers(options: { root: string; excludedDirNames: string[] }): Promise<{ files: VaultLeftoverBlock[] }>
+}
+/** A file or folder as the shell lists it. Times in seconds. */
+export interface VaultNativeEntryBlock {
+  name: string
+  isFolder: boolean
+  size: number
+  mtime: number
+  ctime: number
 }
 /** A text that stands whole beside the name it was for, with nothing under that name. */
 export interface VaultLeftoverBlock {
@@ -55,9 +68,9 @@ function vaultWalkPluginBlock(): Promise<{ plugin: VaultWalkPluginBlock } | null
 export async function walkVaultNativeBlock(
   vaultRoot: string,
   extensions: string[],
-): Promise<VaultEntry[] | null> {
+): Promise<VaultEntry[]> {
   const plugin = (await vaultWalkPluginBlock())?.plugin
-  if (!plugin) return null
+  if (!plugin) throw new Error('This works in the app on the iPhone and iPad.')
 
   const result = await plugin.walk({
     root: vaultRoot,
@@ -65,7 +78,6 @@ export async function walkVaultNativeBlock(
     excludedDirNames: [...EXCLUDED_DIRS],
     excludedPrefixes: getSyncSkippedPathPrefixesBlock(),
   })
-  if (!Array.isArray(result?.files)) return null
   // Native returns epoch SECONDS already (unlike Capacitor Filesystem's ms).
   const excluded = getSyncExcludedPathPrefixes()
   return result.files.filter(f => !isPathSyncExcluded(f.path, excluded)).map(f => ({
@@ -94,6 +106,16 @@ export async function changeVaultFileNativeBlock<K extends 'move' | 'copy' | 'tr
     if (code === 'EXISTS') throw new Error('Something with that name is there already.')
     throw new Error(message || 'The file could not be changed.')
   }
+}
+
+/** Any other question to the shell about the folder the person chose. Its refusals say in `code` what is wrong: NOT_THERE, NO_FOLDER. */
+export async function askVaultNativeBlock<K extends 'list' | 'stat' | 'isThere' | 'mkdir' | 'remove' | 'address'>(
+  what: K,
+  options: { root: string; path: string },
+): Promise<Awaited<ReturnType<VaultWalkPluginBlock[K]>>> {
+  const plugin = (await vaultWalkPluginBlock())?.plugin
+  if (!plugin) throw new Error('This works in the app on the iPhone and iPad.')
+  return await (plugin[what] as (given: typeof options) => Promise<never>)(options)
 }
 
 /** What was asked last of each file, while it runs. */
@@ -158,20 +180,21 @@ function readOnce(plugin: VaultWalkPluginBlock, root: string, path: string, forS
 }
 
 /**
- * One file's text, or null when the installed shell is older than this bundle.
- * Capacitor runs all plugin calls one after another, and `Filesystem.readFile` holds that
- * line until the file is there: a file iCloud has yet to download then keeps every save
- * and every walk waiting. This one is read beside the line, a sync's reads (`forSync`) in places of
- * their own, and after the changes of this file that were asked for before it.
+ * One file's text, beside the line of the other plugin calls: a file iCloud has yet to bring holds up nothing
+ * else. A sync's reads (`forSync`) have places of their own. After the changes of this file that were asked for before it.
  */
-export async function readVaultFileNativeBlock(root: string, path: string, forSync = false): Promise<string | null> {
+export async function readVaultFileNativeBlock(root: string, path: string, forSync = false): Promise<string> {
+  return readOnce((await readyToRead(root, path)).plugin, root, path, forSync)
+}
+
+/** The same for bytes, in base64. */
+export async function readVaultBytesNativeBlock(root: string, path: string): Promise<string> {
+  return (await (await readyToRead(root, path)).plugin.read({ root, path, bytes: true })).data
+}
+
+async function readyToRead(root: string, path: string): Promise<{ plugin: VaultWalkPluginBlock }> {
   const plugin = (await vaultWalkPluginBlock())?.plugin
-  if (!plugin) return null
+  if (!plugin) throw new Error('This works in the app on the iPhone and iPad.')
   await changing.get(`${root}\n${path}`)?.catch(() => undefined)
-  try {
-    return await readOnce(plugin, root, path, forSync)
-  } catch (err) {
-    if ((err as { code?: string } | null)?.code === 'UNIMPLEMENTED') return null
-    throw err
-  }
+  return { plugin }
 }

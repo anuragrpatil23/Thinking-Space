@@ -67,6 +67,63 @@ enum VaultFolder {
         }
     }
 
+    // MARK: - Looking (the plugin answers the page with these)
+
+    struct Entry { let name: String; let isFolder: Bool; let size: Int; let changed: Date; let made: Date }
+
+    /// Everything in one folder, hidden names too: iCloud's stand-ins are among them. Throws when it cannot be listed.
+    static func list(_ folder: URL) throws -> [Entry] {
+        do {
+            return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys)).map(entry)
+        } catch let error as NSError where isNotThere(error) {
+            throw notThere(folder)
+        }
+    }
+
+    static func stat(_ url: URL) throws -> Entry {
+        guard FileManager.default.fileExists(atPath: url.path) else { throw notThere(url) }
+        return entry(url)
+    }
+
+    /// Is there something under this name, counting what iCloud has not brought yet? False only when that is
+    /// certain: the nearest folder that exists could be listed and does not have it. Throws when nobody can say.
+    static func isThere(_ url: URL, in root: URL) throws -> Bool {
+        let fm = FileManager.default
+        let standIn = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).icloud")
+        if fm.fileExists(atPath: standIn.path) { return true }
+        if fm.fileExists(atPath: url.path) {
+            // Under other capitals it is another name, which may be free to rename to.
+            let real = (try? url.resourceValues(forKeys: [.canonicalPathKey]))?.canonicalPath.map { ($0 as NSString).lastPathComponent }
+            return real == nil || real == url.lastPathComponent || real?.lowercased() != url.lastPathComponent.lowercased()
+        }
+        var above = url.deletingLastPathComponent()
+        while !fm.fileExists(atPath: above.path), above.path.count > root.path.count { above.deleteLastPathComponent() }
+        // The app's own folder before its first file.
+        if !fm.fileExists(atPath: above.path) { return false }
+        _ = try fm.contentsOfDirectory(atPath: above.path)
+        return false
+    }
+
+    private static let keys: Set<URLResourceKey> = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey, .creationDateKey]
+
+    private static func entry(_ url: URL) -> Entry {
+        // A link says what it leads to, as reading it does.
+        let values = try? url.resolvingSymlinksInPath().resourceValues(forKeys: keys)
+        let changed = values?.contentModificationDate ?? Date(timeIntervalSince1970: 0)
+        return Entry(name: url.lastPathComponent, isFolder: values?.isDirectory ?? false, size: values?.fileSize ?? 0, changed: changed, made: values?.creationDate ?? changed)
+    }
+
+    /// The page's debug log leaves refusals with this code out (debugLogBlock.ts).
+    static let notThereCode = "NOT_THERE"
+
+    static func isNotThere(_ error: NSError) -> Bool {
+        error.domain == NSCocoaErrorDomain && (error.code == NSFileNoSuchFileError || error.code == NSFileReadNoSuchFileError)
+    }
+
+    private static func notThere(_ url: URL) -> Refused {
+        Refused(says: "“\(url.lastPathComponent)” does not exist: no such file or folder", code: notThereCode)
+    }
+
     private static func clean(_ path: String) throws -> String {
         let parts = path.split(separator: "/")
         guard !parts.isEmpty, !parts.contains("."), !parts.contains(".."), !path.contains("\0") else {

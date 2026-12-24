@@ -18,7 +18,6 @@ vi.mock('@capacitor/core', async original => {
   made.now = (await import('./helpers/madeUpPhoneBlock')).madeUpPhoneBlock()
   return { ...await original<object>(), registerPlugin: () => made.now!.shell }
 })
-vi.mock('@capacitor/filesystem', async () => { await import('@capacitor/core'); return made.now!.filesystem })
 
 const NOTE = 'vault/a.md'
 const MAC = 'written on the Mac'
@@ -107,7 +106,6 @@ describe('a note iCloud has yet to bring', () => {
     await vault.write('a.md', 'typed')
     expect(await vault.read('b.md')).toBe('here')
     expect(await vault.readAside('b.md')).toBe('here')
-    expect(phone().byFilesystem).not.toHaveBeenCalled()
   })
   it('what is read after a save is never the text from before it', async () => {
     phone().files.set(NOTE, 'old'); phone().readDelays = [30]
@@ -123,16 +121,12 @@ describe('nothing writes a file of the vault another way', () => {
   it('not the vault itself, whatever is written', async () => {
     await vault.write('a.md', 'x'); await vault.writeBytes('b.bin', new Uint8Array([1, 2])); await vault.create('c.md', 'y'); await vault.process('a.md', text => `${text}2`)
     expect(phone().writes).toEqual(['a.md', 'b.bin', 'c.md', 'a.md'])
-    expect(phone().byFilesystem).not.toHaveBeenCalled()
   })
 
   const read = (folder: string, name: RegExp): { file: string; text: string }[] => fs.readdirSync(folder, { recursive: true, encoding: 'utf8' })
     .filter(file => name.test(file)).map(file => ({ file: file.split(path.sep).join('/'), text: fs.readFileSync(path.join(folder, file), 'utf8') }))
-  it('nor any code of the app: the Filesystem plugin removes a file before it puts the new one there', () => {
-    // The Simulator's own answers, in no build that ships.
-    const found = read(path.resolve('src'), /\.tsx?$/).filter(({ file, text }) => !file.endsWith('units/lookAskBlock.ts')
-      && /Filesystem\s*\.\s*(writeFile|appendFile|rename|copy|downloadFile)\b/.test(text))
-    expect(found.map(({ file }) => file)).toEqual([])
+  it('nor any code of the app: the Filesystem plugin takes any path, and removes a file before it puts the new one there', () => {
+    expect(read(path.resolve('src'), /\.tsx?$/).filter(({ text }) => text.includes('@capacitor/filesystem')).map(({ file }) => file)).toEqual([])
   })
   it('nor the shell, outside VaultFileWrite.swift', () => {
     const found = read(path.resolve('ios/App/App'), /\.swift$/).filter(({ file, text }) => file !== 'VaultFileWrite.swift'
