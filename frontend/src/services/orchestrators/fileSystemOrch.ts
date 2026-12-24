@@ -1,38 +1,14 @@
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
-import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
+import { isSameOrChildPathBlock, normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
-import { linkPreviewExcerptBlock, type LinkPreviewExcerptBlock } from '@/services/lego_blocks/units/linkPreviewExcerptBlock'
-import {
-  applyFolderMapBlock,
-  type FolderMapDisplay,
-  parseFolderMapBlock,
-} from '@/services/lego_blocks/units/folderMapBlock'
+import { resolveFolderMapAgainstFilesBlock, type FolderMapOfFiles } from '@/services/lego_blocks/units/folderMapBlock'
 import {
   getVaultFS,
   normalizeCapacitorStoredVaultRoot,
   type VaultEntry,
 } from '@/services/lego_blocks/integrations/fsBlock'
-import {
-  parseWikilinkTargetBlock,
-  resolveWikilinkPathBlock,
-  splitTextByWikilinksBlock,
-} from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
-import {
-  splitFrontmatterDocumentBlock,
-  isLikelyYamlPathScalarBlock,
-  findYamlCommentStartIndexBlock,
-} from '@/services/lego_blocks/units/linkIndexBlock'
-import {
-  getBacklinksForPathPrefix,
-  getAllFilePaths,
-  getVaultFileIndexPaths,
-  getVaultFileIndexRecords,
-  updateLinkTargets,
-  updateLinkSourcePaths,
-  type VaultFileRecord,
-} from '@/services/lego_blocks/integrations/dbBlock'
-import { setCachedFilePaths } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
-import { syncSingleFile } from './vaultSyncOrch'
+import { getAllFilePaths, getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
+import { rewriteMovedPathReferencesOrch } from './movedPathReferencesOrch'
 import { getStoredVaultRoot } from './storageOrch'
 import { isCapacitorNative, isElectron } from './runtimeOrch'
 
@@ -49,78 +25,10 @@ export interface FolderEntries {
    * with map keys resolved to actual folder filenames (with extensions). Consumers
    * that don't care about the map can ignore this and just render `files`.
    */
-  map?: FolderEntriesMap
-}
-
-export interface FolderEntriesMapEntry {
-  /** Actual file basename in the folder (with extension), or the raw wikilink key if missing. */
-  file: string
-  missing?: boolean
-  duplicate?: boolean
-}
-
-export interface FolderEntriesMapSection {
-  title: string
-  entries: FolderEntriesMapEntry[]
-}
-
-export interface FolderEntriesMap {
-  sections: FolderEntriesMapSection[]
-  /** Unmapped file basenames (with extension), alphabetical. */
-  unmapped: string[]
+  map?: FolderMapOfFiles
 }
 
 const FOLDER_MAP_FILENAME = '_map.md'
-
-function stripMdExtension(name: string): string {
-  return name.replace(/\.md$/i, '')
-}
-
-/**
- * Resolve a parsed `_map.md` against the folder's actual files.
- * Map keys are wikilink form (no extension); folder files include extensions.
- * We match by extensionless basename, case-sensitive.
- */
-function resolveFolderMapAgainstFiles(
-  mapSource: string,
-  fileNames: readonly string[],
-): { orderedFiles: string[]; map: FolderEntriesMap } {
-  const parsed = parseFolderMapBlock(mapSource)
-  const keyToFile = new Map<string, string>()
-  for (const name of fileNames) keyToFile.set(stripMdExtension(name), name)
-  const keys = [...keyToFile.keys()]
-  const display: FolderMapDisplay = applyFolderMapBlock(parsed, keys)
-
-  const orderedFiles: string[] = []
-  const seen = new Set<string>()
-  const sections: FolderEntriesMapSection[] = display.sections.map(section => ({
-    title: section.title,
-    entries: section.entries.map(entry => {
-      const file = keyToFile.get(entry.key)
-      if (file && !entry.duplicate && !seen.has(file)) {
-        orderedFiles.push(file)
-        seen.add(file)
-      }
-      return {
-        file: file ?? entry.key,
-        ...(entry.missing ? { missing: true as const } : {}),
-        ...(entry.duplicate ? { duplicate: true as const } : {}),
-      }
-    }),
-  }))
-
-  const unmapped: string[] = []
-  for (const key of display.unmapped) {
-    const file = keyToFile.get(key)
-    if (file && !seen.has(file)) {
-      orderedFiles.push(file)
-      unmapped.push(file)
-      seen.add(file)
-    }
-  }
-
-  return { orderedFiles, map: { sections, unmapped } }
-}
 
 export type VaultPathKind = 'file' | 'folder' | 'missing'
 
@@ -172,416 +80,6 @@ function splitParent(path: string): { parent: string; name: string } {
 function joinRel(parent: string, child: string): string {
   const base = normalizeVaultRelPathBlock(parent)
   return base ? `${base}/${child}` : child
-}
-
-function isSameOrChildPath(path: string, maybeParent: string): boolean {
-  if (!path || !maybeParent) return false
-  return path === maybeParent || path.startsWith(`${maybeParent}/`)
-}
-
-function normalizeLinkPath(path: string): string {
-  const sanitized = path.replace(/\\/g, '/').trim()
-  if (!sanitized) return ''
-  const parts = sanitized.split('/').filter(Boolean)
-  const stack: string[] = []
-  for (const part of parts) {
-    if (part === '.') continue
-    if (part === '..') {
-      if (stack.length > 0) stack.pop()
-      continue
-    }
-    stack.push(part)
-  }
-  return stack.join('/')
-}
-
-function dirnameLinkPath(path: string): string {
-  const normalized = normalizeLinkPath(path)
-  const idx = normalized.lastIndexOf('/')
-  if (idx < 0) return ''
-  return normalized.slice(0, idx)
-}
-
-function leafLinkPath(path: string): string {
-  const normalized = normalizeLinkPath(path)
-  const idx = normalized.lastIndexOf('/')
-  if (idx < 0) return normalized
-  return normalized.slice(idx + 1)
-}
-
-function joinLinkPath(parent: string, child: string): string {
-  const base = normalizeLinkPath(parent)
-  const relRaw = child.replace(/\\/g, '/').trim()
-  if (!base) return normalizeLinkPath(relRaw)
-  if (!relRaw) return base
-  return normalizeLinkPath(`${base}/${relRaw}`)
-}
-
-function relativeLinkPath(fromDir: string, toPath: string): string {
-  const fromParts = normalizeLinkPath(fromDir).split('/').filter(Boolean)
-  const toParts = normalizeLinkPath(toPath).split('/').filter(Boolean)
-  let i = 0
-  while (
-    i < fromParts.length
-    && i < toParts.length
-    && fromParts[i].toLowerCase() === toParts[i].toLowerCase()
-  ) {
-    i += 1
-  }
-  const up = new Array(Math.max(0, fromParts.length - i)).fill('..')
-  const down = toParts.slice(i)
-  return [...up, ...down].join('/')
-}
-
-function hasExplicitExtensionLinkPath(path: string): boolean {
-  const leaf = leafLinkPath(path)
-  const idx = leaf.lastIndexOf('.')
-  return idx > 0
-}
-
-function hasUriScheme(value: string): boolean {
-  return /^[A-Za-z][A-Za-z0-9+.-]*:/.test(value)
-}
-
-function formatWikilinkPathLikeOriginal(
-  originalPath: string,
-  currentPath: string,
-  nextAbsolutePath: string,
-): string {
-  const raw = originalPath.replace(/\\/g, '/').trim()
-  const hadLeadingSlash = raw.startsWith('/')
-  const hadRelativePrefix = raw.startsWith('./') || raw.startsWith('../')
-  const hadSlash = raw.includes('/')
-  const hadExplicitExtension = hasExplicitExtensionLinkPath(raw)
-  const currentDir = dirnameLinkPath(currentPath)
-
-  let rewritten: string
-  if (hadLeadingSlash || (hadSlash && !hadRelativePrefix)) {
-    rewritten = normalizeLinkPath(nextAbsolutePath)
-  } else if (hadRelativePrefix) {
-    rewritten = relativeLinkPath(currentDir, nextAbsolutePath)
-    if (!rewritten) rewritten = leafLinkPath(nextAbsolutePath)
-    if (!rewritten.startsWith('../') && !rewritten.startsWith('./')) {
-      rewritten = `./${rewritten}`
-    }
-  } else {
-    rewritten = leafLinkPath(nextAbsolutePath)
-  }
-
-  if (!hadExplicitExtension && rewritten.toLowerCase().endsWith('.md')) {
-    rewritten = rewritten.slice(0, -3)
-  }
-  if (hadLeadingSlash) rewritten = `/${rewritten}`
-  return rewritten
-}
-
-function formatMarkdownLinkPathLikeOriginal(
-  originalPath: string,
-  currentPath: string,
-  nextAbsolutePath: string,
-): string {
-  const raw = originalPath.replace(/\\/g, '/').trim()
-  const hadLeadingSlash = raw.startsWith('/')
-  const hadExplicitExtension = hasExplicitExtensionLinkPath(raw)
-  const currentDir = dirnameLinkPath(currentPath)
-
-  let rewritten: string
-  if (hadLeadingSlash) {
-    rewritten = `/${normalizeLinkPath(nextAbsolutePath)}`
-  } else {
-    rewritten = relativeLinkPath(currentDir, nextAbsolutePath)
-    if (!rewritten) rewritten = leafLinkPath(nextAbsolutePath)
-    if (raw.startsWith('./') && !rewritten.startsWith('../') && !rewritten.startsWith('./')) {
-      rewritten = `./${rewritten}`
-    }
-  }
-
-  if (!hadExplicitExtension && rewritten.toLowerCase().endsWith('.md')) {
-    rewritten = rewritten.slice(0, -3)
-  }
-  return rewritten
-}
-
-// splitFrontmatterDocumentBlock, isLikelyYamlPathScalarBlock, findYamlCommentStartIndexBlock
-// are now imported from @/services/lego_blocks/units/linkIndexBlock
-
-function resolveYamlScalarAbsolutePathBlock(
-  rawValue: string,
-  currentPath: string,
-  sourcePath: string,
-  candidatePathsBeforeMove: string[],
-): string | null {
-  const value = rawValue.trim()
-  if (!isLikelyYamlPathScalarBlock(value)) return null
-  if (value.startsWith('#') || hasUriScheme(value)) return null
-
-  const normalizedCurrentPath = normalizeLinkPath(currentPath)
-  const normalizedSourcePath = normalizeLinkPath(sourcePath)
-  const currentDir = dirnameLinkPath(normalizedCurrentPath)
-  const candidates: string[] = []
-  const pushCandidate = (candidate: string) => {
-    const normalized = normalizeLinkPath(candidate)
-    if (!normalized) return
-    if (!candidates.includes(normalized)) candidates.push(normalized)
-  }
-
-  const resolved = resolveWikilinkPathBlock({
-    currentPath: normalizedCurrentPath,
-    target: value,
-    candidatePaths: candidatePathsBeforeMove,
-  }).path
-  if (resolved) pushCandidate(resolved)
-
-  if (value.startsWith('/')) {
-    pushCandidate(value.slice(1))
-  } else if (value.startsWith('./') || value.startsWith('../')) {
-    pushCandidate(joinLinkPath(currentDir, value))
-  } else if (value.includes('/')) {
-    pushCandidate(value)
-    pushCandidate(joinLinkPath(currentDir, value))
-  } else {
-    pushCandidate(joinLinkPath(currentDir, value))
-    pushCandidate(value)
-  }
-
-  for (const candidate of candidates) {
-    if (isSameOrChildPath(candidate, normalizedSourcePath)) return candidate
-  }
-  return null
-}
-
-function rewriteYamlScalarValueBlock(
-  scalar: string,
-  currentPath: string,
-  sourcePath: string,
-  targetPath: string,
-  candidatePathsBeforeMove: string[],
-): string {
-  const trimmed = scalar.trim()
-  if (!trimmed) return scalar
-
-  const quote = (trimmed.startsWith('"') && trimmed.endsWith('"'))
-    ? '"'
-    : (trimmed.startsWith('\'') && trimmed.endsWith('\''))
-      ? '\''
-      : ''
-  const unquoted = quote ? trimmed.slice(1, -1) : trimmed
-  const absolutePath = resolveYamlScalarAbsolutePathBlock(unquoted, currentPath, sourcePath, candidatePathsBeforeMove)
-  if (!absolutePath) return scalar
-
-  const movedAbsolutePath = remapPathAfterMoveBlock(
-    absolutePath,
-    normalizeLinkPath(sourcePath),
-    normalizeLinkPath(targetPath),
-  )
-  const rewrittenPath = formatWikilinkPathLikeOriginal(unquoted, currentPath, movedAbsolutePath)
-  if (!rewrittenPath || rewrittenPath === unquoted) return scalar
-
-  const rewrittenUnquoted = quote === '\''
-    ? rewrittenPath.replace(/'/g, '\'\'')
-    : quote === '"'
-      ? rewrittenPath.replace(/"/g, '\\"')
-      : rewrittenPath
-  return quote ? `${quote}${rewrittenUnquoted}${quote}` : rewrittenUnquoted
-}
-
-function rewriteYamlFrontmatterPathScalarsBlock(
-  frontmatterBlock: string,
-  currentPath: string,
-  sourcePath: string,
-  targetPath: string,
-  candidatePathsBeforeMove: string[],
-): string {
-  if (!frontmatterBlock) return frontmatterBlock
-  const lineBreak = frontmatterBlock.includes('\r\n') ? '\r\n' : '\n'
-  const lines = frontmatterBlock.split(/\r?\n/)
-  if (lines.length < 3 || lines[0] !== '---') return frontmatterBlock
-
-  const closeIndex = lines.findIndex((line, index) => index > 0 && line === '---')
-  if (closeIndex < 0) return frontmatterBlock
-
-  const rewrittenLines = [...lines]
-  for (let i = 1; i < closeIndex; i += 1) {
-    const line = lines[i]
-    if (!line || /^\s*#/.test(line)) continue
-
-    const mappingMatch = /^(\s*[^:#\n][^:\n]*:\s*)(.+)$/.exec(line)
-    const listMatch = mappingMatch ? null : /^(\s*-\s+)(.+)$/.exec(line)
-    const prefix = mappingMatch?.[1] ?? listMatch?.[1]
-    const valuePart = mappingMatch?.[2] ?? listMatch?.[2]
-    if (!prefix || !valuePart) continue
-    if (valuePart.trimStart().startsWith('|') || valuePart.trimStart().startsWith('>')) continue
-    if (/^[^"'#\s][^:]*:\s+/.test(valuePart.trimStart())) continue
-
-    const leadingValueWhitespace = (valuePart.match(/^\s*/) ?? [''])[0]
-    const trimmedValue = valuePart.trimStart()
-    const commentStart = findYamlCommentStartIndexBlock(trimmedValue)
-    const scalarSegment = (commentStart >= 0 ? trimmedValue.slice(0, commentStart) : trimmedValue).trimEnd()
-    const commentSegment = commentStart >= 0 ? trimmedValue.slice(commentStart) : ''
-    if (!scalarSegment) continue
-
-    const rewrittenScalar = rewriteYamlScalarValueBlock(
-      scalarSegment,
-      currentPath,
-      sourcePath,
-      targetPath,
-      candidatePathsBeforeMove,
-    )
-    if (rewrittenScalar === scalarSegment) continue
-
-    rewrittenLines[i] = `${prefix}${leadingValueWhitespace}${rewrittenScalar}${commentSegment ? ` ${commentSegment}` : ''}`
-  }
-
-  const rebuilt = rewrittenLines.join(lineBreak)
-  if (frontmatterBlock.endsWith('\n') || frontmatterBlock.endsWith('\r\n')) {
-    return rebuilt.endsWith(lineBreak) ? rebuilt : `${rebuilt}${lineBreak}`
-  }
-  return rebuilt
-}
-
-function rewriteMovedPathReferencesInMarkdown(
-  content: string,
-  currentPath: string,
-  sourcePath: string,
-  targetPath: string,
-  candidatePathsBeforeMove: string[],
-): string {
-  const normalizedCurrentPath = normalizeLinkPath(currentPath)
-  const normalizedSourcePath = normalizeLinkPath(sourcePath)
-  const normalizedTargetPath = normalizeLinkPath(targetPath)
-
-  const wikilinkTokens = splitTextByWikilinksBlock(content)
-  const rewrittenWikilinks = wikilinkTokens.map((token) => {
-    if (token.kind !== 'wikilink' || !token.target) return token.text
-    const parsedTarget = parseWikilinkTargetBlock(token.target)
-    if (!parsedTarget.path) return token.text
-
-    const resolved = resolveWikilinkPathBlock({
-      currentPath: normalizedCurrentPath,
-      target: token.target,
-      candidatePaths: candidatePathsBeforeMove,
-    })
-    if (!resolved.path || !isSameOrChildPath(resolved.path, normalizedSourcePath)) return token.text
-
-    const movedResolvedPath = remapPathAfterMoveBlock(resolved.path, normalizedSourcePath, normalizedTargetPath)
-    const rewrittenPath = formatWikilinkPathLikeOriginal(parsedTarget.path, normalizedCurrentPath, movedResolvedPath)
-    const suffix = parsedTarget.blockRef
-      ? `#^${parsedTarget.blockRef}`
-      : parsedTarget.heading
-        ? `#${parsedTarget.heading}`
-        : ''
-    const aliasPart = token.alias?.trim() ? `|${token.alias.trim()}` : ''
-    const embedPrefix = token.embed ? '!' : ''
-    return `${embedPrefix}[[${rewrittenPath}${suffix}${aliasPart}]]`
-  }).join('')
-
-  const rewrittenLinks = rewrittenWikilinks.replace(
-    /(!?)\[([^\]]*?)\]\(([^)\n]+)\)/g,
-    (full: string, bang: string, label: string, destination: string) => {
-      const rawDestination = destination.trim()
-      if (!rawDestination) return full
-
-      const wrapped = rawDestination.startsWith('<') && rawDestination.endsWith('>')
-      const unwrappedDestination = wrapped ? rawDestination.slice(1, -1).trim() : rawDestination
-      const destinationMatch = /^(\S+)([\s\S]*)$/.exec(unwrappedDestination)
-      if (!destinationMatch) return full
-
-      const linkPathWithSuffix = destinationMatch[1] ?? ''
-      const trailing = destinationMatch[2] ?? ''
-      if (!linkPathWithSuffix || linkPathWithSuffix.startsWith('#') || hasUriScheme(linkPathWithSuffix)) {
-        return full
-      }
-
-      const hashIdx = linkPathWithSuffix.indexOf('#')
-      const pathPart = (hashIdx >= 0 ? linkPathWithSuffix.slice(0, hashIdx) : linkPathWithSuffix).trim()
-      const hashSuffix = hashIdx >= 0 ? linkPathWithSuffix.slice(hashIdx) : ''
-      if (!pathPart) return full
-
-      const absoluteLinkPath = pathPart.startsWith('/')
-        ? normalizeLinkPath(pathPart.slice(1))
-        : normalizeLinkPath(joinLinkPath(dirnameLinkPath(normalizedCurrentPath), pathPart))
-      if (!absoluteLinkPath || !isSameOrChildPath(absoluteLinkPath, normalizedSourcePath)) return full
-
-      const movedAbsolutePath = remapPathAfterMoveBlock(absoluteLinkPath, normalizedSourcePath, normalizedTargetPath)
-      const rewrittenPath = formatMarkdownLinkPathLikeOriginal(pathPart, normalizedCurrentPath, movedAbsolutePath)
-      const rewrittenDestinationCore = `${rewrittenPath}${hashSuffix}${trailing}`
-      const rewrittenDestination = wrapped ? `<${rewrittenDestinationCore}>` : rewrittenDestinationCore
-      return `${bang}[${label}](${rewrittenDestination})`
-    },
-  )
-
-  const { frontmatter, body } = splitFrontmatterDocumentBlock(rewrittenLinks)
-  if (!frontmatter) return rewrittenLinks
-  const rewrittenFrontmatter = rewriteYamlFrontmatterPathScalarsBlock(
-    frontmatter,
-    normalizedCurrentPath,
-    normalizedSourcePath,
-    normalizedTargetPath,
-    candidatePathsBeforeMove,
-  )
-  if (rewrittenFrontmatter === frontmatter) return rewrittenLinks
-  return `${rewrittenFrontmatter}${body}`
-}
-
-export async function rewriteMovedPathReferencesOrch(
-  sourcePath: string,
-  targetPath: string,
-): Promise<{ updatedFiles: number }> {
-  const normalizedSourcePath = normalizeLinkPath(sourcePath)
-  const normalizedTargetPath = normalizeLinkPath(targetPath)
-  if (!normalizedSourcePath || !normalizedTargetPath || normalizedSourcePath === normalizedTargetPath) {
-    return { updatedFiles: 0 }
-  }
-
-  // Query the link index to find only files that reference the moved path
-  const backlinks = await getBacklinksForPathPrefix(normalizedSourcePath)
-  const affectedFiles = [...new Set(backlinks.map(l => l.sourceFilePath))]
-
-  if (affectedFiles.length === 0) {
-    // Still update the link index paths even if no content rewriting needed
-    await updateLinkTargets(normalizedSourcePath, normalizedTargetPath)
-    await updateLinkSourcePaths(normalizedSourcePath, normalizedTargetPath)
-    return { updatedFiles: 0 }
-  }
-
-  // Build candidate paths for link resolution (need pre-move paths)
-  const notePaths = await getVaultFileIndexPaths()
-  const candidatePathsBeforeMove = [...new Set(notePaths.map(path => remapPathAfterMoveBlock(path, normalizedTargetPath, normalizedSourcePath)))]
-
-  const fs = getVaultFS()
-  let updatedFiles = 0
-  for (const filePath of affectedFiles) {
-    let content: string
-    try {
-      content = await fs.read(filePath)
-    } catch {
-      continue
-    }
-
-    const rewritten = rewriteMovedPathReferencesInMarkdown(
-      content,
-      filePath,
-      normalizedSourcePath,
-      normalizedTargetPath,
-      candidatePathsBeforeMove,
-    )
-    if (rewritten === content) continue
-
-    await fs.write(filePath, rewritten)
-    updatedFiles += 1
-  }
-
-  // Update the link index to reflect the path changes
-  await updateLinkTargets(normalizedSourcePath, normalizedTargetPath)
-  await updateLinkSourcePaths(normalizedSourcePath, normalizedTargetPath)
-
-  // Re-index affected files to refresh their link records with new content, which leads to the new paths
-  setCachedFilePaths(new Set(notePaths.map(path => remapPathAfterMoveBlock(path, normalizedSourcePath, normalizedTargetPath))))
-  for (const filePath of affectedFiles) {
-    await syncSingleFile(filePath).catch(() => {})
-  }
-
-  return { updatedFiles }
 }
 
 function splitExtension(name: string): { stem: string; ext: string } {
@@ -741,67 +239,12 @@ export async function listFolderEntries(path: string): Promise<FolderEntries> {
       return { folders: visibleFolders, files: visibleFiles }
     }
 
-    const { orderedFiles, map } = resolveFolderMapAgainstFiles(mapSource, visibleFiles)
+    const { orderedFiles, map } = resolveFolderMapAgainstFilesBlock(mapSource, visibleFiles)
     return { folders: visibleFolders, files: orderedFiles, map }
   } catch (error) {
     if (!path) throw error // The vault itself is never honestly missing.
     return { folders: [], files: [] }
   }
-}
-
-// Read a top-level scalar (e.g. `summary`) from raw frontmatter text. Handles
-// quoted and unquoted values; skips YAML block scalars (`|`/`>`).
-function readFrontmatterScalarBlock(frontmatter: string, key: string): string | undefined {
-  const m = new RegExp(`^${key}:[ \\t]*(.+?)[ \\t]*$`, 'm').exec(frontmatter)
-  if (!m) return undefined
-  const raw = m[1].trim()
-  if (/^[|>][-+]?$/.test(raw)) return undefined
-  const unquoted = raw.replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1').trim()
-  return unquoted || undefined
-}
-
-/** A note's own frontmatter `summary:`, for the graph's detail card. Null when it
- *  has none, is not markdown or cannot be read. Reads one file, on demand. */
-export async function readFileSummaryOrch(path: string): Promise<string | null> {
-  if (!/\.md$/i.test(path)) return null
-  try {
-    const { frontmatter } = splitFrontmatterDocumentBlock(await getVaultFS().read(path))
-    return (frontmatter && readFrontmatterScalarBlock(frontmatter, 'summary')) || null
-  } catch {
-    return null
-  }
-}
-
-// A link's hover card (MarkdownDocumentBlock): the linked note's title, its
-// frontmatter `summary` if it has one, and its first lines. Cached briefly so
-// moving back and forth over the same link reads the file once.
-export interface LinkPreviewOrch extends LinkPreviewExcerptBlock {
-  path: string
-  summary?: string
-}
-const LINK_PREVIEW_TTL_MS = 30_000
-const linkPreviewCache = new Map<string, { at: number; value: Promise<LinkPreviewOrch | null> }>()
-
-export function readLinkPreviewOrch(path: string): Promise<LinkPreviewOrch | null> {
-  const cached = linkPreviewCache.get(path)
-  if (cached && Date.now() - cached.at < LINK_PREVIEW_TTL_MS) return cached.value
-  const value = (async (): Promise<LinkPreviewOrch | null> => {
-    if (!/\.md$/i.test(path)) return { path, title: path.split('/').pop() ?? path, excerpt: '' }
-    try {
-      const content = await getVaultFS().read(path)
-      const { frontmatter, body } = splitFrontmatterDocumentBlock(content)
-      const summary = frontmatter ? readFrontmatterScalarBlock(frontmatter, 'summary') : undefined
-      return { path, summary, ...linkPreviewExcerptBlock(path, body) }
-    } catch {
-      return null
-    }
-  })()
-  linkPreviewCache.set(path, { at: Date.now(), value })
-  if (linkPreviewCache.size > 200) {
-    const oldest = linkPreviewCache.keys().next().value
-    if (oldest !== undefined) linkPreviewCache.delete(oldest)
-  }
-  return value
 }
 
 /**
@@ -955,10 +398,6 @@ export async function renameVaultPathOrch(path: string, nextName: string): Promi
   }
 
   desktopOnlyBlock('Rename')
-  // Link rewriting is best-effort and expensive — run in background, don't block rename
-  rewriteMovedPathReferencesOrch(currentPath, targetPath)
-    .catch(err => console.error('[rename] link rewrite failed (non-fatal):', err))
-  return targetPath
 }
 
 export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: string): Promise<string> {
@@ -968,7 +407,7 @@ export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: st
 
   const sourceKind = await getVaultPathKind(currentPath)
   if (sourceKind === 'missing') throw new Error(`Path does not exist: "${currentPath}"`)
-  if (sourceKind === 'folder' && isSameOrChildPath(targetFolder, currentPath)) {
+  if (sourceKind === 'folder' && isSameOrChildPathBlock(targetFolder, currentPath)) {
     throw new Error('Cannot move a folder into itself or its subfolder')
   }
   if (targetFolder && await getVaultPathKind(targetFolder) !== 'folder') {
@@ -993,8 +432,6 @@ export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: st
   }
 
   desktopOnlyBlock('Move')
-  await rewriteMovedPathReferencesOrch(currentPath, targetPath)
-  return targetPath
 }
 
 export async function deleteVaultPathOrch(path: string): Promise<void> {

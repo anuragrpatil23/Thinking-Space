@@ -2,6 +2,7 @@
 // from markdown content for building a backlink index in IndexedDB.
 // Pure logic, no DB or FS dependencies.
 
+import { dirnameLinkPathBlock, hasUriSchemeBlock, joinLinkPathBlock, normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
 import {
   splitTextByWikilinksBlock,
   parseWikilinkTargetBlock,
@@ -89,42 +90,6 @@ export function findYamlCommentStartIndexBlock(value: string): number {
 
 // ── Link extraction ──
 
-function hasUriScheme(value: string): boolean {
-  return /^[A-Za-z][A-Za-z0-9+.-]*:/.test(value)
-}
-
-function normalizeLinkPath(path: string): string {
-  const sanitized = path.replace(/\\/g, '/').trim()
-  if (!sanitized) return ''
-  const parts = sanitized.split('/').filter(Boolean)
-  const stack: string[] = []
-  for (const part of parts) {
-    if (part === '.') continue
-    if (part === '..') {
-      if (stack.length > 0) stack.pop()
-      continue
-    }
-    stack.push(part)
-  }
-  return stack.join('/')
-}
-
-function dirnameLinkPath(path: string): string {
-  const normalized = normalizeLinkPath(path)
-  const idx = normalized.lastIndexOf('/')
-  if (idx < 0) return ''
-  return normalized.slice(0, idx)
-}
-
-function joinLinkPath(parent: string, child: string): string {
-  const base = normalizeLinkPath(parent)
-  const relRaw = child.replace(/\\/g, '/').trim()
-  if (!base) return normalizeLinkPath(relRaw)
-  if (!relRaw) return base
-  return normalizeLinkPath(`${base}/${relRaw}`)
-}
-
-
 function extractWikilinks(
   content: string,
   filePath: string,
@@ -132,7 +97,7 @@ function extractWikilinks(
 ): ExtractedLink[] {
   const links: ExtractedLink[] = []
   const tokens = splitTextByWikilinksBlock(content)
-  const normalizedFilePath = normalizeLinkPath(filePath)
+  const normalizedFilePath = normalizeLinkPathBlock(filePath)
 
   for (const token of tokens) {
     if (token.kind !== 'wikilink' || !token.target) continue
@@ -163,8 +128,8 @@ function extractMarkdownLinks(
   filePath: string,
 ): ExtractedLink[] {
   const links: ExtractedLink[] = []
-  const normalizedFilePath = normalizeLinkPath(filePath)
-  const currentDir = dirnameLinkPath(normalizedFilePath)
+  const normalizedFilePath = normalizeLinkPathBlock(filePath)
+  const currentDir = dirnameLinkPathBlock(normalizedFilePath)
 
   let match: RegExpExecArray | null
   while ((match = MARKDOWN_LINK_PATTERN.exec(content)) !== null) {
@@ -177,7 +142,7 @@ function extractMarkdownLinks(
     if (!destMatch) continue
 
     const linkPathWithSuffix = destMatch[1] ?? ''
-    if (!linkPathWithSuffix || linkPathWithSuffix.startsWith('#') || hasUriScheme(linkPathWithSuffix)) {
+    if (!linkPathWithSuffix || linkPathWithSuffix.startsWith('#') || hasUriSchemeBlock(linkPathWithSuffix)) {
       continue
     }
 
@@ -186,8 +151,8 @@ function extractMarkdownLinks(
     if (!pathPart) continue
 
     const absolutePath = pathPart.startsWith('/')
-      ? normalizeLinkPath(pathPart.slice(1))
-      : normalizeLinkPath(joinLinkPath(currentDir, pathPart))
+      ? normalizeLinkPathBlock(pathPart.slice(1))
+      : normalizeLinkPathBlock(joinLinkPathBlock(currentDir, pathPart))
     if (!absolutePath) continue
 
     links.push({
@@ -208,7 +173,7 @@ const normalizedCandidateSetCache = new WeakMap<string[], Set<string>>()
 function getNormalizedCandidateSet(candidatePaths: string[]): Set<string> {
   const cached = normalizedCandidateSetCache.get(candidatePaths)
   if (cached) return cached
-  const set = new Set(candidatePaths.map(normalizeLinkPath))
+  const set = new Set(candidatePaths.map(normalizeLinkPathBlock))
   normalizedCandidateSetCache.set(candidatePaths, set)
   return set
 }
@@ -222,8 +187,8 @@ function extractYamlPathScalars(
   if (!frontmatter) return []
 
   const links: ExtractedLink[] = []
-  const normalizedFilePath = normalizeLinkPath(filePath)
-  const currentDir = dirnameLinkPath(normalizedFilePath)
+  const normalizedFilePath = normalizeLinkPathBlock(filePath)
+  const currentDir = dirnameLinkPathBlock(normalizedFilePath)
   const normalizedCandidateSet = getNormalizedCandidateSet(candidatePaths)
   const lines = frontmatter.split(/\r?\n/)
   if (lines.length < 3 || lines[0] !== '---') return []
@@ -254,7 +219,7 @@ function extractYamlPathScalars(
         : ''
     const unquoted = quote ? scalarSegment.slice(1, -1) : scalarSegment
     if (!isLikelyYamlPathScalarBlock(unquoted)) continue
-    if (unquoted.startsWith('#') || hasUriScheme(unquoted)) continue
+    if (unquoted.startsWith('#') || hasUriSchemeBlock(unquoted)) continue
 
     // Resolve to absolute path
     const resolved = resolveWikilinkPathBlock({
@@ -275,11 +240,11 @@ function extractYamlPathScalars(
     // Fallback: manual resolution for path-like values
     let absolutePath: string | null = null
     if (unquoted.startsWith('/')) {
-      absolutePath = normalizeLinkPath(unquoted.slice(1))
+      absolutePath = normalizeLinkPathBlock(unquoted.slice(1))
     } else if (unquoted.startsWith('./') || unquoted.startsWith('../')) {
-      absolutePath = joinLinkPath(currentDir, unquoted)
+      absolutePath = joinLinkPathBlock(currentDir, unquoted)
     } else if (unquoted.includes('/')) {
-      absolutePath = normalizeLinkPath(unquoted)
+      absolutePath = normalizeLinkPathBlock(unquoted)
     }
 
     if (absolutePath && normalizedCandidateSet.has(absolutePath)) {

@@ -6,7 +6,7 @@ import {
   addSyncExcludedPathPrefix, getSyncSkippedPathPrefixesBlock, getStoredSyncExcludedPathPrefixes, isFolderSyncSkippedBlock, isPathSyncExcluded,
 } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { registerTabDataFoldersBlock, resetTabDataFoldersBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
-import { rewriteMovedPathReferencesOrch } from '@/services/orchestrators/fileSystemOrch'
+import { rewriteMovedPathReferencesOrch } from '@/services/orchestrators/movedPathReferencesOrch'
 import { syncChangedPaths } from '@/services/orchestrators/vaultChangedPathsSyncOrch'
 import { setLastSyncTimestamp, smartSync } from '@/services/orchestrators/vaultSyncOrch'
 

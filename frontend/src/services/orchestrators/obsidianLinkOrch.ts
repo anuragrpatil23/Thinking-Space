@@ -1,3 +1,4 @@
+import { dirnameLinkPathBlock, joinLinkPathBlock, normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
 import {
   buildWikilinkSuggestionsBlock,
   buildThinkingSpaceWikilinkHrefBlock,
@@ -137,37 +138,6 @@ export async function resolveWikilinkTargetOrch(input: {
   })
 }
 
-function normalizeAssetCandidatePathBlock(path: string): string {
-  const sanitized = path.replace(/\\/g, '/').trim()
-  if (!sanitized) return ''
-  const parts = sanitized.split('/').filter(Boolean)
-  const stack: string[] = []
-  for (const part of parts) {
-    if (part === '.') continue
-    if (part === '..') {
-      if (stack.length > 0) stack.pop()
-      continue
-    }
-    stack.push(part)
-  }
-  return stack.join('/')
-}
-
-function dirnameAssetCandidatePathBlock(path: string): string {
-  const normalized = normalizeAssetCandidatePathBlock(path)
-  const idx = normalized.lastIndexOf('/')
-  if (idx < 0) return ''
-  return normalized.slice(0, idx)
-}
-
-function joinAssetCandidatePathBlock(parent: string, child: string): string {
-  const base = normalizeAssetCandidatePathBlock(parent)
-  const rel = child.replace(/\\/g, '/').trim()
-  if (!base) return normalizeAssetCandidatePathBlock(rel)
-  if (!rel) return base
-  return normalizeAssetCandidatePathBlock(`${base}/${rel}`)
-}
-
 // The paths of every file that is not a note, from the list the last sync kept. Read when a picture is first looked for
 // by its name, held for the next one, and let go when a sync writes the list.
 let assetPaths: Promise<string[]> | null = null
@@ -198,15 +168,15 @@ export async function resolveWikilinkAssetTargetOrch(input: {
   const rawPath = parsed.path.trim()
   if (!rawPath) return null
   const normalizedRawPath = rawPath.replace(/\\/g, '/')
-  const currentDir = dirnameAssetCandidatePathBlock(input.currentPath)
+  const currentDir = dirnameLinkPathBlock(input.currentPath)
   const fs = getVaultFS()
 
   const candidates = new Set<string>()
   if (normalizedRawPath.startsWith('/')) {
-    candidates.add(normalizeAssetCandidatePathBlock(normalizedRawPath.slice(1)))
+    candidates.add(normalizeLinkPathBlock(normalizedRawPath.slice(1)))
   } else {
-    candidates.add(joinAssetCandidatePathBlock(currentDir, normalizedRawPath))
-    candidates.add(normalizeAssetCandidatePathBlock(normalizedRawPath))
+    candidates.add(joinLinkPathBlock(currentDir, normalizedRawPath))
+    candidates.add(normalizeLinkPathBlock(normalizedRawPath))
   }
 
   for (const candidate of candidates) {
