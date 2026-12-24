@@ -68,18 +68,14 @@ function modelSupportsThinkingToggleBlock(provider: AiProvider | null, model: st
   return provider === 'opensource-ai' && currentLocalModelBlock(model).profile.hasReasoningMode
 }
 
-export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions): AiAssistRuntimeBlockState {
+/** Which provider and model answer for this scope, and whether the model thinks first. */
+function useAssistSelection(options: UseAiAssistRuntimeBlockOptions) {
   const [aiSelectionLoading, setAiSelectionLoading] = useState(true)
   const [selectedProvider, setSelectedProvider] = useState<AiProvider | null>(null)
   const [selectedModel, setSelectedModelState] = useState<string | null>(null)
   const [providerOptions, setProviderOptions] = useState<AiAssistProviderOption[]>([])
   const [selectedModelOptions, setSelectedModelOptions] = useState<string[]>([])
   const [thinkEnabled, setThinkEnabledState] = useState(true)
-  const [assistRunningAction, setAssistRunningAction] = useState<AiAssistAction | null>(null)
-  const [assistError, setAssistError] = useState<string | null>(null)
-  const [assistResultPill, setAssistResultPill] = useState<AiAssistResultPill | null>(null)
-  const [assistSuggestion, setAssistSuggestion] = useState<RunAiAssistResult | null>(null)
-  const [customPromptHistory, setCustomPromptHistory] = useState<AiAssistPromptHistoryEntryBlock[]>([])
 
   const syncSelection = useCallback(async () => {
     const selection = await resolveAiSelectionOrch({ scope: options.scope })
@@ -128,22 +124,6 @@ export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions)
     }
   }, [syncSelection])
 
-  useEffect(() => {
-    let cancelled = false
-    listAiAssistPromptHistoryOrch(40)
-      .then((entries) => {
-        if (!cancelled) setCustomPromptHistory(entries)
-      })
-      .catch((error) => {
-        if (cancelled) return
-        console.warn('[useAiAssistRuntimeBlock] Failed to load custom prompt history:', error)
-        setCustomPromptHistory([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
   const setThinkEnabled = useCallback((enabled: boolean) => {
     setThinkEnabledState(enabled)
     setSelectedAiThinkingForScopeBlock(options.scope, 'opensource-ai', enabled)
@@ -179,20 +159,75 @@ export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions)
     ))
   }, [options.scope, options.syncedModelScopes, selectedProvider])
 
+  return {
+    aiSelectionLoading,
+    selectedProvider,
+    selectedModel,
+    providerOptions,
+    setSelectedProvider: setSelectedProviderValue,
+    selectedModelOptions,
+    setSelectedModel,
+    thinkEnabled,
+    setThinkEnabled,
+    syncSelection,
+  }
+}
+
+/** The person's own prompts, newest first; one that cannot be kept does not stop the request. */
+function useAssistPromptHistory() {
+  const [customPromptHistory, setCustomPromptHistory] = useState<AiAssistPromptHistoryEntryBlock[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    listAiAssistPromptHistoryOrch(40)
+      .then((entries) => {
+        if (!cancelled) setCustomPromptHistory(entries)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        console.warn('[useAiAssistRuntimeBlock] Failed to load custom prompt history:', error)
+        setCustomPromptHistory([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const rememberPrompt = useCallback(async (prompt: string) => {
+    try {
+      const nextPromptHistory = await recordAiAssistPromptHistoryOrch(prompt)
+      setCustomPromptHistory(nextPromptHistory.slice(0, 40))
+    } catch (historyError) {
+      console.warn('[useAiAssistRuntimeBlock] Failed to persist custom prompt history:', historyError)
+    }
+  }, [])
+
+  return { customPromptHistory, rememberPrompt }
+}
+
+export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions): AiAssistRuntimeBlockState {
+  const { syncSelection, ...selection } = useAssistSelection(options)
+  const { thinkEnabled } = selection
+  const { customPromptHistory, rememberPrompt } = useAssistPromptHistory()
+  const [assistRunningAction, setAssistRunningAction] = useState<AiAssistAction | null>(null)
+  const [assistError, setAssistError] = useState<string | null>(null)
+  const [assistResultPill, setAssistResultPill] = useState<AiAssistResultPill | null>(null)
+  const [assistSuggestion, setAssistSuggestion] = useState<RunAiAssistResult | null>(null)
+
   const runAssistAction = useCallback(async (action: AiAssistAction, content: string, customPrompt?: string) => {
     if (assistRunningAction) return null
-    const normalizedCustomPrompt = (customPrompt ?? '').trim()
-    if (!content.trim()) {
-      setAssistError('Add some text before running AI assist.')
-      setAssistResultPill({ tone: 'error', text: 'Add some text first' })
+    const refuse = (error: string, pill: string) => {
+      setAssistError(error)
+      setAssistResultPill({ tone: 'error', text: pill })
       setAssistSuggestion(null)
       return null
     }
+    const normalizedCustomPrompt = (customPrompt ?? '').trim()
+    if (!content.trim()) {
+      return refuse('Add some text before running AI assist.', 'Add some text first')
+    }
     if (action === 'custom' && !normalizedCustomPrompt) {
-      setAssistError('Add a prompt before running AI assist.')
-      setAssistResultPill({ tone: 'error', text: 'Prompt is required' })
-      setAssistSuggestion(null)
-      return null
+      return refuse('Add a prompt before running AI assist.', 'Prompt is required')
     }
 
     setAssistRunningAction(action)
@@ -202,12 +237,7 @@ export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions)
 
     try {
       if (action === 'custom') {
-        try {
-          const nextPromptHistory = await recordAiAssistPromptHistoryOrch(normalizedCustomPrompt)
-          setCustomPromptHistory(nextPromptHistory.slice(0, 40))
-        } catch (historyError) {
-          console.warn('[useAiAssistRuntimeBlock] Failed to persist custom prompt history:', historyError)
-        }
+        await rememberPrompt(normalizedCustomPrompt)
       }
       const selection = await syncSelection()
       if (!selection) {
@@ -239,7 +269,7 @@ export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions)
     } finally {
       setAssistRunningAction(null)
     }
-  }, [assistRunningAction, options.scope, options.useCase, syncSelection, thinkEnabled])
+  }, [assistRunningAction, options.scope, options.useCase, rememberPrompt, syncSelection, thinkEnabled])
 
   const applyAssistSuggestion = useCallback((onApply: (nextContent: string) => void, overrideContent?: string): boolean => {
     if (!assistSuggestion) return false
@@ -272,16 +302,8 @@ export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions)
   }, [assistResultPill])
 
   return {
-    aiSelectionLoading,
-    selectedProvider,
-    selectedModel,
-    providerOptions,
-    setSelectedProvider: setSelectedProviderValue,
-    selectedModelOptions,
-    setSelectedModel,
-    showThinkToggle: modelSupportsThinkingToggleBlock(selectedProvider, selectedModel),
-    thinkEnabled,
-    setThinkEnabled,
+    ...selection,
+    showThinkToggle: modelSupportsThinkingToggleBlock(selection.selectedProvider, selection.selectedModel),
     assistRunningAction,
     assistError,
     assistResultPill,
