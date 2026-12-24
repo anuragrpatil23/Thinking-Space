@@ -52,7 +52,6 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 
 - Restore drops no line of either text: what is typed is saved first, then the two are joined; a step that cannot keep a text calls it off. Nothing is written before.
 - A restored draft goes only when a save was read back with its text in it. A restore that is undone keeps its draft.
-- At a start on the phone, words of this sitting whose note was never written are in front, in it (`unwrittenDraftBlock`); a file that is there is never touched. The same words are not opened twice.
 - The offer stays until the person chooses. Discard has an Undo.
 - A drawing's draft never goes into a note; tasks go only to To Do mode.
 
@@ -98,6 +97,13 @@ file run in the order they were asked for (`inOrderBlock`). A new note whose wri
 The editor takes over a changed text only once typing rests. A key that comes
 from an editor still behind the page is replayed onto the page's text, never
 put in its place. Nothing is saved before the file has been read.
+
+### Words that were never a file
+
+On the phone the app starts on Home, and after a crash too. But the newest words of this sitting whose note was never
+written open in New Note, in it (`unwrittenDraftBlock`, 2026-12-25). A file that is there is never touched, also one that
+comes meanwhile: that draft is offered. The same words are not opened at two starts in a row, or a note that ends the app
+would trap it.
 
 ### Restoring a draft
 
