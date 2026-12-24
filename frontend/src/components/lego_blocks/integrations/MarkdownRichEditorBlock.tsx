@@ -4,14 +4,15 @@
 //   how it looks                                richEditorThemeBlock
 //   the `/` menu, the `[[` list                 useEditorSlashMenuBlock, useWikilinkPickerBlock
 //   an AI suggestion reviewed in the text       useInlineDiffReviewBlock, inlineDiffWidgetBlock
+//   what CodeMirror is given                    useRichEditorExtensionsBlock
 //   find; undo, format, jump; live preview     useEditorFindBlock, useEditorActionsBlock, richEditorExtensionsBlock
 //   the AI panel, the bars, the right-click menu  Editor…Block.tsx
 // The rules: docs/contracts/EDITOR.md.
 
-import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type ForwardedRef, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { EditorState, Prec, type Extension } from '@codemirror/state'
-import { EditorView, keymap, placeholder as cmPlaceholder } from '@codemirror/view'
+import type { EditorState } from '@codemirror/state'
+import { EditorView } from '@codemirror/view'
 import CodeMirror from '@uiw/react-codemirror'
 
 import { useAiAssistRuntimeBlock } from '@/components/lego_blocks/hooks/integrations/useAiAssistRuntimeBlock'
@@ -21,6 +22,7 @@ import { useEditorSlashMenuBlock } from '@/components/lego_blocks/hooks/shared/u
 import { useEditorTextBlock } from '@/components/lego_blocks/hooks/shared/useEditorTextBlock'
 import { useInlineDiffReviewBlock } from '@/components/lego_blocks/hooks/shared/useInlineDiffReviewBlock'
 import { usePasteAsTableBlock } from '@/components/lego_blocks/hooks/shared/usePasteAsTableBlock'
+import { useRichEditorExtensionsBlock, type RichEditorLookBlock } from '@/components/lego_blocks/hooks/shared/useRichEditorExtensionsBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useWikilinkPickerBlock } from '@/components/lego_blocks/hooks/shared/useWikilinkPickerBlock'
 import EditorAiPanelBlock from '@/components/lego_blocks/integrations/EditorAiPanelBlock'
@@ -30,27 +32,23 @@ import EditorHeaderControlsBlock from '@/components/lego_blocks/integrations/Edi
 import EditorWikilinkPickerBlock from '@/components/lego_blocks/integrations/EditorWikilinkPickerBlock'
 import MarkdownMindmapPanelBlock from '@/components/lego_blocks/integrations/MarkdownMindmapPanelBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
-import { editorBasicSetupBlock } from '@/components/lego_blocks/units/editorBasicSetupBlock'
 import { isIphoneEditorRuntimeBlock } from '@/components/lego_blocks/units/editorCaretThemeBlock'
 import { placeOfCursorHintBlock, type EditorCursorHintBlock } from '@/components/lego_blocks/units/editorCursorHintBlock'
 import { resolveEditorLanguageBlock } from '@/components/lego_blocks/units/editorLanguageBlock'
 import EditorSlashCommandMenuBlock from '@/components/lego_blocks/units/EditorSlashCommandMenuBlock'
 import { stepFindMatchBlock } from '@/components/lego_blocks/units/findMatchLayerBlock'
 import {
-  createFocusTypographyThemeBlock,
   FOCUS_KEYBOARD_INSET_VAR_BLOCK,
   type EditorTypographyProfileBlock,
 } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
-import { keepPlaceOnNewValueBlock } from '@/components/lego_blocks/units/keepPlaceOnNewValueBlock'
-import { editorPointerAndPasteBlock, markdownLivePreviewBlock } from '@/components/lego_blocks/units/richEditorExtensionsBlock'
-import { richEditorThemeBlock } from '@/components/lego_blocks/units/richEditorThemeBlock'
-import { createSelectionMatchLayerBlock } from '@/components/lego_blocks/units/selectionMatchLayerBlock'
 import { cn } from '@/lib/utils'
 import type { AiSettingsScope } from '@/services/lego_blocks/integrations/aiSettingsBlock'
 import { readMarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
 import type { InlineTextDiffSessionBlock } from '@/services/lego_blocks/units/inlineTextDiffBlock'
 import type { NoteFindQuery } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
 import type { StewardMetadataSuggestion } from '@/services/orchestrators/stewardMetadataOrch'
+
+type EditorActions = ReturnType<typeof useEditorActionsBlock>
 
 interface MarkdownRichEditorBlockProps {
   value: string
@@ -161,67 +159,16 @@ export interface MarkdownRichEditorBlockHandle {
   focus: (atEnd?: boolean) => void
 }
 
-const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, MarkdownRichEditorBlockProps>(function MarkdownRichEditorBlock({
-  value: fileText,
-  onChange: onFileTextChange,
-  valueTurn,
-  findQuery,
-  onFindMatches,
-  onFindRequest,
-  onSaveRequest,
-  currentPath = '',
-  languagePath,
-  className,
-  editorClassName,
-  toolbarClassName,
-  placeholder = 'Write markdown…',
-  compactMobile = false,
-  toolbarAlwaysVisible = false,
-  headerControlsContainer = null,
-  headerControlsLayout = 'bar',
-  headerMindmap = true,
-  initialCursorHint = null,
-  onOpenWikilink,
-  enableFormattingToolbar = true,
-  enableAiAssist = true,
-  aiPanelOpen: controlledAiPanelOpen,
-  defaultAiPanelOpen = false,
-  onAiPanelOpenChange,
-  aiAssistScope = 'markdown_editor',
-  aiAssistUseCase = 'markdown.assist',
-  aiAssistHelperText,
-  aiAssistDisabled = false,
-  aiStewardEnabled = true,
-  aiStewardFilePath,
-  onAiStewardApplySuggestion,
-  relatedThoughtsEnabled = true,
-  relatedThoughtsSourceFilePath,
-  relatedThoughtsLimit = 6,
-  relatedThoughtsMinChars = 24,
-  onRelatedThoughtOpenPath,
-  onRelatedThoughtOpenPathInNewTab,
-  typographyProfile = 'default',
-  focusKeyboardInsetPx = 0,
-  onReady,
-}, ref) {
+/** Which grammar and which look a file gets. */
+function useEditorLook(path: string, typographyProfile: EditorTypographyProfileBlock): RichEditorLookBlock {
   const { layout } = useUILayoutBlock()
-  const { resolvedColorMode } = useUIThemeBlock()
-  const editorCanvasClassName = resolvedColorMode === 'dark' ? 'bg-background' : 'bg-white'
   const isIphoneRuntime = useMemo(
     () => isIphoneEditorRuntimeBlock(layout),
     [layout.mode, layout.surface],
   )
-  const editorViewRef = useRef<EditorView | null>(null)
-  const currentPathRef = useRef(currentPath)
-  useEffect(() => { currentPathRef.current = currentPath }, [currentPath])
-  // Read through a ref so the keymap extension never has to be rebuilt (which
-  // would tear down and remount the editor state) when the handler identity
-  // changes.
-  const onSaveRequestRef = useRef(onSaveRequest)
-  useEffect(() => { onSaveRequestRef.current = onSaveRequest }, [onSaveRequest])
   // One editor engine, per-file-type grammar: markdown files get the markdown
   // grammar + live-preview decorations, code files get real highlighting.
-  const editorLanguage = useMemo(() => resolveEditorLanguageBlock(languagePath ?? currentPath), [languagePath, currentPath])
+  const editorLanguage = useMemo(() => resolveEditorLanguageBlock(path), [path])
   // Live-preview markdown should LOOK like the document, not a code editor:
   // prose font + view-mode spacing, no gutters. Code files keep the editor feel.
   // Focus typography applies to markdown only — a code file in the New Note
@@ -229,46 +176,22 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   const focusProfile = typographyProfile === 'focus' && editorLanguage.kind === 'markdown'
   const proseEditing = editorLanguage.kind === 'markdown'
     && readMarkdownEditorSettingsBlock().livePreviewSyntaxHiding
-  const onOpenWikilinkRef = useRef(onOpenWikilink)
-  useEffect(() => { onOpenWikilinkRef.current = onOpenWikilink }, [onOpenWikilink])
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; hasSelection: boolean } | null>(null)
-  const [toolbarOpen, setToolbarOpen] = useState(false)
-  const [currentCursorLine, setCurrentCursorLine] = useState(1)
+  return { editorLanguage, isMarkdown: editorLanguage.kind === 'markdown', focusProfile, proseEditing, isIphoneRuntime }
+}
+
+/** The AI panel's own open state, unless its host holds it. */
+function useAiPanelOpen(controlledAiPanelOpen: boolean | undefined, defaultAiPanelOpen: boolean, onAiPanelOpenChange: ((open: boolean) => void) | undefined) {
   const [internalAiPanelOpen, setInternalAiPanelOpen] = useState(defaultAiPanelOpen)
-  const editorRootRef = useRef<HTMLDivElement | null>(null)
-  const [mindmapPanelOpen, setMindmapPanelOpen] = useState(false)
-  const [inlineDiffSession, setInlineDiffSession] = useState<InlineTextDiffSessionBlock | null>(null)
-  const assist = useAiAssistRuntimeBlock({
-    scope: aiAssistScope,
-    useCase: aiAssistUseCase,
-    syncedModelScopes: aiStewardEnabled ? ['steward_metadata'] : undefined,
-    syncedProviderScopes: aiStewardEnabled ? ['steward_metadata'] : undefined,
-  })
-
-  const aiPanelOpen = controlledAiPanelOpen ?? internalAiPanelOpen
-  const { value, codeMirrorValue, onChange, takeTyped, onEditorMade } = useEditorTextBlock({
-    fileText, valueTurn, onFileTextChange, editorViewRef,
-    followsTyping: aiPanelOpen || mindmapPanelOpen || inlineDiffSession !== null,
-  })
-  const review = useInlineDiffReviewBlock({
-    session: inlineDiffSession, setSession: setInlineDiffSession, value, onChange, editorViewRef,
-  })
-  const { render: inlineDiffRender, decorations: inlineDiffDecorations } = review
-  const showToolbar = enableFormattingToolbar && (toolbarAlwaysVisible || toolbarOpen)
-  const stewardFilePath = (aiStewardFilePath ?? currentPath ?? '').trim()
-  const normalizedPath = currentPath.trim()
-  const supportsMindmap = normalizedPath.length > 0
-    && /\.md$/i.test(normalizedPath)
-    && !/\.excalidraw\.md$/i.test(normalizedPath)
-
   const setAiPanelOpen = useCallback((open: boolean) => {
     if (controlledAiPanelOpen === undefined) {
       setInternalAiPanelOpen(open)
     }
     onAiPanelOpenChange?.(open)
   }, [controlledAiPanelOpen, onAiPanelOpenChange])
+  return [controlledAiPanelOpen ?? internalAiPanelOpen, setAiPanelOpen] as const
+}
 
-  const { undoEdit, redoEdit, applyPatch, jumpToHeadingLine } = useEditorActionsBlock(editorViewRef)
+function useEditorHandle(ref: ForwardedRef<MarkdownRichEditorBlockHandle>, editorViewRef: RefObject<EditorView | null>, { undoEdit, redoEdit }: EditorActions) {
   useImperativeHandle(ref, () => ({
     stepFind: (direction: 1 | -1) => {
       const view = editorViewRef.current
@@ -282,83 +205,32 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
       view?.focus()
     },
   }))
+}
 
-  const isMarkdown = editorLanguage.kind === 'markdown'
-  const slash = useEditorSlashMenuBlock({ enabled: isMarkdown, editorViewRef, editorRootRef, applyPatch })
-  const wikilink = useWikilinkPickerBlock({ enabled: isMarkdown, currentPath, editorViewRef })
+/** Puts the caret where the page was clicked, and that line in the middle. */
+function putCaretAt(view: EditorView, hint: EditorCursorHintBlock) {
+  const anchor = placeOfCursorHintBlock(view.state.doc.toString(), hint)
+  if (anchor === null) return
+  view.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: 'center' }) })
+  view.focus()
+}
 
-  const find = useEditorFindBlock({ findQuery, onFindMatches, onFindRequest, editorViewRef })
+type HeaderControlsProps = ComponentProps<typeof EditorHeaderControlsBlock>
 
-  const extensions = useMemo(() => {
-    const uiTheme = richEditorThemeBlock({ compactMobile, focusProfile, isIphoneRuntime, proseEditing })
-    // After uiTheme, so the profile's measure, font and padding win and the rest stays.
-    const focusTheme = focusProfile ? [createFocusTypographyThemeBlock({ compact: compactMobile })] : []
-
-    const nextExtensions: Extension[] = [
-      editorLanguage.extension,
-      EditorView.lineWrapping,
-      keepPlaceOnNewValueBlock,
-      cmPlaceholder(placeholder),
-      uiTheme,
-      // Same highlight as `highlightSelectionMatches`, painted underneath the
-      // text instead of wrapped around it — see the block for why the built-in
-      // made the line reflow. `basicSetup` turns the built-in off below.
-      createSelectionMatchLayerBlock(),
-      ...(inlineDiffRender ? [EditorState.readOnly.of(true)] : []),
-      ...(inlineDiffDecorations ? [EditorView.decorations.of(inlineDiffDecorations)] : []),
-      EditorView.updateListener.of((update) => {
-        const nextLine = update.state.doc.lineAt(update.state.selection.main.head).number
-        setCurrentCursorLine((prev) => (prev === nextLine ? prev : nextLine))
-      }),
-      slash.listener,
-      wikilink.listener,
-      editorPointerAndPasteBlock({ currentPathRef, onOpenWikilinkRef, onContextMenu: setContextMenu }),
-      slash.keys,
-      Prec.highest(keymap.of([
-        {
-          // `Mod-` is Cmd on macOS and Ctrl elsewhere. Returning true consumes
-          // the event, which is what stops Electron opening its own save
-          // dialog over the top of the note.
-          key: 'Mod-s',
-          run: () => {
-            const handler = onSaveRequestRef.current
-            if (!handler) return false
-            handler()
-            return true
-          },
-        },
-      ])),
-      EditorView.contentAttributes.of({ 'aria-label': 'Note text' }),
-      ...(isMarkdown ? [markdownLivePreviewBlock({ focusProfile, currentPathRef })] : []),
-      ...focusTheme,
-      ...(find ? [find] : []),
-    ]
-    return nextExtensions
-    // `focusKeyboardInsetPx` is deliberately NOT a dependency: every identity
-    // change here costs a full `StateEffect.reconfigure` (react-codemirror
-    // reconfigures whenever the extension array changes), which recompiles
-    // every theme in the set and mounts another `<style>` element. The
-    // keyboard inset moves several times per keyboard animation, so wiring it
-    // in here stalled the first tap and leaked stylesheets for the rest of the
-    // session. It rides `FOCUS_KEYBOARD_INSET_VAR_BLOCK` on the root instead.
-  }, [compactMobile, editorLanguage, isIphoneRuntime, proseEditing, focusProfile, inlineDiffDecorations, inlineDiffRender, placeholder, find, isMarkdown, slash.keys, slash.listener, wikilink.listener])
-
-  const { clearAssistState } = assist
-  const hasAssistResult = Boolean(assist.assistSuggestion || assist.assistError)
-  const handleEditorChange = useCallback((next: string, update: { startState: EditorState }) => {
-    takeTyped(next, () => update.startState.doc.toString())
-    if (hasAssistResult) clearAssistState()
-  }, [clearAssistState, hasAssistResult, takeTyped])
-
-  usePasteAsTableBlock(editorViewRef)
-
-  const basicSetup = useMemo(() => editorBasicSetupBlock({ isIphoneRuntime, proseEditing }), [isIphoneRuntime, proseEditing])
-
-  const panels = {
-    ai: enableAiAssist ? { isOpen: aiPanelOpen, toggle: () => setAiPanelOpen(!aiPanelOpen) } : null,
-    mindmap: supportsMindmap ? { isOpen: mindmapPanelOpen, toggle: () => setMindmapPanelOpen(prev => !prev) } : null,
-  }
-  const headerControlsBlock = (enableFormattingToolbar && !toolbarAlwaysVisible) ? (
+/** The controls over the text, here or in the host's own bar, and the formatting bar they open. */
+function EditorBars({ settings, panels, text, currentLine, actions }: {
+  settings: MarkdownRichEditorBlockProps
+  panels: { ai: HeaderControlsProps['ai']; mindmap: HeaderControlsProps['mindmap'] }
+  text: string
+  currentLine: number
+  actions: EditorActions
+}) {
+  const { enableFormattingToolbar = true, toolbarClassName, compactMobile = false, toolbarAlwaysVisible = false, headerControlsContainer = null, headerControlsLayout = 'bar', headerMindmap = true } = settings
+  const { undoEdit, redoEdit, applyPatch, jumpToHeadingLine } = actions
+  const [toolbarOpen, setToolbarOpen] = useState(false)
+  if (!enableFormattingToolbar) return null
+  const showToolbar = toolbarAlwaysVisible || toolbarOpen
+  const headerControlsBlock = !toolbarAlwaysVisible ? (
     <EditorHeaderControlsBlock
       ai={showToolbar ? null : panels.ai}
       mindmap={showToolbar || !headerMindmap ? null : panels.mindmap}
@@ -369,13 +241,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   ) : null
 
   return (
-    <div
-      ref={editorRootRef}
-      className={cn('ltm-markdown-rich-editor relative flex min-h-0 flex-col', editorCanvasClassName, className)}
-      style={focusProfile
-        ? { [FOCUS_KEYBOARD_INSET_VAR_BLOCK]: `${Math.max(0, Math.round(focusKeyboardInsetPx))}px` } as CSSProperties
-        : undefined}
-    >
+    <>
       {headerControlsBlock && (
         headerControlsContainer
           ? createPortal(headerControlsBlock, headerControlsContainer)
@@ -384,8 +250,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
 
       {showToolbar && (
         <EditorFormattingBarBlock
-          text={value}
-          currentLine={currentCursorLine}
+          text={text}
+          currentLine={currentLine}
           compactMobile={compactMobile}
           className={toolbarClassName}
           applyPatch={applyPatch}
@@ -395,6 +261,131 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
           {...panels}
         />
       )}
+    </>
+  )
+}
+
+/** The AI panel: help with the text, the steward, and related thoughts. */
+function EditorAiPart({ settings, text, onTextChange, assist, review }: Pick<ComponentProps<typeof EditorAiPanelBlock>, 'text' | 'onTextChange' | 'assist' | 'review'> & { settings: MarkdownRichEditorBlockProps }) {
+  const {
+    currentPath = '', aiAssistHelperText, aiAssistDisabled = false,
+    aiStewardEnabled = true, aiStewardFilePath, onAiStewardApplySuggestion,
+    relatedThoughtsEnabled = true, relatedThoughtsSourceFilePath, relatedThoughtsLimit = 6, relatedThoughtsMinChars = 24,
+    onRelatedThoughtOpenPath, onRelatedThoughtOpenPathInNewTab,
+  } = settings
+  const stewardFilePath = (aiStewardFilePath ?? currentPath).trim()
+  return (
+    <EditorAiPanelBlock
+      text={text}
+      onTextChange={onTextChange}
+      assist={assist}
+      review={review}
+      disabled={aiAssistDisabled}
+      helperText={aiAssistHelperText}
+      steward={aiStewardEnabled ? { filePath: stewardFilePath, onApplySuggestion: onAiStewardApplySuggestion } : null}
+      related={relatedThoughtsEnabled ? {
+        sourceFilePath: (relatedThoughtsSourceFilePath ?? stewardFilePath).trim() || undefined,
+        limit: relatedThoughtsLimit,
+        minChars: relatedThoughtsMinChars,
+        onOpenPath: onRelatedThoughtOpenPath,
+        onOpenPathInNewTab: onRelatedThoughtOpenPathInNewTab,
+      } : null}
+    />
+  )
+}
+
+const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, MarkdownRichEditorBlockProps>(function MarkdownRichEditorBlock(props, ref) {
+  const {
+    value: fileText,
+    onChange: onFileTextChange,
+    valueTurn,
+    findQuery,
+    onFindMatches,
+    onFindRequest,
+    onSaveRequest,
+    currentPath = '',
+    languagePath,
+    className,
+    editorClassName,
+    placeholder = 'Write markdown…',
+    compactMobile = false,
+    initialCursorHint = null,
+    onOpenWikilink,
+    enableAiAssist = true,
+    aiPanelOpen: controlledAiPanelOpen,
+    defaultAiPanelOpen = false,
+    onAiPanelOpenChange,
+    aiAssistScope = 'markdown_editor',
+    aiAssistUseCase = 'markdown.assist',
+    aiStewardEnabled = true,
+    typographyProfile = 'default',
+    focusKeyboardInsetPx = 0,
+    onReady,
+  } = props
+  const { resolvedColorMode } = useUIThemeBlock()
+  const editorCanvasClassName = resolvedColorMode === 'dark' ? 'bg-background' : 'bg-white'
+  const editorViewRef = useRef<EditorView | null>(null)
+  const look = useEditorLook(languagePath ?? currentPath, typographyProfile)
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; hasSelection: boolean } | null>(null)
+  const [currentCursorLine, setCurrentCursorLine] = useState(1)
+  const [aiPanelOpen, setAiPanelOpen] = useAiPanelOpen(controlledAiPanelOpen, defaultAiPanelOpen, onAiPanelOpenChange)
+  const editorRootRef = useRef<HTMLDivElement | null>(null)
+  const [mindmapPanelOpen, setMindmapPanelOpen] = useState(false)
+  const [inlineDiffSession, setInlineDiffSession] = useState<InlineTextDiffSessionBlock | null>(null)
+  const assist = useAiAssistRuntimeBlock({
+    scope: aiAssistScope,
+    useCase: aiAssistUseCase,
+    syncedModelScopes: aiStewardEnabled ? ['steward_metadata'] : undefined,
+    syncedProviderScopes: aiStewardEnabled ? ['steward_metadata'] : undefined,
+  })
+
+  const { value, codeMirrorValue, onChange, takeTyped, onEditorMade } = useEditorTextBlock({
+    fileText, valueTurn, onFileTextChange, editorViewRef,
+    followsTyping: aiPanelOpen || mindmapPanelOpen || inlineDiffSession !== null,
+  })
+  const review = useInlineDiffReviewBlock({
+    session: inlineDiffSession, setSession: setInlineDiffSession, value, onChange, editorViewRef,
+  })
+  const normalizedPath = currentPath.trim()
+  const supportsMindmap = normalizedPath.length > 0
+    && /\.md$/i.test(normalizedPath)
+    && !/\.excalidraw\.md$/i.test(normalizedPath)
+
+  const actions = useEditorActionsBlock(editorViewRef)
+  useEditorHandle(ref, editorViewRef, actions)
+
+  const slash = useEditorSlashMenuBlock({ enabled: look.isMarkdown, editorViewRef, editorRootRef, applyPatch: actions.applyPatch })
+  const wikilink = useWikilinkPickerBlock({ enabled: look.isMarkdown, currentPath, editorViewRef })
+
+  const find = useEditorFindBlock({ findQuery, onFindMatches, onFindRequest, editorViewRef })
+
+  const { extensions, basicSetup } = useRichEditorExtensionsBlock({
+    look, compactMobile, placeholder, currentPath, onSaveRequest, onOpenWikilink, review, slash, wikilink, find,
+    onContextMenu: setContextMenu, onCursorLine: setCurrentCursorLine,
+  })
+
+  const { clearAssistState } = assist
+  const hasAssistResult = Boolean(assist.assistSuggestion || assist.assistError)
+  const handleEditorChange = useCallback((next: string, update: { startState: EditorState }) => {
+    takeTyped(next, () => update.startState.doc.toString())
+    if (hasAssistResult) clearAssistState()
+  }, [clearAssistState, hasAssistResult, takeTyped])
+
+  usePasteAsTableBlock(editorViewRef)
+
+  const panels = {
+    ai: enableAiAssist ? { isOpen: aiPanelOpen, toggle: () => setAiPanelOpen(!aiPanelOpen) } : null,
+    mindmap: supportsMindmap ? { isOpen: mindmapPanelOpen, toggle: () => setMindmapPanelOpen(prev => !prev) } : null,
+  }
+  return (
+    <div
+      ref={editorRootRef}
+      className={cn('ltm-markdown-rich-editor relative flex min-h-0 flex-col', editorCanvasClassName, className)}
+      style={look.focusProfile
+        ? { [FOCUS_KEYBOARD_INSET_VAR_BLOCK]: `${Math.max(0, Math.round(focusKeyboardInsetPx))}px` } as CSSProperties
+        : undefined}
+    >
+      <EditorBars settings={props} panels={panels} text={value} currentLine={currentCursorLine} actions={actions} />
 
       <MarkdownMindmapPanelBlock
         inputPath={normalizedPath}
@@ -402,24 +393,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
         open={supportsMindmap && mindmapPanelOpen}
       />
 
-      {enableAiAssist && aiPanelOpen && (
-        <EditorAiPanelBlock
-          text={value}
-          onTextChange={onChange}
-          assist={assist}
-          review={review}
-          disabled={aiAssistDisabled}
-          helperText={aiAssistHelperText}
-          steward={aiStewardEnabled ? { filePath: stewardFilePath, onApplySuggestion: onAiStewardApplySuggestion } : null}
-          related={relatedThoughtsEnabled ? {
-            sourceFilePath: (relatedThoughtsSourceFilePath ?? stewardFilePath).trim() || undefined,
-            limit: relatedThoughtsLimit,
-            minChars: relatedThoughtsMinChars,
-            onOpenPath: onRelatedThoughtOpenPath,
-            onOpenPathInNewTab: onRelatedThoughtOpenPathInNewTab,
-          } : null}
-        />
-      )}
+      {enableAiAssist && aiPanelOpen && <EditorAiPart settings={props} text={value} onTextChange={onChange} assist={assist} review={review} />}
 
       <div className={cn('ltm-markdown-rich-editor-surface flex min-h-0 flex-1 flex-col overflow-hidden', editorCanvasClassName, editorClassName)}>
         <CodeMirror
@@ -434,11 +408,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
             onEditorMade(view)
             // Edit pressed with the keyboard: the button is gone, and typing goes to the note
             if (document.activeElement === document.body && document.documentElement.hasAttribute('data-keyboard-nav')) view.focus()
-            const anchor = initialCursorHint ? placeOfCursorHintBlock(view.state.doc.toString(), initialCursorHint) : null
-            if (anchor !== null) {
-              view.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: 'center' }) })
-              view.focus()
-            }
+            if (initialCursorHint) putCaretAt(view, initialCursorHint)
             setCurrentCursorLine(view.state.doc.lineAt(view.state.selection.main.head).number)
             onReady?.()
           }}
@@ -447,7 +417,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
       </div>
 
       {contextMenu && (
-        <EditorContextMenuBlock {...contextMenu} editorViewRef={editorViewRef} applyPatch={applyPatch} onClose={() => setContextMenu(null)} />
+        <EditorContextMenuBlock {...contextMenu} editorViewRef={editorViewRef} applyPatch={actions.applyPatch} onClose={() => setContextMenu(null)} />
       )}
 
       {slash.menu && <EditorSlashCommandMenuBlock {...slash.menu} />}

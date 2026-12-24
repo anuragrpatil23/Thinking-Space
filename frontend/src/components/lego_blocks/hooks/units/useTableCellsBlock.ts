@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
-import { copiedTableBlock, copiedTableTextInTurnsBlock, TABLE_COPY_AT_ONCE_BLOCK } from '@/services/lego_blocks/units/tableCopyBlock'
-import { createTableSelectionStoreBlock, isInTableSelectionBlock, moveTableSelectionBlock, tableSelectionBoxBlock, type TableSelectionBlock, type TableSelectionStoreBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
+import { createTableCellsCopyBlock } from '@/components/lego_blocks/units/tableCellsCopyBlock'
+import { dragTableCellsBlock } from '@/components/lego_blocks/units/tableCellsDragBlock'
+import { pressTableCellsKeyBlock } from '@/components/lego_blocks/units/tableCellsKeysBlock'
+import { tableCellAtBlock, tableHasKeyboardBlock, type TableCellEditsBlock, type TableCellsNowBlock } from '@/components/lego_blocks/units/tableCellsPartsBlock'
+import { createTableSelectionStoreBlock, isInTableSelectionBlock, type TableSelectionBlock, type TableSelectionStoreBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 import type { TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
 /** What lies in a cell and answers a press itself. */
@@ -31,16 +34,6 @@ export interface TableCellsBlock {
     onCopy: (event: ClipboardEvent) => void
     onPaste: (event: ClipboardEvent) => void
   }
-}
-
-/** What can be done to cells in a table that lets them be changed. */
-export interface TableCellEditsBlock {
-  /** Opens a cell for typing, with what was typed already; false where it cannot be changed. */
-  start: (line: number, column: number, typed?: string) => boolean
-  paste: (text: string) => void
-  empty: () => void
-  undo: () => void
-  redo: () => void
 }
 
 /** How long a line in the bar stands by itself. */
@@ -74,7 +67,7 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
 }): TableCellsBlock {
   const [store] = useState(createTableSelectionStoreBlock)
   const [said, setSaid] = useState('')
-  const latest = useRef({ lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, edits })
+  const latest = useRef<TableCellsNowBlock>({ lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, edits })
   latest.current = { lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, edits }
   const isFollowing = useRef(false)
   useEffect(() => {
@@ -105,105 +98,10 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
   }, [enabled, store, box])
 
   const cells = useMemo((): Omit<TableCellsBlock, 'said'> => {
-    const cellAt: TableCellsBlock['cellAt'] = (target) => {
-      const cell = target instanceof Element ? target.closest<HTMLTableCellElement>('td[data-col]') : null
-      const row = cell?.closest<HTMLElement>('tr[data-line]')
-      return cell && row && box.current?.contains(cell) ? { line: Number(row.dataset.line), column: Number(cell.dataset.col), cell } : null
-    }
-    // A copy and a paste come from where the page's caret last was, which may be something inside the box that has the keyboard.
-    const hasKeyboard = (target: EventTarget) => target === box.current || document.activeElement === box.current
-    const block = () => {
-      const at = store.get()
-      return at && tableSelectionBoxBlock(at)
-    }
-    const read = (withHeadings: boolean) => {
-      const { top, bottom, left, right } = block()!
-      const rows: TableStoredValueBlock[][] = withHeadings ? [latest.current.headings.slice(left, right + 1)] : []
-      for (let line = top; line <= bottom; line += 1) {
-        const values = latest.current.valuesAt(line, left, right)
-        if (values) rows.push(values)
-      }
-      return rows
-    }
-    const sizeOf = () => {
-      const at = block()
-      return at ? (at.bottom - at.top + 1) * (at.right - at.left + 1) : 0
-    }
-    const say = (count: number) => {
-      setSaid(count === 1 ? 'Copied 1 cell' : `Copied ${count.toLocaleString()} cells`)
-      // Once, so that the eye sees what was taken.
-      box.current?.querySelectorAll('[data-table-block]').forEach(mark => mark.animate?.({ opacity: [1, 0.35, 1] }, { duration: 260 }))
-    }
-    const cellsIn = (rows: TableStoredValueBlock[][], withHeadings: boolean) => rows.slice(withHeadings ? 1 : 0).reduce((sum, row) => sum + row.length, 0)
-    /** A block too large to build in one go: text only, in turns. */
-    const copyInTurns = (withHeadings: boolean) => {
-      const { top, bottom, left, right } = block()!
-      const { valuesAt: valuesNow, headings: names } = latest.current
-      setSaid('Copying…')
-      let count = 0
-      copiedTableTextInTurnsBlock(bottom - top + 1, (at) => {
-        const values = valuesNow(top + at, left, right)
-        count += values?.length ?? 0
-        return values
-      }).then(text => navigator.clipboard.writeText(withHeadings ? `${names.slice(left, right + 1).join('\t')}\n${text}` : text))
-        .then(() => say(count), () => setSaid('That could not be copied. Select fewer cells and try again.'))
-    }
-    const copy = (withHeadings: boolean) => {
-      if (!block()) return
-      if (sizeOf() > TABLE_COPY_AT_ONCE_BLOCK) { copyInTurns(withHeadings); return }
-      const rows = read(withHeadings)
-      const { text, html } = copiedTableBlock(rows)
-      const written = typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write
-        ? navigator.clipboard.writeText(text)
-        : navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })])
-      written.then(() => say(cellsIn(rows, withHeadings)), () => setSaid('That could not be copied. Press ⌘C.'))
-    }
-
-    // While the pointer is down and beyond the box's edge, the table goes on
-    // scrolling and the block with it. Runs only then (docs/contracts/ENERGY.md).
-    let dragged = false
-    const drag = (start: { line: number; column: number }) => {
-      const pointer = { x: 0, y: 0 }
-      let frame = 0
-      const to = (target: Element | null) => {
-        const at = cellAt(target)
-        if (!at || (!dragged && at.line === start.line && at.column === start.column)) return
-        if (inText) {
-          if (!dragged) box.current?.focus({ preventScroll: true })
-          window.getSelection()?.removeAllRanges()
-        }
-        dragged = true
-        store.set({ ...start, toLine: at.line, toColumn: at.column })
-      }
-      const pull = () => {
-        frame = 0
-        const edge = box.current
-        if (!edge || !dragged) return
-        const seen = edge.getBoundingClientRect()
-        const beyond = (at: number, low: number, high: number) => (at > high - 12 ? at - high + 12 : at < low + 12 ? at - low - 12 : 0)
-        const down = beyond(pointer.y, Math.max(seen.top, 0), Math.min(seen.bottom, window.innerHeight))
-        const along = beyond(pointer.x, seen.left, seen.right)
-        if (!down && !along) return
-        edge.scrollBy(Math.max(-40, Math.min(40, along)), Math.max(-40, Math.min(40, down)))
-        to(document.elementFromPoint(Math.max(seen.left + 4, Math.min(seen.right - 4, pointer.x)), Math.max(seen.top + 4, Math.min(seen.bottom - 4, pointer.y))))
-        frame = requestAnimationFrame(pull)
-      }
-      const onMove = (event: PointerEvent) => {
-        pointer.x = event.clientX
-        pointer.y = event.clientY
-        to(event.target instanceof Element ? event.target : null)
-        if (!frame) frame = requestAnimationFrame(pull)
-      }
-      const onUp = () => {
-        if (frame) cancelAnimationFrame(frame)
-        window.removeEventListener('pointermove', onMove)
-        window.removeEventListener('pointerup', onUp)
-        window.removeEventListener('pointercancel', onUp)
-      }
-      window.addEventListener('pointermove', onMove)
-      window.addEventListener('pointerup', onUp)
-      window.addEventListener('pointercancel', onUp)
-    }
+    const parts = { box, store, latest }
+    const press = { dragged: false }
+    const cellAt: TableCellsBlock['cellAt'] = target => tableCellAtBlock(box, target)
+    const { copy, onCopy } = createTableCellsCopyBlock(parts, setSaid)
 
     return {
       store,
@@ -217,25 +115,25 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
       },
       handlers: {
         onPointerDown: (event) => {
-          dragged = false
+          press.dragged = false
           if (!enabled || event.button !== 0 || !(event.target instanceof Element) || event.target.closest(OWN_PRESS)) return
           const at = cellAt(event.target)
           if (!at) return
           const now = store.get()
           // On a Mac this is the right-click: the menu that follows is for what is selected.
           if (event.ctrlKey && now && isInTableSelectionBlock(now, at.line, at.column)) return
-          if (event.shiftKey && now) { event.preventDefault(); store.set({ ...now, toLine: at.line, toColumn: at.column }); dragged = true }
+          if (event.shiftKey && now) { event.preventDefault(); store.set({ ...now, toLine: at.line, toColumn: at.column }); press.dragged = true }
           // A press on the name opens the row when it is let go there; only a drag from it selects.
           else if (inText) store.set(null)
           else if (at.cell.dataset.opens === undefined) store.set({ line: at.line, column: at.column, toLine: at.line, toColumn: at.column })
-          if (!inText || dragged) box.current?.focus({ preventScroll: true })
+          if (!inText || press.dragged) box.current?.focus({ preventScroll: true })
           // A finger scrolls; it does not drag a block.
-          if (event.pointerType !== 'touch') drag({ line: at.line, column: at.column })
+          if (event.pointerType !== 'touch') dragTableCellsBlock(parts, { line: at.line, column: at.column }, press, inText)
         },
         // The click that ends a drag is not a click on the row.
         onClickCapture: (event) => {
-          if (!dragged) return
-          dragged = false
+          if (!press.dragged) return
+          press.dragged = false
           event.preventDefault()
           event.stopPropagation()
         },
@@ -244,57 +142,13 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
           const at = cellAt(event.target)
           if (at && at.cell.dataset.opens === undefined && !latest.current.edits?.start(at.line, at.column)) latest.current.onOpen(at.line)
         },
-        onKeyDown: (event) => {
-          if (!enabled || event.target !== box.current || event.altKey) return
-          const now = store.get()
-          const isMeta = event.metaKey || event.ctrlKey
-          const { lines: count, columns: width, isRow: holds, edits: change } = latest.current
-          if (change && isMeta && event.key.toLowerCase() === 'z') {
-            event.preventDefault()
-            if (event.shiftKey) change.redo()
-            else change.undo()
-            return
-          }
-          if (isMeta && event.key.toLowerCase() === 'a') {
-            if (!count || !width) return
-            event.preventDefault()
-            store.set({ line: 0, column: 0, toLine: count - 1, toColumn: width - 1 })
-            return
-          }
-          if (/^(Arrow(Up|Down|Left|Right)|Page(Up|Down))$/.test(event.key)) {
-            const page = Math.max(1, Math.floor((box.current?.clientHeight ?? 400) / 40) - 1)
-            const next = moveTableSelectionBlock(now, event.key, { lines: count, columns: width, isRow: holds, far: isMeta, extend: event.shiftKey, page })
-            event.preventDefault()
-            event.stopPropagation()
-            if (!next) return
-            store.set(next)
-            latest.current.reveal(next.toLine, next.toColumn)
-            return
-          }
-          if (!now || isMeta) return
-          if (event.key === 'Enter') { event.preventDefault(); latest.current.onOpen(now.toLine) }
-          else if (change && event.key === 'F2') { event.preventDefault(); change.start(now.toLine, now.toColumn) }
-          else if (change && (event.key === 'Delete' || event.key === 'Backspace')) { event.preventDefault(); change.empty() }
-          else if (event.key === ' ') { event.preventDefault(); latest.current.onLook(now.toLine) }
-          else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); store.set(null) }
-          // A letter or a figure begins the cell anew, as in a sheet.
-          else if (change && event.key.length === 1 && !event.nativeEvent.isComposing && change.start(now.toLine, now.toColumn, event.key)) event.preventDefault()
-        },
+        onKeyDown: (event) => { if (enabled) pressTableCellsKeyBlock(parts, event) },
         onPaste: (event) => {
-          if (!enabled || !latest.current.edits || !hasKeyboard(event.target) || !block()) return
+          if (!enabled || !latest.current.edits || !tableHasKeyboardBlock(box, event.target) || !store.get()) return
           event.preventDefault()
           latest.current.edits.paste(event.clipboardData.getData('text/plain'))
         },
-        onCopy: (event) => {
-          if (!enabled || !hasKeyboard(event.target) || !block()) return
-          event.preventDefault()
-          if (sizeOf() > TABLE_COPY_AT_ONCE_BLOCK) { copyInTurns(false); return }
-          const rows = read(false)
-          const { text, html } = copiedTableBlock(rows)
-          event.clipboardData.setData('text/plain', text)
-          event.clipboardData.setData('text/html', html)
-          say(cellsIn(rows, false))
-        },
+        onCopy: (event) => { if (enabled) onCopy(event) },
       },
     }
   }, [enabled, store, box, inText])
