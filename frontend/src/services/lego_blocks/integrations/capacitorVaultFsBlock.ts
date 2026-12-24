@@ -318,8 +318,8 @@ export class CapacitorVaultFS implements VaultFS {
     const safePath = assertValidVaultPathBlock('mkdir', path, { allowEmpty: true })
     const { Filesystem } = await import('@capacitor/filesystem')
     const opts = await this.fsOpts(safePath)
-    const exists = await this.exists(safePath).catch(() => false)
-    if (exists) return
+    // Throws when the vault's folder is gone: the plugin would make that again too, empty, on the way to this one.
+    if (!(await this.isMissing(safePath))) return
     try {
       await Filesystem.mkdir({ ...opts, recursive: true })
     } catch (error) {

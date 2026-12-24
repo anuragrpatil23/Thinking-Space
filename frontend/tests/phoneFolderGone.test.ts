@@ -8,7 +8,7 @@ import { setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { getVaultFileIndexPaths } from '@/services/lego_blocks/integrations/dbBlock'
 import { incrementalSync } from '@/services/orchestrators/vaultSyncOrch'
 
-const shell = vi.hoisted(() => ({ gone: false }))
+const shell = vi.hoisted(() => ({ gone: false, made: [] as string[] }))
 vi.mock('@capacitor/core', async original => ({
   ...await original<object>(),
   registerPlugin: () => ({
@@ -19,8 +19,7 @@ vi.mock('@capacitor/core', async original => ({
     read: async () => ({ data: 'words' }),
   }),
 }))
-// As the plugin does where nothing can be listed for a moment: no files, and no error.
-vi.mock('@capacitor/filesystem', () => ({ Directory: {}, Encoding: {}, Filesystem: { readdir: async () => ({ files: [] }), readFile: async () => { throw new Error('gone') } } }))
+vi.mock('@capacitor/filesystem', () => ({ Directory: {}, Encoding: {}, Filesystem: { mkdir: async ({ path }: { path: string }) => { shell.made.push(path) }, readdir: async () => { if (shell.gone) throw new Error('does not exist'); return { files: [] } }, readFile: async () => { throw new Error('gone') } } }))
 
 it('the notes stay in the list, and the sync says why it could not', async () => {
   const vault = new CapacitorVaultFS('/private/iCloud/Vault')
@@ -30,4 +29,14 @@ it('the notes stay in the list, and the sync says why it could not', async () =>
   shell.gone = true
   await expect(incrementalSync(0, vault)).rejects.toThrow('cannot be reached')
   expect(await getVaultFileIndexPaths()).toEqual(['a.md'])
+})
+
+it('the folder is not made again, empty, with the first folder inside it', async () => {
+  const vault = new CapacitorVaultFS('/private/iCloud/Vault')
+  shell.gone = false
+  await vault.mkdir('.thinking-space/drafts')
+  expect(shell.made).toHaveLength(1)
+  shell.gone = true
+  await expect(vault.mkdir('.thinking-space/drafts')).rejects.toThrow()
+  expect(shell.made).toHaveLength(1)
 })
