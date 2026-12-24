@@ -14,6 +14,7 @@ const setApi = (api: object) => { (window as { electronAPI?: unknown }).electron
 /** Two values each may have, so that setting one is seen to change it. */
 const SAMPLES: Record<string, [unknown, unknown]> = {
   'writing.textSize': [14, 20],
+  'writing.noteWidth': [600, 900],
   'activity.focusHours': [2.25, 6],
   'activity.dayHours': [8, 10.5],
   'feed.keepDays': [7, 45],

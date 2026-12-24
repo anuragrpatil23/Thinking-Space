@@ -8,6 +8,7 @@ import { PanelLeftClose, FileText } from 'lucide-react'
 import VaultExplorerBlock, { type VaultExplorerHandle } from '@/components/lego_blocks/integrations/VaultExplorerBlock'
 import { SIDEBAR_AWAY_CLASS_BLOCK, SIDEBAR_COMES_IN_CLASS_BLOCK } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
 import MarkdownDocumentBlock, { type MarkdownViewerMode } from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
+import NoteColumnBlock from '@/components/lego_blocks/units/NoteColumnBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
@@ -980,7 +981,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   const inlineDocumentContent = useMemo(() => {
     if (mountedInlinePaths.length === 0) return null
     return mountedInlinePaths.map((path) => (
-      <section
+      <NoteColumnBlock onPhone={isIPhoneIosSurface}
         key={path}
         hidden={inlinePath !== path}
         aria-hidden={inlinePath !== path}
@@ -1000,12 +1001,11 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
           topBarHidden={inlineDocHeaderHidden}
           besideSidebar={showInlineSidebar && !explorerCollapsed}
         />
-      </section>
+      </NoteColumnBlock>
     ))
   }, [
     handleInlineDocumentClose, isIPhoneIosSurface,
-    handleInlineOpenPath,
-    handleInlineOpenPathForEdit,
+    handleInlineOpenPath, handleInlineOpenPathForEdit,
     openRuledNotebookView,
     inlineDocHeaderHidden,
     inlineInitialModeByPath,

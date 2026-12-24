@@ -37,6 +37,8 @@ export const PAGE_SETTINGS_BLOCK: Readonly<Record<string, PageSettingBlock>> = {
 
   'writing.font': { page: 'writing', label: 'Font', kind: { type: 'choice', values: ['sans', 'serif', 'mono'] }, needs: reopen },
   'writing.textSize': { page: 'writing', label: 'Text size', kind: { type: 'number', min: 12, max: 24, step: 1 }, needs: reopen },
+  'writing.noteInMiddle': { page: 'writing', label: 'Note width', kind: onOff },
+  'writing.noteWidth': { page: 'writing', label: 'Widest text', kind: { type: 'number', min: 480, max: 1200, step: 20 } },
   'writing.livePreview': { page: 'writing', label: 'Show formatting as you type', kind: onOff, needs: reopen },
   'writing.keepSpacing': { page: 'writing', label: 'Keep my spacing', kind: onOff, needs: reopen },
   'writing.keepScreenOn': { page: 'writing', label: 'Keep the screen on', kind: onOff },

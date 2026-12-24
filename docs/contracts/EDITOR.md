@@ -28,6 +28,8 @@ Code files (`kind === 'code'`) never render through the markdown prose pipeline 
 
 Toggle: Settings → Reading and writing (`livePreviewSyntaxHiding` in `markdownEditorSettingsBlock`, read per decoration pass). With it on, entering editing from view mode is a **long-press on every surface** (mouse and touch): a plain click stays reading, holding ~450ms drops into the editor at the press point (`longPressToEditActive` + pointer handlers in `MarkdownDocumentBlock`; movement/selection cancels; a "Keep holding to edit…" hint pill reveals ~150ms in). The pencil button always stays as the discoverable primary.
 
+**Note width** (Settings → Reading and writing, `NoteColumnBlock`, `themes/note-width.css`) is for notes opened in the Explorer only, never the canvas, a side panel or a phone. Reading and writing measure one column, so a word is at the same place in both. In the editor it is padding on `.cm-line`, never a margin or a width on `.cm-content`: CodeMirror draws the selection from a line's own padding.
+
 Decided 2026-07-17: uniform hold-to-edit kills accidental single-click edits on Electron/desktop and matches the touch gesture — no single-click-to-edit anywhere.
 
 Remaining phases: tables-as-widgets, click-position→cursor mapping, per-profile decoration routing.

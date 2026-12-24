@@ -1,0 +1,17 @@
+/* A note in the middle of a wide window (NoteColumnBlock). Reading and writing measure the same column, so
+ * nothing moves when one starts to type. In a pane narrower than the column nothing here does anything. */
+
+/* A table, code and a picture may be wider than the words, by as much on each side. */
+[data-note-column] { --note-column-wide: calc(var(--note-column) + 220px); }
+
+[data-note-column] .prose[data-markdown-nav-root] { max-width: none; }
+[data-note-column] .prose[data-markdown-nav-root] > * {
+  max-width: var(--note-column);
+  margin-inline: auto;
+}
+[data-note-column] .prose[data-markdown-nav-root] > :is(pre, table, [data-picture], :has(table, pre)) { max-width: var(--note-column-wide); }
+[data-note-column] .prose[data-markdown-nav-root] > [data-picture] > img { margin-inline: auto; }
+[data-note-column] [data-note-lead] > * { max-width: var(--note-column); margin-inline: auto; }
+
+/* On the line, not on the content: the selection is drawn from a line's own padding. */
+[data-note-column] .ltm-markdown-rich-editor .cm-content > .cm-line { padding-inline: max(0px, calc((100% - var(--note-column)) / 2)); }

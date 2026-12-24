@@ -17,7 +17,7 @@ export default function DocumentAiReadSlotBlock({ path, className }: { path: str
   const providers = documentAiReadProvidersBlock(path)
   if (providers.length === 0) return null
   return (
-    <div className={className}>
+    <div data-note-lead="" className={className}>
       {providers.map(({ id, Component }) => <Component key={id} path={path} />)}
     </div>
   )

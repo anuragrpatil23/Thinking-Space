@@ -4,6 +4,7 @@ import { SettingsStepperBlock } from '@/components/lego_blocks/units/SettingsRow
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import {
+  NOTE_WIDTH_BLOCK,
   readMarkdownEditorSettingsBlock,
   writeMarkdownEditorSettingsBlock,
   type MarkdownEditorSettingsBlock,
@@ -58,6 +59,28 @@ export default function SettingsWritingSectionBlock() {
           label="Text size"
           control={<SettingsStepperBlock label="Text size" unit="px" value={settings.documentFontSizePx} min={MIN_FONT_PX} max={MAX_FONT_PX} onChange={(next) => update({ documentFontSizePx: next })} />}
         />
+        <SettingsRowBlock
+          label="Note width"
+          description="For notes opened in Files. Tables and pictures may be wider than the text."
+          control={(
+            <WorkspaceSegmentedBlock
+              ariaLabel="Note width"
+              size="md"
+              value={settings.noteInMiddle ? 'middle' : 'none'}
+              onChange={(next) => update({ noteInMiddle: next === 'middle' })}
+              options={[
+                { value: 'none', label: 'None' },
+                { value: 'middle', label: 'In the middle' },
+              ]}
+            />
+          )}
+        />
+        {settings.noteInMiddle && (
+          <SettingsRowBlock
+            label="Widest text"
+            control={<SettingsStepperBlock label="Widest text" unit="px" value={settings.noteWidthPx} min={NOTE_WIDTH_BLOCK.min} max={NOTE_WIDTH_BLOCK.max} step={NOTE_WIDTH_BLOCK.step} onChange={(next) => update({ noteWidthPx: next })} />}
+          />
+        )}
       </SettingsGroupBlock>
 
       <SettingsGroupBlock heading="Writing">
