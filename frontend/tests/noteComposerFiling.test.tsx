@@ -307,3 +307,19 @@ it('adds only what is new when the list on screen grows', async () => {
   expect(list.split('buy milk')).toHaveLength(2)
   expect(list.split('buy eggs')).toHaveLength(2)
 })
+
+it('the Save button pressed twice adds a list once, and what is typed meanwhile stays', async () => {
+  const { result } = await open()
+  act(() => result.current.setNoteKind('todo'))
+  await settle(500)
+  act(() => result.current.setEditorBody('buy milk'))
+  await act(async () => {
+    const first = result.current.save()
+    const second = result.current.save()
+    result.current.setEditorBody('buy milk\nbuy eg')
+    await Promise.all([first, second])
+  })
+  const list = vault.files.get('todos/2026-12-17.md')!
+  expect(list.split('buy milk')).toHaveLength(2)
+  expect(result.current.editorBody.trim()).toBe(list.includes('buy eg') ? '' : 'buy eg')
+})

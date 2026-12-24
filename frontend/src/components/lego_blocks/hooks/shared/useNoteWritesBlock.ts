@@ -27,8 +27,8 @@ export function useNoteWritesBlock({ text: { contentRef, savedRef }, file, isTod
   const saveNowRef = useRef(saveNow)
   saveNowRef.current = saveNow
   const save = async () => {
-    if (isTodo) return saveNow()
-    await alone(async () => { if (contentRef.current !== savedRef.current) await saveNowRef.current() })
+    // Of tasks too: a second press while they are being sent finds them gone from the page
+    await alone(async () => { if (isTodo || contentRef.current !== savedRef.current) await saveNowRef.current() })
   }
   /** The save of the latest render, for what runs later than its own. */
   const saveRef = useRef(save)

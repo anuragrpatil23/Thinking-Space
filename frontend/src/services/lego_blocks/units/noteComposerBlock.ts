@@ -199,6 +199,18 @@ export function splitTodoItemsBlock(content: string): string[] {
   return content.split('\n').map(line => line.trim()).filter(Boolean)
 }
 
+/** The list on screen without the tasks that were sent: what was typed meanwhile stays. */
+export function withoutSentTasksBlock(content: string, sent: string[]): string {
+  const left = [...sent]
+  const lines = content.split('\n').filter((line) => {
+    const at = left.indexOf(line.trim())
+    if (at === -1) return true
+    left.splice(at, 1)
+    return false
+  })
+  return lines.some(line => line.trim()) ? lines.join('\n') : ''
+}
+
 /** The title a note gets from its file's name. */
 export function noteTitleFromFilenameBlock(filename: string): string {
   return filename
@@ -429,12 +441,10 @@ export function shouldRequestSaveBlock(options: {
   loadingTargetContent: boolean
   canSave: boolean
   todoItemCount: number
-  lastTodoSubmit: string | null
 }): boolean {
   if (options.saving || options.loadingTargetContent) return false
   if (options.makeThisTodo) {
     if (options.todoItemCount === 0) return false
-    if (options.lastTodoSubmit === options.content) return false
   } else if (!bufferHasUnsavedTextBlock(options.content, options.base)) {
     return false
   }

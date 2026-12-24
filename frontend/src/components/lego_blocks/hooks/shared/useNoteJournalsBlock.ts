@@ -21,8 +21,6 @@ export function useNoteJournalsBlock({ text, file, targetPath, isTodo }: {
   const { content, contentRef, onKeyRef, savedRef, textNow } = text
   const note = useNoteDraftJournalBlock()
   const tasks = useNoteDraftJournalBlock('tasks')
-  /** The list of tasks as it was last added. Adding appends, so the same list is never sent twice, nor kept as unsaved. */
-  const addedTasksRef = useRef<string | null>(null)
 
   const active = isTodo ? tasks : note
   const record = (typed: string) => {
@@ -33,7 +31,6 @@ export function useNoteJournalsBlock({ text, file, targetPath, isTodo }: {
     const typed = textNow()
     // Between a note and its to-dos this render still has the other one's text.
     if (typed !== contentRef.current || !bufferHasUnsavedTextBlock(typed, savedRef.current)) return
-    if (isTodo && typed === addedTasksRef.current) return
     record(typed)
   }
   // From the key itself, because a key draws nothing; and when the text or its place changed otherwise.
@@ -53,5 +50,5 @@ export function useNoteJournalsBlock({ text, file, targetPath, isTodo }: {
     return onDevice || inVault
   }
 
-  return { note, tasks, addedTasksRef, keepNow }
+  return { note, tasks, keepNow }
 }

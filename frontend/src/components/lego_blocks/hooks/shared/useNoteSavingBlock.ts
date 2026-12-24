@@ -89,15 +89,15 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
   const isDirty = !isTodo && content.trim().length > 0 && content !== savedRef.current
   const state = saveStateOf({ saving, isDirty, hasFailed: failures > 0, isInFile: savedRef.current !== '' })
 
-  const addTasks = async (submitted: string, items: string[]) => {
+  const addTasks = async (items: string[]) => {
     const data = await invokeCapabilityOrThrow({
       capability: 'todos.create',
       input: { folderPath: destination.path, date: note.todoDate, items },
       actor: TASKS_ACTOR,
     })
-    // What was sent, which is not what is on screen if typing went on.
-    journals.addedTasksRef.current = submitted
-    if (contentRef.current === submitted) journals.tasks.resolve()
+    const left = file.tasksWereSent(items)
+    if (left === '') journals.tasks.resolve()
+    else journals.tasks.record({ content: left, targetPath, createdTarget: false })
     setMessage(`${data.items_added} task${data.items_added !== 1 ? 's' : ''} saved to ${data.output_path}.`)
     tickTasksSaved()
   }
@@ -125,6 +125,8 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
     if (!isTodo && file.knownRef.current?.path !== targetPath) return
     // The text as it is now: the page is told it only when typing rests.
     const submitted = text.textNow()
+    // Tasks sent a moment ago have left the page, which this render does not know yet
+    if (isTodo && submitted !== contentRef.current) return
     const items = isTodo ? splitTodoItemsBlock(noteEditorBodyBlock(submitted, parseNoteCanvasBlock)) : []
     if (!targetPath || (isTodo ? items.length === 0 : file.loading || !submitted.trim())) return
 
@@ -134,7 +136,7 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
     // A note saves by itself, so its save takes no message away. To-dos are sent by a person.
     if (isTodo) setMessage(null)
     try {
-      if (note.kind === 'todo') await addTasks(submitted, items)
+      if (note.kind === 'todo') await addTasks(items)
       else await writeNote(submitted, targetPath, note.kind)
       setFailures(0)
       destination.rememberUse(destination.segments)
@@ -170,7 +172,6 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
       loadingTargetContent: file.loading,
       canSave,
       todoItemCount,
-      lastTodoSubmit: journals.addedTasksRef.current,
     })) await writes.saveRef.current()
   }
 
