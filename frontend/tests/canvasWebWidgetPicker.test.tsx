@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 // A web card for the canvas: choose a site, drag the part of it to keep.
 
-vi.mock('@/services/orchestrators/webSiteOrch', () => ({ readWebSitesOrThrowOrch: async () => ({ bookmarks: [{ id: 'tides', name: 'Tides', url: 'https://tides.example' }] }) }))
+vi.mock('@/services/orchestrators/webSiteOrch', () => ({ onWebSitesChangedOrch: () => () => {}, readWebSitesOrThrowOrch: async () => ({ bookmarks: [{ id: 'tides', name: 'Tides', url: 'https://tides.example' }] }) }))
 vi.mock('@/components/lego_blocks/integrations/UrlDocumentBlock', () => ({ default: ({ url }: { url: string }) => <p>{`page ${url}`}</p> }))
 const { default: CanvasWebWidgetPickerBlock } = await import('@/components/lego_blocks/integrations/CanvasWebWidgetPickerBlock')
 

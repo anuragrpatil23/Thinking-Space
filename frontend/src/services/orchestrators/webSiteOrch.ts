@@ -15,6 +15,7 @@ import {
   type WebSiteGroupBlock,
   type WebSitePreferencesBlock,
 } from '@/services/lego_blocks/units/webSiteBlock'
+import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 // ---------------------------------------------------------------------------
@@ -62,57 +63,77 @@ async function savePrefsOrch(prefs: WebSitePreferencesBlock): Promise<void> {
   await writeKeepingUnknownBlock(fs, WEB_FILE, normalizeWebSitePreferencesBlock, prefs)
 }
 
+/** Reads the list, changes it and saves it, after every change before it: two at once each kept only its own. */
+async function changePrefsOrch<T>(change: (prefs: WebSitePreferencesBlock) => T): Promise<T> {
+  const changed = await inTurnBlock(WEB_FILE, async () => {
+    const prefs = await readWebSitesOrThrowOrch()
+    const result = change(prefs)
+    await savePrefsOrch(prefs)
+    return result
+  })
+  for (const listener of [...listeners]) listener()
+  return changed
+}
+
+const listeners = new Set<() => void>()
+
+/** Told after every change to the sites made in this window. */
+export function onWebSitesChangedOrch(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
 export async function addWebSiteOrch(name: string, url: string, groupId: string | null): Promise<WebSiteBlock> {
-  const prefs = await readWebSitesOrThrowOrch()
-  const id = generateWebSiteIdBlock()
-  const entry: WebSiteBlock = {
-    id,
-    name: name.trim() || domainLabelWebSiteBlock(url),
-    url: url.trim(),
-    partition: buildWebSitePartitionBlock(id),
-    groupId,
-  }
-  prefs.bookmarks.push(entry)
-  await savePrefsOrch(prefs)
-  return entry
+  return changePrefsOrch(prefs => {
+    const id = generateWebSiteIdBlock()
+    const entry: WebSiteBlock = {
+      id,
+      name: name.trim() || domainLabelWebSiteBlock(url),
+      url: url.trim(),
+      partition: buildWebSitePartitionBlock(id),
+      groupId,
+    }
+    prefs.bookmarks.push(entry)
+    return entry
+  })
 }
 
 export async function removeWebSiteOrch(id: string): Promise<void> {
-  const prefs = await readWebSitesOrThrowOrch()
-  prefs.bookmarks = prefs.bookmarks.filter(b => b.id !== id)
-  await savePrefsOrch(prefs)
+  return changePrefsOrch(prefs => {
+    prefs.bookmarks = prefs.bookmarks.filter(b => b.id !== id)
+  })
 }
 
 export async function updateWebSiteOrch(id: string, patch: Partial<Pick<WebSiteBlock, 'name' | 'url' | 'groupId'>>): Promise<void> {
-  const prefs = await readWebSitesOrThrowOrch()
-  prefs.bookmarks = prefs.bookmarks.map(b => b.id === id ? { ...b, ...patch } : b)
-  await savePrefsOrch(prefs)
+  return changePrefsOrch(prefs => {
+    prefs.bookmarks = prefs.bookmarks.map(b => b.id === id ? { ...b, ...patch } : b)
+  })
 }
 
 export async function addWebSiteGroupOrch(name: string, parentGroupId: string | null = null): Promise<WebSiteGroupBlock> {
-  const prefs = await readWebSitesOrThrowOrch()
-  const group: WebSiteGroupBlock = { id: generateWebSiteGroupIdBlock(), name: name.trim(), parentGroupId }
-  prefs.groups.push(group)
-  await savePrefsOrch(prefs)
-  return group
+  return changePrefsOrch(prefs => {
+    const group: WebSiteGroupBlock = { id: generateWebSiteGroupIdBlock(), name: name.trim(), parentGroupId }
+    prefs.groups.push(group)
+    return group
+  })
 }
 
 export async function removeWebSiteGroupOrch(groupId: string): Promise<void> {
-  const prefs = await readWebSitesOrThrowOrch()
-  // Cascade: collect group + all descendants
-  const idsToRemove = new Set<string>()
-  function collect(id: string) {
-    idsToRemove.add(id)
-    for (const g of prefs.groups) if (g.parentGroupId === id) collect(g.id)
-  }
-  collect(groupId)
-  prefs.groups = prefs.groups.filter(g => !idsToRemove.has(g.id))
-  prefs.bookmarks = prefs.bookmarks.map(b => b.groupId && idsToRemove.has(b.groupId) ? { ...b, groupId: null } : b)
-  await savePrefsOrch(prefs)
+  return changePrefsOrch(prefs => {
+    // Cascade: collect group + all descendants
+    const idsToRemove = new Set<string>()
+    function collect(id: string) {
+      idsToRemove.add(id)
+      for (const g of prefs.groups) if (g.parentGroupId === id) collect(g.id)
+    }
+    collect(groupId)
+    prefs.groups = prefs.groups.filter(g => !idsToRemove.has(g.id))
+    prefs.bookmarks = prefs.bookmarks.map(b => b.groupId && idsToRemove.has(b.groupId) ? { ...b, groupId: null } : b)
+  })
 }
 
 export async function updateWebSiteGroupOrch(groupId: string, name: string): Promise<void> {
-  const prefs = await readWebSitesOrThrowOrch()
-  prefs.groups = prefs.groups.map(g => g.id === groupId ? { ...g, name: name.trim() } : g)
-  await savePrefsOrch(prefs)
+  return changePrefsOrch(prefs => {
+    prefs.groups = prefs.groups.map(g => g.id === groupId ? { ...g, name: name.trim() } : g)
+  })
 }
