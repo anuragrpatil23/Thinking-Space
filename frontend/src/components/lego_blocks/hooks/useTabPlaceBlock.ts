@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useRouteStateBlock } from '@/components/lego_blocks/hooks/shared/useRouteStateBlock'
 import { personalTabPlaceRouteBlock, personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
-import { noteTabStartBlock } from '@/services/lego_blocks/units/tabStartBlock'
 
 /**
  * Where a personal tab is: its open view, the thing selected. Used like useState, but kept in the
  * tab's address, so the top bar's Back and Forward (⌘[ ⌘], the mouse, the swipe) step through it.
- * `initial` is also the tab's start, where the top bar's « goes.
  * One value per tab: put everything that says where the tab is in it ({ view, id }).
  * Read it as possibly old: an address from before the tab changed shape gives what it held then.
  */
@@ -15,7 +13,6 @@ export function useTabPlaceBlock<T>(tabId: string, initial: T): [T, (next: T | (
   const initialRef = useRef(initial)
   const defaults = useMemo(() => ({ place: JSON.stringify(initialRef.current) }), [])
   const [values, set] = useRouteStateBlock(personalTabRouteBlock(tabId), defaults)
-  useEffect(() => noteTabStartBlock(personalTabPlaceRouteBlock(tabId, initialRef.current)), [tabId])
   const value = useMemo(() => {
     try { return values.place ? JSON.parse(values.place) as T : initialRef.current } catch { return initialRef.current }
   }, [values.place])
