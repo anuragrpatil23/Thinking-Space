@@ -18,6 +18,13 @@ npm run look -- compare /tmp/before /tmp/after              # exits 1 and writes
 one takes to open, the page elements and memory it leaves, and frame times while scrolling it. Run
 it before and after any change to the explorer.
 
+`npm run look -- typing` times 60 keys, one by one, at the end and in the middle of a short note and of one of
+5,000 lines (about a minute): the time from a key to the frame that shows it, the work done for it, and long tasks.
+Run it three times before and after a change to the editor or to `MarkdownDocumentBlock.tsx`, on a production
+build (`npx vite build --outDir DIR`, `npx vite preview --outDir DIR --port 5496`, then `--url http://localhost:5496`),
+and compare the long note with the short one of the same run: times on a busy machine move by half.
+`--profile long` lists where the time went, `--throttle 4` stands in for an old computer.
+
 `npm run look -- soak [--minutes N] [--census]` repeats a round of ordinary use (tabs, notes read
 and edited, a folder of 2,000 opened and scrolled, settings) in one page that is never reloaded, and
 measures memory after every round. It fails when the heap, the page's elements or its listeners keep
