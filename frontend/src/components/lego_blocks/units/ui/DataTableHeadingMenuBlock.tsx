@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ChartColumn, Columns3, EyeOff, ListRestart, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChartColumn, Columns3, EyeOff, Hash, ListRestart, type LucideIcon } from 'lucide-react'
 import { CheckboxBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import { DataTableFilterPartBlock, TABLE_MENU_ROW_CLASS_BLOCK, type TableFilterPartBlock } from '@/components/lego_blocks/units/ui/DataTableFilterPartBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
@@ -32,7 +32,7 @@ const Item = ({ icon: Icon, onClick, children }: { icon: LucideIcon; onClick: ()
  * DataTableBlock opens it; nothing else should.
  */
 export default function DataTableHeadingMenuBlock({
-  title, kind, anchor, filter, direction, onSort, onChart, onHide, onColumns, onClose, asSheet,
+  title, kind, anchor, filter, direction, onSort, onChart, counts, onHide, onColumns, onClose, asSheet,
 }: {
   title: string
   kind: TableColumnKindBlock
@@ -45,6 +45,8 @@ export default function DataTableHeadingMenuBlock({
   /** `null` goes back to the order the rows came in. */
   onSort?: (direction: 'asc' | 'desc' | null) => void
   onChart?: () => void
+  /** Its values stand over the table, each with how many rows it has. */
+  counts?: { isOn: boolean; toggle: () => void }
   onHide?: () => void
   /** Opens the list of columns in place of this menu. */
   onColumns?: () => void
@@ -77,9 +79,10 @@ export default function DataTableHeadingMenuBlock({
           <DataTableFilterPartBlock {...filter} asSheet={asSheet} onDone={onClose} />
         </div>
       )}
-      {(onHide || onColumns || onChart) && (
+      {(onHide || onColumns || onChart || counts) && (
         <Part>
           {onChart && <Item icon={ChartColumn} onClick={then(onChart)}>Chart this column</Item>}
+          {counts && <Item icon={Hash} onClick={then(counts.toggle)}>{counts.isOn ? 'Hide counts' : 'Show counts'}</Item>}
           {onHide && <Item icon={EyeOff} onClick={then(onHide)}>Hide column</Item>}
           {onColumns && <Item icon={Columns3} onClick={onColumns}>Columns…</Item>}
         </Part>

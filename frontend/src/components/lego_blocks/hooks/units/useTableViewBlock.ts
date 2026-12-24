@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { orderTableRowsBlock, sortTableRowsBlock, tableSortKeysBlock, type TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
-import { filterTableRowsBlock, rangeTableRowsBlock, type TableFilterColumnBlock, type TableFiltersBlock, type TableRangesBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
+import { filterTableRowsBlock, isTableFilterAllBlock, rangeTableRowsBlock, type TableFilterColumnBlock, type TableFiltersBlock, type TableRangesBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { tableSightBlock, tableTreeBlock } from '@/services/lego_blocks/units/tableTreeBlock'
 import { tableColumnReadBlock, type TableColumnReadBlock, type TableValueColumnBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
@@ -71,11 +71,13 @@ function useFoundRows<T>(rows: T[], reads: ReadonlyArray<TableColumnReadBlock<T>
  * Where rows sit under one another, all of them are looked at, folded or not:
  * `matched` is what was found at any depth, `shown` the top rows that lead to it.
  */
-export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, sort, filterable, initialFilters, onFiltersChange, childrenOf, isTotalRow }: {
+export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, sort, filterable, initialFilters, onFiltersChange, childrenOf, isTotalRow, countsTotalRows, countsTopRows }: {
   rows: T[]
   childrenOf?: (row: T, open: boolean) => T[]
   /** Its figures are the sum of what is under it: never counted beside them. */
   isTotalRow?: (row: T) => boolean
+  countsTotalRows?: boolean
+  countsTopRows?: boolean
   rowKey: (row: T) => string
   columns: ReadonlyArray<TableValueColumnBlock<T>>
   /** The columns on screen, joined by `|`: Find never matches words the person cannot see. */
@@ -130,7 +132,8 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
     const before = told.current
     if (tree && before?.length === matched.length && matched.every((row, at) => keyOf.current(row) === keyOf.current(before[at]))) return
     told.current = matched
-    tell.current(filters, matched)
+    // A page reads values: "all" is none of them, and leaves nothing out.
+    tell.current(Object.fromEntries(Object.entries(filters).filter(([, ticked]) => !isTableFilterAllBlock(ticked))), matched)
   }, [filters, matched, tree])
 
   // The order from before is kept while the rows and what they sort by are the same.
@@ -148,6 +151,15 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
     return next
   }, [shown, columns, sort])
 
+  /** How many rows these filters leave, of the table's own or of others (`rowsOf` of its views), counted as the bar counts them. */
+  const countOf = useCallback((some: T[] | null, by: TableFiltersBlock, within: TableRangesBlock): number => {
+    const own = !some ? tree : childrenOf && countsTopRows ? tableTreeBlock(some, childrenOf) : null
+    const left = rangeTableRowsBlock(filterTableRowsBlock(own?.rows ?? some ?? all, filterColumns, by), numberOf, within)
+    if (!countsTopRows || !own) return (isTotalRow && !countsTotalRows ? left.filter(row => !isTotalRow(row)) : left).length
+    const { inSight } = tableSightBlock(own, new Set(left.map(row => keyOf.current(row))), row => keyOf.current(row), true)
+    return (some ?? rows).filter(row => inSight.has(keyOf.current(row))).length
+  }, [all, rows, tree, childrenOf, filterColumns, numberOf, isTotalRow, countsTotalRows, countsTopRows])
+
   const clear = useCallback(() => { setFilters({}); setRanges({}); setWords(''); setPicked(null) }, [])
   /** What is under one row, in the order the table is sorted by. */
   const inOrder = useCallback((some: T[]): T[] => {
@@ -159,5 +171,5 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
   const [first] = useState(filters)
   const search = words.trim() !== '' || picked || Object.keys(ranges).length > 0 || filters !== first
     ? JSON.stringify([words.trim(), picked?.label, ranges, filters]) : null
-  return { rows, all, matched, counted, sight, search, inOrder, reads, shown, sorted, filters, setFilters, ranges, setRanges, filterColumns, words, setWords, picked, setPicked, clear }
+  return { rows, all, matched, counted, sight, search, inOrder, reads, shown, sorted, filters, setFilters, ranges, setRanges, filterColumns, words, setWords, picked, setPicked, countOf, clear }
 }

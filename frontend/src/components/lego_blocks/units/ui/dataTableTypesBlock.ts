@@ -106,12 +106,17 @@ export interface DataTableGroupBlock {
 export type DataTableRowToneBlock = 'info' | 'good' | 'warn' | 'quiet'
 
 /** Which rows a table shows, chosen over its left corner. The page gives the rows of the one chosen. */
-export interface DataTableViewsBlock {
+export interface DataTableViewsBlock<T = never> {
   /** What is chosen, for a screen reader: "Open or closed". */
   label: string
   value: string
   options: Array<{ value: string; label: string; count?: number }>
   onChange(value: string): void
+  /**
+   * The rows of any of them, also one not chosen now, those under others too (with `countsTopRows`, the top ones):
+   * the counts of the views a person keeps then stand whichever is on.
+   */
+  rowsOf?: (value: string) => T[]
 }
 
 /** One more way to look at a table's rows, beside the table and its chart: a board, cards, a map. */
@@ -227,7 +232,7 @@ export interface DataTablePropsBlock<T> {
   /** Find and Columns in a line over the table. Without it, from 12 rows on, unless the table lies in something of yours (`bare`, `scrollsInParent`). */
   tools?: boolean
   /** Which rows there are to see ("Open 6 | Closed 17"), in a tab over the card's left corner. The page holds the choice and gives the `rows` of it. */
-  views?: DataTableViewsBlock
+  views?: DataTableViewsBlock<T>
   /** The one thing most often done with the table, beside the views. */
   action?: DataTableActionBlock
   /** What else can be done with the whole table, in a "…" menu at the end of the right tab, over a row for the table's size. `[]` for the size alone. */
@@ -400,7 +405,7 @@ export interface DataTablePropsBlock<T> {
   /** Find and Columns in a line over the table. Without it, from 12 rows on, unless the table lies in something of yours (`bare`, `scrollsInParent`). */
   tools?: boolean
   /** Which rows there are to see ("Open 6 | Closed 17"), in a tab over the card's left corner. The page holds the choice and gives the `rows` of it. */
-  views?: DataTableViewsBlock
+  views?: DataTableViewsBlock<T>
   /** The one thing most often done with the table, beside the views. */
   action?: DataTableActionBlock
   /** What else can be done with the whole table, in a "…" menu at the end of the right tab, over a row for the table's size. `[]` for the size alone. */

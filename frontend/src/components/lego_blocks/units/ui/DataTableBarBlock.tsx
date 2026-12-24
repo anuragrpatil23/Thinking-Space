@@ -15,7 +15,7 @@ export function DataTableCountBlock<T>({ table }: { table: DataTableNowBlock<T> 
 
 /** The two tabs over the shared table's card (DataTableToolsBlock), with what this table has for them. */
 export function DataTableBarBlock<T>({ table }: { table: DataTableNowBlock<T> }) {
-  const { asked, refs, columns, view, kept, chart, ownLook, isAway, grouping, selection, menus, filters, finding, hasTools, hasFilter, hasTab, menu } = table
+  const { asked, refs, columns, view, kept, counts, chart, ownLook, isAway, grouping, selection, menus, filters, finding, hasTools, hasFilter, hasTab, menu } = table
   const { views, looks } = asked
   const canChart = chart.isChart || (hasTools && chart.canChart)
   const lookChoices = [{ key: 'table', label: 'Table', icon: Rows3 }, ...(looks ?? []), ...(canChart ? [{ key: 'chart', label: 'Chart', icon: ChartNoAxesColumn }] : [])]
@@ -49,6 +49,7 @@ export function DataTableBarBlock<T>({ table }: { table: DataTableNowBlock<T> })
       isBare={asked.bare}
       views={views && { ...views, onChange: (value) => { view.setPicked(null); chart.allRows(); views.onChange(value) } }}
       kept={kept}
+      counts={counts}
       action={asked.action}
       menu={menu.length > 0 ? menu : undefined}
     />

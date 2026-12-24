@@ -43,7 +43,7 @@ describe('table filters: the rules', () => {
   })
 
   it('takes a column\'s filter away when everything is ticked again', () => {
-    expect(setTableFilterBlock({ broker: ['Alpha'] }, 'broker', ['Alpha', 'Beta', 'Gamma'], ['Alpha', 'Beta', 'Gamma'])).toEqual({})
+    expect(setTableFilterBlock({ broker: ['Alpha'] }, 'broker', ['Alpha', 'Beta', 'Gamma'], ['Alpha', 'Beta', 'Gamma'])).toEqual({ broker: ['*all*'] })
     expect(setTableFilterBlock({}, 'broker', ['Beta'], ['Alpha', 'Beta'])).toEqual({ broker: ['Beta'] })
     expect(setTableFilterBlock({ broker: ['Beta'], day: ['x'] }, 'broker', null, [])).toEqual({ day: ['x'] })
   })
@@ -75,7 +75,7 @@ describe('DataTableBlock: filters in the headings', () => {
     render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} filterable initialFilters={{ broker: ['Alpha'] }} />)
     openMenu('Trade date')
     const labels = within(menu()).getAllByRole('checkbox').map(box => box.getAttribute('aria-label'))
-    expect(labels).toEqual(['30/12/2025', '02/04/2026'])
+    expect(labels).toEqual(['All', '30/12/2025', '02/04/2026'])
     tick('30/12/2025')
     expect(ids()).toEqual(['n3'])
   })

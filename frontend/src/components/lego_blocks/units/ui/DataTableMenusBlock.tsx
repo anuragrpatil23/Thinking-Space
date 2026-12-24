@@ -29,7 +29,7 @@ function groupEntries<T>({ asked, columns, sortedColumn, grouping, grouped, show
 
 /** The menu that is open over the shared table: a heading's, or one of the bar's. */
 export function DataTableMenusBlock<T>({ table }: { table: DataTableNowBlock<T> }) {
-  const { asked, columns, kept, chart, readOf, grouping, menus, filters } = table
+  const { asked, columns, kept, counts, chart, readOf, grouping, menus, filters } = table
   const { layout, change, sort, setSort, canArrange, fixed, hidden, isPhone, isCards } = columns
   const { open } = menus
   if (!open) return null
@@ -49,6 +49,7 @@ export function DataTableMenusBlock<T>({ table }: { table: DataTableNowBlock<T> 
         direction={sort?.key === key ? sort.direction : null}
         onSort={asked.sortable && column.sortValue !== false ? direction => setSort(direction && { key, direction }) : undefined}
         onChart={canChart ? () => chart.open({ keys: [key] }) : undefined}
+        counts={counts.toggleOf(key)}
         onHide={canArrange && columns.shown.indexOf(column) >= fixed ? () => change({ hidden: [...hidden, key] }) : undefined}
         onColumns={canArrange && asked.columns.length > 1 ? () => menus.show('columns', anchor) : undefined}
         onClose={menus.close}

@@ -45,7 +45,8 @@ export default function LibraryPageBlock({
   const thisYear = finished.filter(book => book.finished.startsWith(String(new Date().getFullYear())))
   const pagesRead = finished.reduce((sum, book) => sum + (book.pages ?? 0), 0)
   const count = (state: Book['status']) => records.filter(book => book.status === state).length
-  const inView = view === 'all' ? shown : shown.filter(book => book.status === view)
+  const rowsOf = (wanted: string) => (wanted === 'all' ? shown : shown.filter(book => book.status === wanted))
+  const inView = rowsOf(view)
 
   return (
     <TabPageBlock
@@ -116,6 +117,7 @@ export default function LibraryPageBlock({
             label: 'Which books',
             value: view,
             onChange: setView,
+            rowsOf,
             options: [{ value: 'all', label: 'All', count: records.length }, ...BOOK_GROUPS.map(group => ({ value: group.id, label: group.label, count: count(group.id) }))],
           }}
           // Clicking a row opens the book's page. Everything else a row can do is in its menu.

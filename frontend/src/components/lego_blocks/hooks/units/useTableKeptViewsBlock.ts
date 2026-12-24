@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import type { useTableViewBlock } from '@/components/lego_blocks/hooks/units/useTableViewBlock'
 import type { DataTableViewsBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import type { TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
@@ -14,13 +14,13 @@ import type { TableLayoutBlock } from '@/services/lego_blocks/units/tableLayoutB
 export function useTableKeptViewsBlock<T>({ enabled, view, views, layout, change, sort }: {
   enabled: boolean
   view: ReturnType<typeof useTableViewBlock<T>>
-  views?: DataTableViewsBlock
+  views?: DataTableViewsBlock<T>
   layout: TableLayoutBlock
   change: (patch: Partial<TableLayoutBlock>) => void
   /** How it is sorted now, also when the page said so. */
   sort: TableSortBlock | null
 }) {
-  const kept = enabled ? layout.kept ?? [] : []
+  const kept = useMemo(() => (enabled ? layout.kept ?? [] : []), [enabled, layout.kept])
   const now: TableLookedAtBlock = { view: views?.value, filters: view.filters, ranges: view.ranges, sort, group: layout.group }
   const on = kept.find(one => isSameTableViewBlock(one, now))
   const before = useRef<Pick<TableLayoutBlock, 'sort' | 'group'> | null>(null)

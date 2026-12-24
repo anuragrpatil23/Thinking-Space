@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ListFilter, ListTree, type LucideIcon } from 'lucide-react'
+import type { TableCountsBlock } from '@/components/lego_blocks/hooks/units/useTableCountsBlock'
 import { useTableBarRoomBlock } from '@/components/lego_blocks/hooks/units/useTableBarRoomBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -27,7 +28,7 @@ export interface TableLookChoiceBlock { key: string; label: string; icon: Lucide
  * own, chart) and a menu; of all these only what the table has. Where it is
  * narrow, useTableBarRoomBlock says what gives way.
  */
-export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding, columns, onColumns, isColumnsOpen, filters, onFilter, isFilterOpen, group, onGroup, isGroupOpen, looks, look, onLook, isBare, views, kept, action, menu }: {
+export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding, columns, onColumns, isColumnsOpen, filters, onFilter, isFilterOpen, group, onGroup, isGroupOpen, looks, look, onLook, isBare, views, kept, counts, action, menu }: {
   count: ReactNode
   find: string
   onFind?: (words: string) => void
@@ -51,13 +52,14 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
   onLook: (key: string) => void
   /** The table has no card for the tab to be part of. */
   isBare: boolean
-  views?: DataTableViewsBlock
+  views?: Omit<DataTableViewsBlock, 'rowsOf'>
   kept: TableKeptViewsBlock
+  counts: TableCountsBlock
   action?: DataTableActionBlock
   menu?: ContextMenuEntryBlock[]
 }) {
   const hasTab = Boolean(onFind || onColumns || onFilter || onGroup || looks || menu)
-  const hasLeft = Boolean(views || kept.kept.length > 0 || action)
+  const hasLeft = Boolean(views || kept.kept.length > 0 || counts.values.length > 0 || action)
   const bar = useRef<HTMLDivElement>(null)
   useTableBarRoomBlock(bar, isFinding)
   const more = useRef<HTMLButtonElement>(null)
@@ -87,7 +89,7 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
               <span className={cn(action.icon && 'ltm-table-action-word')}>{action.label}</span>
             </Button>
           )}
-          {(views || kept.kept.length > 0) && <ViewChoices views={views} own={kept} />}
+          {(views || kept.kept.length > 0 || counts.values.length > 0) && <ViewChoices views={views} own={kept} counts={counts} />}
         </div>
       )}
       {hasTab && (

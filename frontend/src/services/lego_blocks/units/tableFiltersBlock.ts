@@ -28,6 +28,10 @@ export interface TableFilterChoiceBlock {
 /** The blank value, listed as (Blanks). */
 export const TABLE_FILTER_BLANK_BLOCK = ''
 
+/** Every value ticked, also one that comes later: asked for, so it is said and can be kept, and leaves no row out. */
+export const TABLE_FILTER_ALL_BLOCK = '*all*'
+export const isTableFilterAllBlock = (ticked: readonly string[] | null | undefined): boolean => Boolean(ticked?.includes(TABLE_FILTER_ALL_BLOCK))
+
 /** What one row is ticked under: its value, or each of several (a note about two beds); (Blanks) with none. */
 export function tableFilterValuesBlock<T>(column: TableFilterColumnBlock<T>, row: T): string[] {
   const value = column.filterValue(row)
@@ -41,7 +45,7 @@ export function tableFilterValuesBlock<T>(column: TableFilterColumnBlock<T>, row
 /** The rows every filter keeps; `except` leaves one column's filter out (for that column's own list). */
 export function filterTableRowsBlock<T>(rows: readonly T[], columns: ReadonlyArray<TableFilterColumnBlock<T>>, filters: TableFiltersBlock, except?: string): T[] {
   const active = columns
-    .filter(column => column.key !== except && filters[column.key])
+    .filter(column => column.key !== except && filters[column.key] && !isTableFilterAllBlock(filters[column.key]))
     .map(column => ({ column, keep: new Set(filters[column.key]) }))
   if (!active.length) return rows as T[]
   return rows.filter(row => active.every(({ column, keep }) => tableFilterValuesBlock(column, row).some(value => keep.has(value))))
@@ -85,11 +89,12 @@ export function tableFilterChoicesBlock<T>(rows: readonly T[], columns: Readonly
 
 /**
  * The filters after ticking or unticking one value. Nothing ticked is no
- * filter; so is every value ticked, out of the `offered` ones.
+ * filter; every one of the column's `offered` values is "all", and stays ticked.
  */
 export function setTableFilterBlock(filters: TableFiltersBlock, key: string, ticked: readonly string[] | null, offered: readonly string[] = []): TableFiltersBlock {
   const next = { ...filters }
-  if (!ticked?.length || (offered.length > 0 && offered.every(value => ticked.includes(value)))) delete next[key]
+  if (!ticked?.length) delete next[key]
+  else if (isTableFilterAllBlock(ticked) || (offered.length > 0 && offered.every(value => ticked.includes(value)))) next[key] = [TABLE_FILTER_ALL_BLOCK]
   else next[key] = [...ticked]
   return next
 }

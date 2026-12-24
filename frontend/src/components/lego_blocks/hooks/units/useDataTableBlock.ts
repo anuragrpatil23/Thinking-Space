@@ -3,6 +3,7 @@ import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/share
 import { useStayingHeadBlock } from '@/components/lego_blocks/hooks/units/useStayingHeadBlock'
 import { useTableChartBlock } from '@/components/lego_blocks/hooks/units/useTableChartBlock'
 import { useTableColumnsBlock } from '@/components/lego_blocks/hooks/units/useTableColumnsBlock'
+import { useTableCountsBlock } from '@/components/lego_blocks/hooks/units/useTableCountsBlock'
 import { useTableEdgesBlock } from '@/components/lego_blocks/hooks/units/useTableEdgesBlock'
 import { useTableFiltersBlock } from '@/components/lego_blocks/hooks/units/useTableFiltersBlock'
 import { useTableGroupsBlock } from '@/components/lego_blocks/hooks/units/useTableGroupsBlock'
@@ -17,6 +18,7 @@ import { useTableWidthsBlock } from '@/components/lego_blocks/hooks/units/useTab
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { dataTableAskedBlock } from '@/components/lego_blocks/units/ui/dataTableAskedBlock'
 import type { DataTablePropsBlock, DataTableRefsBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
+import { isTableFilterAllBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 
 /** A table of a few rows is seen at a glance: Find and Columns only from here on. */
 const TOOLS_FROM_ROWS = 12
@@ -51,6 +53,8 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
     onFiltersChange: asked.onFiltersChange,
     childrenOf,
     isTotalRow,
+    countsTotalRows,
+    countsTopRows,
   })
   const kept = useTableKeptViewsBlock({ enabled: asked.layoutId !== false && isFilterable, view, views, layout, change, sort })
 
@@ -95,6 +99,7 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
   const [isFinding, setIsFinding] = useState(false)
   const menus = useTableMenusBlock()
   const filters = useTableFiltersBlock({ view, columns: given, readOf, hasRanges: (!isPhone || isCards) && isFilterable, openKey: menus.openKey })
+  const counts = useTableCountsBlock({ enabled: asked.layoutId !== false && isFilterable, view, kept, views, layout, change, filters })
 
   // Every row, folded away or not; one that only says what others come to is none.
   const rowTotal = useMemo(() => (countsTopRows ? rows.length : isTotalRow && !countsTotalRows ? view.all.filter(row => !isTotalRow(row)).length : view.all.length), [view.all, rows, isTotalRow, countsTotalRows, countsTopRows])
@@ -104,11 +109,11 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
   const hasFilter = isFilterable && filters.filterableKeys.size > 0 && (hasTools || (isCards && Boolean(asked.filterable)))
   const menu = [...(asked.menu ?? []), ...(!asked.menu || isPhone || isEmpty || isAway ? [] : [columns.sizeEntry])]
   return {
-    asked, refs, columns, view, kept, chart, chartWord, ownLook, isAway, pins, readOf, sortedColumn, grouping, grouped, shown, headStays, widths, selection, spec, markEdges, menus, filters, rowTotal, isEmpty,
+    asked, refs, columns, view, kept, counts, chart, chartWord, ownLook, isAway, pins, readOf, sortedColumn, grouping, grouped, shown, headStays, widths, selection, spec, markEdges, menus, filters, rowTotal, isEmpty,
     finding: { isOpen: isFinding, set: setIsFinding },
     /** What the rows are narrowed to, each a chip over them: the filters, and the rows picked in the chart. */
     narrowed,
-    isNarrowed: narrowed.length > 0 || view.words.trim() !== '',
+    isNarrowed: narrowed.some(one => !isTableFilterAllBlock(view.filters[one.key])) || view.words.trim() !== '',
     /** Said in place of the rows when none are left. */
     noneSaid: `No ${asked.rowWord ?? 'rows'} match${narrowed.length > 0 ? ' these filters' : ` “${view.words.trim()}”`}.`,
     /** Find, Columns, Group and the looks stand over it. */
@@ -119,7 +124,7 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
     /** The tab over the card's right corner is there when it has something to press. */
     hasTab: hasTools || hasFilter || isAway || view.words !== '' || menu.length > 0,
     /** Something stands in the tab over the card's left corner. */
-    hasLeft: Boolean(views || asked.action || kept.kept.length > 0),
+    hasLeft: Boolean(views || asked.action || kept.kept.length > 0 || counts.values.length > 0),
   }
 }
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { CheckboxBlock, SearchFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import type { TableFilterChoiceBlock, TableRangeBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
@@ -44,6 +44,8 @@ export interface TableFilterPartBlock {
   color?: (value: string) => string | undefined
   /** The values ticked now; `null` clears the column's filter. */
   onTick: (next: string[] | null) => void
+  /** Offers "All" at the top: every value ticked, with how many rows that is. */
+  all?: { on: boolean; count: number; onChange: (on: boolean) => void }
   range?: TableRangeBlock
   onRange?: (next: TableRangeBlock | null) => void
   clearLabel?: string
@@ -54,13 +56,25 @@ export interface TableFilterPartBlock {
  * each has, or "More than" and "Less than". What is ticked holds at once, and
  * the menu it is in stays open. In a column that scrolls by itself.
  */
-export function DataTableFilterPartBlock({ choices, ticked, label, color, onTick, range, onRange, clearLabel = 'Clear filter', asSheet, onDone }: TableFilterPartBlock & { asSheet: boolean; onDone: () => void }) {
+export function DataTableFilterPartBlock({ choices, ticked, label, color, onTick, all, range, onRange, clearLabel = 'Clear filter', asSheet, onDone }: TableFilterPartBlock & { asSheet: boolean; onDone: () => void }) {
   const [words, setWords] = useState('')
   const named = (value: string) => (value === '' ? '(Blanks)' : label(value))
   const visible = useMemo(() => {
     const find = words.trim().toLowerCase()
     return find ? (choices ?? []).filter(choice => named(choice.value).toLowerCase().includes(find)) : choices ?? []
   }, [choices, words]) // eslint-disable-line react-hooks/exhaustive-deps -- `named` follows `label`, given once per open
+  /** What is ticked, by name. */
+  const on = all?.on ? (choices ?? []).map(choice => choice.value) : ticked ?? []
+  const found = visible.map(choice => choice.value)
+  const isSearching = words.trim() !== ''
+  const row = (key: string, name: string, count: number, checked: boolean, onChange: (next: boolean) => void, dot?: ReactNode, isQuiet = false) => (
+    <label key={key} className="flex items-center gap-2.5 rounded-control px-2.5 py-1.5 text-body hover:bg-muted [@media(pointer:coarse)]:min-h-11">
+      <CheckboxBlock checked={checked} onChange={onChange} ariaLabel={name} />
+      {dot}
+      <span className={cn('min-w-0 flex-1 truncate', isQuiet && 'text-muted-foreground')}>{name}</span>
+      <span className="shrink-0 tabular-nums text-caption text-muted-foreground">{count.toLocaleString()}</span>
+    </label>
+  )
   const isFiltered = ticked !== null || range?.more !== undefined || range?.less !== undefined
   return (
     <>
@@ -70,17 +84,14 @@ export function DataTableFilterPartBlock({ choices, ticked, label, color, onTick
       )}
       {choices && (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {visible.slice(0, LISTED).map(choice => (
-            <label key={choice.value} className="flex items-center gap-2.5 rounded-control px-2.5 py-1.5 text-body hover:bg-muted [@media(pointer:coarse)]:min-h-11">
-              <CheckboxBlock
-                checked={ticked?.includes(choice.value) ?? false}
-                onChange={next => onTick(next ? [...(ticked ?? []), choice.value] : (ticked ?? []).filter(value => value !== choice.value))}
-                ariaLabel={named(choice.value)}
-              />
-              {color && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-muted-foreground/40" style={{ backgroundColor: color(choice.value) }} />}
-              <span className={cn('min-w-0 flex-1 truncate', choice.value === '' && 'text-muted-foreground')}>{named(choice.value)}</span>
-              <span className="shrink-0 tabular-nums text-caption text-muted-foreground">{choice.count.toLocaleString()}</span>
-            </label>
+          {all && visible.length > 1 && (isSearching
+            ? row('#found', `All ${found.length.toLocaleString()} found`, visible.reduce((sum, choice) => sum + choice.count, 0), found.every(value => on.includes(value)), next => onTick(next ? [...new Set([...on, ...found])] : on.filter(value => !found.includes(value))))
+            : row('#all', 'All', all.count, all.on, all.onChange))}
+          {visible.slice(0, LISTED).map(choice => row(
+            choice.value, named(choice.value), choice.count, on.includes(choice.value),
+            next => onTick(next ? [...on, choice.value] : on.filter(value => value !== choice.value)),
+            color && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-muted-foreground/40" style={{ backgroundColor: color(choice.value) }} />,
+            choice.value === '',
           ))}
           {visible.length > LISTED && <p className="px-2.5 py-1.5 text-label text-muted-foreground">{(visible.length - LISTED).toLocaleString()} more: search to see them.</p>}
           {visible.length === 0 && <p className="px-2.5 py-2 text-body text-muted-foreground">{choices.length ? 'Nothing matches.' : 'No values to filter by.'}</p>}

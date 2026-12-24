@@ -18,6 +18,8 @@ export interface TableLayoutBlock {
   look?: string
   /** What the rows are divided by (tableGroupingBlock); '' for nothing. None is what the table came with. */
   group?: string
+  /** The column whose values stand over the table with how many rows each has. */
+  counts?: string
   /** Views the person gave a name. */
   kept?: TableKeptViewBlock[]
 }
@@ -61,7 +63,7 @@ export function tableLayoutIdBlock(place: string, keys: readonly string[]): stri
 /** What came out of storage, with anything that is not a layout left out. */
 export function readTableLayoutBlock(value: unknown): TableLayoutBlock {
   if (!value || typeof value !== 'object') return {}
-  const { order, hidden, widths, sort, size, look, group, kept } = value as Record<string, unknown>
+  const { order, hidden, widths, sort, size, look, group, counts, kept } = value as Record<string, unknown>
   const words = (list: unknown) => (Array.isArray(list) && list.every(entry => typeof entry === 'string') ? list as string[] : undefined)
   const by = sort as TableSortBlock | null | undefined
   return {
@@ -72,6 +74,7 @@ export function readTableLayoutBlock(value: unknown): TableLayoutBlock {
     size: typeof size === 'number' && size >= TABLE_SIZE_BLOCK.least && size <= TABLE_SIZE_BLOCK.most ? size : undefined,
     look: typeof look === 'string' ? look : undefined,
     group: typeof group === 'string' ? group : undefined,
+    counts: typeof counts === 'string' ? counts : undefined,
     kept: readTableKeptViewsBlock(kept),
   }
 }
