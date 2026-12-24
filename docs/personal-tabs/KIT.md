@@ -13,7 +13,7 @@ A tab imports from the five, `react`, `lucide-react` (icons) and its own folder.
 
 | Kit | For | Page |
 |---|---|---|
-| **UIKit** | what is on screen: the tab, pages, panels, buttons, fields, dialogs, icons, loading and errors | [uikit-pages.md](kit/uikit-pages.md) |
+| **UIKit** | what is on screen | [the tab itself](kit/uikit-tab.md), [pages and panels](kit/uikit-pages.md), [buttons and typing](kit/uikit-buttons.md), [asking and floating](kit/uikit-asking.md), [labels, colours and icons](kit/uikit-labels.md), [loading, empty, failed and done](kit/uikit-states.md), [numbers and days in words](kit/uikit-words.md) |
 | | tables, lists, days, numbers, charts | [uikit-tables.md](kit/uikit-tables.md); only when a table must do more than show, sort and open its rows: [uikit-table-more.md](kit/uikit-table-more.md) |
 | | boards: cards in columns, or a canvas | [uikit-boards.md](kit/uikit-boards.md) |
 | **DataKit** | what the tab keeps: records, logs, settings, files, SQL, finding notes | [datakit.md](kit/datakit.md) |
@@ -27,30 +27,51 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 
 ## Find a piece by what you need
 
-### UIKit: the tab, its pages and typing: [open its page](kit/uikit-pages.md)
+### UIKit: the tab itself: [open its page](kit/uikit-tab.md)
 
 | I need to… | Use |
 |---|---|
 | start a tab | `TabWorkspaceBlock` (always, exactly one): the frame with the sidebar |
 | list the tab's views and things in the sidebar | `sections` on `TabWorkspaceBlock` (`WorkspaceNavSectionBlock[]`; `waiting` while its things are still being read) |
+| switch between the tab's views | sidebar items (`sections`) |
+| open one thing | its own page: select it in the sidebar (`TabWorkspaceBlock`) |
+| give the tab a page in Settings | `settings` in `tab.tsx`, drawn with `SettingsGroupBlock` + `SettingsRowBlock` |
+| show a glance of the tab on Home, as a card the person places | `widgets` in the manifest (`TabWidgetBlock`), `WidgetGlanceBlock` |
+| keep which view is open or which thing is selected, so Back steps through it | `useTabPlaceBlock` |
+| let ⌘K find the tab's own things by their words, and open them in their place | `find` in `tab.tsx` |
+
+### UIKit: pages and panels: [open its page](kit/uikit-pages.md)
+
+| I need to… | Use |
+|---|---|
 | start a page (a view, or one thing's page) | `TabPageBlock` |
 | divide a page into parts | `TabSectionBlock` |
 | put anything on a white panel | `WorkspacePanelBlock` |
-| open one thing | its own page: select it in the sidebar (`TabWorkspaceBlock`) |
 | add or edit one thing in a form | `SidePanelBlock` |
 | look at one row's full detail without leaving the page | `SidePanelBlock` with `wide` |
 | open one thing to read at length, over the page | `RecordPanelBlock` |
 | open a thing's own page over the page you are on | `PagePanelBlock` |
 | show the way back up to what holds this ("Project › Topic › this") | `PathBlock` |
 | show something beside the page, as wide as the person drags it | `ResizablePaneBlock` in the frame's `inspector` |
-| switch between the tab's views | sidebar items (`sections`) |
 | switch between two to four choices on a page | `WorkspaceSegmentedBlock` |
 | switch between several things that share one place on a page (a table's sheets, a record's pages) | `ViewTabsBlock` |
 | head one thing that has several views (a conversation, its record, its files), on a page, in a pane or a sheet | `PageHeaderBlock` |
+
+### UIKit: buttons and typing: [open its page](kit/uikit-buttons.md)
+
+| I need to… | Use |
+|---|---|
 | offer several actions | an `actions` list (`TabActionBlock[]`), drawn by `ActionBarBlock` |
 | offer a single action | `Button`, or `IconButtonBlock` when it is only an icon |
 | let a name or a few words in a sentence, a list or a grid open something | `TextLinkBlock` |
 | show several things side by side as small tiles, each opening one | `TileBlock` |
+| take typed input | the fields: `TextFieldBlock`, `NumberFieldBlock`, `DateFieldBlock`, … (a time of day: a `TextFieldBlock`, kept as `19:30` in a `text()` field) |
+| show text that is written over by clicking it (a summary, a description) | `TextInPlaceBlock` |
+
+### UIKit: asking and floating: [open its page](kit/uikit-asking.md)
+
+| I need to… | Use |
+|---|---|
 | offer actions on a row | `rowActions` on the table, or `OverflowMenuButtonBlock` |
 | ask a short question before going on | `DialogBlock` |
 | choose one of many by typing part of its name | `PickDialogBlock` |
@@ -58,13 +79,21 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | confirm something that cannot be undone | `ConfirmDialogBlock` |
 | show a small panel under a button | `PopoverBlock` |
 | show more about something while the pointer is on it | `HoverCardBlock` |
-| take typed input | the fields: `TextFieldBlock`, `NumberFieldBlock`, `DateFieldBlock`, … (a time of day: a `TextFieldBlock`, kept as `19:30` in a `text()` field) |
-| show text that is written over by clicking it (a summary, a description) | `TextInPlaceBlock` |
+
+### UIKit: labels, colours and icons: [open its page](kit/uikit-labels.md)
+
+| I need to… | Use |
+|---|---|
 | show a state or a label on a thing | `ChipBadgeBlock` |
 | filter a list by something that is on or off, or show a thing that can be taken away | `ChipBlock` |
 | give a thing of the person's its own colour | `TONE_CLASS_BLOCK` |
 | join class names | `cn` |
 | draw the icon for a place, a kind of thing or a common action (delete, copy, refresh, back, a note, a folder, Settings) | `APP_ICONS` |
+
+### UIKit: loading, empty, failed and done: [open its page](kit/uikit-states.md)
+
+| I need to… | Use |
+|---|---|
 | handle loading, empty and failed | `DataStateBlock` (wraps all three); in one line, `StateLineBlock` |
 | say something that passes | `showTabNoticeBlock` / `showTabErrorNoticeBlock` |
 | let the person undo for a few seconds before something is sent | `openTabUndoBlock` |
@@ -72,10 +101,11 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show progress toward something | `ProgressBarBlock` |
 | do something slow from a button, and show that it is being done | `useTabTaskBlock`, its `busy` on the `Button` |
 | show that something is being done to one tile or row (stored, moved, opened), also when it was picked from a menu | `useTabTaskBlock` with `on`, and a `StateLineBlock` (`waiting`, `inline`) on the thing |
-| give the tab a page in Settings | `settings` in `tab.tsx`, drawn with `SettingsGroupBlock` + `SettingsRowBlock` |
-| show a glance of the tab on Home, as a card the person places | `widgets` in the manifest (`TabWidgetBlock`), `WidgetGlanceBlock` |
-| keep which view is open or which thing is selected, so Back steps through it | `useTabPlaceBlock` |
-| let ⌘K find the tab's own things by their words, and open them in their place | `find` in `tab.tsx` |
+
+### UIKit: numbers and days in words: [open its page](kit/uikit-words.md)
+
+| I need to… | Use |
+|---|---|
 | write a date, number or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
 
 ### UIKit: tables, lists, days and charts: [open its page](kit/uikit-tables.md)
@@ -178,12 +208,4 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | list AI sessions that are over: what each did, its transcript, a way to resume it | `SessionTimelineBlock` |
 | see the pictures and mockups an AI session showed | `SessionShownFilesBlock` |
 
-## Adding a piece to the kit
-
-1. If F9 or another tab already has the piece under its own name, move that one and give it a general name; do not write a second. Otherwise write it where the architecture contract puts it (`docs/contracts/CODE-ARCHITECTURE.md`): on-screen pieces in `frontend/src/components/lego_blocks/units/ui/`, hooks in `frontend/src/components/lego_blocks/hooks/`, services in `frontend/src/services/`.
-2. Start the file with a comment that says what it is for and what it is not for.
-3. Export it under its real name from the one kit it belongs to (`frontend/src/kit/UIKit.ts`, …), under its page's heading. It imports its own parts by their path, never from a kit.
-4. Describe it on its kit's page under `docs/personal-tabs/kit/`: a row in the table of its group. Which kit: by what the person building wants to do, never by whether the piece draws something. Then a row under that kit in "Find a piece by what you need" above.
-5. Use it in a starter tab, so it can be seen working. The gallery takes a few lines. If it cannot be shown there, end its row with *Not yet proven: no tab here uses it.*, and take that away once one does.
-
-`frontend/tests/kitCatalog.test.ts` fails until steps 3 and 4 agree, and while a piece is neither used nor marked.
+To add a piece to the kit: [add-a-kit-piece.md](../workflows/add-a-kit-piece.md).

@@ -262,7 +262,7 @@ You do not write any of this; it is listed so you do not write it again.
 2. Declare collections, things, logs and journals at the top level of a file, never inside a component. The per-thing ones (`tabThing…Orch`) are made from a thing's id, so wrap them in `useMemo`.
 3. Do not rename a field, a collection or a tab id once it holds data: the files on disk keep the old name. To rename what the person sees, change the label.
 4. To add a field, add it. Existing files read it as the fallback until they are next saved.
-5. Never show a stored value raw: format days and numbers with the formatters in [UIKit](kit/uikit-pages.md#numbers-and-days-in-words).
+5. Never show a stored value raw: format days and numbers with the formatters in [UIKit](kit/uikit-words.md).
 6. A key or token is not data. It never goes in a file or in the code; use `useTabSecretBlock`.
 7. Do not store what can be worked out (a total, a next-due day). Work it out when showing it.
 

@@ -5,9 +5,9 @@
 // Each piece is described in docs/personal-tabs/kit/uikit-….md, in the order it stands here. The kits, and
 // how a piece is added: ./index.ts. Only `export … from` lines here: the build counts on it (vite.config.ts).
 
-// ═════ the tab, its pages and typing (docs/personal-tabs/kit/uikit-pages.md) ═════
+// ═════ the tab, its pages and typing ═════
 
-// ── The tab itself ──
+// ── The tab itself (uikit-tab.md) ──
 export { definePersonalTabBlock, personalTabRouteBlock, type PersonalTabManifestBlock, type TabWidgetBlock, type TabWidgetPropsBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 export type { TabFindBlock, TabFindItemBlock } from '@/services/lego_blocks/units/tabFindBlock'
 export type { ExampleTabBlock, ExampleFilesBlock, ExampleFileBlock } from '@/services/lego_blocks/units/exampleTabBlock'
@@ -24,7 +24,7 @@ export { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/u
 export { SettingsOpenRowBlock, SettingsAddRowBlock, SettingsPageLinkBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 export { Switch } from '@/components/lego_blocks/units/ui/switch'
 
-// ── Pages and panels ──
+// ── Pages and panels (uikit-pages.md) ──
 export { TabPageBlock, TabSectionBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 export { WorkspacePanelBlock, panelClassBlock, WorkspaceSectionLabelBlock, WorkspaceSegmentedBlock, WorkspaceFactRowBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 export { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
@@ -43,7 +43,7 @@ export { ResizablePaneBlock } from '@/components/lego_blocks/units/ui/ResizableP
 export { default as WorkspacePaneFillBlock } from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 export { PathBlock, type PathStepBlock } from '@/components/lego_blocks/units/ui/PathBlock'
 
-// ── Buttons and typing ──
+// ── Buttons and typing (uikit-buttons.md) ──
 export { Button } from '@/components/lego_blocks/units/ui/button'
 export { IconButtonBlock, ActionBarBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 export { TextLinkBlock } from '@/components/lego_blocks/units/ui/TextLinkBlock'
@@ -81,7 +81,7 @@ export {
   type PasswordInputBlockProps,
 } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
-// ── Asking and floating ──
+// ── Asking and floating (uikit-asking.md) ──
 export { DialogBlock, ConfirmDialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 export { PickDialogBlock, type PickOptionBlock } from '@/components/lego_blocks/units/ui/PickDialogBlock'
 export { LoadedPictureBlock, OpeningPageBlock, OpeningPictureBlock } from '@/components/lego_blocks/units/ui/LoadedPictureBlock'
@@ -94,7 +94,7 @@ export { default as ContextMenuBlock, type ContextMenuEntryBlock } from '@/compo
 export { PreviewMenuBlock } from '@/components/lego_blocks/units/ui/PreviewMenuBlock'
 export { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 
-// ── Labels, colours and icons ──
+// ── Labels, colours and icons (uikit-labels.md) ──
 export { default as ChipBadgeBlock, type ChipColorBlock, type LabelToneBlock } from '@/components/lego_blocks/units/ChipBadgeBlock'
 export { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 export { default as TagLabelBlock } from '@/components/lego_blocks/units/TagLabelBlock'
@@ -106,7 +106,7 @@ export * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 export type { AppIconBlock } from '@/components/lego_blocks/units/ui/appIconsBlock'
 export type { AppIconMeaningBlock } from '@/components/lego_blocks/units/ui/appIconNotesBlock'
 
-// ── Nothing to show, still loading, something broke, done ──
+// ── Nothing to show, still loading, something broke, done (uikit-states.md) ──
 export {
   DataStateBlock,
   EmptyStateBlock,
@@ -126,7 +126,7 @@ export { copyTabTextOrch } from '@/services/orchestrators/tabServicesOrch'
 export type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
 export { default as MoonStillBlock } from '@/components/lego_blocks/units/MoonStillBlock'
 
-// ── Numbers and days in words ──
+// ── Numbers and days in words (uikit-words.md) ──
 export {
   formatTabDayBlock,
   formatTabMonthBlock,

@@ -38,6 +38,7 @@ Most people who use Thinking Space have never seen a terminal. When that is who 
 | an on/off switch or a saved preference | [add-settings-toggle.md](add-settings-toggle.md) |
 | `thinkspc` (any agent) needs to do a new thing in the app | [add-agent-capability.md](add-agent-capability.md) |
 | the build that runs as a plain website | [static-web-build.md](static-web-build.md) |
+| a piece should join the kit that tabs are built from | [add-a-kit-piece.md](add-a-kit-piece.md) |
 | answer a "Kit:" issue, or use the code in one | [request-a-kit-piece.md](request-a-kit-piece.md#answering-a-request) |
 
 ## Checking, building, shipping

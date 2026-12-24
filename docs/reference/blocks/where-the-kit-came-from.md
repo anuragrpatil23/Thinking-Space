@@ -18,4 +18,4 @@ The kit's frame, visual parts and boards began in the app owner's two workspaces
 | the inspector | `frontend/src/components/lego_blocks/units/ui/InspectorPanelBlock.tsx` | si-research's record panel beside its board |
 | the record panel and the markdown text | `frontend/src/components/lego_blocks/units/ui/RecordPanelBlock.tsx`, `frontend/src/components/lego_blocks/units/ui/MarkdownTextBlock.tsx` | si-research's experiment pages |
 
-When a tab needs something F9 or another tab already has under its own name, move that piece and give it a general name ([KIT.md](../../personal-tabs/KIT.md#adding-a-piece-to-the-kit)). Do not write a second one.
+When a tab needs something F9 or another tab already has under its own name, move that piece and give it a general name ([add-a-kit-piece.md](../../workflows/add-a-kit-piece.md)). Do not write a second one.

@@ -107,7 +107,7 @@ If a tab does not appear in the rail, its `tab.tsx` could not be used: Settings 
 
 1. Look again. Read the "Find a piece by what you need" table in [KIT.md](KIT.md) once more; most "missing" pieces are there under another name.
 2. Compose it from kit pieces if you can.
-3. If F9 or another tab has it under its own name, that piece should become general. In the app's own repository, move it ([KIT.md](KIT.md#adding-a-piece-to-the-kit)); in a person's checkout, say so in the hand-over.
+3. If F9 or another tab has it under its own name, that piece should become general. In the app's own repository, move it ([add-a-kit-piece.md](../workflows/add-a-kit-piece.md)); in a person's checkout, say so in the hand-over.
 4. If it truly does not exist, build it **inside the tab's folder** as its own `…Block.tsx`, small and prop-driven, and put this on its first line:
    ```tsx
    // kit-candidate: a five-star rating input
@@ -117,7 +117,7 @@ If a tab does not appear in the rail, its `tab.tsx` could not be used: Settings 
    tabs could use the piece, and how to ask for it in the app's public issues.
 5. If a rule must be broken on one line (the piece needs a raw `<canvas>`, say), put `// kit-exception: <why>` on that line or the one above. An exception without a reason fails the check.
 
-Working in the app's own repository (not a person's tabs)? Move a candidate into the kit when it is general ([KIT.md](KIT.md#adding-a-piece-to-the-kit)); do not wait for a second tab to carry it, because other people's tabs cannot be seen from here. That is how the kit grows from what tabs actually needed.
+Working in the app's own repository (not a person's tabs)? Move a candidate into the kit when it is general ([add-a-kit-piece.md](../workflows/add-a-kit-piece.md)); do not wait for a second tab to carry it, because other people's tabs cannot be seen from here. That is how the kit grows from what tabs actually needed.
 
 ## Starting from an artifact or another app
 
