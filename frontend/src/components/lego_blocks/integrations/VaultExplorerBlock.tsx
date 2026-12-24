@@ -6,6 +6,7 @@ import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBl
 import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
 import { useFileTreeKeysBlock } from '@/components/lego_blocks/hooks/shared/useFileTreeKeysBlock'
 import { useRevealOpenedFileBlock } from '@/components/lego_blocks/hooks/shared/useRevealOpenedFileBlock'
+import { useExplorerSearchBlock } from '@/components/lego_blocks/hooks/shared/useExplorerSearchBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
@@ -20,16 +21,9 @@ import {
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
 import NotebookTocBlock from '@/components/lego_blocks/integrations/NotebookTocBlock'
 import { UNIVERSAL_SEARCH_INLINE_FILTER_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
-import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVaultSearchBlock'
 import { useExplorerFolderLabelsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFolderLabelsBlock'
 import HighlightedNameBlock from '@/components/lego_blocks/units/HighlightedNameBlock'
 import SearchResultSummaryBlock from '@/components/lego_blocks/units/SearchResultSummaryBlock'
-import { setSearchHighlightQueryBlock } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
-import {
-  buildVaultSearchTreeBlock,
-  vaultSearchTokensBlock,
-  type VaultSearchTreeNode,
-} from '@/services/lego_blocks/units/vaultSearchRankBlock'
 import { countNotebookPages, type NotebookEntry } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
 import { WindowedRowsBlock } from '@/components/lego_blocks/units/WindowedRowsBlock'
 import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPathBlock'
@@ -88,10 +82,6 @@ import { sessionProjectsBlock, sessionProjectsLabelBlock } from '@/services/lego
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { writeSortOrdersBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
 import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
-
-/** Filter hits drawn in the tree; past this, ranking decides what shows. */
-const SEARCH_TREE_LIMIT = 400
-const EMPTY_SEARCH_LISTING: VaultSearchTreeNode = { folders: [], files: [] }
 
 function VaultExplorerBlockInner({
   loadEntries,
@@ -162,7 +152,6 @@ function VaultExplorerBlockInner({
   // In compact view the filter collapses to a toolbar button; this reveals it.
   const [compactSearchOpen, setCompactSearchOpen] = useState(false)
   const calmSearchInputRef = useRef<HTMLInputElement | null>(null)
-  const [query, setQuery] = useState('')
   const [dropOverPath, setDropOverPath] = useState<string | null>(null)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; path: string; kind: ExplorerPathKind } | null>(null)
   const [pendingRename, setPendingRename] = useState<PendingRenameState | null>(null)
@@ -173,6 +162,7 @@ function VaultExplorerBlockInner({
   // Count-strip toggle: restrict the tree to the latest session's touched files.
   const [telemetryFilterOn, setTelemetryFilterOn] = useState(false)
   const numbersShown = useExplorerNumbersShownBlock()
+  const { query, setQuery, normalizedQuery, filterActive, searchRanking, searchTokens, searchCollapsed, foldSearchBranch, isInMatchedFolder, searchListing, pathMatchesSearch } = useExplorerSearchBlock(listenToGlobalSyncRefresh)
   // Which recent AI session the dots/filter describe; null = all of them.
   const [telemetrySessionKey, setTelemetrySessionKey] = useState<string | null>(null)
   const [telemetryListOpen, setTelemetryListOpen] = useState(false)
@@ -374,7 +364,6 @@ function VaultExplorerBlockInner({
     return session?.topic ? `${verb} by AI session: ${session.topic}` : `${verb} by a recent AI session`
   }, [sessionTelemetry, telemetrySession])
 
-  const normalizedQuery = query.trim().toLowerCase()
   const hasTitle = title.trim().length > 0
   /* The calm header (desktop and iPad sidebar): a greeting (Clawd says hello
      once per session), the session line, a soft search pill — and one ＋ and
@@ -411,66 +400,11 @@ function VaultExplorerBlockInner({
   const calmSearchFolded = calmSessionLine && !compactSearchOpen && !query
   const inlineRenameSession = inlineRename ? `${inlineRename.kind}:${inlineRename.path}` : null
 
-  // Filtering asks the shared vault search engine, which knows the whole vault
-  // (not just folders opened so far) and ranks name > title > tags > folder >
-  // content. Hits are laid out as a tree whose branches open on their own, so
-  // every match is seen inside the folder it lives in.
-  const filterActive = normalizedQuery.length > 0
-  const searchRanking = useVaultSearchBlock(query, { limit: SEARCH_TREE_LIMIT })
-  const searchTree = useMemo(
-    () => (searchRanking ? buildVaultSearchTreeBlock(searchRanking.hits) : null),
-    [searchRanking],
-  )
-  const searchTokens = useMemo(() => vaultSearchTokensBlock(query), [query])
-  // Notes opened while filtering light up these words. The explorer that
-  // owns app-wide refresh speaks for the app; skip the first, empty render
-  // so mounting doesn't wipe words ⌘K just set.
-  const lastPublishedQueryRef = useRef(normalizedQuery)
-  useEffect(() => {
-    if (!listenToGlobalSyncRefresh || lastPublishedQueryRef.current === normalizedQuery) return
-    lastPublishedQueryRef.current = normalizedQuery
-    setSearchHighlightQueryBlock(normalizedQuery || null)
-  }, [listenToGlobalSyncRefresh, normalizedQuery])
-  const searchHitPaths = useMemo(
-    () => new Set(searchRanking?.hits.map(hit => hit.path) ?? []),
-    [searchRanking],
-  )
-  // Branches the user folded while filtering; a new query unfolds everything.
-  const [searchCollapsed, setSearchCollapsed] = useState<ReadonlySet<string>>(() => new Set())
-  useEffect(() => { setSearchCollapsed(new Set()) }, [normalizedQuery])
-
-  /** At or under a folder that matched by name — shown whole, unfiltered. */
-  const isInMatchedFolder = useCallback((path: string): boolean => {
-    if (!searchTree || searchTree.matchedFolders.size === 0) return false
-    let p = path
-    while (p) {
-      if (searchTree.matchedFolders.has(p)) return true
-      const cut = p.lastIndexOf('/')
-      p = cut > 0 ? p.slice(0, cut) : ''
-    }
-    return false
-  }, [searchTree])
-
-  /** The filtered listing for a folder, or null when it shows its real contents. */
-  const searchListing = useCallback((path: string): VaultSearchTreeNode | null => {
-    if (!filterActive || isInMatchedFolder(path)) return null
-    return searchTree?.nodes.get(path) ?? EMPTY_SEARCH_LISTING
-  }, [filterActive, isInMatchedFolder, searchTree])
-
-  const pathMatchesSearch = useCallback(
-    (path: string): boolean => !filterActive || searchHitPaths.has(path) || isInMatchedFolder(path),
-    [filterActive, isInMatchedFolder, searchHitPaths],
-  )
-
   const toggleFolder = useCallback(
     (path: string) => {
       // A search branch folds without touching the tree's real expand state.
       if (filterActive && !isInMatchedFolder(path)) {
-        setSearchCollapsed(prev => {
-          const next = new Set(prev)
-          if (!next.delete(path)) next.add(path)
-          return next
-        })
+        foldSearchBranch(path)
         return
       }
       setExpandedPaths(prev => {
@@ -481,7 +415,7 @@ function VaultExplorerBlockInner({
         void loadPath(path)
       }
     },
-    [filterActive, getNode, isInMatchedFolder, loadPath],
+    [filterActive, foldSearchBranch, getNode, isInMatchedFolder, loadPath],
   )
 
   const refreshRoot = useCallback(() => {
