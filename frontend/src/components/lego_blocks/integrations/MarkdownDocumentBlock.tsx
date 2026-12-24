@@ -50,6 +50,7 @@ import {
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
 import { textReadingSourceOrch } from '@/services/orchestrators/readingMarksOrch'
+import { useDocumentHeaderHidingBlock } from '@/components/lego_blocks/hooks/shared/useDocumentHeaderHidingBlock'
 import { useHeaderPeekBlock } from '@/components/lego_blocks/hooks/shared/useHeaderPeekBlock'
 import { isEpubDocumentPathBlock } from '@/services/lego_blocks/units/epubReaderBlock'
 import GoogleDocDocumentBlock from '@/components/lego_blocks/integrations/GoogleDocDocumentBlock'
@@ -234,7 +235,6 @@ function MarkdownTextDocumentRuntimeBlock({
   const [viewMarkdown, setViewMarkdown] = useState('')
   const [pendingFullRender, setPendingFullRender] = useState(false)
   const isExcalidrawDoc = isExcalidrawPathBlock(path)
-  const chromeContainerRef = useRef<HTMLDivElement | null>(null)
   const readingSurfaceRef = useRef<HTMLDivElement | null>(null)
   const contentScrollRef = useRef<HTMLDivElement | null>(null)
   const viewerStripRef = useRef<HTMLDivElement | null>(null)
@@ -243,10 +243,6 @@ function MarkdownTextDocumentRuntimeBlock({
   const [findText, setFindText] = useState<string | null>(null)
   const [findFocusKey, setFindFocusKey] = useState(0)
   const searchWords = useSyncExternalStore(onSearchHighlightWordsBlock, getSearchHighlightWordsBlock)
-  const lastScrollTopRef = useRef(0)
-  const scrollRunRef = useRef(0)
-  const [isHeaderHidden, setIsHeaderHidden] = useState(false)
-  const [headerHeight, setHeaderHeight] = useState(0)
   // iPhone: this pane is card-white, so the shell's reserved status-bar inset
   // shows as a grey band above it. Ask for a paper-colored inset while we're
   // the active pane — and release it on unmount/deactivate, since document
@@ -683,6 +679,9 @@ function MarkdownTextDocumentRuntimeBlock({
   const effectiveTopBarHidden = topBarHiddenProp !== undefined ? topBarHiddenProp : topBarHiddenInViewMode
   const hideTopBarInView = !isEditing && effectiveTopBarHidden
   const headerPeek = useHeaderPeekBlock(hideTopBarInView)
+  const { chromeContainerRef, headerHeight, isHeaderHidden, setIsHeaderHidden, hideHeaderOnScroll } = useDocumentHeaderHidingBlock({
+    hideTopBarInView, showMeta, isEditing, isIosPhone,
+  })
 
   // Find-in-note — one bar, both modes, two sources. The vault search words
   // (explorer filter, ⌘K) light up on their own; ⌘F opens the bar to type,
@@ -765,22 +764,6 @@ function MarkdownTextDocumentRuntimeBlock({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [findBarOpen, findEligible, isEditing, openFind, stepFind])
 
-  useEffect(() => {
-    const el = chromeContainerRef.current
-    if (!el) {
-      setHeaderHeight(0)
-      return
-    }
-    if (hideTopBarInView) {
-      setHeaderHeight(0)
-      return
-    }
-    const measure = () => setHeaderHeight(el.offsetHeight)
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [hideTopBarInView, showMeta, isEditing, isIosPhone])
   const hasTextChanges = isEditing && content !== null && draft !== content
   const hasChanges = isExcalidrawDoc ? (isEditing && hasExcalidrawChanges) : hasTextChanges
 
@@ -1493,24 +1476,7 @@ function MarkdownTextDocumentRuntimeBlock({
         )}
         <div
           ref={contentScrollRef}
-          onScroll={(e) => {
-            // Direction with hysteresis, as the PDF reader does it: hide after a
-            // deliberate 24px run down, reveal after 12px up. A per-event flip
-            // toggled on trackpad jitter and momentum tails.
-            const top = (e.target as HTMLDivElement).scrollTop
-            const delta = top - lastScrollTopRef.current
-            lastScrollTopRef.current = top
-            if (delta === 0) return
-            if (top <= 4) {
-              scrollRunRef.current = 0
-              setIsHeaderHidden(false)
-              return
-            }
-            const run = scrollRunRef.current
-            scrollRunRef.current = Math.sign(delta) === Math.sign(run) ? run + delta : delta
-            if (scrollRunRef.current >= 24) setIsHeaderHidden(true)
-            else if (scrollRunRef.current <= -12) setIsHeaderHidden(false)
-          }}
+          onScroll={hideHeaderOnScroll}
           className={cn(
             'relative h-full min-h-0 p-0',
             // overflow-x must be pinned: overflow-y-auto alone computes
