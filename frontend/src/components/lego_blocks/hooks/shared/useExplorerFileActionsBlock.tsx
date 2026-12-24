@@ -6,6 +6,7 @@ import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlo
 import { PickDialogBlock, type PickOptionBlock } from '@/components/lego_blocks/units/ui/PickDialogBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
+import { moveToTrashLabelBlock, trashNameBlock } from '@/services/lego_blocks/integrations/trashNameBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
@@ -53,6 +54,14 @@ async function sayingSoWhenSlow<T>(path: string, work: Promise<T>): Promise<T> {
   if (isElectron()) return work
   const timer = window.setTimeout(() => { showTabNoticeBlock({ text: `Waiting for iCloud to bring “${shownFileNameBlock(leafNameOf(path))}”…`, durationMs: 6000 }) }, SLOW_MS)
   return work.finally(() => window.clearTimeout(timer))
+}
+
+/** What goes along with a folder, as far as one look at it tells: "It holds 3 folders and 12 files." */
+async function whatIsIn(folder: string): Promise<string> {
+  const { folders, files } = await listFolderEntries(folder).catch(() => ({ folders: [], files: [] }))
+  const said = (count: number, one: string) => (count > 0 ? [`${count} ${one}${count === 1 ? '' : 's'}`] : [])
+  const holds = [...said(folders.length, 'folder'), ...said(files.length, 'file')].join(' and ')
+  return holds ? `It holds ${holds}. They go with it.` : 'Whatever is in it goes with it.'
 }
 
 const folderOf = (path: string) => path.split('/').slice(0, -1).join('/')
@@ -124,7 +133,7 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
       dropDeleted(path)
       tellAppOfFileChange()
       const undo = () => { putBack?.().then(tellAppOfFileChange, error => showTabErrorNoticeBlock('Not put back', error)) }
-      showTabNoticeBlock({ text: `“${shownFileNameBlock(leafNameOf(path))}” is in the Trash`, action: putBack ? { label: 'Undo', run: undo } : undefined })
+      showTabNoticeBlock({ text: `“${shownFileNameBlock(leafNameOf(path))}” is in ${trashNameBlock()}`, action: putBack ? { label: 'Undo', run: undo } : undefined })
       return true
     }
     return {
@@ -181,14 +190,19 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
       },
       onDeleteFile: !canDelete ? undefined : async (path) => {
         if (!isElectron()) return trash(path)
-        if (!await confirm({ title: `Delete file "${leafNameOf(path)}"?`, confirmLabel: 'Delete file', destructive: true })) return false
+        if (!await confirm({ title: `Move “${leafNameOf(path)}” to ${trashNameBlock()}?`, confirmLabel: moveToTrashLabelBlock(), destructive: true })) return false
         await deleteVaultPathOrch(path)
         dropDeleted(path)
         tellAppOfFileChange()
         return true
       },
       onDeleteFolder: !canDelete ? undefined : async (path) => {
-        if (!await confirm({ title: `Delete folder "${leafNameOf(path)}" and all its contents?`, confirmLabel: 'Delete folder', destructive: true })) return false
+        if (!await confirm({
+          title: `Move the folder “${leafNameOf(path)}” to ${trashNameBlock()}?`,
+          description: await whatIsIn(path),
+          confirmLabel: moveToTrashLabelBlock(),
+          destructive: true,
+        })) return false
         if (!isElectron()) return trash(path)
         await deleteVaultPathOrch(path)
         dropDeleted(path)
