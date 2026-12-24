@@ -20,8 +20,6 @@ export function syncWhenBlock(iso: string): string {
 }
 
 export const SYNC_INK = 'text-tone-blue'
-// Blue while usable; grey when not, in both themes (dark: alone would win over disabled:)
-export const SYNC_ACTION = cn(SYNC_INK, 'rounded-md hover:bg-info-vivid/10 disabled:text-muted-foreground/70 disabled:hover:bg-transparent focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50')
 
 export type SyncToneBlock = 'busy' | 'bad' | 'due' | 'good' | 'idle'
 export const SYNC_TONE_DOT: Record<SyncToneBlock, string> = {

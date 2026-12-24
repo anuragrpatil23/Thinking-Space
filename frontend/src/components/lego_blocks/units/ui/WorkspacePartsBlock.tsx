@@ -9,18 +9,6 @@ import { FOCUS_RING_CLASS_BLOCK, SELECTED_CLASS_BLOCK, SELECTED_ITEM_CLASS_BLOCK
 // they are general, and personal tabs use the same ones (through the kit), so
 // every tab reads as part of one app.
 
-// Recharts paints its tooltip white inline; this one follows the theme instead.
-export const WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK = {
-  fontSize: 12,
-  borderRadius: 8,
-  border: 'none',
-  backgroundColor: 'hsl(var(--card))',
-  color: 'hsl(var(--foreground))',
-  boxShadow: '0 0 0 0.5px hsl(var(--border)), 0 4px 12px rgba(0,0,0,0.12)',
-}
-export const WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK = { color: 'hsl(var(--muted-foreground))' }
-
-
 export const WORKSPACE_PANEL_CLASS_BLOCK = 'rounded-panel bg-card shadow-hairline'
 
 /** The card's look with its states, for a piece that must draw its own element (a dragged `article`, a card with

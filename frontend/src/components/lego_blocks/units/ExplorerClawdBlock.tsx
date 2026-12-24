@@ -11,8 +11,6 @@ import type { MoonSceneAnimationBlock } from '@/services/lego_blocks/units/vault
 export const EXPLORER_CLAWD_SCALE_BLOCK = 0.45
 const BODY_WIDTH = CLAWD[0].length * PX
 const BODY_HEIGHT = CLAWD.length * PX
-export const EXPLORER_CLAWD_WIDTH_BLOCK = Math.round(BODY_WIDTH * EXPLORER_CLAWD_SCALE_BLOCK)
-export const EXPLORER_CLAWD_HEIGHT_BLOCK = Math.round(BODY_HEIGHT * EXPLORER_CLAWD_SCALE_BLOCK)
 
 /* Beside the greeting he matches the line's size; the inline greeting text
    is 20px at most, so he is drawn smaller there than in the pull drop-in. */
