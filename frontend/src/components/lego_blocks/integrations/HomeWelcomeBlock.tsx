@@ -48,7 +48,7 @@ export default function HomeWelcomeBlock({ showQuote = false, airy = false, stag
   // On the phone Home's stage the lines carry classes that tie them to the
   // scroll: the greeting shrinks and travels, the rest fade. The motion itself
   // is CSS driven by a variable the stage sets (see `.ltm-home-stage` in
-  // index.css); this block only says which line is which.
+  // styles/phone-home.css); this block only says which line is which.
   const fadeClass = stage ? 'ltm-home-fade' : undefined
 
   return (

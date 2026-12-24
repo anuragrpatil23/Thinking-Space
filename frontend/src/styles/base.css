@@ -1,0 +1,127 @@
+/* What everything rests on: Tailwind, the names every theme shares, and the page's own elements. */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.katex,
+.katex-display {
+  white-space: normal !important;
+}
+.katex-display {
+  display: block !important;
+  margin: 1em 0 !important;
+  text-align: center !important;
+}
+.katex {
+  display: inline-block !important;
+}
+
+@layer base {
+  /* Names that always follow another one of the theme's. */
+  :root,
+  .dark {
+    --card-foreground: var(--foreground);
+    --secondary: var(--muted);
+    --secondary-foreground: var(--foreground);
+    --accent-foreground: var(--foreground);
+    --input: var(--border);
+  }
+
+  :root {
+    --radius: 0.75rem;
+    /* What every theme shares: the tones' steps, shadows, the safe areas. Surfaces, lines, text
+       and the status colours are the theme's (themes/named/). */
+    --destructive-foreground: 0 0% 100%;
+    --success-foreground: 0 0% 100%;
+    --warning-foreground: 0 0% 100%;
+    --shadow-hairline: 0 0 0 0.5px rgba(0, 0, 0, 0.09);
+    --shadow-edge: 6px 0 10px -8px rgba(0, 0, 0, 0.18);
+    --shadow-float: 0 6px 24px -8px rgba(0, 0, 0, 0.18);
+    --shadow-modal: 0 16px 60px rgba(20, 20, 24, 0.22);
+    /* The tones, light: themes/tones.css. */
+    --shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.12);
+    --shadow-page: 0 1px 6px rgba(0, 0, 0, 0.2);
+    --shadow-knob: 0 0 0 0.5px rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.2);
+    --shadow-swatch: inset 0 0 0 1px rgba(0, 0, 0, 0.13);
+    --shadow-inset-top: inset 0 1px 0 rgba(0, 0, 0, 0.06);
+    --shadow-inset-both: inset 0 1px 0 rgba(0, 0, 0, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+    --shadow-menu: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.14);
+    --shadow-halo: 0 0 0 5px hsl(var(--destructive-vivid) / 0.12);
+    --shadow-book: 0 1px 1px rgba(0, 0, 0, 0.25), 0 10px 18px -6px rgba(0, 0, 0, 0.42);
+    --shadow-drop-before: inset 0 2px 0 hsl(var(--tone-blue-vivid) / 0.7);
+    --shadow-drop-after: inset 0 -2px 0 hsl(var(--tone-blue-vivid) / 0.7);
+    --safe-area-inset-top: env(safe-area-inset-top, 0px);
+    --safe-area-inset-right: env(safe-area-inset-right, 0px);
+    --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-area-inset-left: env(safe-area-inset-left, 0px);
+  }
+
+  .dark {
+    --destructive-foreground: 0 0% 9%;
+    --success-foreground: 0 0% 9%;
+    --warning-foreground: 0 0% 9%;
+    --shadow-hairline: 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+    --shadow-edge: 6px 0 10px -8px rgba(0, 0, 0, 0.6);
+    --shadow-page: 0 1px 6px rgba(0, 0, 0, 0.6);
+    --shadow-inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --shadow-inset-both: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+    --shadow-menu: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  html {
+    background-color: hsl(var(--background));
+    width: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  *, *::before, *::after {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, a, [role="button"], [role="tab"], [role="switch"], input, select, textarea, label {
+    touch-action: manipulation;
+  }
+
+
+  body {
+    @apply bg-background text-foreground;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    background-color: hsl(var(--background));
+    font-family: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue",
+      "Helvetica", "Arial", sans-serif;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Find-in-note matches in reading mode (CSS Custom Highlight API — see
+     useNoteFindInViewBlock). Edit mode paints the same tokens as a layer. */
+  ::highlight(ltm-find) {
+    background-color: var(--ltm-find-match);
+  }
+  ::highlight(ltm-find-current) {
+    background-color: var(--ltm-find-match-current);
+  }
+
+  #root {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+  }
+}

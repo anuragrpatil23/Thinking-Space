@@ -59,7 +59,7 @@ export const EDITOR_GLIDE_CARET_THEME_SPEC_BLOCK = {
 export const EDITOR_NATIVE_CARET_COLOR_BLOCK = 'var(--ltm-explorer-selected-color, hsl(var(--primary)))'
 
 /** Selection tint, riding the user's accent (see `--ltm-editor-selection` in
- *  index.css), so it belongs to the same family as the caret rather than
+ *  styles/reading.css), so it belongs to the same family as the caret rather than
  *  being a second, unrelated colour. */
 export const EDITOR_SELECTION_THEME_SPEC_BLOCK = {
   // The `.cm-editor` in these selectors is load-bearing, not decoration.

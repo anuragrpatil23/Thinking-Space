@@ -3,7 +3,7 @@
    page itself, and has the page's colours. */
 
 /* The shell's surfaces and lines as painted, worked out from the theme's names. How far a panel
-   lets what is behind it through is set in index.css, once for the browser and once for the Mac. */
+   lets what is behind it through is set in styles/shell.css, once for the browser and once for the Mac. */
 .ltm-app-shell,
 [data-ltm-window='dark'] .ltm-window-part {
   --panel-fill: hsl(var(--panel) / calc(1 - var(--panel-through) * var(--see-through)));

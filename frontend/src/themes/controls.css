@@ -80,7 +80,7 @@ select.ltm-select-pill[aria-expanded='true'] { box-shadow: 0 0 0 3px color-mix(i
 /* ---- Drawn controls: a checkbox, radio, slider and colour well look the
    same in every browser and theme. "On" is the accent (`--control-on`), never
    the text colour: a black box read as a black block (2026-12-22). Keyboard
-   focus is the app's outline (index.css). ---- */
+   focus is the app's outline (focus.css). ---- */
 input.ltm-check,
 input.ltm-radio {
   -webkit-appearance: none;

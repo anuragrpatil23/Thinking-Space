@@ -1,5 +1,5 @@
 // Code colours for a CodeMirror box: the same `--ltm-hl-*` tokens a note's code
-// blocks use (index.css), so they change with light and dark. CodeMirror's own
+// blocks use (styles/reading.css), so they change with light and dark. CodeMirror's own
 // `defaultHighlightStyle` is for a light page only: its keywords are too dark to
 // read in dark mode.
 import { HighlightStyle } from '@codemirror/language'
