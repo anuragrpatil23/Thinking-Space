@@ -39,6 +39,7 @@ import {
   SEARCHABLE_ASSET_EXTENSIONS,
   toVaultFileRecords,
   syncEntries,
+  findNoteCopiesBlock,
   reconcileMovesByUuid,
   buildParentKeyToPathIndex,
   healWikiLinksForNote,
@@ -168,9 +169,9 @@ function asUnprocessed(records: VaultFileRecord[], paths: Set<string>): VaultFil
 }
 
 /** Give processed files their real (mtime, size) in the index. */
-async function markProcessed(entries: VaultEntry[]): Promise<void> {
+async function markProcessed(entries: VaultEntry[], copyOf: ReadonlyMap<string, string>): Promise<void> {
   await applyFileIndexChanges({
-    files: { put: toVaultFileRecords(entries), remove: [] },
+    files: { put: toVaultFileRecords(entries, copyOf), remove: [] },
     assets: { put: [], remove: [] },
   })
 }
@@ -331,7 +332,7 @@ async function runIncrementalSync(
   }
 
   // A note moved outside the app keeps its row and the links to it.
-  const { movedNewPaths, trueDeletes: deletedPaths, read: alreadyRead } = await reconcileMovesByUuid({
+  const { movedNewPaths, trueDeletes: deletedPaths, deletedUuids, read: alreadyRead } = await reconcileMovesByUuid({
     fs: vaultFs,
     newEntries: allEntries.filter(entry => !indexed.has(entry.path)),
     gonePaths: suspectedDeletes,
@@ -343,6 +344,14 @@ async function runIncrementalSync(
     await bulkDeleteLinksForFiles(deletedPaths)
   }
   const deletedCount = deletedPaths.length
+
+  // Whose copy a file is stays known; the copy of a note that is gone takes its row.
+  allRecords.forEach((record, i) => {
+    const copyOf = indexed.get(record.path)?.copyOf
+    if (copyOf === undefined) return
+    record.copyOf = copyOf
+    if (deletedUuids.has(copyOf) && !updatedEntries.includes(allEntries[i])) updatedEntries.push(allEntries[i])
+  })
 
   const candidatePaths = allEntries.map(e => e.path)
   setCachedFilePaths(new Set(candidatePaths))
@@ -417,6 +426,7 @@ export async function syncSingleFile(
   const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(options)
   let stat: VaultStat | null = null
   let processed = false
+  let copyOf: ReadonlyMap<string, string> | undefined
 
   try {
     stat = await vaultFs.stat(filePath)
@@ -438,7 +448,8 @@ export async function syncSingleFile(
     }
 
     const record = frontmatterToRecord(note.frontmatter, filePath, note.body)
-    await upsertNode(record)
+    copyOf = await findNoteCopiesBlock(vaultFs, [record])
+    if (copyOf.size === 0) await upsertNode(record)
 
     // Update link index for this file — use cached paths if available
     const candidatePaths = getCachedFilePathsArray() ?? [...await getAllFilePaths()]
@@ -465,6 +476,7 @@ export async function syncSingleFile(
         mtime: normalizeEpochSeconds(stat.mtime),
         size: processed ? stat.size : UNPROCESSED_FILE_SIZE,
         ctime: normalizeEpochSeconds(stat.ctime ?? 0),
+        ...(copyOf?.has(filePath) && { copyOf: copyOf.get(filePath) }),
       }).catch(() => {})
     }
     notifyVaultIndexChangedBlock()

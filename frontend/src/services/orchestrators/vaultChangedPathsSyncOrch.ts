@@ -23,6 +23,7 @@ import {
   getNodeCount,
   getNodesByPaths,
   getVaultFileIndexPaths,
+  getCopiesOfNotes,
   getVaultFileRecordsByPaths,
   hasIndexedFileUnder,
   UNPROCESSED_FILE_SIZE,
@@ -158,7 +159,7 @@ export async function syncChangedPaths(
 
   // Moves and deletes, as incrementalSync does them.
   const suspectedDeletes = [...(await getNodesByPaths(goneNotes)).keys()]
-  const { trueDeletes, read: alreadyRead } = await reconcileMovesByUuid({
+  const { trueDeletes, deletedUuids, read: alreadyRead } = await reconcileMovesByUuid({
     fs: vaultFs,
     newEntries: notes.filter(entry => !indexed.has(entry.path)),
     gonePaths: suspectedDeletes,
@@ -175,10 +176,18 @@ export async function syncChangedPaths(
     return before?.mtime === record.mtime && before.size === record.size ? [] : [notes[i]]
   })
 
+  // The copy of a note that is gone takes its row.
+  for (const path of await getCopiesOfNotes(deletedUuids)) {
+    const stat = toProcess.some(entry => entry.path === path) || goneNotes.includes(path) ? null : await vaultFs.stat(path).catch(() => null)
+    if (stat) toProcess.push({ path, size: stat.size, mtime: stat.mtime, ctime: stat.ctime ?? 0 })
+  }
+  let copyOf: ReadonlyMap<string, string> | undefined
+
   const result = toProcess.length === 0 ? null : await syncEntries({
     fs: vaultFs,
     entries: toProcess,
     alreadyRead,
+    onProcessed: async (_done, copies) => { copyOf = copies },
     options,
     candidatePaths: await currentNotePaths(notes, goneNotes),
     linksStartEmpty: false,
@@ -189,7 +198,7 @@ export async function syncChangedPaths(
   const failed = new Set(result?.errors.map(error => error.path))
   const wroteIndex = await applyFileIndexChanges({
     files: {
-      put: toVaultFileRecords(toProcess).map(record =>
+      put: toVaultFileRecords(toProcess, copyOf).map(record =>
         failed.has(record.path) ? { ...record, size: UNPROCESSED_FILE_SIZE } : record),
       remove: goneNotes,
     },
