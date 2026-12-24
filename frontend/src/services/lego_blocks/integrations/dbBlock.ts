@@ -10,6 +10,7 @@ import type {
   YAMLCommentEntry,
   YAMLStateHistoryEntry,
 } from '@/services/lego_blocks/units/yamlNoteBlock'
+import { isInBackupFolderBlock } from '@/services/lego_blocks/units/backupFolderBlock'
 import type { LinkType } from '@/services/lego_blocks/units/linkIndexBlock'
 
 // ── Types ──
@@ -18,6 +19,9 @@ export interface NodeRecord {
   id?: number              // auto-increment PK (Dexie internal)
   uuid: string             // from YAML frontmatter
   key: string              // stable slug
+  /** The key its file gives, while another note has it (`bulkUpsertNodes`): `key` is then empty here, in the index only.
+   *  Such a note is found by search and by its links, and has no place in the hierarchy. */
+  takenKey?: string
   title: string
   type: NodeType
   level: number
@@ -154,12 +158,11 @@ function getDb(): ThinkingSpaceDB {
 /** What a row is known by: the note's uuid, or for a note that has none its path. */
 const identityOf = (note: Pick<NodeRecord, 'uuid' | 'filePath'>) => note.uuid ? `uuid:${note.uuid}` : `path:${note.filePath}`
 
-/** Write one note's row. Throws when its key belongs to another note. */
+/** Write one note's row. False when its key belongs to another note: it is then in the index without one. */
 export async function upsertNode(
   record: Omit<NodeRecord, 'id'>,
-): Promise<void> {
-  const { conflicts } = await bulkUpsertNodes([record])
-  if (conflicts.length > 0) throw new Error(formatNodeKeyConflictMessage(conflicts[0]))
+): Promise<boolean> {
+  return (await bulkUpsertNodes([record])).conflicts.length === 0
 }
 
 /**
@@ -199,51 +202,42 @@ export async function bulkUpsertNodes(
       ? await db.nodes.where('key').anyOf(keys).toArray()
       : []
     const existingByKey = new Map(existingKeyNodes.map(n => [n.key, n]))
-    const incomingByKey = new Map<string, Omit<NodeRecord, 'id'>>()
+    const rowOf = (record: Omit<NodeRecord, 'id'>) => existingByIdentity.get(identityOf(record))
+
+    // Who has each key: the note that had it, else the first; but one in a backup folder gives way to one that is not.
+    // A note without a `key:` claims none, and many hand-written notes have none.
+    const claims = new Map<string, Array<Omit<NodeRecord, 'id'>>>()
+    for (const record of normalized) if (record.key) claims.set(record.key, [...claims.get(record.key) ?? [], record])
+    const ownerOf = new Map<string, Omit<NodeRecord, 'id'>>()
+    for (const [key, claiming] of claims) {
+      const row = existingByKey.get(key)
+      const had = row && claiming.find(record => rowOf(record)?.id === row.id || (row.filePath === record.filePath && extraRows.includes(row.id!)))
+      // A row whose file is in this batch, and no longer says this key, has let it go.
+      const isLetGo = row && (extraRows.includes(row.id!) || normalized.some(record => rowOf(record)?.id === row.id))
+      const inOrder = [...(had ? [had] : row && !isLetGo ? [row] : []), ...claiming.filter(record => record !== had)]
+      ownerOf.set(key, inOrder.find(note => !isInBackupFolderBlock(note.filePath)) ?? inOrder[0])
+    }
+
+    // The key is unique in the table: a row that loses its own is written without it before another note takes it.
+    const losing = existingKeyNodes.filter(row => {
+      const owner = ownerOf.get(row.key)
+      return owner && owner !== row && rowOf(owner)?.id !== row.id && !extraRows.includes(row.id!)
+    })
+    if (losing.length > 0) await db.nodes.bulkPut(losing.map(withoutKey))
 
     const toUpdate: NodeRecord[] = []
     const toAdd: Omit<NodeRecord, 'id'>[] = []
     const conflicts: NodeKeyConflictBlock[] = []
     for (const record of normalized) {
-      // Only real (truthy) keys can collide. A note with no `key:` (or an empty
-      // one) is a valid, keyless note — many hand-written vault notes have no
-      // YAML key at all — and must never be treated as conflicting with another
-      // keyless note, or all but the first would be dropped here.
-      if (record.key) {
-        const incomingConflict = incomingByKey.get(record.key)
-        if (incomingConflict) {
-          conflicts.push({
-            key: record.key,
-            uuid: record.uuid,
-            filePath: record.filePath,
-            conflictingUuid: incomingConflict.uuid,
-            conflictingFilePath: incomingConflict.filePath,
-          })
-          continue
-        }
-
-        const existingKeyNode = existingByKey.get(record.key)
-        const isReplaced = existingKeyNode && (existingByIdentity.get(identityOf(record))?.id === existingKeyNode.id || extraRows.includes(existingKeyNode.id!))
-        if (existingKeyNode && !isReplaced) {
-          conflicts.push({
-            key: record.key,
-            uuid: record.uuid,
-            filePath: record.filePath,
-            conflictingUuid: existingKeyNode.uuid,
-            conflictingFilePath: existingKeyNode.filePath,
-          })
-          continue
-        }
-
-        incomingByKey.set(record.key, record)
+      const owner = record.key ? ownerOf.get(record.key)! : record
+      const row = rowOf(record)
+      const written = owner === record ? record : withoutKey(record)
+      if (owner !== record && !isInBackupFolderBlock(record.filePath)) {
+        conflicts.push({ key: record.key, uuid: record.uuid, filePath: record.filePath, conflictingUuid: owner.uuid, conflictingFilePath: owner.filePath })
       }
-
-      const existingNode = existingByIdentity.get(identityOf(record))
-      if (existingNode?.id !== undefined) {
-        toUpdate.push({ ...record, id: existingNode.id })
-      } else {
-        toAdd.push(record)
-      }
+      if (row?.id === undefined) toAdd.push(written)
+      // A note without its key is read again at every sync: only a change is written, or search would start over each time.
+      else if (written === record || JSON.stringify({ ...written, id: row.id }) !== JSON.stringify({ ...row, id: row.id })) toUpdate.push({ ...written, id: row.id })
     }
 
     if (toUpdate.length > 0) await db.nodes.bulkPut(toUpdate)
@@ -254,6 +248,9 @@ export async function bulkUpsertNodes(
     }
   })
 }
+
+/** A note as the index has it while its key is another note's. */
+const withoutKey = <T extends Omit<NodeRecord, 'id'>>({ key, ...note }: T): T => ({ ...note, takenKey: key }) as unknown as T
 
 /**
  * Batch delete nodes by file paths — single transaction instead of N individual deletes.
@@ -281,12 +278,15 @@ export async function bulkDeleteLinksForFiles(filePaths: string[]): Promise<void
   })
 }
 
+/** An old copy among the tasks of a real epic would change that epic's status, which is written to its file. */
+const hasPlace = (node: NodeRecord) => !node.takenKey
+
 /**
  * Get all children of a parent (by parent key).
  */
 export async function getChildren(parentKey: string): Promise<NodeRecord[]> {
-  const db = getDb()
-  const children = await db.nodes.where('parent').equals(parentKey).toArray()
+  if (!parentKey) return []
+  const children = (await getDb().nodes.where('parent').equals(parentKey).toArray()).filter(hasPlace)
   return children.sort(compareNodeDisplayOrder)
 }
 
@@ -320,17 +320,18 @@ export async function getNodeByPath(filePath: string): Promise<NodeRecord | unde
 export async function getRootNodes(): Promise<NodeRecord[]> {
   const db = getDb()
   // Use indexed lookup for sentinel value '' (set during normalizeRecordForStorage)
-  const roots = await db.nodes.where('parent').equals('').toArray()
+  const roots = (await db.nodes.where('parent').equals('').toArray()).filter(hasPlace)
   return roots.sort(compareNodeDisplayOrder)
 }
 
 /**
  * Build a full tree from the database.
  * Returns a flat array; callers can use `parent` to construct tree structure.
+ * Without the notes whose key is another note's (`takenKey`).
  */
 export async function getAllNodes(): Promise<NodeRecord[]> {
   const db = getDb()
-  return db.nodes.orderBy('type').toArray()
+  return (await db.nodes.orderBy('type').toArray()).filter(hasPlace)
 }
 
 /**
@@ -901,14 +902,4 @@ function collectMetadataValues(value: unknown, out: string[]): void {
   }
 
   out.push(String(value))
-}
-
-function formatNodeKeyConflictMessage(conflict: NodeKeyConflictBlock): string {
-  const a = conflict.filePath || `[uuid:${conflict.uuid}]`
-  const b = conflictingFilePath(conflict)
-  return `Duplicate YAML key "${conflict.key}" — both "${a}" and "${b}" claim it. Rename the YAML \`key:\` field in one of the files (or delete the stale duplicate) so each node has a unique key.`
-}
-
-function conflictingFilePath(conflict: NodeKeyConflictBlock): string {
-  return conflict.conflictingFilePath || `[uuid:${conflict.conflictingUuid}]`
 }
