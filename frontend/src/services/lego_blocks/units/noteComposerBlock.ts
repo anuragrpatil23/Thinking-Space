@@ -325,7 +325,7 @@ export function readDestinationUsageCountsBlock(): Record<string, number> {
 }
 
 /** Save-recents off storage as flat paths, newest first. Stored as segment
- *  arrays by `addRecent`, which is the shape the old cascading picker wanted. */
+ *  arrays by `addRecentFolderBlock`, which is the shape the old cascading picker wanted. */
 export function readRecentDestinationsBlock(): string[] {
   return readJsonStorageBlock<string[][]>(DESTINATION_RECENTS_KEY_BLOCK, [])
     .map(segments => (Array.isArray(segments) ? segments.filter(Boolean).join('/') : ''))

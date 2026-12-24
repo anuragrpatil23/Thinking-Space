@@ -5,7 +5,8 @@
 import { useEffect, useRef } from 'react'
 
 import type { NoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
-import { AUTO_SAVE_DEBOUNCE_MS_BLOCK, type NoteSavingBlock } from '@/components/lego_blocks/hooks/shared/useNoteSavingBlock'
+import { AUTO_SAVE_DEBOUNCE_MS_BLOCK } from '@/components/lego_blocks/hooks/shared/useNoteSaveTimesBlock'
+import type { NoteSavingBlock } from '@/components/lego_blocks/hooks/shared/useNoteSavingBlock'
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { reapNoteHuskBlock } from '@/services/lego_blocks/integrations/reapNoteHuskBlock'

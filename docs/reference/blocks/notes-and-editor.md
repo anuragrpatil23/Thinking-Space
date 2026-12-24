@@ -13,7 +13,8 @@ Part of the [key blocks reference](README.md). **Open when:** touching post-its,
   | what is typed, and when the page hears of it | `useNoteTextBlock` |
   | reading the note of a folder, its version on disk, the turn between the note and its to-dos | `useNoteFileBlock` (never writes) |
   | the second copy of what is typed | `useNoteJournalsBlock`, over `useNoteDraftJournalBlock` |
-  | when it is saved, how, and what happens when that fails | `useNoteSavingBlock` (`thoughts.create`, `todos.create`, or `saveThoughtEdit` with its version check) |
+  | when it is saved by itself | `useNoteSaveTimesBlock` |
+  | how it is saved, and what happens when that fails | `useNoteSavingBlock`, over `writeNoteOrch` (`thoughts.create`, or `saveThoughtEdit` with its version check) |
   | the empty file a deleted letter leaves | `useNoteHuskCleanupBlock`, `reapNoteHuskBlock` |
   | moving a note to another folder | `moveNoteOrch` |
   | putting an unsaved draft back | `useNoteDraftRestoreBlock`, `useNoteDraftRecoveryBlock` |

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
 import { EditorView } from '@codemirror/view'
 
-import { UNIVERSAL_SEARCH_DROPDOWN_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
+import { UNIVERSAL_SEARCH_DROPDOWN_PRESET_BLOCK } from '@/components/lego_blocks/units/universalSearchPresetBlock'
 import { wikilinkQueryBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
 import {
   toObsidianWikilinkTargetBlock,

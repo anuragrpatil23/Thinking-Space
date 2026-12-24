@@ -1,8 +1,6 @@
 {
  "circle: services/lego_blocks/units/methodDiagramFormatBlock.ts, services/lego_blocks/units/methodDiagramRegistryBlock.ts, services/lego_blocks/units/methodDiagramWordKindsBlock.ts": 1,
- "components/lego_blocks/hooks/shared/useNoteDestinationBlock.ts imports components/lego_blocks/integrations/CascadingFolderPickerBlock.tsx": 1,
  "components/lego_blocks/hooks/shared/useUILayoutBlock.ts imports components/lego_blocks/integrations/UILayoutBlock.tsx": 1,
- "components/lego_blocks/hooks/shared/useWikilinkPickerBlock.ts imports components/lego_blocks/integrations/universalSearchPresetBlock.ts": 1,
  "components/lego_blocks/hooks/useReadVaultFileBlock.ts imports components/orchestrators/MarkdownViewerOrch.tsx": 1,
  "components/lego_blocks/integrations/AppRoutesBlock.tsx imports pages/Home.tsx": 1,
  "components/lego_blocks/integrations/AppRoutesBlock.tsx imports pages/HomeCanvas.tsx": 1,
@@ -34,7 +32,6 @@
  "services/lego_blocks/units/intelligence/contracts/chainContextExtractionBlock.ts imports services/lego_blocks/integrations/fsBlock.ts": 1,
  "services/lego_blocks/units/intelligence/contracts/chainContextExtractionBlock.ts imports services/lego_blocks/integrations/nativeAiSessionsBlock.ts": 1,
  "services/orchestrators/markdownTableOrch.ts only hands on": 1,
- "services/orchestrators/postItVaultSaveOrch.ts imports components/lego_blocks/integrations/CascadingFolderPickerBlock.tsx": 1,
  "services/orchestrators/runtimeOrch.ts only hands on": 1,
  "services/orchestrators/storageOrch.ts only hands on": 1
 }
