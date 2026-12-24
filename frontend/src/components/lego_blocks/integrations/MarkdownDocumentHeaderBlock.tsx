@@ -1,7 +1,7 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { isMovingByKeyboardBlock } from '@/services/lego_blocks/units/keyboardNavBlock'
 import { isFocusNowhereBlock } from '@/components/lego_blocks/units/windowPartsBlock'
-import { useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { useContext, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { X, FileText, BookOpenText } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
@@ -14,6 +14,7 @@ import InfoPanelToggleButtonBlock from '@/components/lego_blocks/units/InfoPanel
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { ReadingPacerBlock } from '@/components/lego_blocks/units/ReadingPacerBlock'
+import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
 import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
 import { cn } from '@/lib/utils'
 import { type MarkdownMeta, type MarkdownFrontmatterMetaState } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
@@ -147,7 +148,7 @@ export default function MarkdownDocumentHeaderBlock({
 }) {
   // On the iPhone every header control is a 44pt square (\`.ltm-touch-target\`); the glyphs stay their size.
   const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
-  // Five controls leave the phone's name little room: there it goes without its icon and its .md.
+  // On the phone the name goes without its icon and its .md.
   const shownName = isIosPhone ? filename.replace(/\.md$/i, '') : filename
   // Left editing with the keyboard: back to the button it began with. With the mouse, Space goes on scrolling.
   const editButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -158,15 +159,31 @@ export default function MarkdownDocumentHeaderBlock({
   }, [isEditing])
   const isReadingNote = !isEditing && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc
   const canOpenAsNotebook = isReadingNote && !!onOpenAsNotebook
-  // The phone keeps one row: the name, edit (or Done) and the menu. Details, the notebook view and
-  // the mindmap, used less, go to the top of the menu.
+  const isReadingDrawing = !isEditing && isExcalidrawDoc
+  const inSheet = useContext(DocumentInSheetContext)
+  const canClose = showCloseButton && !!onClose
+  // The phone keeps one row: the name, edit (or Done) and the menu, which holds the rest. Contents, the pacer
+  // and the drawing's tools belong to what is read, so their buttons stay mounted out of sight and the menu presses them.
+  const awayToolsRef = useRef<HTMLSpanElement | null>(null)
+  const press = (label: string) => () => awayToolsRef.current?.querySelector<HTMLButtonElement>(`button[aria-label^="${label}"]`)?.click()
   const menuEntries: ContextMenuEntryBlock[] = isIosPhone
     ? [
+        ...(isReadingNote ? [{ key: 'phone-contents', label: 'Contents', disabled: meta?.headings === 0, onClick: press('Contents') }] : []),
+        ...(isReadingDrawing ? [
+          { key: 'phone-find', label: 'Find in the drawing', onClick: press('Find in the drawing') },
+          { key: 'phone-help', label: 'Drawing help', onClick: press('Drawing help') },
+        ] : []),
         { key: 'phone-details', label: showMeta ? 'Hide details' : 'Details', onClick: () => setShowMeta(v => !v) },
         ...(canOpenAsNotebook ? [{ key: 'phone-notebook', label: 'Notebook view', disabled: loading || !!error, onClick: () => onOpenAsNotebook?.(path) }] : []),
         ...(isReadingNote ? [{ key: 'phone-mindmap', label: mindmapOpen ? 'Hide mindmap' : 'Mindmap', onClick: () => setMindmapOpen(open => !open) }] : []),
+        ...(isReadingNote && pacerScrollRef ? [{ key: 'phone-pacer', label: 'Reading pacer', disabled: loading || !!error, onClick: press('Reading pacer') }] : []),
         { key: 'phone-sep', kind: 'separator' as const },
         ...headerMenuEntries,
+        ...(canClose ? [
+          { key: 'phone-close-sep', kind: 'separator' as const },
+          ...(inSheet && !isLinkedDocument && !isExternalDocument ? [{ key: 'phone-explorer', label: 'Open in Explorer', onClick: press('Open in Explorer') }] : []),
+          { key: 'phone-close', label: 'Close', onClick: () => { void closeDocument() } },
+        ] : []),
       ]
     : headerMenuEntries
   return (
@@ -293,10 +310,13 @@ export default function MarkdownDocumentHeaderBlock({
               its left (see SaveStatusBlock) instead of between controls. */}
           {isEditing && <SaveStatusBlock status={saveStatus} savedAt={lastSavedAt} compact={isIosPhone} confirmToken={saveConfirmToken} onSaveNow={() => { void handleSave().then(() => setSaveConfirmToken(Date.now())) }} />}
           {/* First what shows the note in another way, then what acts on the file. */}
-          {isReadingNote && <span ref={setReadingToolsHost} className="flex items-center gap-1 empty:hidden" />}
-          {isReadingNote && pacerScrollRef && (
-            <ReadingPacerBlock look="header" scrollRef={pacerScrollRef} filePath={path} source="reading-md" disabled={loading || !!error} />
-          )}
+          <span ref={awayToolsRef} className={cn('flex items-center gap-1 empty:hidden', isIosPhone && 'hidden')}>
+            {(isReadingNote || isReadingDrawing) && <span ref={setReadingToolsHost} className="flex items-center gap-1 empty:hidden" />}
+            {isReadingNote && pacerScrollRef && (
+              <ReadingPacerBlock look="header" scrollRef={pacerScrollRef} filePath={path} source="reading-md" disabled={loading || !!error} />
+            )}
+            {isIosPhone && canClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} saveFirst={saveBeforeLeaving} />}
+          </span>
 
           {canOpenAsNotebook && !isIosPhone && (
             <Tooltip>
@@ -402,13 +422,12 @@ export default function MarkdownDocumentHeaderBlock({
 
           <OverflowMenuButtonBlock entries={menuEntries} title="More actions" className={phoneTap} />
 
-          {showCloseButton && onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} saveFirst={saveBeforeLeaving} className={phoneTap} />}
-          {showCloseButton && onClose && (
+          {!isIosPhone && canClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} saveFirst={saveBeforeLeaving} />}
+          {!isIosPhone && canClose && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button size="sm" square
                   onClick={() => { void closeDocument() }}
-                  className={phoneTap}
                   aria-label="Close"
                 >
                   <X />
