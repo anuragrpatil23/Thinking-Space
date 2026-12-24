@@ -54,49 +54,34 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
 .ltm-table-opens { cursor: pointer; font-weight: 600; }
 .ltm-table-opens .text-muted-foreground, tr[data-table-card] .font-semibold .text-muted-foreground { font-weight: 400; }
 
-/* The tab over the card's right corner (DataTableToolsBlock). The card comes after it and draws its line
-   over the tab's foot. Without room its words go before its buttons: the row count first, then the word
-   beside the number of columns; of a selection the average first, then the word before the total, then how
-   many cells: a figure is never cut short. */
+/* The bar over the card (DataTableToolsBlock): two tabs that are part of it. The card comes after them and draws
+   its line over their feet. What gives way where it is narrow is measured and marked in data-room
+   (useTableBarRoomBlock): the words that have an icon, the views' own counts, then two lines across the card, last
+   the words beside the two counts, which stay together. What the selected cells come to is as long as it is and moves
+   nothing: of it the average goes first, then the word before the total, then how many cells; a figure is never cut. */
 .ltm-table-top { container-type: inline-size; }
-.ltm-table-find { width: 190px; animation: ltm-table-find 160ms ease; }
+.ltm-table-find { width: 190px; flex: 0 1 auto; animation: ltm-table-find 160ms ease; }
 @keyframes ltm-table-find { from { width: 90px; } }
-@container (max-width: 360px) { .ltm-table-tab:has(.ltm-table-columns-word) .ltm-table-rows { display: none; } }
-@container (max-width: 320px) { .ltm-table-columns-word { display: none; } }
-@container (max-width: 560px) { .ltm-table-tab[data-finding] .ltm-table-rows { display: none; } }
-@container (max-width: 440px) { .ltm-table-tab[data-finding] .ltm-table-columns-word { display: none; } }
+.ltm-table-views { scrollbar-width: none; }
+.ltm-table-tabs[data-measuring] > * { flex: none; max-width: none; width: max-content; }
+.ltm-table-tabs[data-measuring] .ltm-table-find { width: 120px; animation: none; }
+[data-room~='tight'] .ltm-table-action:has(svg) { width: 28px; padding: 0 !important; }
+.ltm-table-tab[data-finding] > :first-child { flex: none; }
+.ltm-table-tool-icon,
+[data-room~='tight'] :is(.ltm-table-action-word, .ltm-table-tool-word),
+[data-room~='few'] .ltm-table-view-count,
+[data-room~='short'] .ltm-table-count-word,
+[data-room~='aside'] :is(.ltm-table-action, .ltm-table-side, .ltm-table-tool) { display: none; }
+[data-room~='tight'] .ltm-table-tool-icon { display: block; }
+[data-room~='lines'] { flex-wrap: wrap; }
+[data-room~='lines']:not([data-measuring]) > * { flex: 1 0 100%; }
+[data-room~='lines'] > .ltm-table-tab { border-radius: 0; justify-content: flex-end; }
 @container (max-width: 540px) { .ltm-table-tab .ltm-table-average { display: none; } }
 @container (max-width: 420px) { .ltm-table-tab .ltm-table-total-word { display: none; } }
 @container (max-width: 300px) { .ltm-table-tab .ltm-table-cells { display: none; } }
-.ltm-table-views { scrollbar-width: none; }
-.ltm-table-action .ltm-table-action-icon { display: none; }
-/* With a tab over the left corner too, the right one has less: the same words go sooner, then the counts beside
-   the views, and the action shows as its icon. Find takes the room there is, and in a narrow table the action and
-   "Show as" step aside for it. Where the two cannot stand side by side (a phone) they are two lines across the card. */
-.ltm-table-left ~ .ltm-table-tab .ltm-table-find { width: clamp(80px, 100cqw - 640px, 190px); }
-@container (max-width: 1050px) { .ltm-table-left ~ .ltm-table-tab[data-finding] .ltm-table-average { display: none; } }
-@container (max-width: 930px) { .ltm-table-left ~ .ltm-table-tab[data-finding] :is(.ltm-table-total-word, .ltm-table-rows) { display: none; } }
-@container (max-width: 860px) { .ltm-table-left ~ .ltm-table-tab .ltm-table-average { display: none; } }
-@container (max-width: 860px) { .ltm-table-left ~ .ltm-table-tab[data-finding] :is(.ltm-table-columns-word, .ltm-table-cells) { display: none; } }
-@container (max-width: 740px) { .ltm-table-left ~ .ltm-table-tab :is(.ltm-table-total-word, .ltm-table-rows) { display: none; } }
-@container (max-width: 640px) { .ltm-table-left ~ .ltm-table-tab :is(.ltm-table-columns-word, .ltm-table-cells) { display: none; } }
-@container (440px < width <= 560px) {
-  .ltm-table-left:has(~ .ltm-table-tab) .ltm-table-views button > :nth-child(2) { display: none; }
-  .ltm-table-left:has(~ .ltm-table-tab) .ltm-table-action:has(.ltm-table-action-icon) { width: 28px; padding: 0; }
-  .ltm-table-left:has(~ .ltm-table-tab) .ltm-table-action .ltm-table-action-icon { display: block; }
-  .ltm-table-left:has(~ .ltm-table-tab) .ltm-table-action-word { display: none; }
-}
-@container (440px < width <= 740px) {
-  .ltm-table-left:has(~ .ltm-table-tab[data-finding]) :is(.ltm-table-action, .ltm-table-views button > :nth-child(2)),
-  .ltm-table-left ~ .ltm-table-tab[data-finding] .ltm-table-side { display: none; }
-  .ltm-table-left ~ .ltm-table-tab .ltm-table-find { width: clamp(80px, 100cqw - 330px, 190px); }
-}
-@container (max-width: 440px) {
-  .ltm-table-tabs:has(> .ltm-table-left ~ .ltm-table-tab) { flex-wrap: wrap; }
-  .ltm-table-left:has(~ .ltm-table-tab) { flex: 1 0 100%; }
-  .ltm-table-left ~ .ltm-table-tab { flex: 1 0 100%; max-width: none; border-radius: 0; justify-content: flex-end; }
-  .ltm-table-left ~ .ltm-table-tab .ltm-table-find { flex: 1; }
-}
+@container (max-width: 1050px) { .ltm-table-left ~ .ltm-table-tab .ltm-table-average { display: none; } }
+@container (max-width: 860px) { .ltm-table-left ~ .ltm-table-tab .ltm-table-total-word { display: none; } }
+@container (max-width: 640px) { .ltm-table-left ~ .ltm-table-tab .ltm-table-cells { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ltm-table-find { animation: none; } }
 
 /* No scroll bars: a soft fade at an edge that has more. Said twice over, because a workspace tab gives

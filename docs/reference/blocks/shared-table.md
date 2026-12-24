@@ -12,6 +12,18 @@ The aim is that 100,000 rows feel like 100. Three things carry that:
 
 A plain list of rows is never turned into a list of lines (`tableLinesBlock.ts`): a line is made when it is asked for.
 
+## The bar over the card
+
+`DataTableToolsBlock.tsx`: the left tab says which rows, the right one how to see them. What has to give way in a narrow table hangs on what the page put there, so it is measured, not guessed from a width: `useTableBarRoomBlock.ts` tries one step after another until the two tabs fit, and marks it on the bar (`data-room`, `themes/table.css`). It never answers to a selection, and opening Find never makes one line into two: both would push the rows down under the pointer.
+
+`useTableFiltersBlock.ts` holds what the headings' menus, the Filter menu and the line of filters share, so all three are one state. Only the open column's values are counted.
+
+`useTableGroupsBlock.ts` is the one place that says what the rows are divided by: the page's groups, a column the person picked (`tableGroupingBlock.ts`), or nothing. Whether a column has few values is judged on its first 2,000 rows, so that 100,000 cost nothing until one is picked. A group's id has the choice in it, so what is folded by business is not folded by year. A tree is made one list for it: a row under a parent of another kind would else stand in the wrong group.
+
+A kept view (`tableKeptViewsBlock.ts`) is on when what shows is just what it says, compared by content: there is no second state that could disagree. It sets the order and groups as the person would, and `useTableKeptViewsBlock.ts` remembers those of before for the way back.
+
+A look of the page's own (`looks`) is drawn in place of the rows, which are hidden, as behind the chart. Only the table and the chart turn over; a page's look changes at once. Which look it is in is kept with the layout.
+
 ## Rows under rows
 
 `tableTreeBlock.ts` goes through the whole tree once (`childrenOf(row, true)`), and `useTableViewBlock.ts` filters and searches that list; the kinds of the columns are read from it too, since a column may be filled only in the rows below. From the matches follows what is in sight, by key and not by object: a page may make the children anew each time it is asked. A flat table takes none of this.
@@ -59,7 +71,7 @@ The charting library (recharts 3) leaves empty parts out of a series' labels and
 
 ## Layout
 
-Kept under `ltm-table-layouts` on this device (`useTableLayoutBlock.ts`), by `layoutId` or by the tab's address and the column keys. The last 200 tables are kept. While an edge is dragged the columns are moved in the page itself, and the width is written down when it is let go.
+Kept under `ltm-table-layouts` on this device (`useTableLayoutBlock.ts`), by `layoutId` or by the tab's address and the column keys. The last 200 tables are kept, and any with views the person named. While an edge is dragged the columns are moved in the page itself, and the width is written down when it is let go.
 
 ## Room
 

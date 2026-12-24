@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem } from '@/services/orchestrators/storageOrch'
 import { readTableLayoutBlock, tableLayoutIdBlock, type TableLayoutBlock } from '@/services/lego_blocks/units/tableLayoutBlock'
 
-/** The tables remembered; past this many, the ones set out longest ago are let go. */
+/** The tables remembered; past this many, the ones set out longest ago are let go, but never one with views the person named. */
 const KEPT = 200
 
 type Kept = Record<string, unknown>
@@ -25,13 +25,14 @@ export function useTableLayoutBlock(layoutId: string | false | undefined, column
   // The columns came later (they hang on the rows): what is kept for them is read now.
   if (state.id !== id && columnKeys.join() !== '') setState({ id, layout: readKept(id) })
   const layout = state.id === id ? state.layout : readKept(id)
-  const change = useCallback((patch: Partial<TableLayoutBlock> | null) => {
+  const change = useCallback((patch: Partial<TableLayoutBlock>) => {
     setState((before) => {
-      const next = patch === null ? {} : { ...before.layout, ...patch }
+      const next = { ...before.layout, ...patch }
       if (before.id !== null) {
         const { [before.id]: _, ...others } = getJsonStorageItem<Kept>(STORAGE_KEYS.tableLayouts, {})
-        const rest = Object.entries(others).slice(-KEPT + 1)
-        setJsonStorageItem(STORAGE_KEYS.tableLayouts, Object.fromEntries(patch === null ? rest : [...rest, [before.id, next]]))
+        const all = Object.entries(others)
+        const rest = all.filter(([, one], at) => at > all.length - KEPT || readTableLayoutBlock(one).kept)
+        setJsonStorageItem(STORAGE_KEYS.tableLayouts, Object.fromEntries([...rest, [before.id, next]]))
       }
       return { ...before, layout: next }
     })

@@ -81,7 +81,7 @@ describe('DataTableBlock: filters in the headings', () => {
     expect(ids()).toEqual(['n2'])
     expect(told).toHaveBeenLastCalledWith({ state: [''] }, [ROWS[1]])
     act(() => { fireEvent.pointerDown(document.body) })
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
     expect(ids()).toEqual(['n1', 'n2', 'n3', 'n4'])
     expect(told).toHaveBeenLastCalledWith({}, ROWS)
   })
@@ -105,5 +105,51 @@ describe('DataTableBlock: filters in the headings', () => {
     openMenu('Broker')
     expect(within(menu()).queryByText('Filter')).toBeNull()
     expect(within(menu()).getByText('Hide column')).toBeTruthy()
+  })
+})
+
+describe('DataTableBlock: Filter on the bar', () => {
+  const columns: Array<DataTableColumnBlock<Note>> = [
+    { key: 'id', header: 'Note', filterValue: row => row.broker, filterBy: 'Broker' },
+    { key: 'day', header: 'Trade date' },
+    { key: 'state', header: 'State' },
+    { key: 'never', header: 'Never filled' },
+  ]
+  const open = () => fireEvent.click(screen.getByRole('button', { name: /^Filter/ }))
+  const listed = () => within(menu()).getAllByRole('button').map(button => button.textContent)
+
+  it('lists every column with something to filter by, the first by what it names, and goes on to its values', () => {
+    render(<DataTableBlock rows={ROWS} columns={columns} rowKey={row => row.id} tools />)
+    open()
+    expect(listed()).toEqual(['Broker', 'Trade date', 'State'])
+    fireEvent.click(within(menu()).getByRole('button', { name: 'Broker' }))
+    tick('Alpha')
+    expect(ids()).toEqual(['n1', 'n3'])
+    fireEvent.click(within(menu()).getByRole('button', { name: /back to all columns/ }))
+    expect(listed()[0]).toBe('BrokerAlpha')
+    expect(screen.getByRole('button', { name: 'Filter, 1 on' })).toBeTruthy()
+  })
+
+  it('says what is on in a line where a press opens it again, a hidden column\'s too', () => {
+    render(<DataTableBlock rows={ROWS} columns={columns} rowKey={row => row.id} tools initialFilters={{ id: ['Alpha'], state: ['booked'] }} />)
+    openMenu('State')
+    fireEvent.click(screen.getByRole('button', { name: 'Hide column' }))
+    expect(ids()).toEqual(['n1'])
+    const line = within(screen.getByRole('group', { name: 'Filters' }))
+    fireEvent.click(line.getByRole('button', { name: 'State: booked' }))
+    expect(within(menu()).getByRole('checkbox', { name: 'booked' }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(line.getByRole('button', { name: 'Clear the filter on Broker' }))
+    expect(ids()).toEqual(['n1', 'n4'])
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(screen.queryByRole('group', { name: 'Filters' })).toBeNull()
+    expect(ids()).toHaveLength(4)
+  })
+
+  it('is not there with nothing to filter by, or on a table that wants none', () => {
+    render(<DataTableBlock rows={ROWS} columns={[{ key: 'id', header: 'Note' }]} rowKey={row => row.id} tools />)
+    expect(screen.queryByRole('button', { name: 'Filter' })).toBeNull()
+    cleanup()
+    render(<DataTableBlock rows={ROWS} columns={columns} rowKey={row => row.id} tools filterable={false} />)
+    expect(screen.queryByRole('button', { name: 'Filter' })).toBeNull()
   })
 })

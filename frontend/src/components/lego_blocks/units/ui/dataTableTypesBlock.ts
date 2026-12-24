@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
 import type { TableSortDirectionBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import type { TableColumnEditBlock } from '@/services/lego_blocks/units/tableEditBlock'
 import type { TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
@@ -70,6 +71,8 @@ export interface DataTableColumnBlock<T> {
   onCellClick?: (row: T) => (() => void) | undefined
   /** The value this column filters by, as stored ('' or null is a blank), when it is not the column's own value. */
   filterValue?: (row: T) => string | null | undefined
+  /** What that value is, when it is not what the heading says: "Business" for a column of names. For the Filter menu and what is said to be on. */
+  filterBy?: string
   /** How a stored value reads in the filter menu: a YYYY-MM-DD day as dd/mm/yyyy, a code as its name. Matching uses the stored value. */
   filterLabel?: (value: string) => string
   /** The column's name in the "Filtered:" line, when its `header` is not plain text. */
@@ -107,6 +110,15 @@ export interface DataTableViewsBlock {
   value: string
   options: Array<{ value: string; label: string; count?: number }>
   onChange(value: string): void
+}
+
+/** One more way to look at a table's rows, beside the table and its chart: a board, cards, a map. */
+export interface DataTableSideBlock<T> {
+  key: string
+  label: string
+  icon: LucideIcon
+  /** Draws the rows that the views, the filters and Find leave. */
+  draw: (rows: T[]) => ReactNode
 }
 
 /** The one thing most often done with a table, beside its views. */

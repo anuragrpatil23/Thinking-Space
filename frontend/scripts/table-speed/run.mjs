@@ -48,7 +48,7 @@ for (const size of sizes) {
   await page.keyboard.press('Escape')
   // Only a table with a selection has these; before, there is nothing to measure.
   if (await page.evaluate(() => Boolean(document.querySelector('td[data-col]')))) {
-    await page.evaluate(() => [...document.querySelectorAll('[data-table-tools] button')].find(b => b.textContent === 'Clear all')?.click())
+    await page.evaluate(() => [...document.querySelectorAll('.ltm-table-card button')].find(b => b.textContent === 'Clear')?.click())
     await page.waitForTimeout(100)
     const press = `const fire = (el, type) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX: 600, clientY: 400 })); const at = () => [...document.querySelectorAll('tr[data-line]')]`
     await measure('drag over 500 rows', `${press}; const b = ${box}; b.scrollTop = 0; await painted(); await painted(); fire(at()[0].cells[2], 'pointerdown'); let line = 0; while (line < 500) { b.scrollTop += 330; await painted(); line += 10; const r = document.querySelector('tr[data-line="' + line + '"]'); if (r) fire(r.cells[4], 'pointermove') } fire(document.body, 'pointerup')`)

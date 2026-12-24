@@ -9,6 +9,8 @@ export interface TableChartAskBlock<T> {
   keys: string[]
   /** The rows selected; left out for all the table shows. */
   rows?: T[]
+  /** Without the turn: the chart does not come from the table. */
+  atOnce?: boolean
 }
 
 /**
@@ -65,7 +67,7 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, r
     const from = ask?.rows ?? rows
     const first = choice ?? firstTableChartBlock(from, fields, measures)
     const next = { ...first }
-    if (ask) {
+    if (ask?.keys.length) {
       const amounts = measures.filter(measure => ask.keys.includes(measure.key)).map(measure => measure.key)
       const kinds = fields.filter(field => ask.keys.includes(field.key))
       const name = fields.find(field => field.isName)
@@ -81,7 +83,7 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, r
     }
     setChoice(next)
     setPicked(ask?.rows ?? null)
-    turn('chart')
+    turn('chart', ask?.atOnce)
   }, [rows, choice, fields, measures, turn])
 
   // A column hidden or gone since: what was chosen of it goes too.
@@ -96,7 +98,7 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, r
     canChart: enabled && fields.length > 0,
     isChart,
     open,
-    close: useCallback(() => turn('table'), [turn]),
+    close: useCallback((atOnce?: boolean) => turn('table', atOnce), [turn]),
     choice: valid,
     setChoice,
     fields,
