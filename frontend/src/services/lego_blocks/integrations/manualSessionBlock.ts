@@ -8,6 +8,7 @@
 // whatever is already in the vault even if the user later toggled off).
 
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { unreadLinesBlock } from '@/services/lego_blocks/units/keepUnknownBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
@@ -55,9 +56,9 @@ async function readRecords(fs: VaultFS): Promise<{ text: string; records: Manual
   return { text, records: parseLogText(text) }
 }
 
-async function writeAll(fs: VaultFS, records: ManualSessionRecord[]): Promise<void> {
+async function writeAll(fs: VaultFS, before: string, records: ManualSessionRecord[]): Promise<void> {
   await ensureManualDir(fs)
-  const body = records.map(r => JSON.stringify(r)).join('\n')
+  const body = [...unreadLinesBlock(before), ...records.map(r => JSON.stringify(r))].join('\n')
   await fs.write(MANUAL_LOG_PATH, body ? `${body}\n` : '')
 }
 
@@ -68,10 +69,10 @@ export async function appendManualSession(fs: VaultFS, record: ManualSessionReco
   let ok = false
   _writeChain = _writeChain.then(async () => {
     try {
-      const { records } = await readRecords(fs)
+      const { text, records } = await readRecords(fs)
       if (records.some(r => r.key === record.key)) { ok = true; return }
       records.push(record)
-      await writeAll(fs, records)
+      await writeAll(fs, text, records)
       ok = true
     } catch {
       ok = false
@@ -90,7 +91,7 @@ export async function editManualSession(
   let ok = false
   _writeChain = _writeChain.then(async () => {
     try {
-      const { records } = await readRecords(fs)
+      const { text, records } = await readRecords(fs)
       const idx = records.findIndex(r => r.key === input.key)
       if (idx === -1) return
       if (!Number.isFinite(input.startMs) || !Number.isFinite(input.endMs) || input.endMs <= input.startMs) return
@@ -103,7 +104,7 @@ export async function editManualSession(
         endMs: input.endMs,
         recordedAt: Date.now(),
       }
-      await writeAll(fs, records)
+      await writeAll(fs, text, records)
       ok = true
     } catch {
       ok = false
@@ -119,10 +120,10 @@ export async function deleteManualSession(fs: VaultFS, key: string): Promise<boo
   let ok = false
   _writeChain = _writeChain.then(async () => {
     try {
-      const { records } = await readRecords(fs)
+      const { text, records } = await readRecords(fs)
       const next = records.filter(r => r.key !== key)
       if (next.length === records.length) { ok = true; return }
-      await writeAll(fs, next)
+      await writeAll(fs, text, next)
       ok = true
     } catch {
       ok = false

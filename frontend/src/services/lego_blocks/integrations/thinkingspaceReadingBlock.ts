@@ -26,6 +26,7 @@
 // on disk untouched.
 
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { unreadLinesBlock } from '@/services/lego_blocks/units/keepUnknownBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { getReadingInstallIdBlock } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -71,9 +72,10 @@ function parseLogText(text: string): ThinkingspaceReadingRecord[] {
   return out
 }
 
-function serializeLog(records: ThinkingspaceReadingRecord[]): string {
-  if (records.length === 0) return ''
-  return records.map(r => JSON.stringify(r)).join('\n') + '\n'
+/** `before` is the file being replaced: its lines that cannot be read stay in it. */
+function serializeLog(before: string, records: ThinkingspaceReadingRecord[]): string {
+  const lines = [...unreadLinesBlock(before), ...records.map(r => JSON.stringify(r))]
+  return lines.length === 0 ? '' : lines.join('\n') + '\n'
 }
 
 async function ensureReadingDir(fs: VaultFS): Promise<void> {
@@ -159,7 +161,7 @@ export async function appendReadingSpan(
       }
       const next = [...records]
       next[at] = merged
-      await fs.write(path, serializeLog(next))
+      await fs.write(path, serializeLog(text, next))
       invalidateDayCacheBlock(path.slice(READING_DIR.length + 1))
       durable = true
       traceReadingBlock({
@@ -216,7 +218,7 @@ export async function editThinkingspaceReadingRecord(
       const filedStartMs = readingRecordStartFromKeyBlock(input.key)
       if (filedStartMs === null) return
       const path = dayFilePath(readingDayKeyBlock(filedStartMs), installId)
-      const { records } = await readDayFile(fs, path)
+      const { text, records } = await readDayFile(fs, path)
       const idx = records.findIndex(r => r.key === input.key)
       if (idx === -1) return
       const target = records[idx]
@@ -246,7 +248,7 @@ export async function editThinkingspaceReadingRecord(
       }
       survivors.splice(Math.min(idx, survivors.length), 0, updated)
 
-      await fs.write(path, serializeLog(survivors))
+      await fs.write(path, serializeLog(text, survivors))
       invalidateDayCacheBlock(path.slice(READING_DIR.length + 1))
       result = { ok: true, absorbed, total: survivors.length }
     } catch {

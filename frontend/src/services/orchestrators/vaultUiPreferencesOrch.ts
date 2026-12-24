@@ -1,6 +1,7 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { keepUnknownBlock } from '@/services/lego_blocks/units/keepUnknownBlock'
 import {
   createDefaultVaultUiPreferencesBlock,
   DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
@@ -108,10 +109,11 @@ function updateVaultUiPreferencesOrch(
     }
     const current = normalizeVaultUiPreferencesBlock(onDisk)
     const next = normalizeVaultUiPreferencesBlock({ ...current, ...(typeof change === 'function' ? change(current) : change) })
-    // The file roams between devices on different versions: a setting this one does not know is kept.
-    const unknown = Object.fromEntries(Object.entries(onDisk ?? {}).filter(([key]) => !(key in next)))
+    // The file roams between devices on different versions: what this one does not know is kept.
+    // A list of colour rules read as empty was nobody's choice (readFolderColorRulesBlock), so it is not kept.
+    const nobodysRules = current.explorerFolderColorRules.length === 0 && normalizeExplorerFolderColorPreferencesBlock(onDisk?.explorerFolderColorRules).length > 0
+    const written = keepUnknownBlock(nobodysRules ? { ...onDisk, explorerFolderColorRules: [] } : onDisk, current, next) as VaultUiPreferencesBlock
     await ensurePreferencesDirOrch()
-    const written = { ...next, ...unknown }
     await getVaultFS().write(UI_PREFERENCES_FILE_ORCH, serializeVaultUiPreferencesBlock(written))
     // This page's own save is no news to it, unless what it found on the way was.
     if (lastSeenPreferencesOrch === JSON.stringify(onDisk)) lastSeenPreferencesOrch = JSON.stringify(written)

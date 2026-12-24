@@ -13,18 +13,27 @@ function hasStandInBlock(fs: VaultFS, path: string): Promise<boolean> {
 }
 
 /**
+ * With the whole folder gone (a disk taken out, a share dropped) every file in it is "not there", and
+ * comes back with the disk. Throws then. The phone's `isMissing` asks the folders itself.
+ */
+async function vaultIsThereBlock(fs: VaultFS): Promise<true> {
+  await fs.list('')
+  return true
+}
+
+/**
  * The file's text, or null only when there certainly is no such file. For code
  * that is about to write the whole file again: a read that failed is not an
  * empty file, and `exists` also answers no when it could not tell. Taken for
  * "not there", both put a new file over everything the old one held.
- * Throws when the file is there and cannot be read, and when nobody can say.
+ * Throws when the file is there and cannot be read, when nobody can say, and when the vault itself is gone.
  */
 export async function readIfThereBlock(fs: VaultFS, path: string): Promise<string | null> {
   try {
     return await fs.read(path)
   } catch (error) {
     // The phone's words are the system's own sentence, so there the folders are asked.
-    const missing = fs.isMissing ? await fs.isMissing(path) : saysNoSuchFileBlock(error) && !(await fs.exists(path))
+    const missing = fs.isMissing ? await fs.isMissing(path) : saysNoSuchFileBlock(error) && !(await fs.exists(path)) && await vaultIsThereBlock(fs)
     if (!missing) throw error
     if (!fs.isMissing && await hasStandInBlock(fs, path)) throw new Error('it is in iCloud and not on this computer yet')
     return null
@@ -39,5 +48,6 @@ export async function isCertainlyMissingBlock(fs: VaultFS, path: string): Promis
     return false
   } catch (error) {
     return !fs.isMissing && saysNoSuchFileBlock(error) && !(await hasStandInBlock(fs, path))
+      && await vaultIsThereBlock(fs).catch(() => false)
   }
 }

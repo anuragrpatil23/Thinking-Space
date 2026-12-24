@@ -15,6 +15,7 @@ vi.mock('@/services/orchestrators/runtimeOrch', () => ({
       return data
     },
     write: async (path: string, data: string) => { files.set(path, data) },
+    list: async () => ({ files: [], folders: [] }),
     mkdir: async () => undefined,
   }),
 }))
