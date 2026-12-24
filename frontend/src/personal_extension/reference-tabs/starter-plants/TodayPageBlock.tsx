@@ -74,6 +74,7 @@ export default function TodayPageBlock({
             { id: 'fine', label: 'Fine for now', dot: 'emerald' },
           ]}
           groupOf={plant => (nextOf(plant) <= today ? 'due' : 'fine')}
+          groupName="Watering"
           initialSort={{ key: 'next', direction: 'asc' }}
           columns={[
             {

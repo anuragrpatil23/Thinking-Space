@@ -29,7 +29,7 @@ The rest is off until asked for.
 |---|---|
 | divide the rows by what the person wants to see | Nothing: Group on the bar offers the columns whose values repeat (up to 30 of them), and days by year and month. Every group folds and says its count and the total of each column with a `formatValue`. Rows under rows are one list then, each in its own group. Remembered |
 | let the person keep a way of looking under a name | Nothing: "Keep as a view" beside the filters, and at the end of the Group menu, puts the filters, groups and order of now after your `views`. A right-click renames it, changes it or removes it. Kept on this device; not with `layoutId={false}` |
-| have groups of your own to start with | `groups` with `groupOf`, and `groupName="Year"` for what Group calls them: they are the choice the table comes with, and stay in the menu when another is picked |
+| have groups of your own to start with | `groups` with `groupOf`, and `groupName="Year"` for what Group calls them (always give it): they are the choice the table comes with, and stay in the menu when another is picked |
 | fold those groups, with their totals on their line | `foldGroups`, `groupStartsOpen`; on a `DataTableGroupBlock`, `totals` (by column key), `totalTips`, `count`, `note`. `groups` as a function is given the rows that the filters and Find leave, so that a total is always of what is shown |
 | keep the groups only for the sorts they mean something in | `groupSorts={['written']}`: any other sort gives one flat list |
 | put rows under rows | `childrenOf`, `rowFolds` ([below](#a-table-with-rows-under-rows)) |

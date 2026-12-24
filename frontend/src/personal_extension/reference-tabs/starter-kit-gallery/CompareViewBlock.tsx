@@ -111,6 +111,7 @@ export default function CompareViewBlock() {
           isTotalRow={bed => Boolean(bed.plants)}
           groups={['2026', '2025'].map(year => ({ id: year, label: year, totals: totals(year) }))}
           groupOf={bed => bed.year}
+          groupName="Year"
           foldGroups
           groupStartsOpen={year => year === '2026'}
           columns={[

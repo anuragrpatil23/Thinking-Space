@@ -210,7 +210,7 @@ export function DataTableBlock<T>({
    * one flat list. Leave out to keep the groups whatever the sort.
    */
   groupSorts?: string[]
-  /** What these groups are, for the Group menu, where the person can choose others: "Year". */
+  /** What these groups are, for the Group menu, where the person can choose others: "Year". Give it with `groups`. */
   groupName?: string
   /** A short list beside a chart: low rows with no lines, and headings only a screen reader hears. */
   compact?: boolean
