@@ -4,9 +4,9 @@
 
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 
+import { useFileChangedElsewhereBlock } from '@/components/lego_blocks/hooks/shared/useFileChangedElsewhereBlock'
 import { useJoinVersionsBlock } from '@/components/lego_blocks/hooks/shared/useJoinVersionsBlock'
 import type { OpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
-import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import {
   documentErrorWordsBlock,
@@ -151,23 +151,5 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
   // is never overwritten: a dirty editor gets the conflict banner instead, and
   // an Excalidraw canvas being edited is left alone (the save path's
   // mtime/hash check still catches the change).
-  useEffect(() => {
-    let timer: number | null = null
-    const samePath = (candidate: string) => candidate.replace(/\\/g, '/').replace(/^\.?\//, '')
-    const target = samePath(path)
-    const unsubscribe = subscribeExternalVaultChangesBlock(change => {
-      if (change.kind !== 'change' && change.kind !== 'add') return
-      if (change.relPath === null || samePath(change.relPath) !== target) return
-      // Writers often save in a couple of steps; read once they settle.
-      if (timer !== null) window.clearTimeout(timer)
-      timer = window.setTimeout(() => {
-        timer = null
-        void reloadInPlace()
-      }, 300)
-    })
-    return () => {
-      unsubscribe()
-      if (timer !== null) window.clearTimeout(timer)
-    }
-  }, [path, reloadInPlace])
+  useFileChangedElsewhereBlock(path, () => { void reloadInPlace() })
 }
