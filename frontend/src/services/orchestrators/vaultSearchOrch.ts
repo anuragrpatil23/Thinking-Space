@@ -36,8 +36,6 @@ let _fullText: Promise<FullTextModule> | null = null
 const fullText = () => (_fullText ??= import('@/services/orchestrators/fullTextIndexOrch'))
 const resetFullText = () => { void _fullText?.then(m => m.resetFullTextReaderOrch()) }
 
-export type { VaultSearchHit, VaultSearchReason } from '@/services/lego_blocks/units/vaultSearchRankBlock'
-
 let _corpus: Promise<VaultSearchDoc[]> | null = null
 /** The cache was written to, here or in another window, since `_corpus` began
  *  building. Most syncs run on a window focus and write nothing. */

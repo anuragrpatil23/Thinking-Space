@@ -4,8 +4,6 @@ export const STORAGE_KEYS = {
   /** The Mac's selection colour as last reported (useSelectionColorBlock). */
   systemSelectionColor: 'thinkspc.systemSelectionColor.v1',
   vaultRoot: 'ltm-vault-root',
-  appShellSidebarCollapsed: 'ltm-app-shell-sidebar-collapsed',
-  appShellExcalidrawExpanded: 'ltm-app-shell-excalidraw-expanded',
   appShellTabs: 'ltm-app-shell-tabs',
   appShellActiveTabId: 'ltm-app-shell-active-tab-id',
   /** Tabs switched off from syncing while closed, on this device (backgroundSyncBlock). */
@@ -21,7 +19,6 @@ export const STORAGE_KEYS = {
   navRailLabelsShown: 'ltm-nav-rail-labels-shown',
   appTheme: 'ltm-app-theme',
   appColorMode: 'ltm-app-color-mode',
-  thinkingSpaceExplorerCollapsed: 'ltm-thinking-space-explorer-collapsed',
   thinkingSpaceExplorerWidthPx: 'ltm-thinking-space-explorer-width-px',
   capabilityFeatureFlags: 'ltm-capability-feature-flags',
   aiTelemetryEvents: 'ltm-ai-telemetry-events',
@@ -29,7 +26,6 @@ export const STORAGE_KEYS = {
   markdownEditorSettings: 'ltm-markdown-editor-settings',
   schedulerSettings: 'ltm-scheduler-settings',
   schedulerTaskLastAttemptById: 'ltm-scheduler-task-last-attempt-by-id',
-  markdownDocumentTopBarHidden: 'ltm-markdown-document-top-bar-hidden',
   userProfileCache: 'ltm-user-profile-cache',
   gitSyncActionsByVault: 'ltm-git-sync-actions-by-vault',
   markdownSideSheetWidth: 'ltm-markdown-side-sheet-width',
@@ -54,9 +50,7 @@ export const STORAGE_KEYS = {
   connectionsLastTested: 'ltm-connections-last-tested',
   googleDriveAccountEmail: 'ltm-google-drive-account-email',
   rssFeedConfigs: 'ltm-rss-feed-configs',
-  rssReadItemIds: 'ltm-rss-read-item-ids',
   rssFeedRetentionDays: 'ltm-rss-feed-retention-days',
-  aiWebsites: 'ltm-ai-websites',
   webSites: 'ltm-web-sites',
   fileActivityIgnoredPaths: 'ltm-file-activity-ignored-paths',
   /** Set once the list above and the vault's are the same one (adoptFileActivityIgnoredPathsOrch). */

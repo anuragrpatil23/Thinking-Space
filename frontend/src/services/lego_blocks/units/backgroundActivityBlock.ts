@@ -101,19 +101,3 @@ export function subscribeActivities(listener: Listener): () => void {
   listener(snapshot())
   return () => { listeners.delete(listener) }
 }
-
-/**
- * Convenience: run an async fn while reporting an activity. Always ends, even
- * on throw. Returns the fn's result.
- */
-export async function withActivity<T>(
-  input: { kind: BackgroundActivityKind; channel?: BackgroundActivityChannel; label: string; detail?: string; total?: number },
-  fn: (handle: BackgroundActivityHandle) => Promise<T>,
-): Promise<T> {
-  const handle = startActivity(input)
-  try {
-    return await fn(handle)
-  } finally {
-    handle.end()
-  }
-}

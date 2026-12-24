@@ -12,7 +12,6 @@
 import { getJsonStorageItem, setJsonStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 
 let cached: string[] | null = null
-const listeners = new Set<() => void>()
 
 function sanitize(raw: unknown): string[] {
   if (!Array.isArray(raw)) return []
@@ -34,11 +33,5 @@ export function readAiActivitySpawnPatternsBlock(): string[] {
 export function writeAiActivitySpawnPatternsBlock(next: readonly string[]): string[] {
   cached = sanitize(next)
   setJsonStorageItem(STORAGE_KEYS.aiActivitySpawnPatterns, cached)
-  for (const cb of listeners) cb()
   return cached
-}
-
-export function subscribeAiActivitySpawnPatternsBlock(cb: () => void): () => void {
-  listeners.add(cb)
-  return () => listeners.delete(cb)
 }

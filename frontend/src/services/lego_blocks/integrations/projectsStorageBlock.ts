@@ -251,9 +251,3 @@ export async function removeProjectBlock(uuid: string): Promise<void> {
   if (next.length === projects.length) return
   await writeProjectsBlock(next)
 }
-
-export async function getProjectByUuidBlock(uuid: string | null | undefined): Promise<ProjectBlock | null> {
-  if (!uuid) return null
-  const projects = await readProjectsBlock()
-  return projects.find(project => project.uuid === uuid) ?? null
-}

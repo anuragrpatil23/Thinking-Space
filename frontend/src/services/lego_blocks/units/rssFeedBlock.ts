@@ -858,16 +858,6 @@ export function normalizeRssFeedItemIdBlock(
   return `${feedId}::${simpleHashBlock(raw)}`
 }
 
-export function mergeReadStateBlock(
-  items: RssFeedItemBlock[],
-  readIds: Set<string>,
-): RssFeedItemBlock[] {
-  return items.map(item => ({
-    ...item,
-    read: readIds.has(item.id),
-  }))
-}
-
 function simpleHashBlock(value: string): string {
   let hash = 0
   for (let i = 0; i < value.length; i++) {

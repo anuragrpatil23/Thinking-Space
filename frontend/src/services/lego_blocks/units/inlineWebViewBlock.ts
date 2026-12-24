@@ -61,12 +61,3 @@ export async function addInlineWebViewSwipeOpenListenerBlock(handler: () => void
 export async function addInlineWebViewSwipeCloseListenerBlock(handler: () => void): Promise<PluginListenerHandle> {
   return InlineWebView.addListener('inlineWebViewEdgeSwipeClose', handler)
 }
-
-export async function getInlineWebViewCurrentUrlBlock(): Promise<string> {
-  const result = await InlineWebView.getCurrentUrl()
-  return result.url
-}
-
-export async function addInlineWebViewUrlChangedListenerBlock(handler: (url: string) => void): Promise<PluginListenerHandle> {
-  return InlineWebView.addListener('urlChanged', (data) => handler(data.url))
-}

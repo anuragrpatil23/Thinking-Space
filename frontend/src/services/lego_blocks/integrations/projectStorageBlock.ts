@@ -25,11 +25,3 @@ export function getProjectStoragePath(projectRoot: string, nodeType: NodeType): 
   const root = projectRoot.replace(/\/+$/, '')
   return `${root}/${THINKING_ORGANIZER_DIR}/${TYPE_FOLDERS[nodeType]}`
 }
-
-/**
- * Resolve the full file path for a node within a project.
- * Example: `my-project/thinking-organizer/epics/epic-my-epic.md`
- */
-export function resolveNodeFilePath(projectRoot: string, nodeType: NodeType, filename: string): string {
-  return `${getProjectStoragePath(projectRoot, nodeType)}/${filename}`
-}

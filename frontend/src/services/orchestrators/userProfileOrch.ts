@@ -5,7 +5,6 @@ import {
   USER_PROFILE_DIR_PATH_BLOCK,
   USER_PROFILE_FILE_PATH_BLOCK,
   applyUserProfilePatchBlock,
-  getDefaultUserProfileBlock,
   isDefaultUserProfileBlock,
   readCachedUserProfileBlock,
   sanitizeUserProfileBlock,
@@ -103,12 +102,4 @@ export async function updateUserProfileOrch(patch: UserProfilePatchBlock): Promi
   const next = applyUserProfilePatchBlock(current ?? readCachedUserProfileBlock(), patch)
   await writeVaultUserProfileBlock(next)
   return writeCachedUserProfileBlock(next)
-}
-
-export async function resetUserProfileOrch(): Promise<UserProfileBlock> {
-  const defaults = getDefaultUserProfileBlock()
-  if (hasActiveVaultRootBlock()) {
-    await writeVaultUserProfileBlock(defaults)
-  }
-  return writeCachedUserProfileBlock(defaults)
 }

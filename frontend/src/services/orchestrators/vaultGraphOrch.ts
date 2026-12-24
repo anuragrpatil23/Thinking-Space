@@ -34,7 +34,7 @@ import {
   resolveCanonicalProjectBlock,
 } from '@/services/lego_blocks/units/aiActivityMappingBlock'
 
-export type { VaultGraphData, VaultGraphNode, VaultGraphLink } from '@/services/lego_blocks/integrations/vaultGraphBlock'
+export type { VaultGraphData, VaultGraphNode } from '@/services/lego_blocks/integrations/vaultGraphBlock'
 
 const SNAPSHOT_TTL_MS = 5 * 60_000
 
