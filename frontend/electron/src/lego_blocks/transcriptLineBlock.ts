@@ -10,8 +10,11 @@ const BACKSLASH = 0x5c;
 const TYPE = Buffer.from('"type":"');
 /** The only kinds of line the session parse (`claudeTranscriptLineBlock`) reads. One it is to read from now on has to be added here. */
 const KINDS = ['user"', 'assistant"', 'ai-title"', 'agent-name"', 'custom-title"'].map((kind) => Buffer.from(kind));
-/** What stands before the bytes of a picture or a file, which are never somebody's words. */
-const DATA = Buffer.from('"data":');
+/** What stands before the bytes of a picture or a file, which are never somebody's words. Claude Code writes a picture
+ *  a tool gave back twice, once under each name; Codex writes it as an address. */
+const BYTES_OF = ['"data":', '"base64":'].map((name) => Buffer.from(name));
+const PICTURE_ADDRESS = Buffer.from('data:image/');
+const BASE64 = /^[\w+/=-]+$/;
 /** A text longer than this can be emptied: no id, time, flag or path is. */
 const LONG_TEXT = 1024;
 
@@ -27,6 +30,13 @@ function mayBeRead(line: Buffer): boolean {
   return false;
 }
 
+/** Whether the text in quotes from `open` to `close` is the bytes of a picture or a file. */
+function isBytes(line: Buffer, open: number, close: number): boolean {
+  if (line.compare(PICTURE_ADDRESS, 0, PICTURE_ADDRESS.length, open + 1, open + 1 + PICTURE_ADDRESS.length) === 0) return true;
+  return BYTES_OF.some((name) => open >= name.length && line.compare(name, 0, name.length, open - name.length, open) === 0)
+    && BASE64.test(line.toString('latin1', open + 1, Math.min(close, open + 1 + LONG_TEXT)));
+}
+
 /** The line with its long texts emptied, all of them or only the pictures' data; null when it has none. */
 function withoutLongTexts(line: Buffer, isOnlyData: boolean): string | null {
   const parts: string[] = [];
@@ -36,7 +46,7 @@ function withoutLongTexts(line: Buffer, isOnlyData: boolean): string | null {
     const open = at;
     for (at++; at < line.length && line[at] !== QUOTE; at++) if (line[at] === BACKSLASH) at++;
     if (at - open <= LONG_TEXT || at >= line.length) continue;
-    if (isOnlyData && (open < DATA.length || line.compare(DATA, 0, DATA.length, open - DATA.length, open) !== 0)) continue;
+    if (isOnlyData && !isBytes(line, open, at)) continue;
     parts.push(line.toString('utf-8', kept, open + 1));
     kept = at;
   }
@@ -81,4 +91,12 @@ export function transcriptLinesBlock(source: 'claude' | 'codex'): (line: Buffer)
     if (short === null || needsNoLongText(parse(short))) return short ?? line.toString('utf-8');
     return withoutLongTexts(line, true) ?? line.toString('utf-8');
   };
+}
+
+/** The line for somebody who reads the talk itself, what tools gave back included: without the bytes of pictures, and
+ *  a record that is no part of the talk without its long texts (Claude Code keeps whole requests in the transcript). It
+ *  still comes, since it may be the first to say the session's folder. */
+export function transcriptTalkLineBlock(source: 'claude' | 'codex', line: Buffer): string {
+  const isTalk = source !== 'claude' || mayBeRead(line);
+  return (line.length > LONG_TEXT ? withoutLongTexts(line, isTalk) : null) ?? line.toString('utf-8');
 }

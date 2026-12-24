@@ -16,11 +16,16 @@ const DAY = 86_400_000
 
 /** The sessions somebody is in the middle of: written to just before each start. In MB, largest first. */
 const BUSY_MB = [467, 146, 60, 30, 20, 12, 8, 5]
+/** A busy week with agents: so many sessions on each of the last four days, today last (real: 106, 311, 459, 211). */
+const WEEK = [100, 300, 400, 100]
+const WEEK_FROM = 2000
 /** Mirrored transcripts that changed since the app was last open. */
 const CHANGED_MIRRORS = 10
 
 const id = (n) => `${String(10_000_000 + n).slice(-8)}-0000-4000-8000-${String(n).padStart(12, '0')}`
-const nativePath = (home, n) => join(home, '.claude', 'projects', `-made-up-place-${n % 12}`, `${id(n)}.jsonl`)
+/** Twelve projects over the years, sixty in a busy week. */
+const placeOf = (n) => (n >= WEEK_FROM ? n % 60 : n % 12)
+const nativePath = (home, n) => join(home, '.claude', 'projects', `-made-up-place-${placeOf(n)}`, `${id(n)}.jsonl`)
 const mirrorPath = (n) => `ai-activity/raw-sessions/claude-code/2026-${String(1 + (n % 11)).padStart(2, '0')}-${String(1 + (n % 27)).padStart(2, '0')}_${id(50_000 + n).slice(0, 8)}.md`
 
 /** Text of about `size` bytes, cut from one long made-up page. A dash and an arrow in it, as nearly every transcript has:
@@ -42,7 +47,7 @@ function writeNative(path, n, bytes, rnd, text, endsAt) {
   const turns = Math.max(3, Math.round(bytes / 60_000))
   let written = 0
   for (let turn = 0; turn < turns; turn++) {
-    const base = (part) => ({ sessionId: id(n), cwd: `/made/up/place-${n % 12}`, uuid: `${id(n).slice(0, 8)}-${String(turn).padStart(4, '0')}-4000-8000-${String(part).padStart(12, '0')}`, timestamp: new Date(endsAt - (turns - turn) * 45_000 + part * 1000).toISOString() })
+    const base = (part) => ({ sessionId: id(n), cwd: `/made/up/place-${placeOf(n)}`, uuid: `${id(n).slice(0, 8)}-${String(turn).padStart(4, '0')}-4000-8000-${String(part).padStart(12, '0')}`, timestamp: new Date(endsAt - (turns - turn) * 45_000 + part * 1000).toISOString() })
     const lines = [
       ...(turn % 6 === 0 ? [{ ...base(0), type: 'user', message: { role: 'user', content: `Go on with part ${turn}. ${text(300 + rnd() * 1500)}` } }] : []),
       { type: 'custom-title', sessionId: id(n), customTitle: `made-up ${n}` }, { type: 'mode', sessionId: id(n), mode: 'normal' },
@@ -91,6 +96,11 @@ export function writeRealVault({ vault, home, now = Date.now() }) {
 
   BUSY_MB.forEach((size, n) => writeNative(nativePath(home, n), n, size * MB, rnd, text, now))
   for (let n = 100; n < 1500; n++) writeNative(nativePath(home, n), n, spread(rnd, 300_000, 2_500_000, 25 * MB), rnd, text, now - (1 + (n % 60)) * DAY)
+  let at = WEEK_FROM
+  WEEK.forEach((count, i) => {
+    const isToday = i === WEEK.length - 1
+    for (let k = 0; k < count; k++, at++) writeNative(nativePath(home, at), at, isToday ? spread(rnd, 2 * MB, 9 * MB, 40 * MB) : spread(rnd, 250_000, 1_500_000, 9 * MB), rnd, text, now - (WEEK.length - 1 - i) * DAY - k * (isToday ? 60_000 : 150_000))
+  })
   writeFileSync(join(home, '.claude', 'history.jsonl'), `${Array.from({ length: 26_000 }, (_, i) => JSON.stringify({ display: text(150 + (i % 160)), timestamp: now - (26_000 - i) * 300_000, project: `/made/up/place-${i % 12}`, sessionId: id(100 + (i % 1400)) })).join('\n')}\n`)
 }
 
