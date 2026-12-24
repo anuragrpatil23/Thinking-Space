@@ -22,6 +22,22 @@ Each line is a rule. What was measured, tried and fixed: [ENERGY-WHY.md](../hist
 - One cheap animating element costs a whole frame: whatever else is on screen.
 - A world-sized masked layer is expensive; what replaces it must be smaller at every zoom.
 
+## Memory
+
+What is not needed is let go of; what has not changed is not made again. `scripts/heavy-code.mjs` finds the first four in the source: a personal tab may have none (`npm run tabs:check`), the app's count per file only goes down (`npm run check`).
+
+- **Few sizes of text.** Every new size of the system font costs 0.8 MB for long. A drawing or canvas that zooms scales its context, never its font size.
+- **No layer at rest.** `translate3d`, `translateZ` and `will-change` are for the time something moves. A `<canvas>` is for what changes, not for dots that stand still.
+- **No round clip inside another, no glass, over anything that moves.** Paint a corner round (`data-ltm-corner-paper`), do not cut it.
+- **A cache has an end**: an age, and a number of entries (`defineTabReadCacheBlock` with `maxAgeMs` and `atMost`; in the app also `keptForBlock`). A date beside a value lets nothing go.
+- **A piece cut out of a large text keeps the whole text in memory.** What is kept from a file is a copy of the piece.
+- **A change costs what the change costs.** One record changed writes one record; what is dear and derived is written minutes apart, and before the app goes behind or quits.
+- **The same answer stays the same object.** A list read again and found equal is not a new array, or everything worked out from it is worked out again. What is asked for each row is worked out once.
+- **A page behind another does nothing.** It stays mounted: `useReadSeldomBlock` for what is dear, `useRouteActivityBlock` to know.
+- Keep what makes coming back instant. A kept page costs 2 MB; throwing it away wins nothing.
+
+What each of these cost, and how it was found: [weak-computers.md](../reference/blocks/weak-computers.md).
+
 ## Files and disk
 
 - Do not reintroduce polling in the vault's watcher. What syncs down from another device is found on focus.

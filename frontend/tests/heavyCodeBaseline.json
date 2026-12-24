@@ -1,0 +1,138 @@
+{
+ "components/lego_blocks/hooks/useSessionSummaryBlock.ts": {
+  "a cache without an end": 1
+ },
+ "components/lego_blocks/hooks/useTabLoadBlock.ts": {
+  "a cache without an end": 1
+ },
+ "components/lego_blocks/integrations/MarkdownMindmapPanelBlock.tsx": {
+  "glass": 2
+ },
+ "components/lego_blocks/integrations/PersonalTabHostBlock.tsx": {
+  "a cache without an end": 1
+ },
+ "components/lego_blocks/integrations/PersonalTabSettingsBlock.tsx": {
+  "a cache without an end": 1
+ },
+ "components/lego_blocks/integrations/RssFeedPanelBlock.tsx": {
+  "motion without an end": 1
+ },
+ "components/lego_blocks/integrations/RssReelCardBlock.tsx": {
+  "glass": 2
+ },
+ "components/lego_blocks/integrations/RssTimelineBlock.tsx": {
+  "glass": 1
+ },
+ "components/lego_blocks/integrations/RuntimeErrorSurfaceBlock.tsx": {
+  "glass": 1
+ },
+ "components/lego_blocks/units/AiActivityHeatmapBlock.tsx": {
+  "motion without an end": 1
+ },
+ "components/lego_blocks/units/AiPlanUsageChartBlock.tsx": {
+  "a cache without an end": 1
+ },
+ "components/lego_blocks/units/CanvasEdgeGlowBlock.tsx": {
+  "motion without an end": 2
+ },
+ "components/lego_blocks/units/CanvasGridBlock.tsx": {
+  "a layer that may stay for good": 4
+ },
+ "components/lego_blocks/units/CursorTooltipBlock.tsx": {
+  "glass": 1
+ },
+ "components/lego_blocks/units/IntelligenceRunsTabBlock.tsx": {
+  "motion without an end": 1
+ },
+ "components/lego_blocks/units/MoonClawdBlock.tsx": {
+  "motion without an end": 13
+ },
+ "components/lego_blocks/units/MoonMessageOverlaysBlock.tsx": {
+  "motion without an end": 3
+ },
+ "components/lego_blocks/units/MoonSceneBlock.tsx": {
+  "a layer that may stay for good": 1,
+  "motion without an end": 20
+ },
+ "components/lego_blocks/units/PassQueueListBlock.tsx": {
+  "motion without an end": 1
+ },
+ "components/lego_blocks/units/SaveStatusBlock.tsx": {
+  "motion without an end": 1
+ },
+ "components/lego_blocks/units/TranscriptSessionListBlock.tsx": {
+  "glass": 1
+ },
+ "components/lego_blocks/units/editorThemeCacheBlock.ts": {
+  "a cache without an end": 1
+ },
+ "components/lego_blocks/units/pdfPageSpringBlock.ts": {
+  "a layer that may stay for good": 3
+ },
+ "components/lego_blocks/units/pdfSidewaysPullBlock.ts": {
+  "a layer that may stay for good": 3
+ },
+ "components/lego_blocks/units/pdfZoomPreviewBlock.ts": {
+  "a layer that may stay for good": 2
+ },
+ "components/lego_blocks/units/ui/ChartBlock.tsx": {
+  "motion without an end": 2
+ },
+ "components/lego_blocks/units/ui/ComposerBlock.tsx": {
+  "motion without an end": 1
+ },
+ "components/lego_blocks/units/ui/FreeformCanvasBlock.tsx": {
+  "a layer that may stay for good": 1
+ },
+ "components/lego_blocks/units/ui/LinkPreviewCardBlock.tsx": {
+  "motion without an end": 1
+ },
+ "components/lego_blocks/units/ui/SpinnerBlock.tsx": {
+  "motion without an end": 1
+ },
+ "components/lego_blocks/units/ui/SyncPanelBlock.tsx": {
+  "motion without an end": 1
+ },
+ "components/lego_blocks/units/ui/SyncSheetPartsBlock.tsx": {
+  "motion without an end": 1
+ },
+ "components/orchestrators/CanvasSurfaceOrch.tsx": {
+  "a layer that may stay for good": 1
+ },
+ "services/lego_blocks/integrations/drawingCheckToolBlock.ts": {
+  "a cache without an end": 1
+ },
+ "services/lego_blocks/integrations/drawingTransformerEntryBlock.ts": {
+  "a cache without an end": 1
+ },
+ "services/lego_blocks/integrations/npmPackageCacheBlock.ts": {
+  "a cache without an end": 1
+ },
+ "services/lego_blocks/units/drawingKitStageBlock.ts": {
+  "a layer that may stay for good": 1
+ },
+ "services/lego_blocks/units/identityMemoBlock.ts": {
+  "a cache without an end": 1
+ },
+ "services/lego_blocks/units/modelDiagramStyleBlock.ts": {
+  "a layer that may stay for good": 1
+ },
+ "services/lego_blocks/units/moonSceneMotionBlock.ts": {
+  "motion without an end": 16
+ },
+ "services/lego_blocks/units/rssDuplicateBlock.ts": {
+  "a cache without an end": 1
+ },
+ "services/lego_blocks/units/tabStartBlock.ts": {
+  "a cache without an end": 1
+ },
+ "services/orchestrators/modelDiagramsOrch.ts": {
+  "a cache without an end": 1
+ },
+ "services/orchestrators/openSessionsOrch.ts": {
+  "a cache without an end": 1
+ },
+ "services/orchestrators/rssTopicOrch.ts": {
+  "a cache without an end": 1
+ }
+}

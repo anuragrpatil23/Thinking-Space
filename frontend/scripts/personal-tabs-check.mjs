@@ -22,6 +22,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readEngineMeta } from './engines.mjs'
+import { findHeavyCode } from './heavy-code.mjs'
 import { FIRST_KIT_IMPORT, KIT_IMPORT, KITS } from './kit-names.mjs'
 
 const FRONTEND = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -194,6 +195,10 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
     // Not a name but a prop: the older way to colour a label.
     const coloured = /<ChipBadgeBlock\b(?:(?!\/?>\s*[^=\s])[\s\S]){0,400}?\scolor=/.exec(lines.join('\n'))
     if (coloured) notes.push({ kind: 'renamed', file, line: lines.join('\n').slice(0, coloured.index).split('\n').length, text: OLD_CHIP_COLOR })
+    // What holds memory after nobody needs it. An engine has no page, so only its caches count.
+    for (const { line, what, instead } of isTestFile(file) || command ? [] : findHeavyCode(text)) {
+      if (!excused(line - 1) && (!engine || what === 'a cache without an end')) add(file, line, what, `use ${instead}`)
+    }
     lines.forEach((line, index) => {
       if (excused(index)) return
       const from = /(?:^|\s)from\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/.exec(rawLines[index])

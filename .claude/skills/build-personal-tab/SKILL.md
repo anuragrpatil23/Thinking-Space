@@ -102,6 +102,8 @@ Order of work:
 
 After each file: `cd frontend && npm run tabs:check && npm run typecheck:src`. Fix what they report before writing the next file.
 
+A tab stays as light as the app: it lets go of what it no longer needs, does nothing while another page is in front, and does not work out again what has not changed. The kit's data hooks do this for you; what you write yourself follows `docs/contracts/ENERGY.md`, sections "Timers and frames" and "Memory" (a page, read it before writing a cache, a canvas, an animation or anything that runs over every row). The check refuses the known faults.
+
 If the kit has no piece for something, read `docs/personal-tabs/README.md`, section "When the kit is missing something". Do not work around the check any other way.
 
 ## Step 7: Look at it and fix it

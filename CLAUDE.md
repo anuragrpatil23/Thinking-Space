@@ -47,7 +47,7 @@ Where new knowledge goes:
 - A **record** (what was planned or decided at the time) → `docs/history/`. Never status in this file.
 - **Active work** (what is being built, what came of it, what is left) → never in this repository. The person's own instructions may say where they keep it; else the commit message and your answer to them.
 
-Leave it better, in the same change. If a doc sent you the wrong way, or you had to search for something a doc should have told you, fix that doc. If you built a piece a second tab could use, make it general and put it in the kit. Six checks make drift fail instead of spread; when one fails, fix the cause, not the check:
+Leave it better, in the same change. If a doc sent you the wrong way, or you had to search for something a doc should have told you, fix that doc. If you built a piece a second tab could use, make it general and put it in the kit. Seven checks make drift fail instead of spread; when one fails, fix the cause, not the check:
 
 | Check | Fails when |
 |---|---|
@@ -55,6 +55,7 @@ Leave it better, in the same change. If a doc sent you the wrong way, or you had
 | `frontend/tests/kitCatalog.test.ts` | the kit exports a piece `docs/personal-tabs/KIT.md` does not describe, or the reverse |
 | `frontend/tests/fileSize.test.ts` | a source file over 1,000 lines grew, or another passed 1,000 (the rule: [CODE-ARCHITECTURE.md](docs/contracts/CODE-ARCHITECTURE.md), "File Size") |
 | `npm run tabs:check` (in `frontend/`) | a personal tab rebuilds a kit piece, reaches past the kit, or stores data outside the vault |
+| `frontend/scripts/heavy-code.mjs` (part of `npm run check` and `npm run tabs:check`) | a file holds more than it did of what keeps memory or the graphics process busy: caches without an end, layers at rest, text sized by a zoom, glass, endless motion |
 | `frontend/tests/privateFolderSeam.test.ts` | public code imports a folder most checkouts do not have |
 | `frontend/tests/personalNames.test.ts` | the app's code, defaults or examples name one person's own folders |
 
@@ -106,7 +107,7 @@ Read the file before touching that area. Each one exists because something alrea
 | Security | Renderer is untrusted; main process is the trust boundary. No `nodeIntegration`, no unvalidated vault paths, no unpinned child `cwd`. | [docs/contracts/SECURITY.md](docs/contracts/SECURITY.md) |
 | Startup performance | Heavy vendors never statically reachable from the entry; startup JS ≤ 2.4 MB. | [docs/contracts/STARTUP-PERFORMANCE.md](docs/contracts/STARTUP-PERFORMANCE.md) |
 | iOS memory | An iOS-only crash with no JS error is a WebContent memory kill until proven otherwise. | [docs/contracts/IOS-MEMORY.md](docs/contracts/IOS-MEMORY.md) |
-| Energy | No unconditional periodic timers; reading holds the display awake, nothing else does. | [docs/contracts/ENERGY.md](docs/contracts/ENERGY.md) |
+| Energy and memory | No unconditional periodic timers; reading holds the display awake, nothing else does; a cache has an end, nothing is a layer at rest, a change costs what the change costs, and a page behind another does nothing. | [docs/contracts/ENERGY.md](docs/contracts/ENERGY.md) |
 | Durability | Typed text is never only in the buffer, in any save mode; a write never truncates the previous version; emptiness includes canvas; a crash during cleanup never deletes. | [docs/contracts/DURABILITY.md](docs/contracts/DURABILITY.md) |
 | Code architecture | Units / integrations / hooks / orchestrators, with mandatory `*Block` / `use*` / `*Orch` naming; UI may import a service block directly, and an `*Orch` is a real workflow, never a pass-through to one block; one general piece shared by F9 and personal tabs, never a second copy; a personal tab imports only the kit. | [docs/contracts/CODE-ARCHITECTURE.md](docs/contracts/CODE-ARCHITECTURE.md) |
 | Editor | One CM6 engine + decorations; markdown on disk stays byte-identical. | [docs/contracts/EDITOR.md](docs/contracts/EDITOR.md) |
