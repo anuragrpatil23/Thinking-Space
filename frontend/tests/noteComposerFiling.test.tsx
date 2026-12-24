@@ -187,11 +187,47 @@ describe('saving', () => {
 })
 
 describe('a note emptied again', () => {
+  it('leaves no file, and the next word makes it anew', async () => {
+    const { result } = await open()
+    act(() => result.current.setEditorBody('a'))
+    await settle()
+    expect(notes()).toEqual([NOTE])
+    act(() => result.current.setEditorBody(''))
+    await settle()
+    expect(notes()).toEqual([])
+    act(() => result.current.setEditorBody('again'))
+    await settle()
+    expect(vault.files.get(NOTE)).toContain('again')
+  })
+
+  it('is not tried again and again when it cannot be saved', async () => {
+    const { result } = await open()
+    act(() => result.current.setEditorBody('a'))
+    await settle()
+    let tries = 0
+    vault.fs.write = async (path) => { if (path === NOTE) tries += 1; throw new Error('disk full') }
+    act(() => result.current.setEditorBody(''))
+    await settle(10_000)
+    expect(vault.files.get(NOTE)).toContain('a')
+    expect(tries).toBeLessThanOrEqual(2)
+  })
+
   it('is left alone when the file was there before', async () => {
     const { result } = await open({ [NOTE]: fileText('before\n') })
     act(() => result.current.setEditorBody(''))
     await settle()
     expect(notes()).toEqual([NOTE])
+  })
+})
+
+describe('a page that opens in To Do mode', () => {
+  it('reads the note when it is asked for', async () => {
+    localStorage.setItem('ltm-new-note-kind', '"todo"')
+    const { result } = await open({ [NOTE]: fileText('from this morning\n') })
+    await settle(500)
+    act(() => result.current.setNoteKind('thought'))
+    await waitFor(() => expect(result.current.editorBody).toBe('from this morning\n'))
+    expect(result.current.readyForTyping).toBe(true)
   })
 })
 

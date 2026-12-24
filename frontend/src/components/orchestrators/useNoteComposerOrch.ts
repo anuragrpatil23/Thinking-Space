@@ -206,12 +206,7 @@ interface PendingDestinationBlock {
 
 export function useNoteComposerOrch(): NoteComposerOrch {
   // --- destination ---
-  // Empty is the deliberate default now: no project chosen, so the `thought`
-  // suffix composes to `thoughts/` at the vault root. It used to be seeded with
-  // one user's project folder because an earlier bug left the base at `[]`
-  // unintentionally (2026-07-31) — the fix was right, the value was not, and a
-  // hardcoded `lifeblood_systems/sfdl` shipped to every vault that has no such
-  // folder. Unset-by-default is a state the picker can now express.
+  // Empty: no project chosen, so a thought goes to `thoughts/` at the vault's root.
   const [folderBaseSegments, setFolderBaseSegments] = useState<string[]>(DEFAULT_BASE_PATH_BLOCK)
   /** The folder of the note's kind, under the base; empty for a folder picked by hand. */
   const [kindFolder, setKindFolder] = useState<string[]>(['thoughts'])
@@ -501,11 +496,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       setTags([])
       setFilename(chosen)
       setError(null)
-      // Deliberately silent. The banner it used to raise sat full-width above
-      // the editor and pushed the writing surface down to announce something
-      // already written in two places — the title bar and the "Saving to" line
-      // both now read the new name, and the page is blank. A confirmation that
-      // repeats what the screen says is just something else to dismiss.
+      // No message: the title bar and the blank page say it.
       setMessage(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start a new note')
@@ -790,7 +781,8 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       loadedBaseContentRef.current = stash.base
       setLoadedTargetPath(stash.loadedPath)
       setTargetFileState(stash.fileState)
-      return
+      // Its file was never read when the page opened in To Do mode, or was left before the read ended.
+      if (stash.loadedPath) return
     }
     if (!targetPath) {
       setLoadedTargetPath(null)
@@ -1175,12 +1167,16 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   // you deleted it, and offering that back as "recovered" would undo a
   // deliberate edit.
   useEffect(() => {
-    if (makeThisTodo || saving || !targetPath || !createdTargetRef.current) return
+    // A save that failed is not tried again from here: the timer would come back each time.
+    if (makeThisTodo || saving || saveFailureCount > 0 || !targetPath || !createdTargetRef.current) return
     if (!targetFileState?.exists || targetFileState.path !== targetPath) return
     if (!isNoteEmptyBlock(content)) return
     const path = targetPath
     const timer = window.setTimeout(() => {
       void (async () => {
+        // The file still has the words that were deleted, and only a file without any goes.
+        if (contentRef.current !== loadedBaseContentRef.current) await saveRef.current()
+        if (!isNoteEmptyBlock(contentRef.current)) return
         await reapHuskAtPath(path)
         if (await getVaultFS().exists(path).catch(() => true)) return
         if (!isNoteEmptyBlock(contentRef.current)) return
@@ -1193,7 +1189,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       })()
     }, AUTO_SAVE_DEBOUNCE_MS)
     return () => window.clearTimeout(timer)
-  }, [contentRef, content, journal, makeThisTodo, reapHuskAtPath, saving, targetFileState, targetPath, putContent])
+  }, [contentRef, content, journal, makeThisTodo, reapHuskAtPath, saveFailureCount, saving, targetFileState, targetPath, putContent])
 
   // The hook has saved what was on screen and joined the draft with its file.
   const adoptRestoredNote = (entry: NoteDraftEntryBlock, note: RestoredNoteBlock) => {
