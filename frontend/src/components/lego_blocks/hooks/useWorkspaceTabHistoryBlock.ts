@@ -5,15 +5,17 @@
 // end as a route change on the active tab. This hook records each one into that
 // tab's own history (navigationHistoryBlock) and steps back through it. It binds
 // ⌘[ / ⌘] (Ctrl elsewhere), the mouse's back/forward buttons and the macOS
-// two-finger swipe (which a web page on screen gets first).
+// two-finger swipe (which a web page on screen gets first). ⌥⌘[ goes to the start of
+// the personal tab on screen (tabStartBlock): a new step, so Back returns.
 //
 // Two things must not become history: the moment a tab switch is still on its way
 // to the new tab's route (pendingNavigationRef says so), and a Back target that
 // redirected somewhere else (rewritten in place instead of pushed).
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { normalizeTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { isAtTabStartBlock, subscribeTabStartsBlock, tabStartOfBlock } from '@/services/lego_blocks/units/tabStartBlock'
 import { markHistoryArrivalBlock } from '@/components/lego_blocks/hooks/useScrollMemoryBlock'
 import {
   emptyNavigationHistoryBlock,
@@ -37,6 +39,11 @@ export interface WorkspaceTabHistoryBlockApi {
   canGoForward: boolean
   goBack: () => void
   goForward: () => void
+  /** The page on screen is a personal tab that keeps its place, so it has a start to go to. */
+  hasStart: boolean
+  /** False while the tab is at its start. */
+  canGoToStart: boolean
+  goToStart: () => void
   /** Places visited in any tab, most recent first, each once (⌘K's Recent). */
   getRecentVisits: () => string[]
 }
@@ -125,13 +132,26 @@ export function useWorkspaceTabHistoryBlock(inputs: WorkspaceTabHistoryInputsBlo
   const goBack = useCallback(() => step(-1), [step])
   const goForward = useCallback(() => step(1), [step])
 
+  const start = useSyncExternalStore(subscribeTabStartsBlock, () => tabStartOfBlock(currentRoute))
+  const canGoToStart = start !== null && !isAtTabStartBlock(currentRoute, start)
+  const goToStart = useCallback(() => {
+    if (start !== null && canGoToStart) navigate(start)
+  }, [canGoToStart, navigate, start])
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       // Bubble phase, after editors: CodeMirror's own ⌘[ (outdent) wins inside a note being edited.
-      if (event.defaultPrevented || event.altKey || event.shiftKey) return
+      if (event.defaultPrevented || event.shiftKey) return
       const mod = IS_MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
       if (!mod) return
       if (event.code !== 'BracketLeft' && event.code !== 'BracketRight') return
+      if (event.altKey) {
+        // AltGr on Windows also says Ctrl+Alt, and types a [ on some keyboards.
+        if (event.code !== 'BracketLeft' || start === null || event.getModifierState('AltGraph')) return
+        event.preventDefault()
+        goToStart()
+        return
+      }
       event.preventDefault()
       if (event.code === 'BracketLeft') goBack()
       else goForward()
@@ -160,9 +180,9 @@ export function useWorkspaceTabHistoryBlock(inputs: WorkspaceTabHistoryInputsBlo
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('mouseup', onMouseUp)
     }
-  }, [goBack, goForward])
+  }, [goBack, goForward, goToStart, start])
 
   const getRecentVisits = useCallback(() => recentVisitsRef.current, [])
 
-  return { canGoBack: flags.canGoBack, canGoForward: flags.canGoForward, goBack, goForward, getRecentVisits }
+  return { canGoBack: flags.canGoBack, canGoForward: flags.canGoForward, goBack, goForward, hasStart: start !== null, canGoToStart, goToStart, getRecentVisits }
 }

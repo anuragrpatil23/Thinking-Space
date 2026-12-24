@@ -201,6 +201,9 @@ export default function AppTopBarBlock({
               canGoForward={navigationHistory.canGoForward}
               onBack={navigationHistory.goBack}
               onForward={navigationHistory.goForward}
+              hasStart={navigationHistory.hasStart}
+              canGoToStart={navigationHistory.canGoToStart}
+              onStart={navigationHistory.goToStart}
               isMac={isMacPlatform}
             />
           </div>
