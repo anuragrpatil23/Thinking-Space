@@ -97,3 +97,14 @@ it('the phone, started on Home, brings the Home tab to the front: the note keeps
   expect([again.current.path, routes(again), again.current.tabs.activeWorkspaceTabLabel]).toEqual(['/settings', ['/', '/settings'], 'Settings'])
   vi.mocked(isCapacitorNative).mockReturnValue(false)
 })
+
+it('the Mac starts at no address: the tab that was in front is in front again, on its own page', () => {
+  open('/settings')
+  openInNewTab('/feed')
+  act(() => { vi.advanceTimersByTime(500) })
+  cleanup()
+  const again = open('/')
+  expect([again.current.path, routes(again), again.current.tabs.activeWorkspaceTabLabel]).toEqual(['/feed', ['/settings', '/feed'], 'Feed'])
+  act(() => { vi.advanceTimersByTime(500) })
+  expect(saved().routes).toEqual(['/settings', '/feed'])
+})
