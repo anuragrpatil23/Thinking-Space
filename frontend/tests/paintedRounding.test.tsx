@@ -5,6 +5,7 @@ import { render } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
 import { InspectorPanelBlock } from '@/components/lego_blocks/units/ui/InspectorPanelBlock'
+import CanvasGridBlock from '@/components/lego_blocks/units/CanvasGridBlock'
 import MoonSceneBlock from '@/components/lego_blocks/units/MoonSceneBlock'
 
 vi.mock('@/components/lego_blocks/hooks/shared/useTimeOfDayBlock', async original => ({ ...await original<object>(), useTimeOfDayBlock: () => 'day' }))
@@ -75,4 +76,11 @@ it('nothing in the resting moon scene fades as a group around parts that move by
   const fading = [...container.querySelectorAll<HTMLElement>('[style*="animation"]')].filter(el => /think-bubble|think-dot|sign-pulse|blink/.test(el.style.animation))
   expect(fading.length).toBeGreaterThan(4)
   for (const el of fading) expect(el.querySelector('[style*="animation"]'), el.style.animation).toBeNull()
+})
+
+it('the canvas grid is not cut round: inside the window\'s own corners that is one group more', () => {
+  const { container } = render(<CanvasGridBlock rect={{ left: 0, top: 0, width: 3000, height: 3000 }} />)
+  const clip = container.firstElementChild as HTMLElement
+  expect(clip.style.overflow).toBe('hidden')
+  expect(clip.style.borderRadius).toBe('')
 })

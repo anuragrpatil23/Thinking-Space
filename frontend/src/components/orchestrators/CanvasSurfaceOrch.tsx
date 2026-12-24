@@ -228,7 +228,6 @@ export default function CanvasSurfaceOrch({
       {showGrid && <CanvasGridBlock
         intensified={hoveredId !== null}
         dotColor={theme.bloomDot}
-        borderRadius={isIos ? 0 : 16}
         rect={{
           left: transform.x,
           top: transform.y,

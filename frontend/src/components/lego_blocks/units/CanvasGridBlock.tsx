@@ -50,8 +50,6 @@ interface Props {
   dotSize?: number
   dotSpacing?: number
   dotColor?: string
-  /** Board corner radius, so the reveal never bleeds past the rounded edge. */
-  borderRadius?: number
 }
 
 /**
@@ -69,7 +67,6 @@ function CanvasGridBlock({
   dotSize = 1,
   dotSpacing = 24,
   dotColor = 'rgba(255,255,255,0.28)',
-  borderRadius = 0,
 }: Props) {
   const poolRef = useRef<HTMLDivElement | null>(null)
   const rectRef = useRef(rect)
@@ -164,7 +161,9 @@ function CanvasGridBlock({
         top: rect.top,
         width: rect.width,
         height: rect.height,
-        borderRadius,
+        // Never round: inside the shell's own round corners a second round clip has all of Home drawn
+        // into a picture of its own for everything that moves (some 250 MB, weak-computers.md). The dots
+        // stand clear of the corners; at some zooms one can be in the last, at the bottom right.
         overflow: 'hidden',
         pointerEvents: 'none',
       }}
