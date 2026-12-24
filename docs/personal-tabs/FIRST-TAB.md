@@ -11,7 +11,7 @@ Something else? Open one page, then come back here for the steps, which are the 
 | a piece the starter does not have | [KIT.md](KIT.md): find it by what you need, open the one page it names |
 | a page laid out differently from the starter's | [DESIGN.md](DESIGN.md) |
 
-Talk in plain words; never ask about layout, files or git. Ask at most three questions, only for what you cannot guess. Then say in two sentences what you will build.
+Talk in plain words; never ask about layout, files or git. Ask at most three questions, only what you cannot guess. Then say in two sentences what you will build.
 
 ## 1. A place for the code
 
