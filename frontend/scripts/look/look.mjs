@@ -3,7 +3,7 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad [--text SIZE]] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--names] [--contrast] [--solid] [--empty] [--samples] [--references] [--home-canvas] [--add-files FILE.json] [--init-script FILE.js] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad [--text SIZE]] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--names] [--contrast] [--solid] [--voiceover] [--empty] [--samples] [--references] [--home-canvas] [--add-files FILE.json] [--init-script FILE.js] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- sheet DIR               (every picture in DIR on one, DIR/sheet.png: look at that, not at each)
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
@@ -91,6 +91,7 @@ function parseArgs(argv) {
     else if (a === '--names') opts.names = true
     else if (a === '--contrast') opts.contrast = true
     else if (a === '--solid') opts.solid = true
+    else if (a === '--voiceover') opts.voiceover = true
     else if (a === '--empty') opts.empty = true
     else if (a === '--samples') opts.samples = true
     else if (a === '--references') opts.samples = opts.references = true
@@ -244,11 +245,11 @@ async function openSession(opts) {
     else document.addEventListener('DOMContentLoaded', say, { once: true })
   }, systemTextSize(opts.text))
   // What the iPhone's shell writes on the page for "Increase contrast" and "Reduce transparency" (themes/contrast.css).
-  if (opts.contrast || opts.solid) await context.addInitScript((say) => {
+  if (opts.contrast || opts.solid || opts.voiceover) await context.addInitScript((say) => {
     const set = () => Object.assign(document.documentElement.dataset, say)
     if (document.documentElement) set()
     else new MutationObserver((_, seen) => { if (document.documentElement) { set(); seen.disconnect() } }).observe(document, { childList: true })
-  }, { ...(opts.contrast && { ltmContrast: 'more' }), ...(opts.solid && { ltmSolid: 'true' }) })
+  }, { ...(opts.contrast && { ltmContrast: 'more' }), ...(opts.solid && { ltmSolid: 'true' }), ...(opts.voiceover && { ltmVoiceover: 'true' }) })
   if (opts.keyboard) await context.addInitScript(standInKeyboard)
   if (opts.initScript) await context.addInitScript(opts.initScript)
   // --add-files FILE.json: more made-up files ({ "path": "text", ... }, or { "base64": "…" } for a PDF) on top of the fixture, such as a

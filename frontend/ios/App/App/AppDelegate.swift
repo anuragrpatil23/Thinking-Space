@@ -184,17 +184,20 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
     /// answers them. WebKit has no media query for the second, and by an attribute the Mac app and the
     /// browser stay as they are.
     private var seeingSettings: String {
-        [("ltmContrast", "more", UIAccessibility.isDarkerSystemColorsEnabled), ("ltmSolid", "true", UIAccessibility.isReduceTransparencyEnabled)]
+        [("ltmContrast", "more", UIAccessibility.isDarkerSystemColorsEnabled), ("ltmSolid", "true", UIAccessibility.isReduceTransparencyEnabled), ("ltmVoiceover", "true", UIAccessibility.isVoiceOverRunning)]
             .map { $0.2 ? "document.documentElement.dataset.\($0.0)='\($0.1)';" : "delete document.documentElement.dataset.\($0.0);" }.joined()
     }
 
     private func followSeeingSettings() {
-        for name in [UIAccessibility.darkerSystemColorsStatusDidChangeNotification, UIAccessibility.reduceTransparencyStatusDidChangeNotification] {
+        for name in [UIAccessibility.darkerSystemColorsStatusDidChangeNotification, UIAccessibility.reduceTransparencyStatusDidChangeNotification, UIAccessibility.voiceOverStatusDidChangeNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(seeingSettingsChanged), name: name, object: nil)
         }
     }
 
-    @objc private func seeingSettingsChanged() { tellSafeArea(force: true) }
+    @objc private func seeingSettingsChanged() {
+        tellSafeArea(force: true)
+        showPageColor(chromeState?.topScrimColor.map { UIColor($0) })
+    }
 
     override open func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
@@ -308,7 +311,13 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
     /// the web; nil on Home, whose picture runs up there). iOS fades whatever scrolls under the clock
     /// into the scroll view's background, bars or no bars: when this was one fixed light grey, a dark
     /// page had a light strip at the top (2026-12-24).
+    ///
+    /// With "Reduce transparency" that fade is a solid strip with a hard edge, in a colour that is not the
+    /// picture's: where the page says no colour there is none (Home, 2026-12-25).
     func showPageColor(_ color: UIColor?) {
+        if #available(iOS 26.0, *) {
+            (webView ?? bridge?.webView)?.scrollView.topEdgeEffect.isHidden = color == nil && UIAccessibility.isReduceTransparencyEnabled
+        }
         let color = color ?? shellBackgroundColor
         view.backgroundColor = color
         guard let webView = webView ?? bridge?.webView else { return }

@@ -1,3 +1,4 @@
+import { HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
@@ -43,6 +44,7 @@ export function PictureStageBlock({ zoom, onBeside, className, children }: { zoo
       }}
     >
       <div ref={zoom.picture} className="absolute left-0 top-0 w-max origin-top-left">{children}</div>
+      {!zoom.isStill && <HoldActionsBlock of="this picture" on={image} className="absolute bottom-3 right-3 bg-card" />}
       {said && <p role="status" className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-press bg-ink px-3 py-1 text-label text-ink-foreground">{said}</p>}
       {menu && <ContextMenuBlock position={menu} onClose={() => setMenu(null)} entries={[{ key: 'copy', label: 'Copy picture', onClick: copy }]} />}
     </div>

@@ -3,6 +3,7 @@
 // shifts the chrome around as history fills in. A right-click on Back, or a finger held on it,
 // opens the places it would step through, as in a browser.
 
+import { HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import { memo, useCallback, useState, type MouseEvent } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -61,6 +62,7 @@ export default memo(function NavigationHistoryButtonsBlock({
         >
           <ChevronLeft />
         </Button>
+        <HoldActionsBlock of="Back, the places before this one" />
       </span>
       {menu && <ContextMenuBlock entries={menu.entries} position={menu.at} onClose={closeMenu} />}
       <Button

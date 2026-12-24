@@ -1,3 +1,4 @@
+import { HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
 import ThinkingOrbBlock from '@/components/lego_blocks/units/ThinkingOrbBlock'
 import { chainAgentNameBlock, chainDurationBlock, chainSpawnedByBlock } from '@/components/lego_blocks/units/aiActivityChainTextBlock'
@@ -216,6 +217,7 @@ function TopicCell({
           the ellipsis behaviour the `max-w-0` cell relies on; truncating the
           <td> itself cannot work once its content is a flex container. */}
       <div className="flex min-w-0 items-center gap-1.5">
+        <HoldActionsBlock of={title} className="-my-1" />
         {isLive && (
           <ThinkingOrbBlock
             state="weaving"

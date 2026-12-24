@@ -1,3 +1,4 @@
+import { heldRowNameBlock, HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import { memo, type CSSProperties, type ReactNode } from 'react'
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
@@ -118,6 +119,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
           index < pins && ['sticky z-[1] bg-inherit', index === pins - 1 && 'ltm-table-pin-edge'],
         )}
       >
+        {index === Math.max(0, opensAt) && !spec.inText && (onRowContextMenu || !isWhole) && <HoldActionsBlock of={isPlain ? String(words) : heldRowNameBlock(row, column.key)} className="-my-1 mr-1 align-middle" />}
         {opens && !place.onFold ? <span role="button" className={isPlain ? undefined : 'contents'}>{words}</span> : words}
       </td>
     )
