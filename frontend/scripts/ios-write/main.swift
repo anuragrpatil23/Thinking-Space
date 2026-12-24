@@ -88,6 +88,14 @@ check(rooted("My Vault", nil) == outside.path + "/My Vault" && rooted("../x", ni
 let goneFolder = root.deletingLastPathComponent().appendingPathComponent("gone", isDirectory: true)
 check(refusal { _ = try VaultFolder.root(goneFolder.path, chosen: goneFolder) }.contains("NO_FOLDER") && !fm.fileExists(atPath: goneFolder.path), "a chosen folder that is gone is said, and not made again")
 check(refusal { _ = try VaultFolder.root(goneFolder.path, chosen: nil) }.contains("NO_FOLDER"), "the same when it was gone before the app was started")
+let here = root.appendingPathComponent("here", isDirectory: true), moved = root.appendingPathComponent("moved", isDirectory: true)
+try! fm.createDirectory(at: here, withIntermediateDirectories: true)
+UserDefaults.standard.setVolatileDomain([VaultFolder.bookmarkKey: try! here.bookmarkData(options: .minimalBookmark)], forName: UserDefaults.argumentDomain)
+try! fm.moveItem(at: here, to: moved)
+let whileAway = VaultFolder.chosen()?.lastPathComponent
+try! fm.moveItem(at: moved, to: here)
+check(whileAway == "moved" && VaultFolder.chosen()?.lastPathComponent == "here", "a folder that was moved and is back is found again without a new start")
+try! fm.removeItem(at: here)
 check(["../outside/b.md", "a/../../outside/b.md", "", "/", "./a.md"].allSatisfy { path in isRefused { _ = try VaultFolder.place(path, in: root) } }, "no .. in a path, and never the folder itself")
 put(root.appendingPathComponent("Deep.md"), "x"); put(root.appendingPathComponent(".far.md.icloud"), "")
 func there(_ path: String) -> String { do { return try VaultFolder.isThere(VaultFolder.place(path, in: root), in: root) ? "yes" : "no" } catch { return "cannot say" } }

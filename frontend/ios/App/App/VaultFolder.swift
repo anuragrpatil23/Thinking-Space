@@ -16,9 +16,10 @@ enum VaultFolder {
     static func choose(_ url: URL) { lock.withLock { picked = url } }
 
     /// The first call of a launch can come before the page has asked for the bookmark, so it is opened here too.
+    /// And again when the folder is not where it was: it may have been moved, or be back from there.
     static func chosen() -> URL? {
         lock.withLock {
-            if picked == nil, let data = UserDefaults.standard.data(forKey: bookmarkKey) {
+            if picked.map({ !FileManager.default.fileExists(atPath: $0.path) }) ?? true, let data = UserDefaults.standard.data(forKey: bookmarkKey) {
                 var isStale = false
                 if let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &isStale) {
                     _ = url.startAccessingSecurityScopedResource()
@@ -50,7 +51,7 @@ enum VaultFolder {
         return documents.appendingPathComponent(try clean(given), isDirectory: true)
     }
 
-    private static let notReached = Refused(says: "Your Thinking Space folder cannot be reached. It may have been moved, or iCloud Drive may be off.", code: "NO_FOLDER")
+    private static let notReached = Refused(says: "Your Thinking Space folder cannot be reached. It may have been moved, or iCloud Drive may be off. You can choose it again in Settings, under “Folder and sync”.", code: "NO_FOLDER")
 
     /// A file or folder inside the root, and never the root itself.
     static func place(_ path: String, in root: URL) throws -> URL {
