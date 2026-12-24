@@ -39,7 +39,7 @@ import {
 } from './services/lego_blocks/units/navRailPrefsBlock'
 import { useVaultSyncBlock } from './components/lego_blocks/hooks/useVaultSyncBlock'
 import { deriveAdaptiveShellStateBlock } from './services/lego_blocks/integrations/uiNavigationBlock'
-import { isElectron, setVaultRoot } from './services/orchestrators/runtimeOrch'
+import { isElectron, setVaultRoot } from './services/lego_blocks/integrations/fsBlock'
 import { startProjectsMirrorOrch } from './services/orchestrators/projectsMirrorOrch'
 import { isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
@@ -48,7 +48,7 @@ import {
 } from '@/services/orchestrators/gitSyncToolsOrch'
 import {
   getStoredVaultRoot,
-} from './services/orchestrators/storageOrch'
+} from './services/lego_blocks/units/storageKeyBlock'
 import {
   getTabLabel,
   getPlaceLabelBlock,

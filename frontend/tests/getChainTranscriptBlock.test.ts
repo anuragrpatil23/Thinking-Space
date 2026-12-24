@@ -23,7 +23,7 @@ const {
   getChainSessionTranscriptsBlock,
   countReadableSessionsBlock,
   getChainTranscriptBlock,
-} = await import('@/services/lego_blocks/units/getChainTranscriptBlock')
+} = await import('@/services/lego_blocks/integrations/getChainTranscriptBlock')
 
 function session(over: Partial<ParsedSession> & { path: string }): ParsedSession {
   return {

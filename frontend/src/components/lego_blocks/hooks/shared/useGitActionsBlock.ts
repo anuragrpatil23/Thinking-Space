@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { gitCommitAllOrch, gitPushOrch, readGitSyncStatusOrch } from '@/services/orchestrators/gitSyncToolsOrch'
-import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
+import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { type GitActionSummary } from '@/components/lego_blocks/units/appShellPartsBlock'
 
 /**

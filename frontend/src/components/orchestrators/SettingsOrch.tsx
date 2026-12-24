@@ -6,7 +6,7 @@ import { EXAMPLE_TABS_BLOCK, PERSONAL_TABS_BLOCK } from '@/components/lego_block
 import { PersonalTabSettingsBlock } from '@/components/lego_blocks/integrations/PersonalTabSettingsBlock'
 import { SettingsExampleTabsSectionBlock } from '@/components/lego_blocks/integrations/SettingsExampleTabsSectionBlock'
 import { cn } from '@/lib/utils'
-import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import { settingsSidebarChromeBlock } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'

@@ -17,7 +17,7 @@
 // Pure probing and parsing; the polling loop and dispatch gate live in
 // engineMonitorBlock.
 
-import { isThisComputerUrlBlock } from '@/services/lego_blocks/units/thisComputerBlock'
+import { isThisComputerUrlBlock } from '../../../../../electron/src/lego_blocks/thisComputerBlock'
 import type { LocalModelControlBlock } from '@/services/lego_blocks/units/localModelControlTypesBlock'
 import {
   parseAvailableModelsBlock,

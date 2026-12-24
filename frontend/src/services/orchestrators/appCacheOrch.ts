@@ -1,6 +1,6 @@
 import { deleteDb } from '@/services/lego_blocks/integrations/dbBlock'
 import { clearTabCacheBlock } from '@/services/lego_blocks/integrations/tabCacheStoreBlock'
-import { STORAGE_KEYS, getStoredVaultRoot } from './storageOrch'
+import { STORAGE_KEYS, getStoredVaultRoot } from '../lego_blocks/units/storageKeyBlock'
 
 const LAST_SYNC_STORAGE_KEY_ORCH = 'thinkingspace:lastSyncTimestamp'
 const VAULT_INDEX_TRUST_KEY_ORCH = 'thinkingspace:vaultIndexTrusted'

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { listProvidersBlock, type AiProviderStatus } from '@/services/lego_blocks/integrations/aiProviderBlock'
 import { diagnose, type DiagnosticsSnapshot } from '@/services/orchestrators/intelligenceOrch'
-import { isCapacitorNative, isElectron } from '@/services/orchestrators/runtimeOrch'
+import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 
 /**
  * Which AIs this device can use, asked when a page opens and again on `refresh`:

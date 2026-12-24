@@ -7,7 +7,7 @@
 // Snapshot + in-flight dedupe mirror aiActivityCacheBlock so re-entering the
 // tab is instant.
 
-import { getVaultFS, type VaultEntry, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { getVaultFS, type VaultEntry, type VaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { getAllLinks } from '@/services/lego_blocks/integrations/dbBlock'
 import { listSyncedNotesOrch } from '@/services/orchestrators/vaultSyncOrch'
 import { getSyncExcludedPathPrefixes, isPathSyncExcluded } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
@@ -28,7 +28,6 @@ import {
   CODE_SCAN_MAX_BYTES,
 } from '@/services/lego_blocks/units/codeImportScanBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
-import { isElectron } from '@/services/orchestrators/runtimeOrch'
 import {
   readAiActivityMappingBlock,
   resolveCanonicalProjectBlock,

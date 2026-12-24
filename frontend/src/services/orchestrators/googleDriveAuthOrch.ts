@@ -4,7 +4,7 @@ import {
   getStorageItem,
   setJsonStorageItem,
   setStorageItem,
-} from '@/services/orchestrators/storageOrch'
+} from '@/services/lego_blocks/units/storageKeyBlock'
 import { openExternalUrlOrch } from '@/services/orchestrators/fileSystemOrch'
 
 const GOOGLE_DEVICE_CODE_ENDPOINT_BLOCK = 'https://oauth2.googleapis.com/device/code'

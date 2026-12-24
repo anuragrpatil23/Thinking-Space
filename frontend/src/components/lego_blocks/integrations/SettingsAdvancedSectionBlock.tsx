@@ -14,7 +14,7 @@ import { isConsoleWarningsVisible, setConsoleWarningsVisible } from '@/services/
 import { getCapabilityFeatureFlags, setCapabilityFeatureFlag } from '@/services/lego_blocks/integrations/capabilityFeatureFlagsBlock'
 import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import type { SchedulerSettingsBlock } from '@/services/orchestrators/schedulerSettingsOrch'
-import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 
 /** Settings ▸ Advanced: repairs, then what is only for changing the app, then the reset. Nothing here is needed day to day. */
 export default function SettingsAdvancedSectionBlock({ schedulerSettings, onSchedulerSettingsChange }: {

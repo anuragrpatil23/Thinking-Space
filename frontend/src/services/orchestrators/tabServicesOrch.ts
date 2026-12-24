@@ -31,7 +31,7 @@ export async function findLocalAiOrch(): Promise<LocalAiBlock> {
   const [{ startAiKeysBlock, localAiServerBlock }, { askLocalModelBlock }, { isThisComputerUrlBlock, isForwardedModelBlock }, { pausedWhyBlock }] = await Promise.all([
     import('@/services/lego_blocks/integrations/aiKeysClientBlock'),
     import('@/services/lego_blocks/integrations/intelligence/localModelBlock'),
-    import('@/services/lego_blocks/units/thisComputerBlock'),
+    import('../../../electron/src/lego_blocks/thisComputerBlock'),
     import('@/services/lego_blocks/units/intelligence/engineStatusBlock'),
   ])
   // The server's key is held by the Mac app, never by the page: only its address and model are seen here.

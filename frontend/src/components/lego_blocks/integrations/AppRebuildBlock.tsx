@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 

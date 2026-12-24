@@ -12,7 +12,7 @@ import { spokenAiModelNameBlock } from '@/services/lego_blocks/units/aiModelName
 import { describeEngineStateBlock, ENGINE_DOT_CLASS } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 import type { LocalModelSourceBlock } from '@/services/lego_blocks/units/intelligence/localModelProfileBlock'
 import { fileSizeWordBlock } from '@/services/lego_blocks/units/linkedFolderFilesBlock'
-import { isThisComputerUrlBlock } from '@/services/lego_blocks/units/thisComputerBlock'
+import { isThisComputerUrlBlock } from '../../../../electron/src/lego_blocks/thisComputerBlock'
 
 /** "oMLX at 127.0.0.1:1234", or the address alone when the server does not say what it is. */
 export function localModelPlaceBlock({ baseUrl, engineName }: Pick<LocalModelBlock, 'baseUrl' | 'engineName'>): string {

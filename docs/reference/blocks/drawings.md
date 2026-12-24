@@ -17,7 +17,7 @@ A drawing is a free-form 3D HTML page, made by an agent working in a vault. This
 | npm files, fetched, checked and kept | `integrations/npmPackageCacheBlock.ts` |
 | what counts as a fault, and the report | `drawingCheckBlock` (pure, plus the scripts that run in the page) |
 | a headless Chrome | `integrations/headlessChromeBlock.ts` |
-| the three commands | `integrations/drawingToolsBlock.ts`, through `drawingCapabilityBlock` |
+| the three commands | `services/orchestrators/drawingToolsBlock.ts`, through `drawingCapabilityBlock` |
 | components: `kit.component`, and the commands `components`, `add`, `update`, `share` | `drawingKitComponentsBlock` (in the page), `drawingComponentsBlock` (files and tags, pure), `integrations/drawingComponentToolsBlock.ts` (disk) |
 
 ## Decisions

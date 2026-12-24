@@ -4,7 +4,7 @@
 
 import { shortAiModelNameBlock } from '@/services/lego_blocks/units/aiModelNameBlock'
 import { resolveModelProfileBlock, type ModelProfile } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
-import { isForwardedModelBlock } from '@/services/lego_blocks/units/thisComputerBlock'
+import { isForwardedModelBlock } from '../../../../../electron/src/lego_blocks/thisComputerBlock'
 
 /** What a server says about a model it runs. A field it leaves out is not said, never "no". */
 export interface LocalModelFactsBlock {

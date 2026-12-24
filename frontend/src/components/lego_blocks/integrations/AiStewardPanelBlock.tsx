@@ -6,7 +6,7 @@ import {
   generateStewardMetadataSuggestionForFileOrch,
   type StewardMetadataSuggestion,
 } from '@/services/orchestrators/stewardMetadataOrch'
-import { getVaultFS } from '@/services/orchestrators/runtimeOrch'
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { cn } from '@/lib/utils'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { TextAreaFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'

@@ -6,7 +6,7 @@ import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirm
 import { requestAppBlock } from '@/services/lego_blocks/units/appRequestsBlock'
 import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
-import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
+import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { getLastSyncTimestamp } from '@/services/orchestrators/vaultSyncOrch'
 
 /** When the folder was last read, in ms (the store keeps seconds); 0 for never. */

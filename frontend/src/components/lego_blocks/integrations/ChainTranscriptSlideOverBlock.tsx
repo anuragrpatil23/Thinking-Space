@@ -13,7 +13,7 @@ import {
   getSubagentTranscriptBlock,
   type ChainSessionStatusBlock,
   type ChainSessionTranscriptBlock,
-} from '@/services/lego_blocks/units/getChainTranscriptBlock'
+} from '@/services/lego_blocks/integrations/getChainTranscriptBlock'
 import { cn } from '@/lib/utils'
 import TranscriptViewBlock, { type TranscriptFileOpenerBlock } from '@/components/lego_blocks/units/TranscriptViewBlock'
 import ChainFilesSummaryBlock from '@/components/lego_blocks/units/ChainFilesSummaryBlock'

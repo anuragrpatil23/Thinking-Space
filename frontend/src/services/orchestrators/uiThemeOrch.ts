@@ -11,7 +11,7 @@ import {
   type UIThemeId,
 } from '@/services/lego_blocks/units/uiThemeBlock'
 import { computeTimePhaseBlock, isDarkPhaseBlock } from '@/services/lego_blocks/units/timeOfDayBlock'
-import { STORAGE_KEYS, getStorageItem, setStorageItem } from './storageOrch'
+import { STORAGE_KEYS, getStorageItem, setStorageItem } from '../lego_blocks/units/storageKeyBlock'
 
 interface ApplyUIThemeOptions {
   documentRef?: Document | null

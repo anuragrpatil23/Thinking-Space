@@ -22,7 +22,7 @@ import { getNodeByPath } from '@/services/lego_blocks/integrations/dbBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { listFolderEntries } from '@/services/orchestrators/fileSystemOrch'
-import { STORAGE_KEYS, getStorageItem } from '@/services/orchestrators/storageOrch'
+import { STORAGE_KEYS, getStorageItem } from '@/services/lego_blocks/units/storageKeyBlock'
 
 // Lazy — pulls VaultGraphCanvasBlock (which dynamically imports force-graph),
 // so the graph never enters the eager Thinking Space chunk.
