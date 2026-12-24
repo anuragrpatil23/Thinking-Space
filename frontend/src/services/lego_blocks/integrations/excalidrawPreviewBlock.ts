@@ -216,10 +216,15 @@ function renderSceneToSvg(scene: ExcalidrawScene): string | null {
       }
       case 'text': {
         const fontSize = el.fontSize ?? 16
+        const lines = (el.text ?? '').split(/\r?\n/)
+        // SVG draws a line break as a space: every line gets its own place in the text's box
+        const lineHeight = el.height > 0 ? el.height / lines.length : fontSize * 1.25
+        const spans = lines.length === 1
+          ? escapeXml(lines[0])
+          : lines.map((line, i) => `<tspan x="${tx}" y="${ty + fontSize + i * lineHeight}">${escapeXml(line)}</tspan>`).join('')
         svgParts.push(
           `<text x="${tx}" y="${ty + fontSize}" font-size="${fontSize}" ` +
-          `fill="${escapeXml(stroke)}" opacity="${opacity}" font-family="sans-serif">` +
-          `${escapeXml(el.text ?? '')}</text>`,
+          `fill="${escapeXml(stroke)}" opacity="${opacity}" font-family="sans-serif">${spans}</text>`,
         )
         break
       }
