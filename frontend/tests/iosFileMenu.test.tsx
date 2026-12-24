@@ -41,7 +41,7 @@ describe('a row held on the iPhone and iPad', () => {
   })
 
   it('ends above the iPhone’s dock, and takes that room when the dock is away', () => {
-    document.documentElement.style.setProperty('--ltm-safe-bottom', '34px')
+    document.documentElement.style.setProperty('--safe-area-inset-bottom', '34px') // as the shell writes it
     expect(overlayInsetsBlock().bottom).toBe(34)
     document.documentElement.setAttribute('data-ltm-ios-phone', 'true')
     expect(overlayInsetsBlock().bottom).toBe(34 + 64 + 8)
