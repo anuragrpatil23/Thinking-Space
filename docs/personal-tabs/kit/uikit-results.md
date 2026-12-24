@@ -1,0 +1,70 @@
+# UIKit: a chart to work with
+
+Two charts, for two uses. `ChartBlock` ([tables, lists, days and charts](uikit-tables.md#numbers-and-charts)) shows how something is going, at a glance. `ScienceChartBlock` is for results: where how sure one is matters as much as the figure, and where a person zooms, compares, reads exact amounts and takes the picture into a paper or a talk.
+
+| Piece | Use it when | Not for |
+|---|---|---|
+| `ScienceChartBlock` | Experiments, measurements, runs of a model, survey answers: anything with an interval, with several runs of the same thing, or with a baseline. One piece, five kinds (below). It stands on a card of its own, with its title, what its marks mean in words, its numbers as a table and copying. | A trend in a summary, on Home or beside a number: `ChartBlock`, `SparklineBlock`. |
+
+## Pick the kind by the question
+
+| The question is… | `kind` | Give it |
+|---|---|---|
+| how does it change along something (steps, dose, time)? | `lines` | `x`, `y` (`ScienceAxisBlock`), `lines` (`ScienceLineBlock[]`: `name`, `points`, `isBaseline`) |
+| which of these is better, and can one tell? | `compare` | `measure`, `rows` (`ScienceRowBlock[]`: `key, name`, an amount, `group`, `isBaseline`) |
+| does one amount go with another? | `relation` | `x`, `y`, `dots` (`ScienceDotBlock[]`: `key, name, x, y, group`) |
+| how are the values spread? | `spread` | `measure`, `groups` (`name`, `values`) |
+| does it hold on every task, place or person? | `many` | `x`, `y`, `charts` (`name`, `lines`): small, on one scale; a press opens one large |
+
+```tsx
+<ScienceChartBlock
+  kind="lines"
+  title="Wide learns the most"                       // what one learns from it, not "Loss over steps"
+  subtitle="Validation loss of three ways to train"
+  x={{ name: 'Training steps' }}
+  y={{ name: 'Validation loss', unit: 'nats per token' }}
+  runWord="seeds"
+  lines={[
+    { name: 'Baseline', isBaseline: true, points: [{ x: 200, runs: [2.9, 3.1, 3.0] }, …] },
+    { name: 'Wide', points: [{ x: 200, runs: [2.8, 3.0, 2.9] }, …] },
+  ]}
+/>
+```
+
+## Give it what was measured
+
+**The runs, not their mean.** An amount is one of these; the chart works out the rest and says under it which way it did:
+
+| You have | Write | It draws |
+|---|---|---|
+| several runs of the same thing | `runs: [0.71, 0.74, 0.70]`, in the same order everywhere | the mean, its 95% interval (Student's t), every run |
+| a share of a count | `value: 41, of: 60` (on a row of `compare`) | the share and its 95% interval (Wilson) |
+| a figure and its 95% interval | `value`, `low`, `high` | the same |
+| one figure | `value` | the figure, with nothing said about how sure it is |
+| nothing | `value: null`, on a row `none: 'not run'` | the words |
+
+**A baseline** (`isBaseline`) is grey, and everything is compared with it: a row is in colour only when the 95% interval of its difference leaves out zero. Rows with a `group` are compared within it. When the runs of two rows belong together (the same seeds, the same people), say `isPaired`: differences are then taken run by run, which finds smaller ones. The differences are not corrected for how many there are; the note under the chart says how many.
+
+## When it must do more
+
+| To… | Use |
+|---|---|
+| start on a log scale | `log: true` on the axis. A person changes it by pressing the axis, where every amount is above zero |
+| fix the ends, as for a share | `range: [0, 1]` on the axis |
+| write amounts your way | `format` on the axis |
+| name a few set places along the bottom ("none", "1 to 4") | `places` on `x`, each with `under` for a quiet second line |
+| draw a level to be held against, such as before training | `levels` |
+| show a point that does not belong to the line | `apart: 'on fewer examples'` on it: a ring, not joined |
+| say more about a point when it is pointed at | `said: '41 of 60'` |
+| open the run, the row or the dot | `onPick` |
+| add a caveat | `note`, after what the chart says itself |
+
+The pieces' types are `ScienceChartPropsBlock` and the ones named above.
+
+## What it does unasked, do not build again
+
+Both axes read exactly under the pointer; arrow keys read it too. A drag over lines gives the change of each and zooms; a pinch zooms; a drag over dots takes them out and fits them alone. A press on a name puts the others back. Smoothing, every run, the difference from the baseline, the numbers as a table, copying the picture (sharp on a slide) and the numbers, and what it is drawn on (plain, graph paper, night) are on its two tabs. On the iPhone the names stand under it.
+
+Keep it to three lines beside the baseline, or use `many`: a fourth takes the first colour again, dashed.
+
+See it working: the gallery's Results view ([STARTERS.md](../STARTERS.md)).

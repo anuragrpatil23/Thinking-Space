@@ -84,7 +84,7 @@ As in [FIRST-TAB.md](FIRST-TAB.md), step 2, with the starter's own folder and wo
 | `StatementsAccountsOrch.tsx` | a mail sign-in and saved passwords in Settings, Accounts |
 | `tests/readStatement.test.ts` | testing the reading without a file |
 
-`starter-kit-gallery/KitGalleryTabOrch.tsx` has one function per view: `ShowView` (lists, facts, cards, calendar, timeline), `TellView` (states, banners, notices, confirm), `FilesViewBlock.tsx` (a note anywhere in the vault: loaded, listed, and saved without writing over someone else's change; how the person likes the list, remembered on the device), `KeepViewBlock.tsx` (original files taken in, compared, filed and thrown away; a journal), `AskView` (AI, web, vault search), `ConnectView` (a secret and a request with it).
+`starter-kit-gallery/KitGalleryTabOrch.tsx` has one function per view: `ShowView` (lists, facts, cards, calendar, timeline), `TellView` (states, banners, notices, confirm), `ResultsViewBlock.tsx` (`ScienceChartBlock`, one of each kind, with the shape of its data), `FilesViewBlock.tsx` (a note anywhere in the vault: loaded, listed, and saved without writing over someone else's change; how the person likes the list, remembered on the device), `KeepViewBlock.tsx` (original files taken in, compared, filed and thrown away; a journal), `AskView` (AI, web, vault search), `ConnectView` (a secret and a request with it).
 
 ## Keeping the starters honest
 

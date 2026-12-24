@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { ScienceChartBlock, type ScienceChartPropsBlock } from '@/kit/UIKit'
+
+// jsdom measures every box as zero, and nothing is drawn before the width is known.
+let wide = 900
+beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => wide })
+  window.matchMedia ??= vi.fn().mockReturnValue({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })
+})
+afterEach(() => { cleanup(); localStorage.clear(); wide = 900 })
+
+const show = async (props: ScienceChartPropsBlock) => {
+  const { container } = render(<ScienceChartBlock {...props} />)
+  await vi.waitFor(() => expect(container.querySelector('.ltm-science > svg, .ltm-science > p')).toBeTruthy(), { timeout: 10_000 })
+  return container
+}
+const steps = [1, 10, 100, 1000]
+const LINES: ScienceChartPropsBlock = {
+  kind: 'lines', title: 'New learns more', x: { name: 'Steps' }, y: { name: 'Loss' }, runWord: 'seeds',
+  lines: [['Base', 0], ['New', -0.5]].map(([name, off]) => ({ name: name as string, isBaseline: name === 'Base', points: steps.map((x, at) => ({ x, runs: [3 - at * 0.4, 3.1 - at * 0.4, 2.9 - at * 0.4].map(value => value + (off as number)) })) })),
+}
+
+describe('ScienceChartBlock', () => {
+  it('names itself, its lines with their last amounts, and what the marks mean', async () => {
+    const container = await show(LINES)
+    expect(container.querySelector('svg[aria-label^="New learns more"]')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Base, 1.80' })).toBeTruthy()
+    expect(container.textContent).toContain('Line: mean of 3 seeds. Band: 95% interval of the mean.')
+  })
+
+  it('changes to a log scale by pressing the axis, and to differences', async () => {
+    const container = await show(LINES)
+    fireEvent.click(screen.getByRole('button', { name: /^Steps: linear scale/ }))
+    expect(screen.getByRole('button', { name: /^Steps: log scale/ })).toBeTruthy()
+    fireEvent.click(screen.getByText('Difference from Base'))
+    expect(container.textContent).toContain('Loss minus Base')
+    expect(screen.getByRole('button', { name: 'New, −0.500' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Base,/ })).toBeNull()
+  })
+
+  it('is read with the arrow keys', async () => {
+    const container = await show(LINES)
+    const chart = container.querySelector<SVGSVGElement>('.ltm-science > svg')!
+    fireEvent.keyDown(chart, { key: 'ArrowLeft' })
+    expect(container.querySelector('.bg-popover')?.textContent).toContain('100 steps')
+    fireEvent.keyDown(chart, { key: 'Escape' })
+    expect(container.querySelector('.bg-popover')).toBeNull()
+  })
+
+  it('compares with the baseline, and with another row that is pressed', async () => {
+    const rows = [['Base', 9], ['New', 31], ['Same', 10]].map(([name, value]) => ({ key: name as string, name: name as string, value: value as number, of: 60, isBaseline: name === 'Base' }))
+    const container = await show({ kind: 'compare', measure: { name: 'Right' }, rows: [...rows, { key: 'none', name: 'Later', value: null, none: 'not run' }] })
+    expect(container.textContent).toContain('+37')
+    expect(container.textContent).toContain('not run')
+    fireEvent.click(screen.getByRole('button', { name: /^New:/ }))
+    expect(container.textContent).toContain('Compared with New')
+    expect(container.textContent).toContain('−37')
+  })
+
+  it('turns to its numbers and back', async () => {
+    const container = await show(LINES)
+    fireEvent.click(screen.getByRole('button', { name: 'Numbers' }))
+    expect(within(container).getAllByRole('row')).toHaveLength(steps.length + 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Chart' }))
+    expect(container.querySelector('.ltm-science > svg')).toBeTruthy()
+  })
+
+  it('opens one of many small charts large, and goes back', async () => {
+    await show({ kind: 'many', x: { name: 'Steps' }, y: { name: 'Loss' }, charts: ['Recall', 'Sorting'].map(name => ({ name, lines: LINES.lines })) })
+    fireEvent.click(screen.getByRole('button', { name: 'Sorting: open it large' }))
+    fireEvent.click(await screen.findByText(/All 2/))
+    expect(await screen.findByRole('button', { name: 'Recall: open it large' })).toBeTruthy()
+  })
+
+  it('draws every kind on a phone, with nothing in it, with one value and with amounts a log scale cannot have', async () => {
+    const x = { name: 'Size', log: true }
+    const y = { name: 'Score', log: true }
+    const kinds: ScienceChartPropsBlock[] = [
+      { ...LINES, x, y, lines: [] }, { ...LINES, x, y, lines: [{ name: 'One', points: [{ x: 0, value: 0 }] }] }, { ...LINES, lines: [{ name: 'Gone', points: [{ x: 1, value: null }] }] },
+      { kind: 'compare', measure: y, rows: [] }, { kind: 'compare', measure: y, rows: [{ key: 'a', name: 'A', value: 3 }] },
+      { kind: 'relation', x, y, dots: [] }, { kind: 'relation', x, y, dots: [{ key: 'a', name: 'A', x: 0, y: 1 }, { key: 'b', name: 'B', x: 5, y: 1 }] },
+      { kind: 'spread', measure: y, groups: [] }, { kind: 'spread', measure: y, groups: [{ name: 'A', values: [0] }, { name: 'B', values: [] }] },
+      { kind: 'many', x, y, charts: [] }, { kind: 'many', x, y, charts: [{ name: 'A', lines: [{ name: 'One', points: [{ x: 0, value: 1 }] }] }] },
+    ]
+    wide = 340
+    for (const props of kinds) {
+      const container = await show(props)
+      expect(container.innerHTML, JSON.stringify(props)).not.toMatch(/NaN|Infinity/)
+      cleanup()
+    }
+  })
+})

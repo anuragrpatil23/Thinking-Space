@@ -203,6 +203,8 @@ export {
   type ChartLegendItemBlock,
   type DonutSliceBlock,
 } from '@/components/lego_blocks/units/ui/ChartBlock'
+export { ScienceChartBlock } from '@/components/lego_blocks/units/ui/ScienceChartBlock'
+export type { ScienceChartPropsBlock, ScienceLineBlock, ScienceRowBlock, ScienceDotBlock, ScienceAxisBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 
 // ═════ boards (docs/personal-tabs/kit/uikit-boards.md) ═════
 

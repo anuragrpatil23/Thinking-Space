@@ -14,7 +14,7 @@ A tab imports from the five, `react`, `lucide-react` (icons) and its own folder.
 | Kit | For | Page |
 |---|---|---|
 | **UIKit** | what is on screen | [the tab itself](kit/uikit-tab.md), [pages and panels](kit/uikit-pages.md), [buttons and typing](kit/uikit-buttons.md), [asking and floating](kit/uikit-asking.md), [labels, colours and icons](kit/uikit-labels.md), [loading, empty, failed and done](kit/uikit-states.md), [numbers and days in words](kit/uikit-words.md) |
-| | tables, lists, days, numbers, charts | [uikit-tables.md](kit/uikit-tables.md); only when a table must do more than show, sort and open its rows: [uikit-table-more.md](kit/uikit-table-more.md) |
+| | tables, lists, days, numbers, charts | [uikit-tables.md](kit/uikit-tables.md); when a table must do more than show, sort and open its rows: [uikit-table-more.md](kit/uikit-table-more.md); results, with how sure they are: [uikit-results.md](kit/uikit-results.md) |
 | | boards: cards in columns, or a canvas | [uikit-boards.md](kit/uikit-boards.md) |
 | **DataKit** | what the tab keeps: records, logs, settings, files, SQL, finding notes | [datakit.md](kit/datakit.md) |
 | **DocumentKit** | notes, handwriting, PDFs, spreadsheets, zips | [documentkit.md](kit/documentkit.md) |
@@ -114,29 +114,30 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 
 | I need to… | Use |
 |---|---|
-| show things to compare across columns | `DataTableBlock` |
+| compare things across columns | `DataTableBlock` |
 | group a table's rows under headings | `groups` + `groupOf` on `DataTableBlock` |
 | fold a long table by year, with each year's totals | `groups` with `totals`, and `foldGroups`, on `DataTableBlock` |
 | show rows that sit under other rows | `childrenOf` on `DataTableBlock`, first cell a `TableNameCellBlock` |
 | show a value with a quieter line under it, in a table | `TableCellBlock` |
-| show a small grid of figures (years across, measures down), nothing to sort or open | `NumberGridBlock` |
+| show a small grid of figures, nothing to sort or open | `NumberGridBlock` |
 | show two or three things next to each other, with photos, lists or buttons | `NumberGridBlock`, a thing a column |
-| show things with a name and one detail | `ListGroupBlock` + `ListRowBlock` |
+| show names with one detail | `ListGroupBlock` + `ListRowBlock` |
 | tick several of a list (songs to play), or give each one an answer (coming, can't, no answer) | `ListRowBlock`s with a `CheckboxBlock` in `leading`, or a `WorkspaceSegmentedBlock` in `trailing` |
-| show things browsed by sight | `CardGridBlock` + `InfoCardBlock` |
-| go through a list and read each thing without leaving the page, as in a mail app | `ListAndReadingBlock` |
-| give a thing with no picture a mark | `InitialMarkBlock` |
-| show who said something: a person, an AI session | `InitialMarkBlock` with `kind="speaker"` |
+| show things by sight | `CardGridBlock` + `InfoCardBlock` |
+| read each thing of a list beside it, as in a mail app | `ListAndReadingBlock` |
+| mark a thing with no picture | `InitialMarkBlock` |
+| show who said something | `InitialMarkBlock` with `kind="speaker"` |
 | show a conversation, with who, when and what, and a place to answer | `ConversationBlock` |
 | show things by date | `CalendarMonthBlock` |
 | show what happened, in order | `TimelineBlock` |
 | show when things happened, month by month | `MonthStripBlock` |
-| put the page's answer in a few numbers beside it | `SummaryPanelBlock` in the page's `aside` |
-| show the facts about one thing | `SummaryPanelBlock` (rows of label and value; `WorkspaceFactRowBlock` for one row) |
+| put the page's answer in a few numbers | `SummaryPanelBlock` in the page's `aside` |
+| show the facts about one thing | `SummaryPanelBlock`; `WorkspaceFactRowBlock` for one |
 | show one important number | a `StatCellBlock`; with facts under it, `SummaryPanelBlock` and its `value` |
-| show where things stand, two to four figures across the top of a page | `StatCellBlock`s in a `StatStripBlock` |
-| show a number changing over time | `ChartBlock` (`kind="line"`) |
+| show two to four figures across the top of a page | `StatCellBlock`s in a `StatStripBlock` |
+| show a number over time | `ChartBlock` (`kind="line"`) |
 | show bars against a line, a target range, "today", a bar per gain or loss | `ChartBlock`: a series' `draw`, `colorOf`, `valueLabel`; `marks` |
+| show results: runs, intervals, a baseline, a fit, a log scale | `ScienceChartBlock` ([its page](kit/uikit-results.md)) |
 | show shares of one whole | `DonutChartBlock` |
 | name what a chart draws, in a heading of your own | `ChartLegendBlock` |
 | show a small trend beside a number | `SparklineBlock` |

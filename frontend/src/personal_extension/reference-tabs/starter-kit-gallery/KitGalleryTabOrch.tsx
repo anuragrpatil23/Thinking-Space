@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Archive, Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, FileText, Keyboard, KeyRound, Leaf, MapPin, MessageSquare, MessagesSquare, Signpost, Sparkles, Sprout } from 'lucide-react'
+import { Archive, Bell, CalendarDays, ChartColumn, ChartSpline, Cloud, Eye, FileSearch, FileText, Keyboard, KeyRound, Leaf, MapPin, MessageSquare, MessagesSquare, Signpost, Sparkles, Sprout } from 'lucide-react'
 import {
   BannerBlock, Button, CalendarMonthBlock, CardGridBlock, HeadingBlock, CheckboxBlock, ChipBadgeBlock,
   ConfirmDialogBlock, EmptyStateBlock, ErrorStateBlock, IconButtonBlock, InfoCardBlock, InitialMarkBlock,
@@ -16,17 +16,19 @@ import CompareViewBlock from './CompareViewBlock'
 import FilesViewBlock from './FilesViewBlock'
 import KeepViewBlock from './KeepViewBlock'
 import OpenViewBlock from './OpenViewBlock'
+import ResultsViewBlock from './ResultsViewBlock'
 import TalkViewBlock from './TalkViewBlock'
 import TypeViewBlock from './TypeViewBlock'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // REFERENCE TAB: the gallery. Sample data only; nothing is saved but the one note of the Files view.
 //
-// Nine views, by what the pieces are for:
+// Eleven views, by what the pieces are for:
 //   Show     lists, the facts about one thing, cards, a calendar, a timeline
 //   Open     words, tiles and a path that open something; who speaks; undo; a board's colours
 //   Talk     a conversation: who said what, when, and a place to answer
 //   Compare  figures: a strip of them, charts, shares, a table that folds, a grid
+//   Results  measurements: ScienceChartBlock, one of each kind
 //   Type     every field and control, to be clicked, tabbed and typed in
 //   Tell     the states and messages a page uses to talk to the person
 //   Files    a note in the vault: read, listed, and saved without writing over someone else's change
@@ -36,7 +38,7 @@ import TypeViewBlock from './TypeViewBlock'
 // The sidebar, month strip, grouped table, board, chart, forms and side panel are in the other two starters.
 // ─────────────────────────────────────────────────────────────────────────────
 
-type View = 'show' | 'open' | 'talk' | 'compare' | 'type' | 'tell' | 'files' | 'keep' | 'ask' | 'connect'
+type View = 'show' | 'open' | 'talk' | 'compare' | 'results' | 'type' | 'tell' | 'files' | 'keep' | 'ask' | 'connect'
 
 function dayFromToday(offset: number): string {
   const date = new Date()
@@ -56,6 +58,7 @@ const VIEWS: Array<{ id: View; label: string; icon: typeof Eye; title: string; d
   { id: 'open', label: 'Open', icon: Signpost, title: 'Open', description: 'Words, tiles and a path that open something, who speaks, undo, a board’s colours.' },
   { id: 'talk', label: 'Talk', icon: MessagesSquare, title: 'Talk', description: 'A conversation, and a place to answer.' },
   { id: 'compare', label: 'Compare', icon: ChartColumn, title: 'Compare', description: 'Figures, charts, a table that folds, a grid of numbers.' },
+  { id: 'results', label: 'Results', icon: ChartSpline, title: 'Results', description: 'Charts to work with: intervals, differences, a log scale, their numbers.' },
   { id: 'type', label: 'Type', icon: Keyboard, title: 'Type', description: 'Fields, switches and buttons, and how each looks focused, pressed and wrong.' },
   { id: 'tell', label: 'Tell', icon: MessageSquare, title: 'Tell', description: 'The states and messages a page uses to talk to the person.' },
   { id: 'files', label: 'Files', icon: FileText, title: 'Files', description: 'Any note in the vault: read it, list a folder, save without writing over a change.' },
@@ -79,6 +82,7 @@ export default function KitGalleryTabOrch() {
         {current.id === 'open' && <OpenViewBlock />}
         {current.id === 'talk' && <TalkViewBlock />}
         {current.id === 'compare' && <CompareViewBlock />}
+        {current.id === 'results' && <ResultsViewBlock />}
         {current.id === 'type' && <TypeViewBlock />}
         {current.id === 'tell' && <TellView />}
         {current.id === 'files' && <FilesViewBlock />}

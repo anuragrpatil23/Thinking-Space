@@ -1,0 +1,118 @@
+import type { ReactNode } from 'react'
+
+// What ScienceChartBlock is given, by kind. The words are the ones a person
+// would use of their own data; what is worked out from them (means, intervals,
+// differences) is never asked for.
+
+/** One of the two axes, or what is measured. */
+export interface ScienceAxisBlock {
+  /** "Validation loss", "Training steps". */
+  name: string
+  /** "nats per token", "share right". */
+  unit?: string
+  /** Starts as a log scale. Where every amount is above zero the person can change it by pressing the axis. */
+  log?: boolean
+  /** Fixed ends, such as `[0, 1]` for a share. Left out, it fits what is drawn. */
+  range?: readonly [number, number]
+  /** How an amount is written. Left out, with as many decimals as it takes. */
+  format?: (value: number) => string
+  /** Along the bottom only: names in place of round amounts, for a few set places ("1 to 4"), each with a quiet line under it. */
+  places?: ReadonlyArray<{ at: number; label: string; under?: string }>
+}
+
+/** A measured amount: one figure, a figure with its interval, or the runs it comes from (their mean and 95% interval are worked out). */
+export interface ScienceAmountBlock {
+  value?: number | null
+  low?: number
+  high?: number
+  /** One figure a run, in the same order everywhere (seed 1, seed 2, …). */
+  runs?: readonly number[]
+}
+
+export interface SciencePointBlock extends ScienceAmountBlock {
+  x: number
+  /** Set apart: a ring, not joined to the line, with this said when pointed at ("on fewer examples"). */
+  apart?: string
+  /** Said when pointed at, beside the amount ("41 of 60"). */
+  said?: string
+}
+
+export interface ScienceLineBlock {
+  name: string
+  points: readonly SciencePointBlock[]
+  /** What the others are compared with: grey, and "Difference from …" is offered where there are runs. */
+  isBaseline?: boolean
+}
+
+export interface ScienceRowBlock extends ScienceAmountBlock {
+  key: string
+  name: string
+  /** Rows with the same words stand under them as a heading, and are compared within it. */
+  group?: string
+  /** For a share: `value` counts, out of this many. The interval is worked out (Wilson). */
+  of?: number
+  isBaseline?: boolean
+  /** In place of an amount there is none of ("not run"). */
+  none?: string
+}
+
+export interface ScienceDotBlock { key: string; name: string; group?: string; x: number; y: number }
+
+interface Common {
+  /** What the chart shows, best as what one learns from it: "Wide learns the most". */
+  title?: string
+  /** One quiet line under it: what was measured, of what. */
+  subtitle?: string
+  /** After what the chart says about itself (what a line, a band, a colour is). */
+  note?: ReactNode
+  /** What one run is called: "seeds". */
+  runWord?: string
+  className?: string
+}
+
+export interface ScienceLinesBlock extends Common {
+  kind: 'lines'
+  x: ScienceAxisBlock
+  y: ScienceAxisBlock
+  lines: readonly ScienceLineBlock[]
+  /** A level across the whole chart, such as before any training. `line` names the line whose colour it takes. */
+  levels?: ReadonlyArray<{ name: string; value: number; line?: string }>
+  onPick?: (line: ScienceLineBlock, point: SciencePointBlock) => void
+}
+
+export interface ScienceCompareBlock extends Common {
+  kind: 'compare'
+  measure: ScienceAxisBlock
+  rows: readonly ScienceRowBlock[]
+  /** What a row is: "Method". */
+  rowWord?: string
+  /** The runs of two rows belong together (the same seeds): differences are taken run by run, which finds smaller ones. */
+  isPaired?: boolean
+  /** A press opens the row. Left out, a press compares every row with it. */
+  onPick?: (row: ScienceRowBlock) => void
+}
+
+export interface ScienceRelationBlock extends Common {
+  kind: 'relation'
+  x: ScienceAxisBlock
+  y: ScienceAxisBlock
+  dots: readonly ScienceDotBlock[]
+  onPick?: (dot: ScienceDotBlock) => void
+}
+
+export interface ScienceSpreadBlock extends Common {
+  kind: 'spread'
+  measure: ScienceAxisBlock
+  groups: ReadonlyArray<{ name: string; values: readonly number[] }>
+}
+
+export interface ScienceManyBlock extends Common {
+  kind: 'many'
+  x: ScienceAxisBlock
+  y: ScienceAxisBlock
+  /** Each a small chart of its own with the same lines, all on one scale. */
+  charts: ReadonlyArray<{ name: string; lines: readonly ScienceLineBlock[] }>
+}
+
+export type ScienceChartPropsBlock = ScienceLinesBlock | ScienceCompareBlock | ScienceRelationBlock | ScienceSpreadBlock | ScienceManyBlock
+export type ScienceChartKindBlock = ScienceChartPropsBlock['kind']

@@ -29,6 +29,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [electron-main.md](electron-main.md) | touching profiles, the vault path guard, live source mode, vault-write prefs, or the update notice for custom builds |
 | [problems.md](problems.md) | something went wrong after a ship, or you touch the error log, the crash reports or Settings, About, Problems |
 | [settings-from-outside.md](settings-from-outside.md) | touching `thinkspc settings`, the queue of waiting changes, or how the app reads `ui.json` again |
+| [science-chart.md](science-chart.md) | The chart to work with (`ScienceChartBlock`): its layers, its statistics, its colours, what draws again on what |
 | [shared-table.md](shared-table.md) | The shared table: what draws again on what, selecting cells, sorting, stored values, the remembered layout |
 | [epub-reader.md](epub-reader.md) | touching EPUB page turns, live slots, or the vendored reader |
 | [feed-and-sync-engine.md](feed-and-sync-engine.md) | touching the Feed's reading notes and day log, where they are kept, or the engine that fetches things on a schedule |

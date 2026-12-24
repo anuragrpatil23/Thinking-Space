@@ -68,6 +68,7 @@ How the things are shown, on a view's page. Take the first row that fits:
 | move through a few stages, and moving them is the everyday verb | a board of columns | `BoardBlock` |
 | are about a date in the future (due, booked, planned) | a calendar | `CalendarMonthBlock` |
 | are numbers recorded over time | a chart, with the entries as a table in another view | `ChartBlock`, `DataTableBlock` |
+| are results of experiments or measurements | a chart to work with | `ScienceChartBlock` |
 | are compared by several fields | a table, grouped by where they stand | `DataTableBlock` with `groups` |
 | are recognised by sight, or browsed | cards | `CardGridBlock` |
 | are things that happened, read in order | a timeline | `TimelineBlock` |

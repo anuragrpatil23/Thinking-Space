@@ -1,0 +1,73 @@
+/* The scientific chart (ScienceChartBlock): its colours, its ruler, and what lights up under the pointer.
+   Three hues and a grey for what is compared with, each stepped once for light and once for dark, and checked with
+   the dataviz validator against both cards: any two can be told apart by colour-blind readers too, and each line also
+   has its name at its end. A fourth line takes the first hue again, broken. */
+.ltm-science {
+  --science-base: #858b9d;
+  --science-1: #3d9df6;
+  --science-2: #f96f1c;
+  --science-3: #0caa84;
+  --science-ground: hsl(var(--card));
+  --science-mark: color-mix(in srgb, hsl(var(--foreground)) 24%, var(--science-ground));
+  --science-mark-strong: color-mix(in srgb, hsl(var(--foreground)) 54%, var(--science-ground));
+  --science-hair: color-mix(in srgb, hsl(var(--foreground)) 8%, var(--science-ground));
+  --science-ink: hsl(var(--foreground));
+  --science-quiet: hsl(var(--muted-foreground));
+  --science-number: color-mix(in srgb, hsl(var(--foreground)) 78%, var(--science-ground));
+  --science-pill: hsl(var(--foreground));
+  --science-pill-ink: hsl(var(--card));
+  --science-wash: 0.17;
+}
+.dark .ltm-science, .ltm-science[data-look='night'] { --science-base: #8b92a3; --science-1: #4b9fee; --science-2: #ec6f2c; --science-3: #14a57c; --science-wash: 0.2; }
+.ltm-science[data-look='night'] {
+  --science-ground: #10131b;
+  --science-ink: #f3f5fa;
+  --science-quiet: #969db0;
+  --science-number: #a7aec0;
+  --science-mark: #3c4252;
+  --science-mark-strong: #8d94a8;
+  --science-hair: #1f2536;
+  --science-pill: #f3f5fa;
+  --science-pill-ink: #10131b;
+  background: radial-gradient(120% 90% at 60% 0, #1a2032 0, #10131b 62%);
+  border-radius: 14px;
+  padding: 14px 16px 10px;
+}
+.ltm-science[data-look='paper'] { --science-paper: color-mix(in srgb, #6f8fd0 9%, var(--science-ground)); --science-paper-strong: color-mix(in srgb, #6f8fd0 19%, var(--science-ground)); }
+
+.ltm-science svg { display: block; overflow: visible; user-select: none; -webkit-user-select: none; cursor: crosshair; font-variant-numeric: tabular-nums; }
+.ltm-science svg:focus { outline: none; }
+:root[data-keyboard-nav] .ltm-science svg:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 6px; border-radius: 4px; }
+.ltm-science text { fill: var(--science-quiet); font-size: 11.5px; }
+.ltm-science .science-number { fill: var(--science-number); font-size: 11px; }
+.ltm-science .science-name { fill: var(--science-ink); font-size: 12px; font-weight: 600; }
+.ltm-science .science-name tspan { fill: var(--science-quiet); font-weight: 400; }
+.ltm-science .science-key { fill: var(--science-ink); font-size: 13px; font-weight: 600; }
+.ltm-science .science-value { fill: var(--science-ink); font-size: 13px; font-weight: 500; }
+.ltm-science .science-pill { font-size: 11.5px; font-weight: 600; text-anchor: middle; }
+.ltm-science .science-mark { stroke: var(--science-mark); stroke-width: 1.5; stroke-linecap: round; fill: none; transition: stroke 160ms; }
+.ltm-science .science-mark-strong { stroke: var(--science-mark-strong); }
+.ltm-science .science-hair { stroke: var(--science-hair); stroke-width: 1; fill: none; }
+.ltm-science .science-over { paint-order: stroke; stroke: var(--science-ground); stroke-width: 4px; stroke-linejoin: round; }
+.ltm-science .science-line { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.ltm-science .science-fades { transition: opacity 140ms; }
+
+/* The axis is the switch between linear and log. */
+.ltm-science .science-bed { fill: color-mix(in srgb, var(--science-ink) 5%, transparent); opacity: 0; transition: opacity 160ms; }
+.ltm-science .science-hit { fill: transparent; cursor: pointer; outline: none; }
+.ltm-science .science-axis:has(.science-hit:is(:hover, :focus-visible)) .science-bed { opacity: 1; }
+.ltm-science .science-axis:has(.science-hit:is(:hover, :focus-visible)) .science-mark { stroke: var(--science-mark-strong); }
+.ltm-science .science-axis:has(.science-hit:is(:hover, :focus-visible)) .science-word { fill: var(--science-ink); }
+.ltm-science .science-word { transition: fill 160ms; }
+
+.ltm-science .science-slides { transition: transform 280ms cubic-bezier(0.25, 0.7, 0.2, 1); }
+.ltm-science .science-press { cursor: pointer; outline: none; }
+.ltm-science .science-press > .science-wash { fill: transparent; }
+.ltm-science .science-press:is(:hover, :focus-visible) > .science-wash { fill: color-mix(in srgb, var(--science-ink) 5%, transparent); }
+.ltm-science .science-open { transform-box: fill-box; transform-origin: left; animation: ltm-science-open 620ms cubic-bezier(0.25, 0.7, 0.2, 1); }
+@keyframes ltm-science-open { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .ltm-science .science-open { animation: none; } .ltm-science * { transition: none !important; } }
+
+.science-slider { appearance: none; height: 18px; background: none; }
+.science-slider::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: linear-gradient(90deg, hsl(var(--info)) var(--at, 0%), hsl(var(--border)) var(--at, 0%)); }
+.science-slider::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; margin-top: -6px; border-radius: 50%; background: white; border: 0.5px solid hsl(0 0% 0% / 0.12); box-shadow: 0 1px 3px hsl(0 0% 0% / 0.2); }
