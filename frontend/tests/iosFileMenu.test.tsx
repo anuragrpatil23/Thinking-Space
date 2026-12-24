@@ -5,7 +5,7 @@ import { explorerRowMenuEntriesBlock } from '@/components/lego_blocks/units/expl
 import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { acquireNativeChromeImmersionBlock } from '@/services/lego_blocks/units/nativeChromeImmersionBlock'
 import { overlayInsetsBlock } from '@/services/lego_blocks/units/placeOverlayBlock'
-import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
+import { shownFileNameBlock, typedFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 
 afterEach(() => { cleanup(); document.documentElement.removeAttribute('data-ltm-ios-phone'); document.documentElement.removeAttribute('style') })
 
@@ -54,4 +54,12 @@ describe('a row held on the iPhone and iPad', () => {
 it('a shown name goes without an ending its icon says already', () => {
   const shown = { 'Garden plan.md': 'Garden plan', 'Map.excalidraw.md': 'Map', 'A year.epub': 'A year', 'Shore.PDF': 'Shore', 'costs.csv': 'costs.csv', 'v1.2 notes.md': 'v1.2 notes', '.md': '.md', README: 'README' }
   for (const [name, said] of Object.entries(shown)) expect(shownFileNameBlock(name)).toBe(said)
+})
+
+it('a name typed without the ending keeps it, and is not given it twice', () => {
+  expect(typedFileNameBlock(' Spring plan ', 'Garden plan.md')).toBe('Spring plan.md')
+  expect(typedFileNameBlock('Spring plan.md', 'Garden plan.md')).toBe('Spring plan.md')
+  expect(typedFileNameBlock('Map', 'Old.excalidraw.md')).toBe('Map.excalidraw.md')
+  expect(typedFileNameBlock('b.csv', 'a.csv')).toBe('b.csv')
+  expect(typedFileNameBlock('  ', 'a.md')).toBe('')
 })

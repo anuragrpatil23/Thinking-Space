@@ -72,7 +72,8 @@ function VaultExplorerBlockInner({
   const numbersShown = useExplorerNumbersShownBlock()
   const { query, setQuery, normalizedQuery, filterActive, searchRanking, searchTokens, searchCollapsed, foldSearchBranch, isInMatchedFolder, searchListing, pathMatchesSearch } = useExplorerSearchBlock(listenToGlobalSyncRefresh)
 
-  const { pendingRename, setPendingRename, inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, beginInlineRename, cancelInlineRename, commitInlineRename } = useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePath })
+  const onIos = useUILayoutBlock().layout.surface === 'capacitor-ios'
+  const { pendingRename, setPendingRename, inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, beginInlineRename, cancelInlineRename, commitInlineRename } = useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePath, hideEndings: onIos })
 
   const treeScrollRef = useRef<HTMLDivElement | null>(null)
   useRevealOpenedFileBlock({ openedPath: selectedPath, selectedFilePath, onOpened: path => selectRow(path, 'file'), nodes, expandedPaths, setExpandedPaths, treeRef: treeScrollRef })
@@ -90,7 +91,6 @@ function VaultExplorerBlockInner({
   const { telemetrySession, activeTelemetry, telemetryFilterOn, telemetryListOpen, toggleTelemetryFilter, toggleTelemetryList, selectTelemetrySession, describeTelemetryTouch } = useExplorerTelemetryBlock(sessionTelemetry, setExpandedPaths)
 
   const activeFilePath = selectedFilePath ?? selectedPath ?? null
-  const onIos = useUILayoutBlock().layout.surface === 'capacitor-ios'
 
   const hasTitle = title.trim().length > 0
   /* The calm header (desktop and iPad sidebar): a greeting (Clawd says hello

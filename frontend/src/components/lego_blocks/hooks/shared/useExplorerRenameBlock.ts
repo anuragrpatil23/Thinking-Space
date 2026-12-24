@@ -2,13 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { getLeafName, getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import type { ExplorerActionResult, ExplorerPathKind, InlineRenameState, NodeState, PendingRenameState } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { shownFileNameBlock, typedFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 
 /** Renaming a row of the file list in place. A row just made waits as `pendingRename` until it is drawn, then its name opens. */
-export function useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePath }: {
+export function useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePath, hideEndings = false }: {
   nodes: Record<string, NodeState>
   selectRow: (path: string, kind: ExplorerPathKind) => void
   loadPath: (path: string, force?: boolean) => Promise<void>
   onRenamePath?: (path: string, kind: ExplorerPathKind, nextName: string) => ExplorerActionResult
+  /** The rows show names without their usual ending (the iPhone and iPad): so does the field, and the ending is kept. */
+  hideEndings?: boolean
 }) {
   const [pendingRename, setPendingRename] = useState<PendingRenameState | null>(null)
   const [inlineRename, setInlineRename] = useState<InlineRenameState | null>(null)
@@ -42,10 +45,10 @@ export function useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePat
     setInlineRename({
       path,
       kind,
-      value: getLeafName(path),
+      value: hideEndings && kind === 'file' ? shownFileNameBlock(getLeafName(path)) : getLeafName(path),
     })
     selectRow(path, kind)
-  }, [onRenamePath, selectRow])
+  }, [hideEndings, onRenamePath, selectRow])
 
   const cancelInlineRename = useCallback(() => {
     if (!inlineRename) return
@@ -65,8 +68,9 @@ export function useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePat
     if (!inlineRenameRef.current || renameSubmittingRef.current) return
     const currentPath = inlineRenameRef.current.path
     const currentKind = inlineRenameRef.current.kind
-    const trimmed = inlineRenameRef.current.value.trim()
     const original = getLeafName(currentPath)
+    const typed = inlineRenameRef.current.value.trim()
+    const trimmed = hideEndings && currentKind === 'file' ? typedFileNameBlock(typed, original) : typed
 
     if (!trimmed || trimmed === original) {
       cancelInlineRename()
@@ -91,7 +95,7 @@ export function useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePat
     } finally {
       renameSubmittingRef.current = false
     }
-  }, [cancelInlineRename, loadPath, onRenamePath, selectRow])
+  }, [cancelInlineRename, hideEndings, loadPath, onRenamePath, selectRow])
 
   useEffect(() => {
     if (!pendingRename) return

@@ -56,7 +56,7 @@ export default function MarkdownDocumentNameBlock({
               }
               if (event.key === 'Escape') {
                 event.preventDefault()
-                setFilenameDraft(filename)
+                setFilenameDraft(shownName)
                 setRenameError(null)
                 setIsHeaderRenameActive(false)
               }
@@ -72,7 +72,7 @@ export default function MarkdownDocumentNameBlock({
             className="min-w-0 flex-1 truncate text-left font-medium"
             title="Rename file"
           >
-            {filename}
+            {shownName}
           </button>
         ) : showCloseButton && onClose && !isExternalDocument ? (
           // In a sheet, the name is the way out to the vault: it opens the

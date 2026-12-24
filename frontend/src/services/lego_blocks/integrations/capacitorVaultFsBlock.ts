@@ -7,7 +7,7 @@
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat, VaultFileStatBlock } from '@/services/lego_blocks/integrations/fsBlock'
 import { remoteLinkedCodeTargetBlock, remoteLinkedCodeReadBlock, remoteLinkedCodeReadBytesBlock, remoteLinkedCodeStatBlock } from '@/services/lego_blocks/integrations/linkedCodeOnGithubBlock'
 import { replacePhoneFileBlock } from '@/services/lego_blocks/integrations/phoneFileReplaceBlock'
-import { readVaultFileNativeBlock, walkVaultNativeBlock } from '@/services/lego_blocks/integrations/vaultWalkPluginBlock'
+import { changeVaultFileNativeBlock, readVaultFileNativeBlock, walkVaultNativeBlock } from '@/services/lego_blocks/integrations/vaultWalkPluginBlock'
 import { atomicTempPathBlock } from '@/services/lego_blocks/units/atomicWriteNamingBlock'
 import { base64ToBytesBlock, bytesToBase64Block } from '@/services/lego_blocks/units/byteEncodingBlock'
 import { logDebug } from '@/services/lego_blocks/units/debugLogBlock'
@@ -46,10 +46,16 @@ function isAlreadyExistsFilesystemErrorBlock(error: unknown): boolean {
 export class CapacitorVaultFS implements VaultFS {
   private vaultRoot: string
   private isAbsolute: boolean
+  /** Only where the system has a Trash: iCloud Drive. The app's own folder on the device has none (tried on iOS 27), and nothing here erases instead. */
+  readonly trash?: (path: string) => Promise<string | null>
+  readonly untrash?: (path: string, trashedAt: string) => Promise<void>
 
   constructor(vaultRoot: string) {
     this.isAbsolute = vaultRoot.startsWith('/')
     this.vaultRoot = vaultRoot
+    if (!vaultRoot.includes('/Mobile Documents/')) return
+    this.trash = async path => (await changeVaultFileNativeBlock('trash', { root: vaultRoot, path: assertValidVaultPathBlock('trash', path) })).trashedAt
+    this.untrash = (path, trashedAt) => changeVaultFileNativeBlock('untrash', { root: vaultRoot, path: assertValidVaultPathBlock('untrash', path), trashedAt })
   }
 
   private resolve(path: string): string {
@@ -342,6 +348,19 @@ export class CapacitorVaultFS implements VaultFS {
     const { Filesystem } = await import('@capacitor/filesystem')
     const opts = await this.fsOpts(safePath)
     await Filesystem.deleteFile(opts)
+  }
+
+  async rename(path: string, newPath: string): Promise<void> {
+    await this.change('move', path, newPath)
+  }
+
+  async copy(path: string, newPath: string): Promise<void> {
+    await this.change('copy', path, newPath)
+  }
+
+  private async change(what: 'move' | 'copy', path: string, newPath: string): Promise<void> {
+    const [from, to] = [assertValidVaultPathBlock(what, path), assertValidVaultPathBlock(what, newPath)]
+    await changeVaultFileNativeBlock(what, { root: this.vaultRoot, path: from, newPath: to })
   }
 
   async process(path: string, fn: (data: string) => string): Promise<void> {
