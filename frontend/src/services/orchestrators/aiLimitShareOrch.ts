@@ -148,7 +148,8 @@ function claudeTranscriptSpendSamplesBlock(
   return out
 }
 
-let memo: { sessions: ParsedSession[]; logLength: number; derived: LimitDerivationBlock } | null = null
+/** By the sessions it was worked out from, so that it goes, and lets them go, when a newer load takes their place. */
+const memo = new WeakMap<ParsedSession[], { logLength: number; derived: LimitDerivationBlock }>()
 let inflight: Promise<LimitDerivationBlock> | null = null
 
 /**
@@ -164,9 +165,10 @@ async function loadLimitLedgersBlock(): Promise<LimitDerivationBlock> {
       loadAiActivity(fs),
       readClaudeUsageLogTextBlock(fs),
     ])
-    if (memo && memo.sessions === sessions && memo.logLength === logText.length) return memo.derived
+    const known = memo.get(sessions)
+    if (known?.logLength === logText.length) return known.derived
     const derived = deriveLimitLedgersBlock(sessions, logText)
-    memo = { sessions, logLength: logText.length, derived }
+    memo.set(sessions, { logLength: logText.length, derived })
     return derived
   })()
   try {

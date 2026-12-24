@@ -39,19 +39,21 @@ const FOUND_AT_MOST = 20
 
 const endOf = (session: ParsedSession): string => session.endedIso || session.startedIso
 
-let indexed: { of: readonly ParsedSession[]; byId: Map<string, ParsedSession> } | null = null
+/** By the load it was made from: a replaced load, some 15 MB, is not held by it. */
+const indexed = new WeakMap<readonly ParsedSession[], Map<string, ParsedSession>>()
 
 /** Each session's newest sitting, by session id. Worked out once for each load of the AI activity. */
 function newestSittings(sessions: readonly ParsedSession[]): Map<string, ParsedSession> {
-  if (indexed?.of === sessions) return indexed.byId
+  const known = indexed.get(sessions)
+  if (known) return known
   const byId = new Map<string, ParsedSession>()
   for (const session of sessions) {
     const id = TRANSCRIPT.exec(session.path)?.[1]
     if (!id) continue
-    const known = byId.get(id)
-    if (!known || endOf(known) < endOf(session)) byId.set(id, session)
+    const newest = byId.get(id)
+    if (!newest || endOf(newest) < endOf(session)) byId.set(id, session)
   }
-  indexed = { of: sessions, byId }
+  indexed.set(sessions, byId)
   return byId
 }
 
