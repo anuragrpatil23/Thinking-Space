@@ -38,6 +38,8 @@ interface AiActivityDiskCacheMirrorRecord {
   fingerprint: string
   sessions: Record<string, ParsedSession>
   updatedAt: number
+  /** Month → hash of what its file says, on the device that writes the files; none in a mirror from before 2026-12-24. */
+  hashes?: Record<string, string>
 }
 
 class AiActivitySnapshotDB extends Dexie {
@@ -106,13 +108,13 @@ export async function readPersistedDiskCacheMirrorBlock(
   version: number,
   vaultRoot: string,
   fingerprint: string,
-): Promise<{ sessions: Record<string, ParsedSession>; updatedAt: number } | null> {
+): Promise<Pick<AiActivityDiskCacheMirrorRecord, 'sessions' | 'updatedAt' | 'hashes'> | null> {
   try {
     const rec = await getDb().diskCacheMirrors.get(RECORD_ID)
     if (!rec || rec.version !== version || rec.vaultRoot !== vaultRoot) return null
     if (rec.fingerprint !== fingerprint) return null
     if (!rec.sessions || typeof rec.sessions !== 'object') return null
-    return { sessions: rec.sessions, updatedAt: rec.updatedAt }
+    return { sessions: rec.sessions, updatedAt: rec.updatedAt, hashes: rec.hashes }
   } catch {
     return null
   }
@@ -124,6 +126,7 @@ export async function writePersistedDiskCacheMirrorBlock(
   fingerprint: string,
   sessions: Record<string, ParsedSession>,
   updatedAt: number,
+  hashes: Record<string, string>,
 ): Promise<void> {
   try {
     await getDb().diskCacheMirrors.put({
@@ -133,6 +136,7 @@ export async function writePersistedDiskCacheMirrorBlock(
       fingerprint,
       sessions,
       updatedAt,
+      hashes,
     })
   } catch {
     // Persistence failures are silent — next load re-reads the vault file.
