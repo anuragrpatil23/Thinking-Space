@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { pictureRateBlock } from '@/services/lego_blocks/units/pictureRateBlock'
 import { onUntouchedBlock } from '@/services/lego_blocks/units/untouchedBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
@@ -24,8 +24,9 @@ interface StarfieldProps {
   shootingColor?: string
 }
 
-// Tuning: stars are static — no twinkle animation, no per-frame redraw while
-// idle. The RAF loop only spins while a shooting star is in flight (~1.5s).
+// Tuning: stars are static — no twinkle animation, nothing drawn again while
+// idle. The RAF loop only spins while a shooting star is in flight (~1.5s),
+// on a canvas of its own that is there for no longer.
 // Shooting stars are deliberately rare; they're a flourish, not the focus. They rest with the
 // moon: none once nobody has touched the app for a minute.
 const SHOOT_MIN_GAP_MS = 30_000
@@ -40,6 +41,28 @@ function toRgbTriple(color: string): [number, number, number] {
   if (full.length !== 6 || !/^[0-9a-f]{6}$/i.test(full)) return [31, 41, 55]
   const value = Number.parseInt(full, 16)
   return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff]
+}
+
+function makeStars(width: number, height: number): Star[] {
+  return Array.from({ length: Math.max(60, Math.floor(width * height * 0.00008)) }).map(() => ({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    r: Math.random() * 1.2 + 0.4,
+    // Pick a stable alpha per star — varied brightness without animating it.
+    alpha: Math.random() * 0.6 + 0.25,
+  }))
+}
+
+function makeShootingStar(width: number, height: number): ShootingStar {
+  const fromLeft = Math.random() < 0.5
+  return {
+    x: fromLeft ? -50 : width + 50,
+    y: Math.random() * height * 0.4,
+    vx: fromLeft ? 7 + Math.random() * 4 : -7 - Math.random() * 4,
+    vy: 3 + Math.random() * 2,
+    life: 0,
+    maxLife: 60 + Math.random() * 30,
+  }
 }
 
 function drawShootingStar(ctx: CanvasRenderingContext2D, star: ShootingStar, color: string): void {
@@ -69,18 +92,19 @@ export default function Starfield({
   starColor = '#1f2937',
   shootingColor,
 }: StarfieldProps = {}) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const starColorRef = useRef(starColor)
-  starColorRef.current = starColor
+  const [stars, setStars] = useState<Star[]>([])
+  const starsRef = useRef<SVGSVGElement | null>(null)
+  const shootingRef = useRef<HTMLCanvasElement | null>(null)
   const shootingColorRef = useRef(shootingColor ?? starColor)
   shootingColorRef.current = shootingColor ?? starColor
   // Home is kept mounted behind other places: no shooting stars while it is hidden.
   const routeActive = useRouteActivityBlock()
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas || !routeActive) return
-    const ctx = canvas.getContext('2d')
+    const ground = starsRef.current
+    const sky = shootingRef.current
+    if (!ground || !sky || !routeActive) return
+    const ctx = sky.getContext('2d')
     if (!ctx) return
 
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -92,7 +116,6 @@ export default function Starfield({
       if (reduced) {
         stopRaf()
         clearShootTimer()
-        drawStarsOnly()
       } else {
         scheduleNextShoot()
       }
@@ -102,7 +125,6 @@ export default function Starfield({
     let width = 0
     let height = 0
     let dpr = 1
-    let stars: Star[] = []
     let shooting: ShootingStar[] = []
     let raf = 0
     let shootTimer: ReturnType<typeof setTimeout> | null = null
@@ -113,6 +135,13 @@ export default function Starfield({
         cancelAnimationFrame(raf)
         raf = 0
       }
+      clearSky()
+    }
+    /** No star in flight: the second canvas is gone, and holds nothing. */
+    const clearSky = () => {
+      shooting = []
+      sky.style.display = 'none'
+      sky.width = sky.height = 1
     }
     const clearShootTimer = () => {
       if (shootTimer != null) {
@@ -123,38 +152,9 @@ export default function Starfield({
 
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2)
-      width = canvas.clientWidth
-      height = canvas.clientHeight
-      canvas.width = Math.max(1, Math.floor(width * dpr))
-      canvas.height = Math.max(1, Math.floor(height * dpr))
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-      const area = width * height
-      const count = Math.max(60, Math.floor(area * 0.00008))
-      stars = Array.from({ length: count }).map(() => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        r: Math.random() * 1.2 + 0.4,
-        // Pick a stable alpha per star — varied brightness without animating it.
-        alpha: Math.random() * 0.6 + 0.25,
-      }))
-      drawStarsOnly()
-    }
-
-    const drawStars = () => {
-      ctx.fillStyle = starColorRef.current
-      for (const s of stars) {
-        ctx.globalAlpha = s.alpha
-        ctx.beginPath()
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2)
-        ctx.fill()
-      }
-      ctx.globalAlpha = 1
-    }
-
-    const drawStarsOnly = () => {
-      ctx.clearRect(0, 0, width, height)
-      drawStars()
+      width = ground.clientWidth
+      height = ground.clientHeight
+      setStars(makeStars(width, height))
     }
 
     const drawShootingStars = () => {
@@ -171,25 +171,20 @@ export default function Starfield({
 
     const animate = () => {
       ctx.clearRect(0, 0, width, height)
-      drawStars()
       drawShootingStars()
-      if (shooting.length > 0) {
-        raf = requestAnimationFrame(animate)
-      } else {
-        raf = 0
-      }
+      raf = shooting.length > 0 ? requestAnimationFrame(animate) : 0
+      if (!raf) clearSky()
     }
 
     const spawnShootingStar = () => {
       if (reduced || document.hidden) return
-      const fromLeft = Math.random() < 0.5
-      const startX = fromLeft ? -50 : width + 50
-      const startY = Math.random() * height * 0.4
-      const vx = fromLeft ? 7 + Math.random() * 4 : -7 - Math.random() * 4
-      const vy = 3 + Math.random() * 2
-      const maxLife = 60 + Math.random() * 30
-      shooting.push({ x: startX, y: startY, vx, vy, life: 0, maxLife })
-      if (!raf) raf = requestAnimationFrame(animate)
+      shooting.push(makeShootingStar(width, height))
+      if (raf) return
+      sky.style.display = ''
+      sky.width = Math.max(1, Math.floor(width * dpr))
+      sky.height = Math.max(1, Math.floor(height * dpr))
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      raf = requestAnimationFrame(animate)
     }
 
     const scheduleNextShoot = () => {
@@ -224,7 +219,7 @@ export default function Starfield({
     }
     document.addEventListener('visibilitychange', onVisibility)
 
-    const onResize = () => resize()
+    const onResize = () => { stopRaf(); resize() }
     window.addEventListener('resize', onResize)
 
     return () => {
@@ -237,11 +232,14 @@ export default function Starfield({
     }
   }, [routeActive])
 
+  // The stars are drawn with the page. A canvas would be a layer, which holds window-sized pictures
+  // for as long as it is there and makes layers of what lies over it (weak-computers.md).
   return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 h-full w-full"
-      aria-hidden="true"
-    />
+    <>
+      <svg ref={starsRef} className="absolute inset-0 h-full w-full" fill={starColor} aria-hidden="true">
+        {stars.map((star, i) => <circle key={i} cx={star.x} cy={star.y} r={star.r} fillOpacity={star.alpha} />)}
+      </svg>
+      <canvas ref={shootingRef} className="absolute inset-0 h-full w-full" style={{ display: 'none' }} aria-hidden="true" />
+    </>
   )
 }
