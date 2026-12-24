@@ -73,6 +73,15 @@ export function DataTableBoxBlock<T>({ table, children }: { table: DataTableNowB
       showCellMenu(event, at)
     },
     onContextMenu: (event: MouseEvent) => {
+      // From the keyboard (Shift+F10) it comes on the box, which has the focus: it is meant for the cell one is on.
+      const on = event.target === event.currentTarget ? store.get() : null
+      const cell = on && selection.lineElement(on.toLine)?.querySelector(`[data-col="${on.toColumn}"]`)
+      if (cell) {
+        const box = cell.getBoundingClientRect()
+        event.stopPropagation()
+        if (!cell.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, button: 2 }))) event.preventDefault()
+        return
+      }
       const at = selection.cellAt(event.target)
       // The words selected in a cell have the system's own menu.
       if (!at || (inText && window.getSelection()?.isCollapsed === false)) return

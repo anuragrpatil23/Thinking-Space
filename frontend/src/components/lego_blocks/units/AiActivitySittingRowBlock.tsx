@@ -1,3 +1,4 @@
+import { PRESS_BY_KEYS_BLOCK } from '@/services/lego_blocks/units/keyPressBlock'
 import { HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
 import ThinkingOrbBlock from '@/components/lego_blocks/units/ThinkingOrbBlock'
@@ -166,6 +167,7 @@ export default function AiActivitySittingRowBlock({ chain, isDark, stacked, isEx
         stacked={stacked}
         chain={chain}
         isReconstructed={chain.sessions.every(s => s.reconstructed)}
+        isExpanded={isExpanded}
         isLive={isLiveBlock(chain.endedIso ?? chain.startedIso)}
       />
     </tr>
@@ -177,6 +179,7 @@ function TopicCell({
   chain,
   isReconstructed,
   isLive,
+  isExpanded,
   stacked = false,
 }: {
   /** Row is a stacked grid (phone): the topic takes its own full-width line
@@ -184,6 +187,7 @@ function TopicCell({
   stacked?: boolean
   chain: ActivityChain
   isReconstructed: boolean
+  isExpanded: boolean
   /** Session is still being worked in, so no digest can exist for it yet. */
   isLive: boolean
 }) {
@@ -233,8 +237,8 @@ function TopicCell({
             Rebuilt
           </ChipBadgeBlock>
         )}
-        {/* The row opens the session: its name says so to VoiceOver. */}
-        <span role="button" className={cn(stacked ? 'line-clamp-2' : 'truncate', isAi && 'text-foreground/85')}>{title}</span>
+        {/* The row opens the session: its name says so, and the keyboard opens it there. */}
+        <span {...PRESS_BY_KEYS_BLOCK} aria-expanded={isExpanded} className={cn(stacked ? 'line-clamp-2' : 'truncate', isAi && 'text-foreground/85')}>{title}</span>
         {loading && (
           <span className="shrink-0 text-micro text-muted-foreground/60">
             …
