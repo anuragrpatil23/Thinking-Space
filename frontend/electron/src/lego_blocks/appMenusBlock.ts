@@ -99,7 +99,6 @@ export function appMenuBarTemplateBlock(openWindow: () => void): (MenuItemConstr
         { type: 'separator' },
         keyItem('Find…', 'CmdOrCtrl+F', { key: 'f', code: 'KeyF' }),
         { type: 'separator' },
-        { label: 'Substitutions', submenu: [{ role: 'showSubstitutions' }, { type: 'separator' }, { role: 'toggleSmartQuotes' }, { role: 'toggleSmartDashes' }, { role: 'toggleTextReplacement' }] },
         { label: 'Speech', submenu: [{ role: 'startSpeaking' }, { role: 'stopSpeaking' }] },
       ],
     },
@@ -109,7 +108,6 @@ export function appMenuBarTemplateBlock(openWindow: () => void): (MenuItemConstr
         keyItem('Show or Hide Sidebar', 'CmdOrCtrl+\\', { key: '\\', code: 'Backslash' }),
         { type: 'separator' },
         keyItem('Refresh', 'CmdOrCtrl+R', { key: 'r', code: 'KeyR' }, (window) => pageOf(window)?.webContents.reload()),
-        { label: 'Reload Window', click: (_item, window) => pageOf(window)?.webContents.reloadIgnoringCache() },
         { role: 'toggleDevTools' },
         { type: 'separator' },
         // Without its ⌘0: in the app that key is Home.
