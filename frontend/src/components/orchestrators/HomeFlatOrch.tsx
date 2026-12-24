@@ -97,7 +97,7 @@ export default function HomeFlatOrch() {
   // No React state is involved: nothing here may re-render Home mid-motion.
   const stageRef = useRef<HTMLDivElement | null>(null)
   const stageAreaRef = useRef<HTMLDivElement | null>(null)
-  const welcomeGroupRef = useRef<HTMLElement | null>(null)
+  const welcomeGroupRef = useRef<HTMLDivElement | null>(null)
   const sceneRef = useRef<HTMLDivElement | null>(null)
   const tilesRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
@@ -280,14 +280,14 @@ export default function HomeFlatOrch() {
               <div ref={stageAreaRef} className="relative h-full">
                 {/* Resting layout: scene and welcome, centred. */}
                 <div className="flex h-full flex-col justify-center">
-                  <header ref={welcomeGroupRef} className="mx-auto w-full max-w-3xl">
+                  <div ref={welcomeGroupRef} className="mx-auto w-full max-w-3xl">
                     <div ref={sceneRef} className="ltm-home-scene">
                       <MoonSceneFitBlock />
                     </div>
                     <div className="mt-8">
                       <HomeWelcomeBlock theme={theme} showQuote airy stage />
                     </div>
-                  </header>
+                  </div>
                 </div>
 
                 {/* One wide tile and two half tiles, parked where they will
@@ -318,12 +318,12 @@ export default function HomeFlatOrch() {
         </div>
       ) : (
       <div className="relative z-10 ltm-page-shell ltm-shell-medium pt-10 pb-6 sm:pt-16 sm:pb-10 md:pt-24 md:pb-16">
-        <header className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-3xl">
           <MoonSceneFitBlock />
           <div className="mt-6">
             <HomeWelcomeBlock theme={theme} showQuote />
           </div>
-        </header>
+        </div>
 
         <div className="mt-14 space-y-6 sm:mt-16">
 

@@ -138,15 +138,10 @@ export function rehypeTrimBlockWhitespaceBlock() {
   return (tree: HastNodeBlock) => visit(tree)
 }
 
-/** Rehype plugin: a task's box is called by the task's own words. Without them a screen reader says only "tick box". */
+/** Rehype plugin: a task's box is called "Task". Without a name a screen reader says only "tick box"; with the task's words it said them twice, the words themselves come next. */
 export function rehypeNameTaskBoxesBlock() {
-  const wordsOf = (node: HastNodeBlock): string => (node.type === 'text' ? node.value ?? '' : node.tagName === 'ul' || node.tagName === 'ol' ? '' : (node.children ?? []).map(wordsOf).join(''))
   const visit = (node: HastNodeBlock) => {
-    if (node.tagName === 'li') {
-      const inside = (node.children ?? []).flatMap(child => (child.tagName === 'p' ? child.children ?? [] : [child]))
-      const box = inside.find(child => child.tagName === 'input')
-      if (box) box.properties = { ...box.properties, ariaLabel: wordsOf(node).replace(/\s+/g, ' ').trim() || 'Task' }
-    }
+    if (node.tagName === 'input' && node.properties?.type === 'checkbox') node.properties = { ...node.properties, ariaLabel: 'Task' }
     node.children?.forEach(visit)
   }
   return (tree: HastNodeBlock) => visit(tree)

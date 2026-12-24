@@ -44,9 +44,9 @@ describe('markdown view rendering (2026-10-29 viewer bugs)', () => {
     expect(preserveExtraBlankLinesInMarkdown('a\n\n\n\nb')).toBe('a\n\n\nLTM-BLANK-LINE-MARKER-V2\n\nb')
   })
 
-  it('a task’s box is called by the task’s words, without those of the tasks under it', () => {
+  it('a task’s box has a name of its own, and not the task’s words, which are read after it', () => {
     const html = render('- [x] Sow **beans**\n  - [ ] Water them\n')
-    expect([...html.matchAll(/aria-label="([^"]*)"/g)].map(([, name]) => name)).toEqual(['Sow beans', 'Water them'])
+    expect([...html.matchAll(/aria-label="([^"]*)"/g)].map(([, name]) => name)).toEqual(['Task', 'Task'])
   })
 
   it('single tildes are approximations, not strikethrough', () => {

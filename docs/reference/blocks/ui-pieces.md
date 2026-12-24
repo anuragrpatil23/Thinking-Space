@@ -179,7 +179,7 @@ How each behaves follows Apple's guidelines ([APPLE-HIG.md](../../contracts/APPL
 - **On** (a ticked box, a picked radio, a switch, a slider's fill, a picked day) is `--control-on` (`bg-control-on`), the accent. Checkbox, radio, slider and colour well are drawn by `themes/controls.css` (`ltm-check`, `ltm-radio`, `ltm-range`, `ltm-color`), which `InputBlock` adds by `type`.
 - **Pressed** is a step darker or smaller (`active:`), on every control that has a hover; a hover alone is not a press.
 - **The pointer** is the arrow over every control (`tests/pointerCursor.test.ts`).
-- What a screen reader finds its way by: a `DataTableBlock` is called by its first three headings, since it has no title of its own; a task's box in a note by the task's words (`rehypeNameTaskBoxesBlock`); Thinking Space and New note have a heading that is not drawn (`AppRoutesBlock`).
+- What a screen reader finds its way by: a `DataTableBlock` is called by its first three headings, since it has no title of its own; a task's box in a note is "Task" (`rehypeNameTaskBoxesBlock`; its words follow it); Thinking Space and New note have a heading that is not drawn (`AppRoutesBlock`).
 
 ## Plain elements: why no theme of someone else's
 
