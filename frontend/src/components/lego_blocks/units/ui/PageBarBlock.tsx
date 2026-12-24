@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { PAGE_BAR_HEIGHT_BLOCK, PageBarContext, scrollerOfBlock, watchPassedBlock, type PageBarPlaces } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { cn } from '@/lib/utils'
@@ -10,17 +11,23 @@ import '@/themes/page-bar.css'
 // Nothing runs while the page scrolls. The browser is asked once (IntersectionObserver) to say when a heading
 // crosses the bar's lower edge, and only then does anything change.
 
+const PageBarRowContext = createContext<HTMLElement | null>(null)
+
+/** Anywhere inside a page: a short row that stays under the small title while one scrolls (a filter, a list one picks from). One line, never more. */
+export function PageBarRowBlock({ children }: { children: ReactNode }) {
+  const row = useContext(PageBarRowContext)
+  return row ? createPortal(children, row) : null
+}
+
 /**
  * Around a page's content, its title included, inside what scrolls. A `TabPageBlock` has it already. The title is a
  * `HeadingBlock level="page"` and the sections are `level="section"`; a heading of another kind takes
  * `usePageBarHeadingBlock`. The bar lies over the page and takes no room in it.
  */
-export function PageBarBlock({ title, ground = 'bg-ground', below, children }: {
+export function PageBarBlock({ title, ground = 'bg-ground', children }: {
   title: string
   /** The page's own ground, which the bar is drawn on. */
   ground?: 'bg-ground' | 'bg-background' | 'bg-paper'
-  /** A short row that stays under the name once the bar is there: a filter, the one thing picked. */
-  below?: ReactNode
   children: ReactNode
 }) {
   const { isPhone } = useTabLayoutBlock()
@@ -35,6 +42,9 @@ export function PageBarBlock({ title, ground = 'bg-ground', below, children }: {
   const [section, setSection] = useState<string | null>(null)
   // Until it is first needed there is nothing in it, so a page's name is there once.
   const [needed, setNeeded] = useState(false)
+  const [row, setRow] = useState<HTMLElement | null>(null)
+  // Taller with a row in it; a heading counts as gone at the lower edge it really has.
+  const [height, setHeight] = useState(PAGE_BAR_HEIGHT_BLOCK)
 
   const say = useCallback(() => {
     const gone = [...passed.current]
@@ -73,12 +83,13 @@ export function PageBarBlock({ title, ground = 'bg-ground', below, children }: {
       if (isPassed) passed.current.add(element)
       else passed.current.delete(element)
       say()
-    })
+    }, height)
     kinds.current.forEach((_, element) => watch(element))
     // What the keyboard or a table's staying headings bring to the top stops under the bar.
-    box.style.scrollPaddingTop = `${PAGE_BAR_HEIGHT_BLOCK}px`
+    box.style.scrollPaddingTop = `${height}px`
     // From edge to edge of what scrolls, with the words under where the large title begins.
     const place = () => {
+      setHeight(Math.max(PAGE_BAR_HEIGHT_BLOCK, bar.current?.offsetHeight ?? 0))
       const edge = box.getBoundingClientRect().left + box.clientLeft
       const large = [...kinds.current].find(([, kind]) => kind === 'title')?.[0]
       // `top` counts from inside the scroller's own padding.
@@ -92,13 +103,14 @@ export function PageBarBlock({ title, ground = 'bg-ground', below, children }: {
     const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
     sizes?.observe(box)
     sizes?.observe(held)
+    if (bar.current) sizes?.observe(bar.current)
     return () => {
       watcher.current?.disconnect()
       watcher.current = null
       sizes?.disconnect()
       box.style.scrollPaddingTop = ''
     }
-  }, [say, watch])
+  }, [height, say, watch])
 
   const words = section ?? title
   const toTop = () => scroller.current?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
@@ -109,10 +121,10 @@ export function PageBarBlock({ title, ground = 'bg-ground', below, children }: {
           {needed && <button type="button" onClick={toTop} title="To the top" className="ltm-page-bar-title text-section font-semibold text-foreground">
             <span key={words} className="ltm-page-bar-words">{words}</span>
           </button>}
-          {needed && below && <div className="ltm-page-bar-below">{below}</div>}
+          {needed && <div ref={setRow} className="ltm-page-bar-row" />}
         </div>
       </div>
-      {children}
+      <PageBarRowContext.Provider value={row}>{children}</PageBarRowContext.Provider>
     </PageBarContext.Provider>
   )
 }

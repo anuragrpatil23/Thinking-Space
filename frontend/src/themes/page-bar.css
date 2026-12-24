@@ -23,7 +23,7 @@
 }
 .ltm-page-bar[data-centred] .ltm-page-bar-title { width: 100%; padding-inline: 56px; justify-content: center; }
 .ltm-page-bar-words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: ltm-page-bar-words 180ms ease-out; }
-.ltm-page-bar-below { padding: 0 16px 8px var(--page-bar-words, 16px); }
+.ltm-page-bar-row:not(:empty) { padding-bottom: 8px; }
 @keyframes ltm-page-bar-words { from { opacity: 0; transform: translateY(5px); } }
 @media (prefers-reduced-motion: reduce) {
   .ltm-page-bar, .ltm-page-bar[data-shown] { transition: none; }

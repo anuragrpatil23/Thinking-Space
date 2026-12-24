@@ -4,6 +4,7 @@ import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHol
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { usePageBarHeadingBlock } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
+import { PageBarRowBlock } from '@/components/lego_blocks/units/ui/PageBarBlock'
 import { cn } from '@/lib/utils'
 import {
   STORAGE_KEYS,
@@ -338,7 +339,7 @@ export default function AiActivityPanelBlock({
         ? `you ${fmtDurationMsBlock(mergedDurationMsBlock(drillChains.filter(c => c.actor !== 'agent')))} · agents ${fmtDurationMsBlock(mergedDurationMsBlock(drillChains.filter(c => c.actor === 'agent')))}`
         : fmtDurationMsBlock(mergedDurationMsBlock(drillChains))
     const touches = activity.touchIsos.filter(t => drillChains.length > 0 && inDrillWindow(t)).length
-    const base = `${formatTabCountBlock(drillChains.length, 'chain')} · ${formatTabCountBlock(sessions, 'session')} · ${formatTabCountBlock(msgs, 'message')} · ${durLabel}${touches > 0 ? ` · ${touches} touch${touches === 1 ? '' : 'es'}` : ''}`
+    const base = `${phonePage ? `${drillChains.length} ${drillChains.length === 1 ? 'piece' : 'pieces'} of work` : formatTabCountBlock(drillChains.length, 'chain')} · ${formatTabCountBlock(sessions, 'session')} · ${formatTabCountBlock(msgs, 'message')} · ${durLabel}${touches > 0 ? ` · ${touches} touch${touches === 1 ? '' : 'es'}` : ''}`
     // With a project filter active, append how much of the selection's
     // wall-clock time belongs to that project.
     if (activeProject) {
@@ -347,7 +348,7 @@ export default function AiActivityPanelBlock({
       return `${base} — ${activeProject}: ${projDur}`
     }
     return base
-  }, [drillChains, activeProject, activity.actorView, activity.touchIsos, inDrillWindow])
+  }, [drillChains, activeProject, activity.actorView, activity.touchIsos, inDrillWindow, phonePage])
 
   // Project-filter stats across the whole visible range (independent of the
   // drill selection) — surfaced next to the "clear filter" chip.
@@ -511,7 +512,7 @@ export default function AiActivityPanelBlock({
             // Pulled out by the 4px each legend entry pads itself with, so its
             // first dot sits under the timeline's first gridline and the total
             // ends under its last.
-            <div className="-mx-1">
+            <div className="-mx-1" data-activity-names="">
               <AiActivityDrillProjectTotalsBlock
                 chains={drillChains}
                 activeProject={activeProject}
@@ -561,7 +562,7 @@ export default function AiActivityPanelBlock({
   }
 
   return (
-    <div {...hold} className="flex flex-col [@media(pointer:coarse)]:select-none" data-ltm-ai-activity-panel="" data-ltm-ai-activity-loading={activity.loading ? '' : undefined}>
+    <div {...hold} className={cn('flex flex-col [@media(pointer:coarse)]:select-none', /* one list of names, on top */ phonePage && '[&_[data-activity-names]]:hidden')} data-ltm-ai-activity-panel="" data-ltm-ai-activity-loading={activity.loading ? '' : undefined}>
       {/* Header — title, range pills, totals. Content below flows naturally
           and the surrounding container (canvas tile / page section) grows to
           fit; no internal scroll. */}
@@ -646,7 +647,9 @@ export default function AiActivityPanelBlock({
             projects={activity.projects}
             activeProject={activeProject}
             onSelect={setActiveProject}
+            shape={phonePage ? 'short' : 'grid'}
           />
+          {phonePage && <PageBarRowBlock><AiActivityProjectChipsBlock projects={activity.projects} activeProject={activeProject} onSelect={setActiveProject} shape="line" /></PageBarRowBlock>}
         </div>
       )}
       {loggingSession && (

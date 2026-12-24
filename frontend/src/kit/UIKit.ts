@@ -29,7 +29,7 @@ export { TabPageBlock, TabSectionBlock } from '@/components/lego_blocks/units/ui
 export { WorkspacePanelBlock, panelClassBlock, WorkspaceSectionLabelBlock, WorkspaceSegmentedBlock, WorkspaceFactRowBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 export { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 export { HeadingBlock, type HeadingLevelBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
-export { PageBarBlock } from '@/components/lego_blocks/units/ui/PageBarBlock'
+export { PageBarBlock, PageBarRowBlock } from '@/components/lego_blocks/units/ui/PageBarBlock'
 export { usePageBarHeadingBlock } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 export { PageHeaderBlock } from '@/components/lego_blocks/units/ui/PageHeaderBlock'
 export { ViewTabsBlock, type ViewTabBlock } from '@/components/lego_blocks/units/ui/ViewTabsBlock'

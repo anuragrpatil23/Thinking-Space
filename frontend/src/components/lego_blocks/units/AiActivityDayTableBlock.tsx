@@ -4,6 +4,7 @@ import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { Fragment, Suspense, lazy, useMemo, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { Check, Maximize2, Pencil, Plus, RefreshCw, Share2 } from 'lucide-react'
+import AiActivityDayTokensBlock from '@/components/lego_blocks/units/AiActivityDayTokensBlock'
 import { cn } from '@/lib/utils'
 import { isReadingSource, isManualSource, type ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { getManualSession } from '@/services/lego_blocks/integrations/manualSessionBlock'
@@ -722,41 +723,7 @@ export default function AiActivityDayTableBlock({
           </table>
         </div>
       )}
-      {dayTotals.chainsWithTokens > 0 && (
-        <div className="flex items-baseline justify-end gap-3 px-1 text-caption text-muted-foreground">
-          <span title="Fresh input + output tokens — the real work, billed at full rate.">
-            <strong className="tabular-nums text-foreground/80">
-              {formatTokens(dayTotals.totalFreshTokens)}
-            </strong>{' '}
-            fresh
-          </span>
-          <span
-            className="text-muted-foreground/70"
-            title="Cache reads + cache writes — high volume, low cost."
-          >
-            +{formatTokens(dayTotals.totalCachedTokens)} cached
-          </span>
-          <span
-            title={`${COST_BASIS_LABEL} — what these tokens would have cost at public API rates. Subscription plans meter against usage limits instead, so this is not an amount charged.`}
-          >
-            ~<strong className="tabular-nums text-foreground/80">{formatUsd(dayTotals.totalCostUsd)}</strong>{' '}
-            at list
-          </span>
-          {dayTotals.chainsWithTokens < sorted.length && (
-            <span className="text-muted-foreground/60">
-              (across {dayTotals.chainsWithTokens} of {sorted.length} chains)
-            </span>
-          )}
-          {dayTotals.unpricedSessions > 0 && (
-            <span
-              className="text-muted-foreground/60"
-              title="No published rate for these models, so their tokens are counted but their cost is not. The total is a floor."
-            >
-              ({dayTotals.unpricedSessions} unpriced)
-            </span>
-          )}
-        </div>
-      )}
+      <AiActivityDayTokensBlock totals={dayTotals} chainCount={sorted.length} folded={stacked} />
       <ChainTranscriptSlideOverBlock chain={transcriptChain} onClose={() => setTranscriptChain(null)} />
       {rowMenu && (
         <ContextMenuBlock

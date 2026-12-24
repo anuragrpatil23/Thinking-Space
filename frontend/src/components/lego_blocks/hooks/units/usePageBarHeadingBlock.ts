@@ -16,7 +16,7 @@ export function scrollerOfBlock(from: Element | null): HTMLElement | null {
  * Says when an element has gone up under a bar at the top of what scrolls it, and when it is back. The watched area
  * reaches endlessly down, so an element that jumps past the whole screen in one step is seen to go as well.
  */
-export function watchPassedBlock(scroller: HTMLElement, onPassed: (element: Element, passed: boolean) => void): IntersectionObserver | null {
+export function watchPassedBlock(scroller: HTMLElement, onPassed: (element: Element, passed: boolean) => void, height: number = PAGE_BAR_HEIGHT_BLOCK): IntersectionObserver | null {
   if (typeof IntersectionObserver === 'undefined') return null
   return new IntersectionObserver((entries) => {
     for (const { target, isIntersecting, boundingClientRect: box, rootBounds } of entries) {
@@ -24,7 +24,7 @@ export function watchPassedBlock(scroller: HTMLElement, onPassed: (element: Elem
       if (box.width === 0 && box.height === 0) continue
       onPassed(target, !isIntersecting && box.bottom <= (rootBounds?.top ?? 0) + 1)
     }
-  }, { root: scroller, rootMargin: `-${PAGE_BAR_HEIGHT_BLOCK}px 0px 1000000px 0px` })
+  }, { root: scroller, rootMargin: `-${height}px 0px 1000000px 0px` })
 }
 
 export interface PageBarPlaces { add: (element: Element, kind: 'title' | 'section') => () => void }
