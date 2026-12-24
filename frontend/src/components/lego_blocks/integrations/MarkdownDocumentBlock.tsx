@@ -213,7 +213,6 @@ function MarkdownTextDocumentRuntimeBlock({
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [autoSaving, setAutoSaving] = useState(false)
-  const [manualSaveFeedbackVisible, setManualSaveFeedbackVisible] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [navigationError, setNavigationError] = useState<string | null>(null)
   const [conflict, setConflict] = useState<MarkdownDocumentConflictError | null>(null)
@@ -262,7 +261,6 @@ function MarkdownTextDocumentRuntimeBlock({
     if (!isIosPhone || !active) return
     return claimPageTopInsetBlock('paper')
   }, [isIosPhone, active])
-  const manualSaveFeedbackTimeoutRef = useRef<number | null>(null)
   const excalidrawSceneRef = useRef<ParsedExcalidrawScene | null>(null)
   const excalidrawApiRef = useRef<ExcalidrawCanvasApiBlock | null>(null)
   const ignoreInitialExcalidrawChangeRef = useRef(true)
@@ -491,25 +489,6 @@ function MarkdownTextDocumentRuntimeBlock({
     if (mode !== 'edit' || !isExcalidrawDoc) return
     markExcalidrawCrashStageBlock(path, 'editor_mounting')
   }, [isExcalidrawDoc, mode, path])
-
-  const triggerManualSaveFeedback = useCallback(() => {
-    if (manualSaveFeedbackTimeoutRef.current !== null) {
-      window.clearTimeout(manualSaveFeedbackTimeoutRef.current)
-    }
-    setManualSaveFeedbackVisible(true)
-    manualSaveFeedbackTimeoutRef.current = window.setTimeout(() => {
-      setManualSaveFeedbackVisible(false)
-      manualSaveFeedbackTimeoutRef.current = null
-    }, 1600)
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      if (manualSaveFeedbackTimeoutRef.current !== null) {
-        window.clearTimeout(manualSaveFeedbackTimeoutRef.current)
-      }
-    }
-  }, [])
 
   useEffect(() => {
     return () => {
@@ -1031,11 +1010,6 @@ function MarkdownTextDocumentRuntimeBlock({
   }, [displayContent, pendingFullRender])
 
   useEffect(() => {
-    if (!hasChanges || !manualSaveFeedbackVisible) return
-    setManualSaveFeedbackVisible(false)
-  }, [hasChanges, manualSaveFeedbackVisible])
-
-  useEffect(() => {
     if (content === null) {
       setMeta(null)
       return
@@ -1318,9 +1292,8 @@ function MarkdownTextDocumentRuntimeBlock({
     if (baseMtime === null) return
     if (!isExcalidrawDoc) {
       setSaving(true)
-      const didSave = await saveAll()
+      await saveAll()
       setSaving(false)
-      if (didSave) triggerManualSaveFeedback()
       return
     }
     if (!hasChanges) return
@@ -1434,10 +1407,7 @@ function MarkdownTextDocumentRuntimeBlock({
     } finally {
       setSaving(false)
     }
-    if (didSave) {
-      excalidrawSaveOkRef.current = true
-      triggerManualSaveFeedback()
-    }
+    if (didSave) excalidrawSaveOkRef.current = true
   }
   handleSaveRef.current = handleSave
 
