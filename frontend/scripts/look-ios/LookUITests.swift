@@ -100,6 +100,8 @@ final class LookUITests: XCTestCase {
             app.activate()
             pause(0.8)
         case "again": app.terminate(); app.launch(); pause(3)
+        // As iOS does it: ended while it is behind something else, not in front of the person.
+        case "ended": XCUIDevice.shared.press(.home); pause(2); app.terminate(); app.launch(); pause(3)
         case "go": _ = try ask(["go": rest], within: 10)
         case "set":
             let pair = rest.split(separator: "=", maxSplits: 1).map(String.init)

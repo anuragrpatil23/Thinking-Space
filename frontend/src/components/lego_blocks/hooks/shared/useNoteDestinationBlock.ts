@@ -24,6 +24,7 @@ import {
   topUsedDestinationsBlock,
   unreachableQuickDestinationPathsBlock,
   withSuffixBlock,
+  withoutSuffixBlock,
   writeDestinationUsageCountsBlock,
 } from '@/services/lego_blocks/units/noteDestinationsBlock'
 import {
@@ -33,12 +34,15 @@ import {
 
 export type NoteDestinationBlock = ReturnType<typeof useNoteDestinationBlock>
 
-/** `firstKindFolder`: that of the kind the page opens with. */
-export function useNoteDestinationBlock(firstKindFolder: string | null) {
+/** `firstKindFolder`: that of the kind the page opens with. `firstFolder`: the whole folder, when it opens on a note that is there. */
+export function useNoteDestinationBlock(firstKindFolder: string | null, firstFolder: string[] | null = null) {
   // Empty: no project chosen, so a thought goes to `thoughts/` at the vault's root.
-  const [base, setBase] = useState<string[]>(DEFAULT_BASE_PATH_BLOCK)
+  const [base, setBase] = useState<string[]>(() => (firstFolder ? withoutSuffixBlock(firstFolder, normalizeSegmentsBlock(firstKindFolder)) : DEFAULT_BASE_PATH_BLOCK))
   /** The folder of the note's kind, under the base; empty for a folder picked by hand. */
-  const [kindFolder, setKindFolder] = useState<string[]>(() => normalizeSegmentsBlock(firstKindFolder))
+  const [kindFolder, setKindFolder] = useState<string[]>(() => {
+    const kind = normalizeSegmentsBlock(firstKindFolder)
+    return firstFolder && withoutSuffixBlock(firstFolder, kind).length === firstFolder.length ? [] : kind
+  })
   const segments = useMemo(() => withSuffixBlock(base, kindFolder), [base, kindFolder])
 
   // The person's own projects, as set up in Settings.

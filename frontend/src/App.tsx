@@ -31,6 +31,7 @@ import { useTopBarLayoutBlock } from '@/components/lego_blocks/hooks/shared/useT
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useVaultBackgroundWorkBlock, useVaultSettingsInStepBlock } from '@/components/lego_blocks/hooks/shared/useVaultBackgroundWorkBlock'
 import { useNewNoteTabBlock } from '@/components/lego_blocks/hooks/shared/useNewNoteTabBlock'
+import { useLeftPlaceBlock } from '@/components/lego_blocks/hooks/shared/useLeftPlaceBlock'
 import { useVaultSetupGateBlock } from '@/components/lego_blocks/hooks/shared/useVaultSetupGateBlock'
 import { useVaultUiPreferencesBlock } from '@/components/lego_blocks/hooks/shared/useVaultUiPreferencesBlock'
 import { useAmbientSyncActivityBlock } from '@/components/lego_blocks/hooks/useAmbientSyncActivityBlock'
@@ -213,6 +214,7 @@ function App() {
   useTabSwitchTimingBlock(location.pathname, tabSwitchPerfRef)
 
   useVaultSettingsInStepBlock(needsVaultSetup)
+  useLeftPlaceBlock({ currentRoute, navigate, needsVaultSetup })
 
   // After useVaultSetupGateBlock: effects run in order, and on iOS the first
   // sync can only read the vault once access to its folder is restored.

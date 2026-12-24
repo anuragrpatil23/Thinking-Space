@@ -36,9 +36,18 @@ A page is a route, then steps, each after an `@`. A picture is kept after each.
 | `drag:x,y>x,y` `pinch:0.5` `edge` | `edge` is the swipe from the left side |
 | `type:words` `Dismiss keyboard` | types; the second is the blue tick |
 | `see:words` `gone:words` `wait:2` | waits |
-| `turn:landscape` `leave:2` `again` | turns it; goes to the home screen and back; ends the app and starts it |
+| `turn:landscape` `leave:2` `again` | turns it; goes to the home screen and back; ends the app in front and starts it |
+| `ended` | leaves the app, and starts it after iOS has ended it |
 | `go:/route` `set:key=value` | the address, or a setting in the web storage, without a finger |
 | `names` | writes what is on the screen, by name, to `frontend/.cache/look-ios/look.log` |
+
+## The thought, always
+
+After a change to the dock, the tabs or New Note: one touch must end in a note that takes typing, and the note must be there again after iOS ended the app. `type` fails when nothing has the focus.
+
+```bash
+npm run look:ios -- --build "/@Create note@type:Milk@see:Milk@ended@see:Milk" "/settings@Create note@type:Bread"
+```
 
 ## How it is made
 

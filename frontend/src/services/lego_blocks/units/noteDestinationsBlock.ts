@@ -60,6 +60,11 @@ export function withSuffixBlock(path: string[], suffix: string[]): string[] {
   return endsWithSegments(path, suffix) ? [...path] : [...path, ...suffix]
 }
 
+/** `path` without `suffix`, when it ends with it. */
+export function withoutSuffixBlock(path: string[], suffix: string[]): string[] {
+  return endsWithSegments(path, suffix) ? path.slice(0, path.length - suffix.length) : [...path]
+}
+
 // ---------------------------------------------------------------------------
 // Projects as destinations
 // ---------------------------------------------------------------------------
