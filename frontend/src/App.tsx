@@ -721,6 +721,7 @@ function App() {
             onFrame={layout.surface === 'electron' || (layout.surface === 'browser' && layout.mode === 'desktop')}
             openCommandPalette={openCommandPalette}
             phoneMode={phoneMode}
+            placeLabelByPath={placeLabelByPath}
             refreshRunning={refreshRunning}
             setDrawerOpen={setDrawerOpen}
             setSyncPanelOpen={setSyncPanelOpen}

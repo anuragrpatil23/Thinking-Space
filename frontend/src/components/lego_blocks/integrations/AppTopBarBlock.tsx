@@ -10,6 +10,7 @@ import SidebarChromeButtonBlock from '@/components/lego_blocks/units/SidebarChro
 import { type SidebarChromeButtonConfig } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { type AiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
 import { type EngineToneBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
+import { useBackMenuBlock } from '@/components/lego_blocks/hooks/shared/useBackMenuBlock'
 import { type WorkspaceTabHistoryBlockApi } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 
 interface TopBarToolsPropsBlock {
@@ -103,6 +104,7 @@ export default function AppTopBarBlock({
   onFrame,
   openCommandPalette,
   phoneMode,
+  placeLabelByPath,
   refreshRunning,
   setDrawerOpen,
   setSyncPanelOpen,
@@ -136,6 +138,8 @@ export default function AppTopBarBlock({
   /** It lies on the window's frame (the Mac app, a wide browser window), not on the page. */
   onFrame: boolean
   phoneMode: boolean
+  /** Each page's name by its address, as the rail has it. */
+  placeLabelByPath: Map<string, string>
   setDrawerOpen: Dispatch<SetStateAction<boolean>>
   showCapacitorTopChromeMenu: boolean
   sidebarToggleLeftMarginPx: number
@@ -151,6 +155,7 @@ export default function AppTopBarBlock({
   useNativeTopChrome: boolean
   workspaceTabItems: AppWorkspaceTabBlockModel[]
 }) {
+  const getBackMenu = useBackMenuBlock(navigationHistory, placeLabelByPath)
   return (
     <>
     {!useNativeTopChrome && (
@@ -201,6 +206,7 @@ export default function AppTopBarBlock({
               canGoForward={navigationHistory.canGoForward}
               onBack={navigationHistory.goBack}
               onForward={navigationHistory.goForward}
+              getBackMenu={getBackMenu}
               isMac={isMacPlatform}
             />
           </div>

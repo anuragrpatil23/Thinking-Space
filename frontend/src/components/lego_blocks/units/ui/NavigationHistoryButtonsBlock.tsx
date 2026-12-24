@@ -1,16 +1,21 @@
 // The ‹ › pair in the top chrome: back / forward through the active tab's history
 // (useWorkspaceTabHistoryBlock). A disabled arrow stays visible so the pair never
-// shifts the chrome around as history fills in.
+// shifts the chrome around as history fills in. A right-click on Back, or a finger held on it,
+// opens the places it would step through, as in a browser.
 
-import { memo } from 'react'
+import { memo, useCallback, useState, type MouseEvent } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
 
 export interface NavigationHistoryButtonsBlockProps {
   canGoBack: boolean
   canGoForward: boolean
   onBack: () => void
   onForward: () => void
+  /** The menu on Back, asked as it opens; with nothing in it none opens. */
+  getBackMenu: () => ContextMenuEntryBlock[]
   isMac: boolean
 }
 
@@ -24,25 +29,40 @@ export default memo(function NavigationHistoryButtonsBlock({
   canGoForward,
   onBack,
   onForward,
+  getBackMenu,
   isMac,
 }: NavigationHistoryButtonsBlockProps) {
   const mod = isMac ? '⌘' : 'Ctrl+'
+  const [menu, setMenu] = useState<{ entries: ContextMenuEntryBlock[]; at: { x: number; y: number } } | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
+  const hold = useHoldForMenuBlock()
+  const openMenu = (event: MouseEvent<HTMLElement>) => {
+    event.preventDefault()
+    const entries = getBackMenu()
+    const box = event.currentTarget.getBoundingClientRect()
+    if (entries.length > 0) setMenu({ entries, at: { x: box.left, y: box.bottom + 6 } })
+  }
   return (
     <div
       className={PILL_CLASS}
       data-ltm-nav-history=""
     >
-      <Button
-        type="button"
-        size="sm"
-        square
-        onClick={onBack}
-        disabled={!canGoBack}
-        aria-label="Back"
-        title={`Back (${mod}[)`}
-      >
-        <ChevronLeft />
-      </Button>
+      {/* Around the button: one that is off hears no right-click, and a tab opened deep inside still has a start. */}
+      <span className="inline-flex" onContextMenu={openMenu} {...hold}>
+        <Button
+          type="button"
+          size="sm"
+          square
+          onClick={onBack}
+          disabled={!canGoBack}
+          className="disabled:pointer-events-none"
+          aria-label="Back"
+          title={`Back (${mod}[). Right-click for the places before this one`}
+        >
+          <ChevronLeft />
+        </Button>
+      </span>
+      {menu && <ContextMenuBlock entries={menu.entries} position={menu.at} onClose={closeMenu} />}
       <Button
         type="button"
         size="sm"

@@ -13,7 +13,8 @@ never regress, see the contracts in `CLAUDE.md`.
 | [ai-activity-map.md](ai-activity-map.md) | you need to find which file owns a step between a raw AI session and the screen: parser, caches, chains, digests, queue |
 | [ai-cost.md](ai-cost.md) | touching the price table or how tokens are turned into dollars |
 | [ai-plan-usage.md](ai-plan-usage.md) | touching the vault mirror of AI usage, the share of a plan limit, usage history, or the status-line connection |
-| [app-shell-and-navigation.md](app-shell-and-navigation.md) | touching the nav rail, the explorer header, back and forward, link opening, slide-over sheets, or the "a model is working" mark |
+| [app-shell-and-navigation.md](app-shell-and-navigation.md) | touching the nav rail, the explorer header, slide-over sheets, or the "a model is working" mark |
+| [back-and-forward.md](back-and-forward.md) | touching back and forward, the menu on Back, how links open, or where a page keeps its place |
 | [switching-places.md](switching-places.md) | how places are kept mounted, hidden and shown again; a page slow to come back to; a timer or loop in a page that can be hidden |
 | [weak-computers.md](weak-computers.md) | touching what runs at the start, decoration that moves, work done at every key press, or anything slow on a small machine |
 | [personal-tabs-in-the-shell.md](personal-tabs-in-the-shell.md) | how a tab's `tab.tsx` becomes a rail icon, a page (kept loaded or not), and an answer to its old address |
