@@ -694,7 +694,7 @@ function settingsFrom(text: string | null): Record<string, unknown> {
 }
 
 /** The tab's saved choices over `defaults`. An unreadable file reads as the defaults and is reported. */
-export async function loadTabSettingsOrch<S extends Record<string, unknown>>(tab: string, defaults: S): Promise<{ settings: S; unreadable: TabUnreadableFileBlock[] }> {
+export async function loadTabSettingsOrch<S extends object>(tab: string, defaults: S): Promise<{ settings: S; unreadable: TabUnreadableFileBlock[] }> {
   assertTabName('Tab id', tab)
   try {
     return { settings: { ...defaults, ...settingsFrom(await readIfThereBlock(getVaultFS(), settingsPath(tab))) } as S, unreadable: [] }
@@ -704,7 +704,7 @@ export async function loadTabSettingsOrch<S extends Record<string, unknown>>(tab
 }
 
 /** Save some of the tab's choices; the rest of the file is kept. */
-export async function saveTabSettingsOrch<S extends Record<string, unknown>>(tab: string, patch: Partial<S>): Promise<void> {
+export async function saveTabSettingsOrch<S extends object>(tab: string, patch: Partial<S>): Promise<void> {
   assertTabName('Tab id', tab)
   await rewriteFile('settings file', settingsPath(tab), (now) => {
     let current: Record<string, unknown>

@@ -11,7 +11,7 @@ export interface TabNoticeBlock {
   text: string
   tone: TabNoticeToneBlock
   /** One thing the person can do about it, such as Undo. */
-  action?: { label: string; run: () => void | Promise<void> }
+  action?: { label: string; run: () => unknown }
   /** How long it stays; a notice with an action stays longer by default. */
   durationMs: number
 }
@@ -27,7 +27,8 @@ function emit(): void {
 export function showTabNoticeBlock(input: {
   text: string
   tone?: TabNoticeToneBlock
-  action?: TabNoticeBlock['action']
+  /** `{ label: 'Undo', onClick }`, as every other action in the kit. `run` is its older name. */
+  action?: { label: string } & ({ onClick: () => unknown } | { run: () => unknown })
   durationMs?: number
 }): number {
   const id = nextId
@@ -35,7 +36,8 @@ export function showTabNoticeBlock(input: {
   const tone = input.tone ?? 'plain'
   const durationMs = input.durationMs ?? (input.action ? 8000 : tone === 'bad' ? 7000 : 3500)
   // At most three on screen: an older one gives way to a newer one.
-  notices = [...notices.slice(-2), { id, text: input.text, tone, action: input.action, durationMs }]
+  const action = input.action && { label: input.action.label, run: 'onClick' in input.action ? input.action.onClick : input.action.run }
+  notices = [...notices.slice(-2), { id, text: input.text, tone, action, durationMs }]
   emit()
   return id
 }

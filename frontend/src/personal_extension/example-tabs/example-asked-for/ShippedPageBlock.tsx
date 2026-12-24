@@ -73,7 +73,7 @@ function LetterBlock({ asking, request, voice, onNext }: { asking: Asking; reque
   }
   const tell = async () => {
     await asking.save.voices.update(voice.id, { reply: text, told: today })
-    showTabNoticeBlock({ text: `${name} knows`, action: { label: 'Undo', run: () => void asking.save.voices.update(voice.id, { told: null }) } })
+    showTabNoticeBlock({ text: `${name} knows`, action: { label: 'Undo', onClick: () => void asking.save.voices.update(voice.id, { told: null }) } })
     onNext()
   }
 

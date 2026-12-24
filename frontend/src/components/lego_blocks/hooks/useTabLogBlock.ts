@@ -20,9 +20,10 @@ export interface UseTabLogBlock<F extends TabFieldsBlock> {
   error: string | null
   /** Adds a row at the end and returns it, or null when it could not be saved (a notice says why). */
   append: (values: Partial<TabValuesBlock<F>>) => Promise<TabLogRowBlock<F> | null>
-  update: (id: string, patch: Partial<TabValuesBlock<F>>) => Promise<void>
-  /** Removes the row and shows a notice with Undo. */
-  remove: (id: string) => Promise<void>
+  /** Shows the change at once, then saves it. True once it is saved; false when it could not be (a notice says why, and it is undone on screen). */
+  update: (id: string, patch: Partial<TabValuesBlock<F>>) => Promise<boolean>
+  /** Removes the row and shows a notice with Undo. True once it is out, false when it could not be. */
+  remove: (id: string) => Promise<boolean>
   reload: () => Promise<void>
 }
 
@@ -51,9 +52,11 @@ export function useTabLogBlock<F extends TabFieldsBlock>(log: TabLogBlock<F>): U
     setValue(current => current.map(row => (row.id === id ? { ...row, ...patch } : row)))
     try {
       await updateTabLogRowOrch(log, id, patch)
+      return true
     } catch (error) {
       showTabErrorNoticeBlock('Could not save', error)
       await reload()
+      return false
     }
   }, [log, reload, setValue])
 
@@ -74,9 +77,11 @@ export function useTabLogBlock<F extends TabFieldsBlock>(log: TabLogBlock<F>): U
           },
         },
       })
+      return true
     } catch (error) {
       showTabErrorNoticeBlock('Could not remove', error)
       await reload()
+      return false
     }
   }, [log, reload, setValue])
 

@@ -27,7 +27,7 @@ function PersonPart({ study, person }: { study: Study; person: Interview }) {
   const set = async (consent: Interview['consent'], text: string) => {
     const before = person.consent
     await save.people.update(person.id, { consent })
-    showTabNoticeBlock({ text, action: { label: 'Undo', run: () => void save.people.update(person.id, { consent: before }) } })
+    showTabNoticeBlock({ text, action: { label: 'Undo', onClick: () => void save.people.update(person.id, { consent: before }) } })
   }
   return (
     <section className="flex flex-col gap-3">

@@ -20,10 +20,10 @@ export interface UseTabRecordsBlock<F extends TabFieldsBlock> {
   error: string | null
   /** Adds an item and returns it, or null when it could not be saved (a notice says why). */
   add: (values: Partial<TabValuesBlock<F>> & { title: string; body?: string }) => Promise<TabRecordBlock<F> | null>
-  /** Shows the change at once, then saves it; one that fails stays on screen, is said in a notice with Try again, and goes along with the next change to the item. */
-  update: (id: string, patch: TabRecordPatchBlock<F>) => Promise<void>
-  /** Removes the item and shows a notice with Undo. */
-  remove: (id: string) => Promise<void>
+  /** Shows the change at once, then saves it; one that fails stays on screen, is said in a notice with Try again, and goes along with the next change to the item. True once it is saved, false when it is not yet. */
+  update: (id: string, patch: TabRecordPatchBlock<F>) => Promise<boolean>
+  /** Removes the item and shows a notice with Undo. True once it is out, false when it could not be. */
+  remove: (id: string) => Promise<boolean>
   reload: () => Promise<void>
 }
 
@@ -70,6 +70,7 @@ export function useTabRecordsBlock<F extends TabFieldsBlock>(collection: TabColl
       // Only when nothing was added to it while this was on its way.
       const waiting = unsavedRef.current.get(id)
       if (waiting && Object.entries(waiting).every(([name, value]) => (all as Record<string, unknown>)[name] === value)) noteUnsaved(id, null)
+      return true
     } catch (error) {
       noteUnsaved(id, { ...all, ...unsavedRef.current.get(id) })
       showTabNoticeBlock({
@@ -78,6 +79,7 @@ export function useTabRecordsBlock<F extends TabFieldsBlock>(collection: TabColl
         durationMs: 15000,
         action: { label: 'Try again', run: () => updateRef.current(id, {}) },
       })
+      return false
     }
   }, [collection, noteUnsaved, setValue])
   const updateRef = useRef(update)
@@ -104,9 +106,11 @@ export function useTabRecordsBlock<F extends TabFieldsBlock>(collection: TabColl
           },
         },
       })
+      return true
     } catch (error) {
       showTabErrorNoticeBlock('Could not remove', error)
       await reload()
+      return false
     }
   }, [collection, reload, setValue])
 

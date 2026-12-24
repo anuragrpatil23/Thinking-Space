@@ -25,18 +25,18 @@ Which one to pick, and the full rules: [DATA.md](../DATA.md). In short: **a list
 | `defineTabJournalOrch` | Declares dated entries that are only ever added to, kept as one note. Returns a `TabJournalBlock`. |
 | `useTabJournalBlock` | The journal on screen: `{ status, entries, unreadable, error, append, reload }` (a `UseTabJournalBlock`). Entries are `TabJournalEntryBlock`s (`id, day, text`), oldest first. There is no edit or remove. |
 | `useTabSettingsBlock` | The tab's own choices, kept in the vault: `const [settings, setSettings] = useTabSettingsBlock(tabId, DEFAULTS)`. |
-| `useTabDraftBlock` | Something typed or drawn that saves itself, with no Save button: `const [text, setText] = useTabDraftBlock(record.body, body => updateTabRecordOrch(notes, record.id, { body }))`. Saved a moment after the last change, and at once when the page goes away. The save must throw when it fails: what was typed then stays and is tried again. If it fails as the page is left, text is kept as a draft that New Note offers; for anything else a notice offers to try again. Give the component `key={record.id}`. |
+| `useTabDraftBlock` | Something typed or drawn that saves itself, with no Save button: `const [text, setText] = useTabDraftBlock(record.body, body => updateTabRecordOrch(notes, record.id, { body }))`. Saved a moment after the last change, and at once when the page goes away. The save must throw when it fails: what was typed then stays and is tried again. If it fails as the page is left, text becomes a draft that New Note offers; anything else is offered again in a notice. Give the component `key={record.id}`. |
 
 The same outside a screen, for a sync or a row action:
 
 | Piece | What it does |
 |---|---|
 | `loadTabRecordsOrch`, `loadTabThingsOrch` | The records (`{ records, unreadable }`), or the things in use, outside a screen: a sync's `things`. |
-| `addTabRecordOrch`, `updateTabRecordOrch`, `updateTabLogRowOrch` | The hooks' `add` and `update` outside a screen, for a sync that changes what is kept, and for the save of a `useTabDraftBlock`. They throw when they fail; the hooks say it in a notice instead. Everything on screen that shows that data follows by itself. |
-| `loadTabLogRowsOrch` | A log's rows outside a hook, for reading one figure from each of many things' logs. |
-| `appendTabLogRowOrch` | Adds a row outside a hook (a row action that logs to one thing's file). Show your own notice. |
-| `appendTabLogRowsOrch` | Many rows in one write: what a fetch brought back. With a `key`, rows already there are replaced. |
-| `loadTabSettingsOrch` | Those choices outside a screen: `const { settings } = await loadTabSettingsOrch(tabId, DEFAULTS)`. For a sync that reads which account or folder the person chose. |
+| `addTabRecordOrch`, `updateTabRecordOrch`, `updateTabLogRowOrch` | The hooks' `add` and `update` outside a screen, for a sync that changes what is kept, and for the save of a `useTabDraftBlock`. They throw when they fail; the hooks say it in a notice instead. What is on screen follows by itself. |
+| `loadTabLogRowsOrch` | A log's rows outside a hook, for one figure from each of many logs. |
+| `appendTabLogRowOrch` | Adds a row outside a hook. Show your own notice. |
+| `appendTabLogRowsOrch` | Many rows in one write. With a `key`, rows already there are replaced. |
+| `loadTabSettingsOrch` | Those choices outside a screen: `const { settings } = await loadTabSettingsOrch(tabId, DEFAULTS)`. For a sync. |
 
 Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 
@@ -53,8 +53,8 @@ For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): dro
 | Piece | What it does |
 |---|---|
 | `TabDataFolderBlock` | One entry of `dataFolders` in `tab.tsx`: `{ path, indexed, notes }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; these file functions work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes; `notes` names the files in it that are notes all the same, such as `['letters/**/*.md']`. It is not added to the vault's `.gitignore`. |
-| `TabPhotoDialogBlock` | Takes in the photo of a thing: `<TabPhotoDialogBlock tab={TAB} folder={photosFolder} hasPhoto={…} onPhoto={name => update(id, { photo: name })} onClose={…} />`. Keep the name in a `text()` field; `TabPictureBlock` shows it. |
-| `FileDropBlock` | `<FileDropBlock tab=… folder="Money/inbox" hint=… accept=… onSaved=… />`: a place to drop files or choose them, saved with `saveTabFilesOrch`; a notice says what happened. `quiet` when your `onSaved` reads the files and says itself what came of them: one notice, not two. For an inbox the tab then reads. |
+| `TabPhotoDialogBlock` | Takes in a thing's photo: `<TabPhotoDialogBlock tab folder hasPhoto onPhoto={name => update(id, { photo: name })} onClose />`. `TabPictureBlock` shows it. |
+| `FileDropBlock` | `<FileDropBlock tab=… folder="Money/inbox" hint=… accept=… onSaved=… />`: a place to drop files or choose them, saved with `saveTabFilesOrch`; a notice says what happened. `quiet` when your `onSaved` says itself what came of them. For an inbox the tab then reads. |
 | `saveTabFilesOrch` | `saveTabFilesOrch(tabId, folder, [{ name, bytes }])` → a `TabSavedFileBlock` for each (`name, path, outcome, reason`): saves files byte for byte, never over another. The same file already there is `already-there`; a different one with its name makes this one `name (2).pdf` (`renamed`). |
 | `listTabFilesOrch` | `listTabFilesOrch(tabId, folder)` → every file directly in the folder, any extension, by name: `TabFileBlock`s (`path, name, size, modified`). An absent folder gives `[]`. |
 | `hashTabFileOrch` | `hashTabFileOrch(tabId, path)` → the file's SHA-256 as lowercase hex (the same as `sha256sum`). For "have I already imported this?". |
