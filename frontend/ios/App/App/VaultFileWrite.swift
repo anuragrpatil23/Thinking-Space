@@ -42,7 +42,10 @@ enum VaultFileWrite {
     /// New files whose text stands whole beside a name nothing stands under yet, by that name.
     private static var kept: [String: URL] = [:]
 
-    static func write(_ data: Data, to url: URL, over base: Base, within seconds: Double, step: (Step) -> Void = { _ in }) throws {
+    /// `root` as `VaultFolder.root` gave it.
+    static func write(_ data: Data, to path: String, in root: URL, over base: Base, within seconds: Double, step: (Step) -> Void = { _ in }) throws {
+        let url = try VaultFolder.place(path, in: root)
+        try VaultFolder.refuseLinks(url, in: root)
         step(.begun)
         switch base {
         case .text, .bytes:
@@ -55,6 +58,7 @@ enum VaultFileWrite {
         do {
             try coordinated(url, within: seconds) { at in
                 step(.turn)
+                try VaultFolder.refuseLinks(at, in: root)
                 try compare(at, base)
                 step(.compared)
                 try swap(made, at, onlyIfFree: { if case .nothing = base { return true } else { return false } }())

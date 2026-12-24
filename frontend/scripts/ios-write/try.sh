@@ -5,5 +5,5 @@ set -e
 cd "$(dirname "$0")/../.."
 dir="$(mktemp -d)"
 trap 'chmod -R u+w "$dir"; rm -rf "$dir"' EXIT
-xcrun swiftc -O -swift-version 5 -o "$dir/try" ios/App/App/VaultFileWrite.swift scripts/ios-write/main.swift
+xcrun swiftc -O -swift-version 5 -o "$dir/try" ios/App/App/VaultFileWrite.swift ios/App/App/VaultFolder.swift scripts/ios-write/main.swift
 "$dir/try" "$dir/vault"
