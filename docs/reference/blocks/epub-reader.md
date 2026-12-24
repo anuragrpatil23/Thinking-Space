@@ -10,7 +10,7 @@ book is and whether it lies open at two pages; `EpubBookFrameBlock` draws it on 
 edges, spine, live places); `useEpubSlotsBlock` measures those places. `useEpubPageTurnBlock` is the
 turn, asked for by `useEpubTurnGesturesBlock` (trackpad, finger), `useEpubKeysBlock` and
 `EpubToolbarBlock`, the controls. `useEpubLocationBlock` knows where the reader is,
-`useEpubBackPlacesBlock` the ways back. Highlights and ink:
+`useEpubBackPlacesBlock` the ways back, `useEpubAttentionBlock` measures the reading. Highlights and ink:
 [reading-marks-ink-and-position.md](reading-marks-ink-and-position.md).
 
 - EPUB page turns on touch (2026-11-27): on an iPad a swipe turns one page

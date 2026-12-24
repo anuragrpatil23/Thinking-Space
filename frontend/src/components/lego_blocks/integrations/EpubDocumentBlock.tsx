@@ -3,6 +3,7 @@ import { EpubToolbarBlock } from '@/components/lego_blocks/integrations/EpubTool
 import { ReaderMarkBarsBlock } from '@/components/lego_blocks/integrations/ReaderMarkBarsBlock'
 import { useDocumentFindBlock } from '@/components/lego_blocks/hooks/shared/useDocumentFindBlock'
 import { useElementSizeBlock } from '@/components/lego_blocks/hooks/shared/useElementSizeBlock'
+import { useEpubAttentionBlock } from '@/components/lego_blocks/hooks/shared/useEpubAttentionBlock'
 import { useEpubBackPlacesBlock } from '@/components/lego_blocks/hooks/shared/useEpubBackPlacesBlock'
 import { useEpubFindBlock } from '@/components/lego_blocks/hooks/shared/useEpubFindBlock'
 import { useEpubKeysBlock } from '@/components/lego_blocks/hooks/shared/useEpubKeysBlock'
@@ -16,19 +17,15 @@ import { EPUB_TOUCH_EVENTS_BLOCK, useEpubTurnGesturesBlock } from '@/components/
 import { useOpenEpubBlock } from '@/components/lego_blocks/hooks/shared/useOpenEpubBlock'
 import { useReaderMarkStyleBlock } from '@/components/lego_blocks/hooks/shared/useReaderChoicesBlock'
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
-import {
-  READING_PRESENCE_EVENT_BLOCK,
-  useReadingAttentionBlock,
-} from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
+import { READING_PRESENCE_EVENT_BLOCK } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import DocumentFindBlock from '@/components/lego_blocks/units/DocumentFindBlock'
-import { DocumentFailedBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { EpubBookFrameBlock } from '@/components/lego_blocks/units/EpubBookFrameBlock'
+import { EpubOpeningBlock } from '@/components/lego_blocks/units/EpubOpeningBlock'
 import ReaderBackChipBlock from '@/components/lego_blocks/units/ReaderBackChipBlock'
 import { ReaderToolbarBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
 import { isTouchPhoneBlock } from '@/components/lego_blocks/units/epubPageFlipBlock'
 import { epubPacerSurfaceBlock } from '@/components/lego_blocks/units/epubPacerSurfaceBlock'
-import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { epubBookShapeBlock } from '@/services/lego_blocks/units/epubBookShapeBlock'
@@ -202,17 +199,10 @@ export default function EpubDocumentBlock({
     if (event.key === 'Escape') leaveFocusMode()
   }
 
-  /* Measured as the PDF and markdown readers measure it. Position is the
-     fraction through the book, the only place a reflowing book has. */
-  useReadingAttentionBlock(
-    countsAsReading && !loadFile ? path : null,
-    surfaceVisible && active && !loading && error === null,
-    {
-      surfaceRef: themeScopeRef,
-      positionSampler: getFraction,
-      inputs: { surfaceVisible, active, loading, errored: error !== null },
-    },
-  )
+  useEpubAttentionBlock({
+    path: countsAsReading && !loadFile ? path : null,
+    surfaceRef: themeScopeRef, getFraction, surfaceVisible, active, loading, errored: error !== null,
+  })
 
   const goToChapter = useCallback((href: string) => { rememberPlace(); void viewRef.current?.goTo(href) }, [rememberPlace])
   const docked = toolbarHost !== null && !focusMode
@@ -253,22 +243,10 @@ export default function EpubDocumentBlock({
       <div
         ref={deskRef}
         className="relative flex min-h-0 flex-1 justify-center"
-        style={{
-          paddingTop: below(52 + DESK_PADDING_PX_BLOCK, DESK_PADDING_PX_BLOCK),
-          paddingBottom: DESK_PADDING_PX_BLOCK,
-        }}
+        style={{ paddingTop: below(52 + DESK_PADDING_PX_BLOCK, DESK_PADDING_PX_BLOCK), paddingBottom: DESK_PADDING_PX_BLOCK }}
       >
         <EpubBookFrameBlock {...{ bookRef, hostRef, look, spread, singleSide, slots, renderSlot }} width={bookWidth} hidden={error !== null} />
-        {loading && !error && (
-          <div className="absolute inset-0 flex">
-            <LoadingStateBlock shape="pane" label="Opening the book" />
-          </div>
-        )}
-        {error && (
-          <div style={{ top: below(52) }} className="absolute inset-x-0 bottom-0 flex">
-            <DocumentFailedBlock what="This book" message={error} />
-          </div>
-        )}
+        <EpubOpeningBlock loading={loading} error={error} top={below(52)} />
       </div>
 
       {find.asked > 0 && !loading && <DocumentFindBlock control={find} source={findSource} top={below(60, 8)} />}
