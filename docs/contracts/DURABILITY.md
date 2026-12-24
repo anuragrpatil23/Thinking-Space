@@ -99,6 +99,12 @@ Looked for when a note is opened or come back to, on the phone only, never in a 
 a line only one of them has stays (`joinVersionBlock`). Other properties or another drawing: a copy beside it. A version
 is settled by its very text, and nothing removes one.
 
+### Changing a property of a note
+
+Never written from parsed YAML: that makes `2026-08-01` a moment, `1.10` 1.1, and drops comments. `rewriteNoteBlock` writes
+the lines of what changed and leaves the rest. When a page and something else both changed properties, each keeps its own
+(`joinEditsBlock`). Tests: `noteRewritten.test.ts`, `joinEdits.test.ts`.
+
 ### Typing while a note is read
 
 The editor takes over a changed text only once typing rests. A key that comes

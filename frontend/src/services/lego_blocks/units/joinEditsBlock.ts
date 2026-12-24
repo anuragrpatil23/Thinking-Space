@@ -3,6 +3,9 @@
 // two changed is taken from that one, and where both changed the same lines both stay, theirs first.
 // See docs/contracts/DURABILITY.md.
 
+import { frontmatterBlockToYamlText, yamlTextToFrontmatterBlock } from '@/services/lego_blocks/units/frontmatterTextBlock'
+import { parseMarkdownFrontmatterBlock } from '@/services/lego_blocks/units/markdownFrontmatterBlock'
+import { changedPropertiesTextBlock } from '@/services/lego_blocks/units/noteRewriteBlock'
 import { buildLineDiffOpsBlock } from '@/services/lego_blocks/units/lineDiffBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 
@@ -145,7 +148,7 @@ function joinLinesBlock(base: string[], theirs: string[], mine: string[]): strin
   }
 }
 
-/** A header or a drawing can be one of the two only. The one on screen, when both changed it. */
+/** A drawing can be one of the two only. The one on screen, when both changed it. */
 const oneBlock = <T,>(base: T, theirs: T, mine: T): T => (mine === base ? theirs : mine)
 
 /** Properties at the top; without any, the whole text is the body. */
@@ -153,12 +156,28 @@ function headerBlock(text: string): string {
   return /^---\r?\n(?:[^\n]*\n)*?---\r?(?:\n|$)/.exec(text)?.[0] ?? ''
 }
 
+/** Both changed the properties: mine, with those that only they changed. Null when one of the three cannot be made out. */
+function bothHeadersBlock(base: string, theirs: string, mine: string): string | null {
+  if (!base || !theirs || !mine || /\r/.test(mine)) return null
+  try {
+    const [from, their, my] = [base, theirs, mine].map(header => parseMarkdownFrontmatterBlock(header, { asWritten: true }).frontmatter)
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+    const next = { ...my }
+    for (const key of new Set([...Object.keys(from), ...Object.keys(their)])) if (same(my[key], from[key])) next[key] = their[key]
+    const text = changedPropertiesTextBlock(frontmatterBlockToYamlText(mine), my, next)
+    return text === null ? null : yamlTextToFrontmatterBlock(text)
+  } catch {
+    return null
+  }
+}
+
 /** The time of the last save is the file's, not the page's. */
 const UPDATED = /^updated_at:.*$/m
 function headerJoinedBlock(base: string, theirs: string, mine: string): string {
   const time = UPDATED.exec(theirs)?.[0]
   const plain = (header: string) => header.replace(UPDATED, 'updated_at:')
-  const joined = plain(mine) === plain(base) ? theirs : oneBlock(plain(base), theirs, mine)
+  const joined = plain(mine) === plain(base) ? theirs
+    : plain(theirs) === plain(base) ? mine : bothHeadersBlock(base, theirs, mine) ?? mine
   return time ? joined.replace(UPDATED, () => time) : joined
 }
 
