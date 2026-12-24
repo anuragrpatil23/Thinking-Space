@@ -549,6 +549,11 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
     setBusy(true)
     try {
       const spec = scheduleOfFormBlock(state, original)
+      // Saving takes the place of what has the key
+      if (mode === 'create' && await getScheduleBlock(spec.key)) {
+        setError(`There is already a schedule with the key “${spec.key}”. Choose another key.`)
+        return
+      }
       const saved = await saveScheduleBlock(spec)
       if (mode === 'edit') setOriginal(saved)
       onSaved?.(saved)
