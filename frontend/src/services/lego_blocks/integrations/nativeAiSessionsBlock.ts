@@ -105,12 +105,69 @@ export async function readNativeAiSession(
   return api.nativeAiSessionRead!(source, relPath)
 }
 
-/** A transcript's lines from `sinceMs` on, cut by each line's timestamp, never the whole file; null where the
- *  platform can't do this, so the caller skips it rather than falling back to a full read. */
-export async function readNativeAiSessionSince(source: NativeSource, relPath: string, sinceMs: number): Promise<string | null> {
-  const api = getApi()
-  if (!api?.nativeAiSessionReadSince) return null
-  return api.nativeAiSessionReadSince(source, relPath, sinceMs)
+/** How far back a follower starts, whatever its window: a session writing enormous amounts can't fill memory. */
+const MAX_FOLLOW_BYTES = 16 * 1024 * 1024
+const LINE_TIME = /"timestamp":"([^"]+)"/
+
+export interface TranscriptFollowerBlock {
+  /** The transcript's sessions as it stands now. Not twice at the same time. */
+  read: (entry: NativeListEntry) => Promise<ParsedSession[]>
+}
+
+/**
+ * Follows a transcript that grows: the first read takes its lines from `sinceMs` on (16 MB back at most), every
+ * later one only what was written since. Thirty busy sessions were each read again up to 16 MB back on every
+ * change (2026-12-24). A file that became shorter, or was written anew, is started over. Null where the
+ * platform can't read a piece, so the caller skips it rather than falling back to a full read.
+ */
+export function followTranscriptBlock(source: NativeSource, relPath: string, sinceMs: number): TranscriptFollowerBlock | null {
+  const readPiece = getApi()?.nativeAiSessionReadPiece
+  if (!readPiece) return null
+  let env = { source, relPath, mtime: 0 }
+  let parse = startNativeAiSessionParseBlock(env)
+  /** Up to here every line was taken; null before the first read. */
+  let offset: number | null = null
+  let isInWindow = false
+
+  /** False when what stands at `offset` is not the start of a line: another file now. */
+  const readOn = async (size: number): Promise<boolean> => {
+    let isCutLine = false
+    if (offset === null) {
+      offset = Math.max(0, size - MAX_FOLLOW_BYTES)
+      isCutLine = offset > 0
+    } else if (size < offset) return false
+    for (let isMore = true; isMore;) {
+      const { text, next }: { text: string; next: number | null } = await readPiece(source, relPath, offset)
+      if (text && !isCutLine && !text.startsWith('{')) return false
+      const lines = text.split('\n')
+      // A line still being written is taken whole the next time.
+      const isWhole = lines.pop() === ''
+      if (isCutLine) lines.shift()
+      isCutLine = false
+      for (const line of lines) {
+        isInWindow ||= Date.parse(LINE_TIME.exec(line.slice(0, 4000))?.[1] ?? '') >= sinceMs
+        if (isInWindow) parse.line(line)
+      }
+      if (next !== null) offset = next
+      else if (isWhole) offset += new TextEncoder().encode(text).length
+      isMore = next !== null
+    }
+    return true
+  }
+
+  return {
+    async read(entry) {
+      if (!await readOn(entry.size)) {
+        env = { source, relPath, mtime: 0 }
+        parse = startNativeAiSessionParseBlock(env)
+        offset = null
+        isInWindow = false
+        await readOn(entry.size)
+      }
+      env.mtime = entry.mtime
+      return parse.finish()
+    },
+  }
 }
 
 /**

@@ -26,6 +26,7 @@ Each line is a rule. What was measured, tried and fixed: [ENERGY-WHY.md](../hist
 - Do not reintroduce polling in the vault's watcher. What syncs down from another device is found on focus.
 - What the app writes must not wake its own watcher into another sync.
 - A folder of the vault whose attributes alone changed is no news: the watcher neither reads it again nor tells the page (`dropFolderAttributeEventsBlock`).
+- A file that only grows is read on from where the last read stopped (`followTranscriptBlock`), and not at all for a view nobody sees.
 - A vault sync that finds nothing writes nothing; the home snapshot at most every ten minutes.
 - A built-in launchd agent is installed only while it has work.
 
