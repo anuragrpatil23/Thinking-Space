@@ -68,4 +68,21 @@ describe('useTypingOnOpenBlock', () => {
     rerender(at({ enabled: false }))
     expect(focus).toHaveBeenCalledTimes(1)
   })
+
+  it('asked again while the editor still has the focus, it lets go and takes it anew: that raises the keyboard', () => {
+    const editor = document.body.appendChild(document.createElement('div'))
+    editor.setAttribute('contenteditable', 'true')
+    editor.tabIndex = 0
+    focus.mockImplementation(() => editor.focus())
+    const blurred = vi.fn()
+    editor.addEventListener('blur', blurred)
+    render(at({ enabled: false }))
+    act(() => page.onEditorReady())
+    act(() => page.takeTyping())
+    expect([focus.mock.calls.length, blurred.mock.calls.length]).toEqual([1, 0])
+    act(() => page.takeTyping())
+    expect([focus.mock.calls.length, blurred.mock.calls.length]).toEqual([2, 1])
+    expect(document.activeElement).toBe(editor)
+    focus.mockReset()
+  })
 })

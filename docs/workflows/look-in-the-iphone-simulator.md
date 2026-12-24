@@ -44,10 +44,10 @@ A page is a route, then steps, each after an `@`. A picture is kept after each.
 
 ## The thought, always
 
-After a change to the dock, the tabs or New Note: one touch must end in a note that takes typing, and the note must be there again after iOS ended the app. `type` fails when nothing has the focus.
+After a change to the dock, the tabs or New Note: one touch must end in a note that takes typing, the second and third time too, and the note must be there again after iOS ended the app. `type` fails when nothing has the focus.
 
 ```bash
-npm run look:ios -- --build "/@Create note@type:Milk@see:Milk@ended@see:Milk" "/settings@Create note@type:Bread"
+npm run look:ios -- --build "/@Create note@type:Milk@see:Milk@ended@see:Milk" "/settings@Create note@type:Bread@Dismiss keyboard@Create note@type:Rye@Dismiss keyboard@go:/@Create note@type:Oats"
 ```
 
 ## How it is made

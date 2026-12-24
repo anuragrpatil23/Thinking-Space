@@ -36,9 +36,14 @@ export function useTypingOnOpenBlock<T extends TypingEditorBlock>({ ready, enabl
   })
   attemptRef.current = () => {
     if (!(asked.current || (wanted.current && enabledRef.current)) || !active.current || !editorThere.current) return
+    const isAsked = asked.current
     wanted.current = false
     asked.current = false
-    if (document.activeElement?.closest(ELSEWHERE)) return
+    const at = document.activeElement
+    // On iOS a keyboard that was closed leaves the page's focus in the editor, and giving it what it has
+    // raises no keyboard. So it lets go first.
+    if (isAsked && at instanceof HTMLElement && at === took.current) at.blur()
+    else if (at?.closest(ELSEWHERE)) return
     editorRef.current?.focus(true)
     took.current = document.activeElement
   }
