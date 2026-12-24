@@ -324,7 +324,7 @@ export default function VaultGraphOrch() {
   // home's FloatingPanel (rounded 14 / border / shadow / solid bg / padding);
   // the header pill toggles it off.
   const activityCard = (
-    <div className="h-full w-full overflow-y-auto overflow-x-hidden rounded-panel border border-border bg-background p-5 shadow-xl">
+    <div className="h-full w-full overflow-y-auto overflow-x-hidden rounded-panel border border-border bg-card p-5 shadow-xl">
       <Suspense
         fallback={
           <LoadingStateBlock bare rows={6} label="Reading the AI activity" />
@@ -342,7 +342,7 @@ export default function VaultGraphOrch() {
 
   // 9) Return JSX
   return (
-    <div ref={hostRef} className="flex h-full min-h-0 flex-col">
+    <div ref={hostRef} data-ltm-corner-paper="page" className="flex h-full min-h-0 flex-col bg-sheet">
       {/* One line: the folders' names and colours are on the graph itself */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2">
         <h1 className="text-reading leading-5 font-semibold">Thinking Space Graph</h1>
@@ -417,7 +417,7 @@ export default function VaultGraphOrch() {
         {/* Toast for a session/day click that mapped to no graph notes. */}
         {notice && (
           <div className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2">
-            <div className="flex items-center gap-2 rounded-panel border border-border bg-background px-3 py-1.5 text-label leading-4 text-muted-foreground shadow-md">
+            <div className="flex items-center gap-2 rounded-panel border border-border bg-card px-3 py-1.5 text-label leading-4 text-muted-foreground shadow-md">
               <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80" aria-hidden="true" />
               {notice}
             </div>
