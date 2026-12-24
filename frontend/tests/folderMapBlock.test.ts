@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   applyFolderMapBlock,
   parseFolderMapBlock,
+  resolveFolderMapAgainstFilesBlock,
 } from '@/services/lego_blocks/units/folderMapBlock'
 
 describe('folderMapBlock — parser', () => {
@@ -148,5 +149,16 @@ describe('folderMapBlock — apply against folder', () => {
       'Growth and technology',
     ])
     expect(out.unmapped).toEqual(['orphan-note'])
+  })
+})
+
+describe('folderMapBlock — a map against the folder\'s files', () => {
+  it('orders the files by the map, the rest after, and loses none', () => {
+    const { orderedFiles, map } = resolveFolderMapAgainstFilesBlock('## First\n- [[b]]\n- [[gone]]\n- [[b]]\n', ['_map.md', 'a.md', 'b.md', 'c.pdf'])
+    expect(orderedFiles).toEqual(['b.md', '_map.md', 'a.md', 'c.pdf'])
+    expect(map).toEqual({
+      sections: [{ title: 'First', entries: [{ file: 'b.md' }, { file: 'gone', missing: true }, { file: 'b.md', duplicate: true }] }],
+      unmapped: ['_map.md', 'a.md', 'c.pdf'],
+    })
   })
 })

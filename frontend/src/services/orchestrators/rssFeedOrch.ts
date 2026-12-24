@@ -1,6 +1,7 @@
 // The feeds, as the app works on them: the sources and groups a person has, the marks they make on an article,
 // and bringing a source up to date. How an article is kept in the vault is rssItemStoreBlock's.
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
 import { isCertainlyMissingBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { fetchRssFeedTextBlock } from '@/services/lego_blocks/integrations/rssFeedFetchBlock'
 import { ensureRssArticleDirBlock, loadStoredRssItemsBlock, purgeOldRssItemsBlock, rssItemPathBlock, streamStoredRssItemsBlock, writeStoredRssItemBlock } from '@/services/lego_blocks/integrations/rssItemStoreBlock'
@@ -286,7 +287,8 @@ export async function updateRssItemMetaOrch(
 /**
  * Moves an RSS article file from the RSS articles dir to a vault folder chosen
  * by the user. All frontmatter (tags, keep, important, link, etc.) is preserved.
- * Returns the new vault-relative path.
+ * Returns the new vault-relative path. Throws, with nothing moved, when the file is
+ * there and cannot be read: what was written in it would go.
  */
 export async function moveRssArticleToVaultOrch(
   item: RssFeedItemBlock,
@@ -295,13 +297,9 @@ export async function moveRssArticleToVaultOrch(
   const fs = getVaultFS()
   const sourcePath = rssItemPathBlock(item.id)
 
-  // Read the stored file; fall back to generating content if not yet persisted.
-  let content: string
-  try {
-    content = await fs.read(sourcePath)
-  } catch {
-    content = serializeRssItemFileBlock(item, item.feedId, new Date().toISOString())
-  }
+  // An article that was never stored is made from what the feed said
+  const content = await readIfThereBlock(fs, sourcePath)
+    ?? serializeRssItemFileBlock(item, item.feedId, new Date().toISOString())
 
   // Build a readable destination filename from the article title.
   const safeTitle = item.title
@@ -312,10 +310,12 @@ export async function moveRssArticleToVaultOrch(
     .replace(/^-|-$/g, '')
     .slice(0, 60) || 'article'
   const shortHash = item.id.split('::')[1]?.slice(0, 6) ?? Date.now().toString(36)
-  const filename = `${safeTitle}-${shortHash}.md`
-  const destPath = destinationFolderPath ? `${destinationFolderPath}/${filename}` : filename
+  // The same article can have been moved here before, and written in since
+  const filename = await findFreeNoteFilenameBlock(destinationFolderPath, `${safeTitle}-${shortHash}.md`)
+  if (!filename) throw new Error('No free name for this article could be found in that folder. Nothing was moved.')
+  const destPath = `${destinationFolderPath}/${filename}`
 
-  await fs.write(destPath, content)
+  await fs.create(destPath, content)
   try { await fs.delete(sourcePath) } catch { /* already gone */ }
 
   return destPath

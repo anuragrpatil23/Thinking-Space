@@ -43,6 +43,15 @@ export function isReadingSource(source: ActivitySource): boolean {
   return READING_SOURCES.has(source)
 }
 
+/** A span where an agent was idle because something it started was running elsewhere (a background job, a download,
+ *  another session). Drawn in the agent view, never counted as working time. */
+export interface AgentWaitSpan {
+  startIso: string
+  endIso: string
+  /** What it was waiting on, in the agent's own words: the launched command's description, or the peer session's name. */
+  label: string
+}
+
 export interface ParsedSession {
   /** Vault-relative path of the source markdown file. */
   path: string
@@ -169,7 +178,7 @@ export interface ParsedSession {
    *  without speech. Shown, never turned into duration. */
   touchIsos?: string[]
   /** Agent windows only: spans the agent spent waiting on something it started. */
-  waits?: import('./nativeAiSessionParserBlock').AgentWaitSpan[]
+  waits?: AgentWaitSpan[]
   /** Agent windows only: when a timer or automation woke it. */
   wakeIsos?: string[]
 }
@@ -523,7 +532,7 @@ export function parseSession(input: ParseInput): ParsedSession | null {
 // auth this morning and bills this afternoon" doesn't.
 //
 // The same threshold splits one JSONL file into active windows in
-// `nativeAiSessionParserBlock` — deliberately one constant, because two copies
+// `transcriptSittingsBlock` — deliberately one constant, because two copies
 // of "what counts as idle" can disagree, and then a file splits into windows
 // that immediately re-merge into one chain (or don't, and nobody can say why).
 export const IDLE_GAP_HOURS = 1

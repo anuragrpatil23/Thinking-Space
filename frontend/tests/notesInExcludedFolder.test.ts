@@ -1,12 +1,13 @@
 import { createDiskVaultBlock, noteText, resetVaultCacheBlock } from './helpers/syncVaultBlock'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { BrowserVaultFS, resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
+import { BrowserVaultFS } from '@/services/lego_blocks/integrations/browserVaultFsBlock'
+import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { deleteDb, getAllLinks, getNodeByPath, getVaultAssetIndexRecords, getVaultFileIndexRecords } from '@/services/lego_blocks/integrations/dbBlock'
 import {
   addSyncExcludedPathPrefix, getSyncSkippedPathPrefixesBlock, getStoredSyncExcludedPathPrefixes, isFolderSyncSkippedBlock, isPathSyncExcluded,
 } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { registerTabDataFoldersBlock, resetTabDataFoldersBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
-import { rewriteMovedPathReferencesOrch } from '@/services/orchestrators/fileSystemOrch'
+import { rewriteMovedPathReferencesOrch } from '@/services/orchestrators/movedPathReferencesOrch'
 import { syncChangedPaths } from '@/services/orchestrators/vaultChangedPathsSyncOrch'
 import { setLastSyncTimestamp, smartSync } from '@/services/orchestrators/vaultSyncOrch'
 

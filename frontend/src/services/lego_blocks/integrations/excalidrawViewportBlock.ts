@@ -1,23 +1,11 @@
 import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 
 // ---------------------------------------------------------------------------
-// Timing constants
+// Constants
 // ---------------------------------------------------------------------------
 
-export const SCENE_CHANGE_EMIT_INTERVAL_MS = 320
-export const SCENE_CHANGE_EMIT_INTERVAL_IOS_MS = 500
-export const SCENE_CHANGE_EMIT_INTERVAL_LARGE_SCENE_MS = 640
-export const SCENE_CHANGE_EMIT_INTERVAL_LARGE_SCENE_IOS_MS = 900
-export const MINIMAP_UPDATE_INTERVAL_MS = 240
-export const MINIMAP_UPDATE_INTERVAL_LARGE_SCENE_MS = 420
-export const MINIMAP_UPDATE_INTERVAL_IOS_MS = 360
-export const MINIMAP_UPDATE_INTERVAL_LARGE_SCENE_IOS_MS = 760
-export const PENCIL_STYLE_UPDATE_INTERVAL_MS = 40
-export const PENCIL_STROKE_WIDTH_DELTA_THRESHOLD = 0.14
-export const PENCIL_OPACITY_DELTA_THRESHOLD = 2
 export const COMPACT_VIEW_MIN_ZOOM = 0.22
 export const VIEW_ANALYSIS_TIMEOUT_MS = 180
-export const ENABLE_NATIVE_PENCIL_PRESSURE_BRIDGE = false
 
 // ---------------------------------------------------------------------------
 // Utility functions
@@ -57,12 +45,6 @@ export function readZoomFromAppState(appState: Record<string, unknown>): number 
   if (typeof zoomValue === 'number' && Number.isFinite(zoomValue)) return zoomValue
   if (typeof appState.zoom === 'number' && Number.isFinite(appState.zoom)) return appState.zoom
   return null
-}
-
-export function readCurrentOpacityFromAppState(appState: Record<string, unknown>): number {
-  const raw = appState.currentItemOpacity
-  if (typeof raw !== 'number' || !Number.isFinite(raw)) return 100
-  return Math.min(100, Math.max(1, Math.round(raw)))
 }
 
 // ---------------------------------------------------------------------------

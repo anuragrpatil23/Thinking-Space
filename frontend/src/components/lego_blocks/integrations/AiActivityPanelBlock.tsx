@@ -37,7 +37,7 @@ import { baseSessionIdBlock } from '@/services/orchestrators/aiLimitShareOrch'
 import { visibleProvidersBlock, type AiLimitsProviderIdBlock } from '@/services/lego_blocks/units/aiLimitsModelBlock'
 // Code-split boundaries: these two pull recharts; keep it out of the startup bundle.
 const AiActivityTrendSectionBlock = lazy(() => import('@/components/lego_blocks/integrations/AiActivityTrendSectionBlock'))
-import AiActivityDayTableBlock from '@/components/lego_blocks/units/AiActivityDayTableBlock'
+import AiActivityDayTableBlock from '@/components/lego_blocks/integrations/AiActivityDayTableBlock'
 import AiActivityDayTimelineBlock from '@/components/lego_blocks/units/AiActivityDayTimelineBlock'
 const ManualSessionEditModalBlock = lazy(() => import('@/components/lego_blocks/integrations/ManualSessionEditModalBlock'))
 const AiActivityAggregateBlock = lazy(() => import('@/components/lego_blocks/units/AiActivityAggregateBlock'))

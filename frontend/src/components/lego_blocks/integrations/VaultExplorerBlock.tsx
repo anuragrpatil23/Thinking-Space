@@ -17,7 +17,7 @@ import UniversalSearchBlock from '@/components/lego_blocks/integrations/Universa
 import ExplorerFileInfoBlock from '@/components/lego_blocks/units/ExplorerFileInfoBlock'
 import ExplorerPathBarBlock from '@/components/lego_blocks/units/ExplorerPathBarBlock'
 import ExplorerGridBlock from '@/components/lego_blocks/integrations/ExplorerGridBlock'
-import { UNIVERSAL_SEARCH_INLINE_FILTER_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
+import { UNIVERSAL_SEARCH_INLINE_FILTER_PRESET_BLOCK } from '@/components/lego_blocks/units/universalSearchPresetBlock'
 import { useExplorerFolderLabelsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFolderLabelsBlock'
 import SearchResultSummaryBlock from '@/components/lego_blocks/units/SearchResultSummaryBlock'
 import { WindowedRowsBlock } from '@/components/lego_blocks/units/WindowedRowsBlock'

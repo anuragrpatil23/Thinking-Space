@@ -1,3 +1,4 @@
+import { dirnameLinkPathBlock, hasExplicitExtensionBlock, joinLinkPathBlock, leafLinkPathBlock, normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
 import { fuzzyMatchScoreBlock } from '@/services/lego_blocks/units/fuzzySearchBlock'
 
 const WIKILINK_TOKEN_PATTERN = /(!)?\[\[([^[\]]+?)\]\]/g
@@ -45,60 +46,15 @@ export interface BuildWikilinkSuggestionsBlockInput {
   limit?: number
 }
 
-function normalizeVaultPath(path: string): string {
-  const sanitized = path.replace(/\\/g, '/').trim()
-  if (!sanitized) return ''
-
-  const parts = sanitized.split('/').filter(Boolean)
-  const stack: string[] = []
-  for (const part of parts) {
-    if (part === '.') continue
-    if (part === '..') {
-      if (stack.length > 0) stack.pop()
-      continue
-    }
-    stack.push(part)
-  }
-  return stack.join('/')
-}
-
-function dirnameOf(path: string): string {
-  const normalized = normalizeVaultPath(path)
-  const idx = normalized.lastIndexOf('/')
-  if (idx < 0) return ''
-  return normalized.slice(0, idx)
-}
-
-function leafOf(path: string): string {
-  const normalized = normalizeVaultPath(path)
-  const idx = normalized.lastIndexOf('/')
-  if (idx < 0) return normalized
-  return normalized.slice(idx + 1)
-}
-
-function joinVaultPath(parent: string, child: string): string {
-  const base = normalizeVaultPath(parent)
-  const relRaw = child.replace(/\\/g, '/').trim()
-  if (!base) return normalizeVaultPath(relRaw)
-  if (!relRaw) return base
-  return normalizeVaultPath(`${base}/${relRaw}`)
-}
-
-function hasExplicitExtension(path: string): boolean {
-  const leaf = leafOf(path)
-  const idx = leaf.lastIndexOf('.')
-  return idx > 0
-}
-
 function stripMarkdownExtension(path: string): string {
   if (path.toLowerCase().endsWith('.md')) return path.slice(0, -3)
   return path
 }
 
 function extensionVariants(path: string): string[] {
-  const normalized = normalizeVaultPath(path)
+  const normalized = normalizeLinkPathBlock(path)
   if (!normalized) return []
-  if (hasExplicitExtension(normalized)) return [normalized]
+  if (hasExplicitExtensionBlock(normalized)) return [normalized]
   return [
     normalized,
     `${normalized}.md`,
@@ -108,7 +64,7 @@ function extensionVariants(path: string): string[] {
 }
 
 function addLookupKey(map: Map<string, Set<string>>, key: string, path: string): void {
-  const normalizedKey = normalizeVaultPath(key).toLowerCase()
+  const normalizedKey = normalizeLinkPathBlock(key).toLowerCase()
   if (!normalizedKey) return
   const existing = map.get(normalizedKey)
   if (existing) {
@@ -135,14 +91,14 @@ function buildCandidateLookup(candidatePaths: string[]): Map<string, Set<string>
 function buildCandidateLookupUncached(candidatePaths: string[]): Map<string, Set<string>> {
   const map = new Map<string, Set<string>>()
   for (const rawPath of candidatePaths) {
-    const path = normalizeVaultPath(rawPath)
+    const path = normalizeLinkPathBlock(rawPath)
     if (!path) continue
     addLookupKey(map, path, path)
 
     const withoutMd = stripMarkdownExtension(path)
     addLookupKey(map, withoutMd, path)
 
-    const fileName = leafOf(path)
+    const fileName = leafLinkPathBlock(path)
     addLookupKey(map, fileName, path)
     addLookupKey(map, stripMarkdownExtension(fileName), path)
   }
@@ -150,8 +106,8 @@ function buildCandidateLookupUncached(candidatePaths: string[]): Map<string, Set
 }
 
 function sharedPathPrefixLength(a: string, b: string): number {
-  const aParts = normalizeVaultPath(a).split('/').filter(Boolean)
-  const bParts = normalizeVaultPath(b).split('/').filter(Boolean)
+  const aParts = normalizeLinkPathBlock(a).split('/').filter(Boolean)
+  const bParts = normalizeLinkPathBlock(b).split('/').filter(Boolean)
   const len = Math.min(aParts.length, bParts.length)
   let shared = 0
   for (let i = 0; i < len; i += 1) {
@@ -163,10 +119,10 @@ function sharedPathPrefixLength(a: string, b: string): number {
 
 function chooseBestCandidate(paths: string[], currentPath: string): string {
   if (paths.length <= 1) return paths[0] ?? ''
-  const currentDir = dirnameOf(currentPath)
+  const currentDir = dirnameLinkPathBlock(currentPath)
   return [...paths].sort((a, b) => {
-    const dirA = dirnameOf(a)
-    const dirB = dirnameOf(b)
+    const dirA = dirnameLinkPathBlock(a)
+    const dirB = dirnameLinkPathBlock(b)
     const sameDirA = dirA.toLowerCase() === currentDir.toLowerCase() ? 0 : 1
     const sameDirB = dirB.toLowerCase() === currentDir.toLowerCase() ? 0 : 1
     if (sameDirA !== sameDirB) return sameDirA - sameDirB
@@ -310,14 +266,14 @@ export function splitTextByWikilinksBlock(text: string): WikilinkTextTokenBlock[
 }
 
 export function toObsidianWikilinkTargetBlock(path: string): string {
-  return stripMarkdownExtension(normalizeVaultPath(path))
+  return stripMarkdownExtension(normalizeLinkPathBlock(path))
 }
 
 export function deriveWikilinkLabelBlock(target: string, alias: string | null): string {
   if (alias && alias.trim()) return alias.trim()
   const parsed = parseWikilinkTargetBlock(target)
   if (parsed.path) {
-    const leaf = stripMarkdownExtension(leafOf(parsed.path))
+    const leaf = stripMarkdownExtension(leafLinkPathBlock(parsed.path))
     if (parsed.heading) return `${leaf} > ${parsed.heading}`
     if (parsed.blockRef) return `${leaf} > ^${parsed.blockRef}`
     return leaf
@@ -354,14 +310,14 @@ export function resolveWikilinkPathBlock(
   const parsed = parseWikilinkTargetBlock(input.target)
   if (!parsed.path) {
     return {
-      path: normalizeVaultPath(input.currentPath) || null,
+      path: normalizeLinkPathBlock(input.currentPath) || null,
       heading: parsed.heading,
       blockRef: parsed.blockRef,
     }
   }
 
   const lookup = buildCandidateLookup(input.candidatePaths)
-  const currentDir = dirnameOf(input.currentPath)
+  const currentDir = dirnameLinkPathBlock(input.currentPath)
   const hasRelativePrefix = parsed.path.startsWith('./') || parsed.path.startsWith('../')
   const hasSlash = parsed.path.includes('/')
 
@@ -373,12 +329,12 @@ export function resolveWikilinkPathBlock(
   }
 
   if (hasRelativePrefix) {
-    appendVariants(joinVaultPath(currentDir, parsed.path))
+    appendVariants(joinLinkPathBlock(currentDir, parsed.path))
   } else if (hasSlash) {
     appendVariants(parsed.path)
-    appendVariants(joinVaultPath(currentDir, parsed.path))
+    appendVariants(joinLinkPathBlock(currentDir, parsed.path))
   } else {
-    appendVariants(joinVaultPath(currentDir, parsed.path))
+    appendVariants(joinLinkPathBlock(currentDir, parsed.path))
     appendVariants(parsed.path)
   }
 
@@ -403,19 +359,19 @@ export function resolveWikilinkPathBlock(
 export function buildWikilinkSuggestionsBlock(
   input: BuildWikilinkSuggestionsBlockInput,
 ): WikilinkSuggestionBlock[] {
-  const currentDir = dirnameOf(input.currentPath)
+  const currentDir = dirnameLinkPathBlock(input.currentPath)
   const query = input.query.trim()
   const maxItems = input.limit ?? 40
 
   const ranked: WikilinkSuggestionBlock[] = []
   for (const rawPath of input.candidatePaths) {
-    const normalizedPath = normalizeVaultPath(rawPath)
+    const normalizedPath = normalizeLinkPathBlock(rawPath)
     if (!normalizedPath) continue
 
     const target = toObsidianWikilinkTargetBlock(normalizedPath)
     if (!target) continue
 
-    const baseName = stripMarkdownExtension(leafOf(normalizedPath))
+    const baseName = stripMarkdownExtension(leafLinkPathBlock(normalizedPath))
     const targetScore = fuzzyMatchScoreBlock(query, target)
     const baseScore = fuzzyMatchScoreBlock(query, baseName)
     const bestTextScore = query
@@ -423,7 +379,7 @@ export function buildWikilinkSuggestionsBlock(
       : 0
     if (query && bestTextScore < 0) continue
 
-    const candidateDir = dirnameOf(normalizedPath)
+    const candidateDir = dirnameLinkPathBlock(normalizedPath)
     const sameDirBonus = candidateDir.toLowerCase() === currentDir.toLowerCase() ? 4 : 0
     const sharedPrefixBonus = sharedPathPrefixLength(currentDir, candidateDir) * 0.55
     const score = bestTextScore + sameDirBonus + sharedPrefixBonus

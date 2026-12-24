@@ -136,7 +136,7 @@ async function seedVault(page, files) {
       }
     }, { batch: files.slice(at, at + BATCH), first: at === 0 })
   }
-  // The same database, store and key fsBlock.ts keeps a picked folder under.
+  // The same database, store and key browserVaultFsBlock.ts keeps a picked folder under.
   await page.evaluate(async () => {
     const vault = await (await navigator.storage.getDirectory()).getDirectoryHandle('look-vault')
     await new Promise((res, rej) => {

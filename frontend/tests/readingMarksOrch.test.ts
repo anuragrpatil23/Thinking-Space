@@ -202,4 +202,26 @@ describe('readingMarksOrch', () => {
     expect([...files].some(([name, text]) => name.startsWith(`${path}.damaged-`) && text.includes('"old"'))).toBe(true)
     expect(Object.keys(onDisk(source.id, 'aaaaaa.json')!.marks)).toEqual(['new'])
   })
+
+  it('writes back what a later version put in the file', async () => {
+    const source = freshSource()
+    const path = `reading/highlights/${source.id}/aaaaaa.json`
+    files.set(path, JSON.stringify({ v: 1, source: { ...source, isbn: '1' }, folded: true, marks: { old: { ...mark(), stars: 3 }, drawn: { kind: 'shape', upd: 1 } } }))
+    const session = openReadingMarksOrch(source)
+    await session.ready
+    session.put('new', mark())
+    await session.flush()
+    expect(JSON.parse(files.get(path)!)).toMatchObject({ source: { isbn: '1' }, folded: true, marks: { old: { stars: 3 }, drawn: { kind: 'shape' }, new: { quote: 'q' } } })
+  })
+
+  it('takes a file whose marks are something else for damaged, not for empty', async () => {
+    const source = freshSource()
+    const path = `reading/highlights/${source.id}/aaaaaa.json`
+    files.set(path, JSON.stringify({ v: 1, source, marks: [mark({ quote: 'old' })] }))
+    const session = openReadingMarksOrch(source)
+    await session.ready
+    session.put('new', mark())
+    await session.flush()
+    expect([...files].some(([name, text]) => name.startsWith(`${path}.damaged-`) && text.includes('"old"'))).toBe(true)
+  })
 })

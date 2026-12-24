@@ -1,175 +1,22 @@
-// Parse a Claude Code or Codex JSONL transcript (from the native CLI session
-// stores under ~/.claude/projects or ~/.codex/sessions) into our shared
-// ParsedSession shape.
-//
-// Both formats are JSONL — one JSON object per line. Differences:
-//   - Claude Code: every event carries `cwd`, `sessionId`, `timestamp`, plus
-//     `type: "user" | "assistant" | "file-history-snapshot" | ...`. User events
-//     have `message.content` (string or array of typed blocks).
-//   - Codex: first line is `type: "session_meta"` with `payload.{id,cwd,timestamp}`.
-//     Subsequent events have `type: "response_item" | "event_msg" | ...` and a
-//     `payload` whose `role` indicates user/assistant when applicable.
-//
-// We classify project directly from `cwd` (no heuristics needed — cwd is gold):
-// the project is the working directory's folder name. Nothing user-specific in
-// code; renames/merges happen post-parse via the user's mapping rules.
+// Parses a Claude Code or Codex transcript (JSONL, from ~/.claude/projects or ~/.codex/sessions) into one
+// ParsedSession per sitting. The lines go into a record (claudeTranscriptLineBlock, codexTranscriptLineBlock), the
+// record is cut into sittings (transcriptSittingsBlock), and here each sitting becomes a row.
 
-import type {
-  ActivitySource,
-  ParsedSession,
-  SessionTokens,
-} from '@/services/lego_blocks/units/aiActivityParserBlock'
-import { IDLE_GAP_MS } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import { autoInferProjectFromPathBlock } from '@/services/lego_blocks/units/aiActivityMappingBlock'
+import { claudeLinesBlock } from '@/services/lego_blocks/units/claudeTranscriptLineBlock'
+import { codexLinesBlock } from '@/services/lego_blocks/units/codexTranscriptLineBlock'
+import { emptyScan, ingestUserBody, isAutoCommit, isTelegram } from '@/services/lego_blocks/units/nativeAiUserMessageScanBlock'
 import {
   claudeSpendSeriesForWindowBlock,
   codexLimitReadingsForWindowBlock,
 } from '@/services/lego_blocks/units/sessionSpendSeriesBlock'
-import { autoInferProjectFromPathBlock } from '@/services/lego_blocks/units/aiActivityMappingBlock'
-import {
-  actorOfAuthorBlock,
-  classifyUserTurnBlock,
-  extractAutomationIdBlock,
-  isSpawnedKickoffBlock,
-  isTaskNotificationBlock,
-  isWorkAuthorBlock,
-  resolveAuthorshipBlock,
-  type TurnAuthor,
-  type TurnFlags,
-} from '@/services/lego_blocks/units/sessionAuthorshipBlock'
-
-import { NIGHT_BREAK_MS, writingRunsBlock } from '@/services/lego_blocks/units/wakingDayBlock'
-import { emptyScan, ingestUserBody, isAutoCommit, isTelegram } from '@/services/lego_blocks/units/nativeAiUserMessageScanBlock'
-import {
-  readCodexRateLimitsBlock,
-  type CodexLimitReadingBlock,
-} from '@/services/lego_blocks/units/aiLimitShareBlock'
+import { emptyTranscriptRecordBlock, type TranscriptEventBlock, type TranscriptRecordBlock } from '@/services/lego_blocks/units/transcriptRecordBlock'
+import { actorOfTurnBlock, personSpokeBlock, transcriptSittingsBlock, type TranscriptSittingsBlock } from '@/services/lego_blocks/units/transcriptSittingsBlock'
+import { claudeSpentBlock, codexSpentBlock } from '@/services/lego_blocks/units/transcriptSpendBlock'
+import { writingRunsBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 
 export type NativeSource = 'claude' | 'codex'
-
-/** Bucket for usage whose transcript line carried no model id. Filed under a
- *  key that no price rule can match, so the tokens still appear in the total
- *  and the cost is honestly reported as unpriced — rather than being dropped
- *  (undercount) or folded into whichever model happened to be nearby. */
-export const UNKNOWN_MODEL_KEY = '(unknown model)'
-
-/** Classify an absolute cwd path into a project bucket. */
-function classifyCwd(cwd: string): string {
-  if (!cwd) return '<unknown>'
-  return autoInferProjectFromPathBlock(cwd) ?? '<unknown>'
-}
-
-/** One response's `usage` as our buckets. The cache writes' lifetime is in a
- *  nested object: 1-hour writes cost 2.0x input, 5-minute ones 1.25x. Without
- *  it, sessions on the 1h cache were underbilled by ~40%. */
-function claudeUsageTokens(usage: Record<string, unknown>): SessionTokens {
-  const detail = usage.cache_creation as Record<string, unknown> | undefined
-  return {
-    input: numericField(usage, 'input_tokens'),
-    output: numericField(usage, 'output_tokens'),
-    cacheRead: numericField(usage, 'cache_read_input_tokens'),
-    cacheCreation: numericField(usage, 'cache_creation_input_tokens'),
-    cacheCreation1h: detail ? numericField(detail, 'ephemeral_1h_input_tokens') : 0,
-  }
-}
-
-function largerTokens(a: SessionTokens, b: SessionTokens): SessionTokens {
-  return {
-    input: Math.max(a.input, b.input),
-    output: Math.max(a.output, b.output),
-    cacheRead: Math.max(a.cacheRead, b.cacheRead),
-    cacheCreation: Math.max(a.cacheCreation, b.cacheCreation),
-    cacheCreation1h: Math.max(a.cacheCreation1h ?? 0, b.cacheCreation1h ?? 0),
-  }
-}
-
-function numericField(obj: Record<string, unknown>, key: string): number {
-  const v = obj[key]
-  return typeof v === 'number' && Number.isFinite(v) ? v : 0
-}
-
-/** Pull the displayable string content out of a Claude or Codex message body,
- *  which can be a plain string or an array of typed content blocks. Codex uses
- *  `input_text` / `output_text` block types; Claude uses `text`. Tool results,
- *  images, etc. are skipped. */
-function flattenContent(content: unknown): string {
-  if (typeof content === 'string') return content
-  if (!Array.isArray(content)) return ''
-  const parts: string[] = []
-  for (const block of content) {
-    if (typeof block === 'string') {
-      parts.push(block)
-    } else if (block && typeof block === 'object') {
-      const b = block as Record<string, unknown>
-      // Lower-cased because Codex's `item_completed` blocks spell the same
-      // type with a capital (`Text`) while its response_items use `input_text`.
-      const bt = typeof b.type === 'string' ? b.type.toLowerCase() : ''
-      if ((bt === 'text' || bt === 'input_text' || bt === 'output_text') &&
-          typeof b.text === 'string') {
-        parts.push(b.text)
-      }
-      // skip tool_result, image, function_call, reasoning, etc.
-    }
-  }
-  return parts.join('\n')
-}
-
-/** Tool names whose `input.file_path` (or `notebook_path`) names a file the
- *  session wrote — the file-edit provenance behind the vault-graph session
- *  lens. Reads and other tools don't mutate notes, so they're ignored. */
-const FILE_EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
-
-/** Resolve a tool-call path to absolute form. Claude Code writes absolute
- *  `file_path`s in practice; the relative branch is belt-and-braces so a rare
- *  relative path doesn't silently drop (it's joined against the session cwd). */
-function resolveEditPath(raw: string, cwd: string): string {
-  if (raw.startsWith('/') || /^[A-Za-z]:[\\/]/.test(raw)) return raw
-  if (cwd) return `${cwd.replace(/\/+$/, '')}/${raw.replace(/^\.\//, '')}`
-  return raw
-}
-
-/** Pull absolute file paths out of an assistant message's `tool_use` blocks —
- *  only the mutating tools (Edit/Write/MultiEdit/NotebookEdit) count. Returns
- *  [] for message bodies that carry no file edits. */
-function extractEditedPaths(content: unknown, cwd: string): string[] {
-  if (!Array.isArray(content)) return []
-  const out: string[] = []
-  for (const block of content) {
-    if (!block || typeof block !== 'object') continue
-    const b = block as Record<string, unknown>
-    if (b.type !== 'tool_use' || typeof b.name !== 'string') continue
-    if (!FILE_EDIT_TOOLS.has(b.name)) continue
-    const input = b.input as Record<string, unknown> | undefined
-    if (!input) continue
-    const raw =
-      (typeof input.file_path === 'string' && input.file_path) ||
-      (typeof input.notebook_path === 'string' && input.notebook_path) ||
-      ''
-    if (raw) out.push(resolveEditPath(raw, cwd))
-  }
-  return out
-}
-
-/** Waits shorter than this are just the pace of work, not a hand-off. */
-const MIN_WAIT_MS = 2 * 60_000
-
-/** A span where an agent was idle because something it started was running
- *  elsewhere — a background job, a download, another session. Drawn in the
- *  agent view, never counted as working time. */
-export interface AgentWaitSpan {
-  startIso: string
-  endIso: string
-  /** What it was waiting on, in the agent's own words: the launched command's
-   *  description, or the peer session's name. */
-  label: string
-}
-
-/** First line of a tool_use's own description of itself, for a wait label. */
-function launchLabel(input: Record<string, unknown> | undefined): string {
-  if (!input) return 'background task'
-  const pick = (k: string) => (typeof input[k] === 'string' ? (input[k] as string).trim() : '')
-  const raw = pick('description') || pick('command') || pick('prompt') || 'background task'
-  return raw.split('\n')[0].slice(0, 80)
-}
 
 interface ParseEnvelope {
   source: NativeSource
@@ -183,67 +30,12 @@ interface ParseEnvelope {
    *  `isSpawnedKickoffBlock`). The `[spawned-by:` tag needs no entry here. */
   spawnKickoffPatterns?: readonly string[]
 }
+type FileBlock = Omit<ParseEnvelope, 'text'>
 
-/** Within a single session file, split into separate "active windows" wherever
- *  consecutive conversation events are this far apart. A 1h+ silence is almost
- *  always "stopped working, came back later" — counting it as one sitting
- *  inflates duration in the day table.
- *
- *  This is the same threshold `buildChains` uses to decide whether two sessions
- *  belong to one chain, and it is deliberately the same constant: a file that
- *  splits into windows here and re-merges into one chain there (or the reverse)
- *  means the two copies have drifted, and nothing in the UI would say so. */
-const WINDOW_GAP_MS = IDLE_GAP_MS
+const UUID_RE = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i
+const isoOf = (ms: number) => new Date(ms).toISOString()
 
-/** Cap on a single inter-event gap when summing *active* duration. Windowing
- *  already removes 1h+ idle, but a 40-minute gap inside one sitting is still
- *  mostly you doing something else, and wall-clock start→end counts it in full.
- *  Active duration sums each consecutive gap clamped to this cap, so a long
- *  pause contributes a bounded sliver rather than its whole length. This is the
- *  honest input to the density sparkline, whose entire job is "how much work
- *  happened" — not "how long was the tab open". */
-const ACTIVE_GAP_CAP_MS = 5 * 60_000
-
-/** Sum of consecutive event gaps, each clamped to ACTIVE_GAP_CAP_MS. A window
- *  of one event has no gaps and therefore zero active duration. */
-function activeDurationOfWindow(win: ConvEvent[]): number {
-  let active = 0
-  for (let i = 1; i < win.length; i++) {
-    active += Math.min(win[i].ts - win[i - 1].ts, ACTIVE_GAP_CAP_MS)
-  }
-  return active
-}
-
-interface ConvEvent {
-  ts: number          // unix ms
-  isUser: boolean
-  body: string        // user message body (empty for assistant events)
-  /** The event's own id, when the source emits one (Claude Code puts a `uuid`
-   *  on every event; Codex does not). Used to anchor a window's identity to the
-   *  message it starts with — see `winSessionId` below. */
-  uid?: string
-  /** Which Codex event shape produced this user turn: the legacy flat
-   *  `user_message` event_msg or the current `item_completed` one. Only set for
-   *  user turns, and only used to drop the older shape when both are present. */
-  stream?: 'legacy' | 'item'
-  /** Transcript flags that inform authorship. Claude Code only; Codex has none. */
-  flags?: TurnFlags
-  /** Who caused this event. Filled by `resolveAuthorshipBlock` after sorting —
-   *  it is a property of the *stream*, not of the line, so it cannot be decided
-   *  while reading events one at a time. */
-  author?: TurnAuthor
-  /** Said in another session, and here only because this one was forked from it. */
-  copied?: boolean
-  /** The automation that fired this turn, when it names one. */
-  automationId?: string
-}
-
-/**
- * Parse a JSONL session file into one ParsedSession per active window. A file
- * with a long idle gap (>WINDOW_GAP_MS between consecutive conversation
- * events) becomes multiple entries: `path` (window 0), `path#w1`, `path#w2`...
- * Returns [] when the file has no recognisable events.
- */
+/** The transcript's sittings, a row each: `path`, `path#w1`, `path#w2`… Empty when it has no recognisable events. */
 export function parseNativeAiSession(env: ParseEnvelope): ParsedSession[] {
   const parse = startNativeAiSessionParseBlock(env)
   for (const raw of env.text.split('\n')) parse.line(raw)
@@ -254,733 +46,125 @@ export function parseNativeAiSession(env: ParseEnvelope): ParsedSession[] {
  * The same parse, fed a line at a time, so a transcript never has to be held whole: `line` takes each
  * line of the file in order (as `text.split('\n')` gives them), `finish` returns what `parseNativeAiSession`
  * would for the text so far, and more lines may follow it. Fed the same lines, it gives the same answer.
+ *
+ * ⚠ The rows are cached against the file's time, which says nothing about this code. Changing anything they hold
+ * needs a new CACHE_VERSION in `aiActivityCacheBlock`, or every cached row stays as it was.
  */
-export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>): { line: (raw: string) => void; finish: () => ParsedSession[] } {
-
-  let cwd = ''
-  let sessionId = ''
-  let model: string | undefined
-  let aiTitle: string | null = null
-  // The session's own name (`claude -n <name>`, or `/rename`). Claude Code
-  // writes it as `agent-name` and/or `custom-title`; the last one of either
-  // wins, with `agent-name` preferred when both are present.
-  let agentName: string | undefined
-  let customTitle: string | undefined
-  // Claude usage is per-turn — we sum. Codex emits running totals — we take last.
-  //
-  // One API response can be written as SEVERAL assistant lines (a `thinking`
-  // block and a `tool_use` block land on separate lines), each with a `usage`
-  // object for that one response. Summing per line counts the same tokens once
-  // per content block (~1.8x), so there is one sample per response, keyed on
-  // `requestId` (or the message id). An early line can carry the count as it stood
-  // then, so the sample keeps the largest number each bucket reached.
-  const usageByKey = new Map<string, { tokens: SessionTokens }>()
-  let codexTotals: SessionTokens | null = null
-
-  // File-edit provenance: (timestamp, absolute path) of every note the session
-  // wrote, so we can attribute exact vault notes to each window below.
-  const fileEdits: Array<{ ts: number; path: string }> = []
-
-  // Timestamped usage samples, so tokens can be attributed to the window that
-  // actually spent them. Claude tags each assistant turn with its own
-  // incremental usage; Codex emits a running total. Both are kept with their
-  // timestamp and reduced per window below — the same shape `fileEdits` already
-  // uses to attribute writes.
-  const claudeUsage: Array<{ ts: number; model?: string; tokens: SessionTokens }> = []
-  const codexSamples: Array<{ ts: number; model?: string; totals: SessionTokens }> = []
-  // Codex writes the account's session and weekly limit percentages onto every
-  // `token_count` event. Kept with the running token total beside them, so the
-  // limit-share ledger can tell which session was spending when a meter moved.
-  const codexLimitReadings: CodexLimitReadingBlock[] = []
-  let codexRunningTokens = 0
-
-  // Presence without speech: a person approving a permission prompt. Claude
-  // Code writes `permissionDecision.source: "user_*"` on the tool result; the
-  // click happened when the tool was REQUESTED, so it is timed by the
-  // assistant event that asked (`sourceToolAssistantUUID`), not by the result,
-  // which can land an hour later when the tool was a download.
-  const assistantTsByUuid = new Map<string, number>()
-  const touchTimes: number[] = []
-  // Background launches (tool_use id → when and what), closed by the
-  // `<task-notification>` that names the same tool_use id.
-  const launches = new Map<string, { ts: number; label: string }>()
-  const taskWaits: Array<{ start: number; end: number; label: string }> = []
-
-  // A forked session's file opens with a copy of the session it left. Claude Code
-  // marks each copied response with the session that made it (`requestSessionId`):
-  // events up to the last marked one are read for authorship, counted nowhere.
-  let copiedEvents = 0
-  let copyOpen = false
-
-  const heard: ConvEvent[] = []
-  const recordConv = (
-    tsStr: string,
-    isUser: boolean,
-    body: string,
-    uid?: string,
-    stream?: 'legacy' | 'item',
-    flags?: TurnFlags,
-  ): void => {
-    if (!tsStr) return
-    const ms = Date.parse(tsStr)
-    if (!Number.isFinite(ms)) return
-    heard.push({ ts: ms, isUser, body, uid, stream, flags })
-  }
-
-  const line = (raw: string): void => {
-    if (!raw) return
-    let evt: Record<string, unknown>
-    try {
-      evt = JSON.parse(raw) as Record<string, unknown>
-    } catch {
-      return
-    }
-    const type = String(evt.type ?? '')
-    const ts = typeof evt.timestamp === 'string' ? evt.timestamp : ''
-
-    // ── Claude Code event shape ─────────────────────────────────────────────
-    if (env.source === 'claude') {
-      if (!cwd && typeof evt.cwd === 'string') cwd = evt.cwd
-      if (!sessionId && typeof evt.sessionId === 'string') sessionId = evt.sessionId
-      // Untimestamped and session-wide: every window of the file shares it.
-      if (type === 'ai-title' && typeof evt.aiTitle === 'string' && evt.aiTitle.trim()) {
-        aiTitle = evt.aiTitle.trim()
-      }
-      if (type === 'agent-name' && typeof evt.agentName === 'string' && evt.agentName.trim()) {
-        agentName = evt.agentName.trim()
-      }
-      if (type === 'custom-title' && typeof evt.customTitle === 'string' && evt.customTitle.trim()) {
-        customTitle = evt.customTitle.trim()
-      }
-
-      if (type === 'user') {
-        const message = evt.message as Record<string, unknown> | undefined
-        const content = message ? message.content : undefined
-        const body = flattenContent(content)
-        // `flattenContent` drops tool_result blocks, so a tool result arrives
-        // here with an empty body — and still becomes an `isUser` event. That
-        // is fine (it is a real event on the clock) as long as authorship reads
-        // it as a continuation rather than as the human speaking.
-        recordConv(ts, true, body, typeof evt.uuid === 'string' ? evt.uuid : undefined, undefined, {
-          isSidechain: evt.isSidechain === true,
-          isMeta: evt.isMeta === true,
-          ...(typeof evt.turnOrigin === 'string' ? { turnOrigin: evt.turnOrigin } : {}),
-          ...(evt.isCompactSummary === true ? { isCompactSummary: true } : {}),
-        })
-        if (copyOpen && !body.trim()) copiedEvents = heard.length
-        else copyOpen = false
-        const decision = evt.permissionDecision as Record<string, unknown> | undefined
-        if (decision && typeof decision.source === 'string' && decision.source.startsWith('user')) {
-          const asker =
-            typeof evt.sourceToolAssistantUUID === 'string'
-              ? assistantTsByUuid.get(evt.sourceToolAssistantUUID)
-              : undefined
-          const at = asker ?? Date.parse(ts)
-          if (Number.isFinite(at)) touchTimes.push(at)
-        }
-        if (isTaskNotificationBlock(body)) {
-          const id = /<tool-use-id>\s*([^<\s]+)\s*<\/tool-use-id>/.exec(body)?.[1]
-          const launch = id ? launches.get(id) : undefined
-          const end = Date.parse(ts)
-          if (launch && Number.isFinite(end)) {
-            taskWaits.push({ start: launch.ts, end, label: launch.label })
-            launches.delete(id!)
-          }
-        }
-      }
-      if (type === 'assistant') {
-        const copied =
-          typeof evt.requestSessionId === 'string' && evt.requestSessionId !== '' && evt.requestSessionId !== evt.sessionId
-        const message = evt.message as Record<string, unknown> | undefined
-        if (message && typeof message.model === 'string') model = message.model
-        const usage = message ? (message.usage as Record<string, unknown> | undefined) : undefined
-        const usageKey =
-          typeof evt.requestId === 'string' && evt.requestId
-            ? evt.requestId
-            : typeof message?.id === 'string' && message.id
-              ? (message.id as string)
-              : undefined
-        const usageMs = Date.parse(ts)
-        if (usage && !copied && Number.isFinite(usageMs)) {
-          const tokens = claudeUsageTokens(usage)
-          const counted = usageKey !== undefined ? usageByKey.get(usageKey) : undefined
-          if (counted) counted.tokens = largerTokens(counted.tokens, tokens)
-          else {
-            // The model on THIS response, not the session's last — a Haiku
-            // subagent turn must not be priced at the coordinator's rate.
-            const sample = { ts: usageMs, model: typeof message?.model === 'string' ? message.model : undefined, tokens }
-            claudeUsage.push(sample)
-            if (usageKey !== undefined) usageByKey.set(usageKey, sample)
-          }
-        }
-        const askedMs = Date.parse(ts)
-        if (Number.isFinite(askedMs)) {
-          if (typeof evt.uuid === 'string') assistantTsByUuid.set(evt.uuid, askedMs)
-          if (Array.isArray(message?.content)) {
-            for (const block of message!.content as unknown[]) {
-              const b = block as Record<string, unknown> | null
-              if (!b || b.type !== 'tool_use' || typeof b.id !== 'string') continue
-              const input = b.input as Record<string, unknown> | undefined
-              // Only launches that report back by notification can close a wait.
-              if (input?.run_in_background === true || b.name === 'Agent' || b.name === 'Task') {
-                launches.set(b.id, { ts: askedMs, label: launchLabel(input) })
-              }
-            }
-          }
-        }
-        const editPaths = extractEditedPaths(message?.content, cwd)
-        if (editPaths.length > 0 && !copied) {
-          const editMs = Date.parse(ts)
-          if (Number.isFinite(editMs)) {
-            for (const p of editPaths) fileEdits.push({ ts: editMs, path: p })
-          }
-        }
-        recordConv(ts, false, '', typeof evt.uuid === 'string' ? evt.uuid : undefined)
-        copyOpen = copied
-        if (copied) copiedEvents = heard.length
-      }
-    }
-
-    // ── Codex event shape ───────────────────────────────────────────────────
-    if (env.source === 'codex') {
-      const payload = (evt.payload as Record<string, unknown> | undefined) ?? {}
-      if (type === 'session_meta') {
-        if (typeof payload.cwd === 'string') cwd = payload.cwd
-        if (typeof payload.id === 'string') sessionId = payload.id
+export function startNativeAiSessionParseBlock(env: FileBlock): { line: (raw: string) => void; finish: () => ParsedSession[] } {
+  const record = emptyTranscriptRecordBlock()
+  const take = env.source === 'claude' ? claudeLinesBlock(record) : codexLinesBlock(record)
+  return {
+    line(raw) {
+      if (!raw) return
+      let event: Record<string, unknown>
+      try {
+        event = JSON.parse(raw) as Record<string, unknown>
+      } catch {
         return
       }
-      if (type === 'turn_context' && typeof payload.model === 'string') {
-        model = payload.model
-      }
-      if (type === 'event_msg') {
-        const ep = payload as Record<string, unknown>
-        if (ep.type === 'token_count') {
-          const info = ep.info as Record<string, unknown> | undefined
-          const total = info?.total_token_usage as Record<string, unknown> | undefined
-          if (total) {
-            // Codex semantics differ from Claude:
-            //   - `input_tokens` is the TOTAL input including cache hits
-            //     (Claude's `input_tokens` is fresh-only with cache as a sibling).
-            //   - `cached_input_tokens` is a SUBSET of `input_tokens`.
-            //   - `reasoning_output_tokens` is a SUBSET of `output_tokens`, not
-            //     a sibling of it. Verified against every token_count sample on
-            //     disk (50,724/50,724): `total_tokens == input + output`, with
-            //     reasoning never appearing in that sum. Adding the two inflated
-            //     Codex output — the expensive bucket — by 1.44x.
-            // We normalize to Claude's disjoint-bucket convention so the shared
-            // cost math (estimateCostUsd) doesn't double-count cache reads.
-            const totalInput = numericField(total, 'input_tokens')
-            const cached = numericField(total, 'cached_input_tokens')
-            const freshInput = Math.max(0, totalInput - cached)
-            const output = numericField(total, 'output_tokens')
-            // Running totals — overwrite each time so we end with the last seen.
-            codexTotals = {
-              input: freshInput,
-              output,
-              cacheRead: cached,
-              cacheCreation: 0, // Codex doesn't split out cache creation
-            }
-            codexRunningTokens = totalInput + output
-            const sampleMs = Date.parse(ts)
-            if (Number.isFinite(sampleMs)) {
-              codexSamples.push({ ts: sampleMs, model: model, totals: codexTotals })
-            }
-          }
-          // Outside the `total` guard on purpose: the limits are reported even
-          // on an event that carries no usage.
-          const limits = readCodexRateLimitsBlock(ep.rate_limits)
-          const limitsMs = Date.parse(ts)
-          if (limits && Number.isFinite(limitsMs)) {
-            codexLimitReadings.push([
-              Math.floor(limitsMs / 1000),
-              limits.session,
-              limits.sessionResetsAt,
-              limits.weekly,
-              limits.weeklyResetsAt,
-              codexRunningTokens,
-            ])
-          }
-        }
-      }
-      // Only actual conversation events count toward windowing. Background
-      // emissions (`token_count`, `turn_context`, `task_started/complete`) fire
-      // at idle moments and would mask a real user-side gap.
-      //
-      // Codex emits the *same* user/assistant turn twice — once as a
-      // `response_item` with role and structured content, and again as an
-      // `event_msg` carrying the turn on its own. We use the event_msg form as
-      // the canonical body source (cleaner text, free of wrappers like
-      // <environment_context>) and treat response_item as windowing-only so
-      // `userMsgCount` doesn't double.
-      //
-      // That event_msg has two shapes. Older CLIs wrote a flat
-      // `{type: 'user_message', message: '...'}`; Codex ~0.147 replaced it with
-      // `{type: 'item_completed', item: {type: 'UserMessage', content: [...]}}`.
-      // Reading only the old one is why every recently recorded Codex session
-      // parsed as zero user messages, took `(no user message)` as its topic, and
-      // was skipped by the digest (which won't spend a model call on a session
-      // whose own message count says there is nothing to summarise).
-      const payloadType = String((payload as Record<string, unknown>).type ?? '')
-      const completedItem =
-        type === 'event_msg' && payloadType === 'item_completed'
-          ? (payload.item as Record<string, unknown> | undefined)
-          : undefined
-      const itemType =
-        completedItem && typeof completedItem.type === 'string' ? completedItem.type : ''
-      const isUserItem = itemType === 'UserMessage'
-      const isAgentItem = itemType === 'AgentMessage'
-      const isUserEventMsg = type === 'event_msg' && payloadType === 'user_message'
-      const isAgentEventMsg = type === 'event_msg' && payloadType === 'agent_message'
-      const isUserResponseItem =
-        type === 'response_item' &&
-        payloadType === 'message' &&
-        typeof payload.role === 'string' &&
-        payload.role === 'user'
-      const isAgentResponseItem =
-        type === 'response_item' &&
-        payloadType === 'message' &&
-        typeof payload.role === 'string' &&
-        payload.role === 'assistant'
-      const isUser = isUserEventMsg || isUserItem || isUserResponseItem
-      const isAgent = isAgentEventMsg || isAgentItem || isAgentResponseItem
-      if (ts && (isUser || isAgent)) {
-        let body = ''
-        // Only ingest body from the event_msg forms — they're the canonical
-        // user-input shape. response_item user messages carry env-context
-        // wrappers we'd otherwise dedupe out, and they'd double the count.
-        if (isUserItem) {
-          body = flattenContent(completedItem?.content)
-        } else if (isUserEventMsg) {
-          if (typeof payload.message === 'string') body = payload.message
-          else if (typeof payload.text === 'string') body = payload.text
-          else if (Array.isArray(payload.content)) body = flattenContent(payload.content)
-          else if (typeof payload.content === 'string') body = payload.content
-        }
-        recordConv(
-          ts,
-          isUserEventMsg || isUserItem,
-          body,
-          undefined,
-          isUserItem ? 'item' : isUserEventMsg ? 'legacy' : undefined,
-        )
-      }
-    }
+      take(event)
+    },
+    finish() {
+      record.sessionId ||= UUID_RE.exec(env.relPath.split('/').pop() ?? '')?.[1] ?? ''
+      if (!record.sessionId || record.events.length === 0) return []
+      const cut = transcriptSittingsBlock(record, env.spawnKickoffPatterns)
+      return cut.sittings.map((_, index) => rowOf(env, record, cut, index))
+    },
   }
+}
 
-  const finish = (): ParsedSession[] => {
-    const convEvents = heard.map(event => ({ ...event })) // copies: what follows sorts and marks them, and more lines may come
-    // Fall back to filename-derived sessionId if the file didn't yield one.
-    if (!sessionId) {
-      const base = env.relPath.split('/').pop() ?? ''
-      const m = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(base)
-      if (m) sessionId = m[1]
-    }
-    if (!sessionId) return []
-    if (convEvents.length === 0) return []
+/** The longest a pause counts as work. A sitting has no silence of an hour, but one of 40 minutes in it is still
+ *  mostly something else, and the density line asks how much was done, not how long the window was open. */
+const ACTIVE_GAP_CAP_MS = 5 * 60_000
 
-    // Before the sort: the copy is the head of the file.
-    let copiedUntil = -Infinity
-    for (const e of convEvents.slice(0, copiedEvents)) {
-      e.copied = true
-      copiedUntil = Math.max(copiedUntil, e.ts)
-    }
+const activeDurationOf = (sitting: TranscriptEventBlock[]): number =>
+  sitting.reduce((sum, turn, i) => (i === 0 ? 0 : sum + Math.min(turn.ts - sitting[i - 1].ts, ACTIVE_GAP_CAP_MS)), 0)
 
-    // Events arrive in file order, which is chronological for both formats. Belt
-    // and braces: sort defensively before windowing.
-    convEvents.sort((a, b) => a.ts - b.ts)
+/** What the user messages say: how many there were, what it was about, and whose work it was. */
+function whatWasSaid(sitting: TranscriptEventBlock[], cwd: string) {
+  const scan = emptyScan()
+  const bodies = sitting.filter(turn => turn.isUser)
+  // A compaction summary counts as a message, but its first line is never what the sitting was about.
+  for (const { body, flags } of bodies) ingestUserBody(scan, body, !flags?.isCompactSummary)
+  const some = (test: (body: string) => boolean) => bodies.some(({ body }) => test(body))
+  const project = some(isAutoCommit) ? '[auto-commit]'
+    : some(isTelegram) ? '[telegram]'
+      : (cwd && autoInferProjectFromPathBlock(cwd)) || '<unknown>'
+  return { scan, project, hadClear: some(body => /<command-name>\/clear<\/command-name>/.test(body)) }
+}
 
-    // A transitional Codex build could write both event_msg shapes for the same
-    // turn. When the current `item_completed` form is present it is canonical, and
-    // the legacy events stay only as windowing anchors — otherwise every user
-    // message would be counted twice.
-    if (convEvents.some(e => e.stream === 'item')) {
-      for (const e of convEvents) {
-        if (e.stream === 'legacy') {
-          e.isUser = false
-          e.body = ''
-        }
-      }
-    }
+function rowOf(env: FileBlock, record: TranscriptRecordBlock, cut: TranscriptSittingsBlock, index: number): ParsedSession {
+  const sitting = cut.sittings[index]
+  const isFirst = index === 0
+  const isClaude = env.source === 'claude'
+  const start = sitting[0].ts
+  const end = sitting[sitting.length - 1].ts
+  // What comes after a sitting and before the next belongs to the one it follows: Codex counts its tokens after a turn
+  // is over, and a heartbeat after your last message is that sitting's aftermath. What came before the first is its own.
+  const until = cut.sittings[index + 1]?.[0].ts ?? Infinity
+  const from = isFirst ? -Infinity : start
+  const { scan, project, hadClear } = whatWasSaid(sitting, record.cwd)
+  const isAgent = actorOfTurnBlock(sitting[0]) === 'agent'
+  const { tokens, tokensByModel } = (isClaude ? claudeSpentBlock : codexSpentBlock)(record.usage, from, until)
+  const touchedPaths = [...new Set(record.fileEdits.filter(edit => edit.ts >= start && edit.ts <= end).map(edit => edit.path))]
+  // Carried, not drawn: an automation that spends all night has to stay findable.
+  const wakes = cut.automation.filter(turn => turn.isUser && turn.ts >= start && turn.ts < until)
+  const automationIds = [...new Set(wakes.map(turn => turn.automationId).filter((id): id is string => !!id))]
+  const said = writingRunsBlock(sitting.filter(personSpokeBlock).map(turn => turn.ts))
+  const touches = record.touchTimes.filter(at => at >= from && at > cut.copiedUntil && at < until)
+  const waits = isAgent ? cut.waits.filter(wait => wait.start >= from && wait.start < until) : []
+  const sessionName = record.agentName ?? record.customTitle
 
-    // ── Authorship. Must run after the sort (it is a state machine over the
-    // stream) and after the legacy-dedup above (which zeroes bodies, and a zeroed
-    // body must read as a continuation rather than as a fresh human turn).
-    //
-    // The kickoff is decided first: a launcher-spawned session's first prompt is
-    // recorded exactly like typing, so only its text can say otherwise.
-    const kickoff = convEvents.find(
-      e => e.isUser && classifyUserTurnBlock(e.body, e.flags) === 'human',
-    )
-    const openingPrompt = kickoff ? kickoff.body.trim().split('\n').slice(0, 2).join('\n').slice(0, 200) : null
-    const spawned = !!kickoff && isSpawnedKickoffBlock(kickoff.body, env.spawnKickoffPatterns)
-    if (spawned) kickoff!.flags = { ...kickoff!.flags, spawnedKickoff: true }
-    // Who launched it, when the kickoff says: `[spawned-by: <parent> via <script>]`.
-    const spawnedBy = kickoff
-      ? /^\[spawned-by:\s*([^\]\n]*?)\s+via\s+[^\]\n]*\]/.exec(kickoff.body.trim())?.[1]?.trim() || undefined
-      : undefined
-
-    resolveAuthorshipBlock(convEvents)
-    for (const e of convEvents) {
-      if (e.author === 'automation') e.automationId = extractAutomationIdBlock(e.body)
-    }
-
-    // Waiting on another session: a peer message that arrives after the agent
-    // has sat idle. Measured from the last work event before it, so the span is
-    // exactly the silence the hand-off caused.
-    const peerWaits: Array<{ start: number; end: number; label: string }> = []
-    {
-      let lastWorkTs: number | null = null
-      for (const e of convEvents) {
-        if (e.isUser && e.author === 'delegated' && lastWorkTs !== null && e.ts - lastWorkTs >= MIN_WAIT_MS) {
-          const from = /from-name="([^"]+)"/.exec(e.body)?.[1]
-          if (from) peerWaits.push({ start: lastWorkTs, end: e.ts, label: `waiting on ${from}` })
-        }
-        if (e.author && isWorkAuthorBlock(e.author)) lastWorkTs = e.ts
-      }
-    }
-    const allWaits = [...taskWaits, ...peerWaits]
-      .filter(w => w.end - w.start >= MIN_WAIT_MS && w.end > copiedUntil)
-      .sort((a, b) => a.start - b.start)
-
-    // Automation-driven events are recorded (they are real, and they cost real
-    // tokens) but they do not get to hold a sitting open. This is the fix for the
-    // load-bearing half of the bug: a heartbeat firing every ~10 minutes kept
-    // every gap under the idle threshold, so a session that ended at 5:30pm was
-    // reported as running to 8:56pm. Windowing over work events only lets the
-    // gap the human actually left reappear.
-    const workEvents = convEvents.filter(e => !e.copied && isWorkAuthorBlock(e.author ?? 'human'))
-    const automationEvents = convEvents.filter(e => !e.copied && e.author === 'automation')
-
-    // Every event in the file was automation, or copied. There is no sitting here to report.
-    if (workEvents.length === 0) return []
-
-    // ── Window split: break wherever the gap to the previous event exceeds the
-    // idle threshold, or where the work changes hands between the person and
-    // the agents. Each window is a contiguous run of one actor's events, so a
-    // window's duration is never part yours and part a peer's. A session with no
-    // `delegated` turn never meets the second condition and splits exactly as
-    // before.
-    const actorOf = (e: ConvEvent) => actorOfAuthorBlock(e.author ?? 'human')
-    const windows: ConvEvent[][] = []
-    let cur: ConvEvent[] = []
-    const personSpoke = (e: ConvEvent) => e.isUser && e.author === 'human' && classifyUserTurnBlock(e.body, e.flags) === 'human'
-    let lastSaid = Infinity
-    for (const e of workEvents) {
-      if (cur.length === 0) {
-        cur.push(e)
-        if (personSpoke(e)) lastSaid = e.ts
-        continue
-      }
-      // Speaking again after a night's silence starts a sitting, also where the work
-      // the person left running filled the night.
-      const said = personSpoke(e)
-      const slept = said && e.ts - lastSaid >= NIGHT_BREAK_MS
-      if (said) lastSaid = e.ts
-      if (slept || e.ts - cur[cur.length - 1].ts > WINDOW_GAP_MS || actorOf(e) !== actorOf(cur[cur.length - 1])) {
-        windows.push(cur)
-        cur = [e]
-      } else {
-        cur.push(e)
-      }
-    }
-    if (cur.length > 0) windows.push(cur)
-
-    const sourceTag: ActivitySource = env.source === 'codex' ? 'codex' : 'claude-code'
-    const basePath = `native/${env.source}/${env.relPath}`
-    const baseId = sessionId.toLowerCase()
-
-    // Tokens are attributed to the window that spent them.
-    //
-    // This used to put the whole file's usage on window 0 and `undefined` on
-    // every later one, on the grounds that per-window attribution would mean
-    // "re-running the math against assistant timestamps". It does, and that turns
-    // out to be a dozen lines — while the cost of not doing it was a 14-minute
-    // sitting reporting no usage at all, which the day table then explained as
-    // "this chain came from the vault markdown source only". A native transcript
-    // was being described as a vault export because a number was missing.
-    //
-    // Absence has to keep meaning "no data", so a window with no samples still
-    // gets `undefined` rather than a zeroed record — that is the difference
-    // between "we didn't measure" and "it cost nothing".
-    /** Claude tags each assistant turn with its own incremental usage, so a
-     *  window's cost is the sum of the samples belonging to it. */
-    function claudeTokensForWindow(winStart: number, boundary: number): SessionTokens | undefined {
-      const inWindow = claudeUsage.filter(u => u.ts >= winStart && u.ts < boundary)
-      if (inWindow.length === 0) return undefined
-      const acc: SessionTokens = {
-        input: 0,
-        output: 0,
-        cacheRead: 0,
-        cacheCreation: 0,
-        cacheCreation1h: 0,
-      }
-      for (const { tokens } of inWindow) {
-        acc.input += tokens.input
-        acc.output += tokens.output
-        acc.cacheRead += tokens.cacheRead
-        acc.cacheCreation += tokens.cacheCreation
-        acc.cacheCreation1h = (acc.cacheCreation1h ?? 0) + (tokens.cacheCreation1h ?? 0)
-      }
-      return acc.input || acc.output || acc.cacheRead || acc.cacheCreation ? acc : undefined
-    }
-
-    /** The same window, split by the model that spent each sample. Keys are model
-     *  ids; a sample with no model id is filed under `UNKNOWN_MODEL_KEY` so it
-     *  still shows up as unpriced rather than vanishing from the total. */
-    function claudeTokensByModelForWindow(
-      winStart: number,
-      boundary: number,
-    ): Record<string, SessionTokens> | undefined {
-      const out: Record<string, SessionTokens> = {}
-      for (const { ts, model: sampleModel, tokens } of claudeUsage) {
-        if (ts < winStart || ts >= boundary) continue
-        const key = sampleModel ?? UNKNOWN_MODEL_KEY
-        const acc = (out[key] ??= {
-          input: 0,
-          output: 0,
-          cacheRead: 0,
-          cacheCreation: 0,
-          cacheCreation1h: 0,
-        })
-        acc.input += tokens.input
-        acc.output += tokens.output
-        acc.cacheRead += tokens.cacheRead
-        acc.cacheCreation += tokens.cacheCreation
-        acc.cacheCreation1h = (acc.cacheCreation1h ?? 0) + (tokens.cacheCreation1h ?? 0)
-      }
-      // Drop buckets that spent nothing. Claude Code files its own notices and
-      // error messages under the model id `<synthetic>` with an all-zero usage
-      // object — 132 of them across these transcripts, not one carrying a token.
-      // Keeping them would add an unpriceable model to almost every session and
-      // mark the total as incomplete over spend that never happened, which is
-      // exactly the kind of false alarm that gets a warning ignored.
-      for (const [key, acc] of Object.entries(out)) {
-        if (!acc.input && !acc.output && !acc.cacheRead && !acc.cacheCreation) delete out[key]
-      }
-      return Object.keys(out).length > 0 ? out : undefined
-    }
-
-    /** Codex's running total is the session's, whichever model is spending, so
-     *  each step of it goes to the model of the sample that made the step. */
-    function codexTokensByModelForWindow(
-      winStart: number,
-      boundary: number,
-    ): Record<string, SessionTokens> | undefined {
-      const out: Record<string, SessionTokens> = {}
-      let prior: SessionTokens = { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 }
-      for (const { ts, model: sampleModel, totals } of codexSamples) {
-        if (ts >= boundary) break
-        if (ts >= winStart) {
-          const acc = (out[sampleModel ?? UNKNOWN_MODEL_KEY] ??= { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 })
-          acc.input += Math.max(0, totals.input - prior.input)
-          acc.output += Math.max(0, totals.output - prior.output)
-          acc.cacheRead += Math.max(0, totals.cacheRead - prior.cacheRead)
-          acc.cacheCreation += Math.max(0, totals.cacheCreation - prior.cacheCreation)
-        }
-        prior = totals
-      }
-      for (const [key, acc] of Object.entries(out)) {
-        if (!acc.input && !acc.output && !acc.cacheRead) delete out[key]
-      }
-      return Object.keys(out).length > 0 ? out : undefined
-    }
-
-    /** Codex emits RUNNING totals, so a window's cost is the delta between the
-     *  last sample belonging to it and the last sample before it. Clamped at
-     *  zero: a transcript that resets its counter mid-file would otherwise report
-     *  negative usage, which is worse than reporting none. */
-    function codexTokensForWindow(winStart: number, boundary: number): SessionTokens | undefined {
-      let last: SessionTokens | null = null
-      let prior: SessionTokens | null = null
-      for (const sample of codexSamples) {
-        if (sample.ts < winStart) prior = sample.totals
-        else if (sample.ts < boundary) last = sample.totals
-      }
-      if (!last) return undefined
-      const base = prior ?? { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 }
-      const delta: SessionTokens = {
-        input: Math.max(0, last.input - base.input),
-        output: Math.max(0, last.output - base.output),
-        cacheRead: Math.max(0, last.cacheRead - base.cacheRead),
-        cacheCreation: Math.max(0, last.cacheCreation - base.cacheCreation),
-      }
-      return delta.input || delta.output || delta.cacheRead ? delta : undefined
-    }
-
-    const out: ParsedSession[] = []
-    windows.forEach((win, idx) => {
-      const scan = emptyScan()
-      let winHadClear = false
-      let winHadTelegram = false
-      let winHadAutoCommit = false
-      for (const e of win) {
-        if (!e.isUser) continue
-        if (/<command-name>\/clear<\/command-name>/.test(e.body)) winHadClear = true
-        if (isAutoCommit(e.body)) winHadAutoCommit = true
-        if (isTelegram(e.body)) winHadTelegram = true
-        // A compaction summary still counts as a message (it always has), but its
-        // boilerplate opening line is never what the sitting was about.
-        ingestUserBody(scan, e.body, !e.flags?.isCompactSummary)
-      }
-
-      let project: string
-      if (winHadAutoCommit) project = '[auto-commit]'
-      else if (winHadTelegram) project = '[telegram]'
-      else project = classifyCwd(cwd)
-
-      const startedIso = new Date(win[0].ts).toISOString()
-      const endedIso = new Date(win[win.length - 1].ts).toISOString()
-      const topic = aiTitle || scan.substantiveTopic || scan.fallbackTopic || '(no user message)'
-      const isFirst = idx === 0
-      // `path` keeps the ordinal `#wN` — it is a display handle and a way back to
-      // the file, never an address.
-      const path = isFirst ? basePath : `${basePath}#w${idx}`
-      // IDENTITY. Anchored to the first event of the window, not to the window's
-      // rank among windows.
-      //
-      // `::w${idx}` was an ordinal, which is a *position* — the same class of
-      // value as the `chainId` this stack was just rebuilt to stop using as an
-      // address. Under append-only growth an ordinal is stable (a new gap can only
-      // open at the end), but it shifts whenever the windowing itself changes:
-      // `IDLE_GAP_HOURS` moving, or Claude Code pruning events out of the middle
-      // of a transcript. When it shifts, `::w1` starts naming what `::w2` named.
-      //
-      // Title and summary survive that — the freshness hash covers the window
-      // bounds and message count, so they regenerate. The `undertaking` field does
-      // not: it is human judgment, it is not recomputable, and a silent slide onto
-      // a different span of work is precisely the misattribution this refactor
-      // exists to make unrepresentable.
-      //
-      // An event uuid is stratum-1 — Claude Code writes one on every event — so a
-      // window identified by the message it *starts with* is the same window
-      // whatever index the splitter later gives it. Codex emits no per-event id,
-      // so its windows fall back to the first event's timestamp: still a property
-      // of the content rather than of the ordering.
-      //
-      // Window 0 deliberately keeps the bare session id. That is load-bearing:
-      // `aiActivityCacheBlock` dedups a vault-markdown session against its native
-      // twin by comparing full ids, and a vault row carries the plain uuid — so
-      // suffixing window 0 would make every windowed session appear twice. It is
-      // also the honest name, since window 0 is where the session begins.
-      //
-      // ⚠ Changing anything this function *emits* requires bumping CACHE_VERSION
-      // in `aiActivityCacheBlock`. Parsed sessions are cached against the file's
-      // mtime, which tracks the input and says nothing about the code that read
-      // it — so a parser change alone leaves every cached row exactly as it was.
-      // That is how this very fix shipped inert: the ids kept their old `::wN`
-      // form because no transcript had changed. Every entry in that version list
-      // (v12, v13, v15, v16, v18) is the same lesson already learned once.
-      const winAnchor = win[0].uid ?? String(win[0].ts)
-      //
-      // A fork's bare id names the copy it opened with, and a stored record under
-      // it is about that. Its own first sitting is named by its own first event.
-      const winSessionId = isFirst && copiedEvents === 0 ? baseId : `${baseId}::${winAnchor}`
-
-      // Attribute edits to the window whose time span contains them.
-      const winStart = win[0].ts
-      const winEnd = win[win.length - 1].ts
-      const windowBoundary = idx + 1 < windows.length ? windows[idx + 1][0].ts : Infinity
-      const touchedPaths = Array.from(
-        new Set(fileEdits.filter(e => e.ts >= winStart && e.ts <= winEnd).map(e => e.path)),
-      )
-
-      // Automation wakes are attributed to the window they FOLLOW — the same
-      // bound the token math uses, since a heartbeat that fires after your last
-      // human turn belongs to that sitting's aftermath, not to the next one.
-      //
-      // They are carried rather than discarded on purpose. The Derivation
-      // contract's "absence is not evidence" applies to a row we chose not to
-      // draw exactly as much as to a value we failed to measure: an automation
-      // quietly burning tokens overnight must stay *discoverable*, or the fix for
-      // a misleading timeline becomes a timeline that hides a runaway cron.
-      const winAutomation = automationEvents.filter(
-        e => e.isUser && e.ts >= winStart && e.ts < windowBoundary,
-      )
-      const automationIds = Array.from(
-        new Set(winAutomation.map(e => e.automationId).filter((v): v is string => !!v)),
-      )
-
-      // Actor and the agent-view extras. Every new field is written only when it
-      // has something to say, so a person's window from before any of this
-      // existed serialises exactly as it did.
-      const isAgentWin = actorOf(win[0]) === 'agent'
-      const said = writingRunsBlock(win.filter(personSpoke).map(e => e.ts))
-      const lower = isFirst ? -Infinity : winStart
-      const winTouches = touchTimes.filter(t => t >= lower && t > copiedUntil && t < windowBoundary)
-      const winWaits: AgentWaitSpan[] = isAgentWin
-        ? allWaits
-            .filter(w => w.start >= lower && w.start < windowBoundary)
-            .map(w => ({
-              startIso: new Date(w.start).toISOString(),
-              endIso: new Date(w.end).toISOString(),
-              label: w.label,
-            }))
-        : []
-
-      out.push({
-        path,
-        source: sourceTag,
-        startedIso,
-        endedIso,
-        project,
-        cwd: cwd || undefined,
-        userMsgCount: scan.count,
-        topic,
-        ...(env.source === 'claude' ? { aiTitle } : {}),
-        hadClear: winHadClear,
-        mtime: env.mtime,
-        // A usage sample belongs to the window it FOLLOWS, so the upper bound is
-        // the next window's start rather than this window's last event. Codex
-        // emits `token_count` after a turn completes, and those events are
-        // deliberately excluded from windowing (background emissions would mask a
-        // real user-side gap) — so every one of them lands after `winEnd` and
-        // bounding on `winEnd` found none at all. Claude is unaffected either way,
-        // since its usage rides on assistant events that are themselves in the
-        // window, but the same bound is used for both so there is one rule.
-        tokens:
-          env.source === 'claude'
-            ? claudeTokensForWindow(lower, windowBoundary)
-            : codexTokensForWindow(lower, windowBoundary),
-        tokensByModel:
-          env.source === 'claude'
-            ? claudeTokensByModelForWindow(lower, windowBoundary)
-            : codexTokensByModelForWindow(lower, windowBoundary),
-        model,
-        sessionId: winSessionId,
-        touchedPaths: touchedPaths.length > 0 ? touchedPaths : undefined,
-        activeDurationMs: activeDurationOfWindow(win),
-        automationTurns: winAutomation.length > 0 ? winAutomation.length : undefined,
-        automationIds: automationIds.length > 0 ? automationIds : undefined,
-        limitReadings:
-          env.source === 'codex'
-            ? codexLimitReadingsForWindowBlock(codexLimitReadings, winStart, windowBoundary)
-            : undefined,
-        // Claude's counterpart: the spend that lets a desktop sitting, which has
-        // no status line, take its share of the meters (sessionSpendSeriesBlock).
-        spendSeries:
-          env.source === 'claude' ? claudeSpendSeriesForWindowBlock(claudeUsage, winStart, windowBoundary) : undefined,
-        ...(isAgentWin ? { actor: 'agent' as const } : {}),
-        ...(said.length > 0 ? { said } : {}),
-        ...(spawned ? { spawned: true } : {}),
-        ...((agentName ?? customTitle) ? { sessionName: agentName ?? customTitle } : {}),
-        ...(isAgentWin && spawnedBy && spawnedBy !== 'unknown' ? { spawnedBy } : {}),
-        // Transport for the cache's spawn-pattern freshness check: lets it tell,
-        // without re-reading the transcript, whether a change to the user's
-        // patterns flips this file. Window 0 only; Claude only (Codex has no
-        // launcher convention to match).
-        ...(isFirst && env.source === 'claude' ? { openingPrompt } : {}),
-        ...(winTouches.length > 0 ? { touchIsos: winTouches.map(t => new Date(t).toISOString()) } : {}),
-        ...(winWaits.length > 0 ? { waits: winWaits } : {}),
-        ...(isAgentWin && winAutomation.length > 0
-          ? { wakeIsos: winAutomation.map(e => new Date(e.ts).toISOString()) }
-          : {}),
-      } as ParsedSession & { sessionId?: string } as ParsedSession)
-    })
-
-    return out
+  // The fields below the first group are written only when they have something to say.
+  return {
+    // A way back to the file, never an address: `#w2` is a position.
+    path: `native/${env.source}/${env.relPath}${isFirst ? '' : `#w${index}`}`,
+    source: isClaude ? 'claude-code' : 'codex',
+    startedIso: isoOf(start),
+    endedIso: isoOf(end),
+    project,
+    cwd: record.cwd || undefined,
+    userMsgCount: scan.count,
+    topic: record.aiTitle || scan.substantiveTopic || scan.fallbackTopic || '(no user message)',
+    ...(isClaude ? { aiTitle: record.aiTitle } : {}),
+    hadClear,
+    mtime: env.mtime,
+    tokens,
+    tokensByModel,
+    model: record.model,
+    sessionId: sittingIdOf(record, sitting[0], isFirst),
+    touchedPaths: touchedPaths.length > 0 ? touchedPaths : undefined,
+    activeDurationMs: activeDurationOf(sitting),
+    automationTurns: wakes.length > 0 ? wakes.length : undefined,
+    automationIds: automationIds.length > 0 ? automationIds : undefined,
+    limitReadings: isClaude ? undefined : codexLimitReadingsForWindowBlock(record.limitReadings, start, until),
+    // Claude's counterpart: with it a desktop sitting, which has no status line, takes its share of the meters.
+    spendSeries: isClaude ? claudeSpendSeriesForWindowBlock(record.usage, start, until) : undefined,
+    ...(isAgent ? { actor: 'agent' as const } : {}),
+    ...(said.length > 0 ? { said } : {}),
+    ...(cut.isSpawned ? { spawned: true } : {}),
+    ...(sessionName ? { sessionName } : {}),
+    ...(isAgent && cut.spawnedBy && cut.spawnedBy !== 'unknown' ? { spawnedBy: cut.spawnedBy } : {}),
+    // Lets the cache tell, without the transcript, whether other launch patterns would decide otherwise about this file.
+    // Claude only: Codex has no way of saying who launched it.
+    ...(isFirst && isClaude ? { openingPrompt: cut.openingPrompt } : {}),
+    ...(touches.length > 0 ? { touchIsos: touches.map(isoOf) } : {}),
+    ...(waits.length > 0 ? { waits: waits.map(wait => ({ startIso: isoOf(wait.start), endIso: isoOf(wait.end), label: wait.label })) } : {}),
+    ...(isAgent && wakes.length > 0 ? { wakeIsos: wakes.map(turn => isoOf(turn.ts)) } : {}),
   }
+}
 
-  return { line, finish }
+/**
+ * A sitting is named by the message it starts with, never by its rank: digests and what a person filed are stored under
+ * this name, and a rank would slide onto another sitting when the cutting changes or the file loses events. Codex gives
+ * its events no id, so there it is the first one's time.
+ *
+ * The first sitting keeps the bare session id: a mirrored copy in the vault has only that, and is matched by it. Not in
+ * a fork, where the bare id names the copy it opened with, and a record stored under it is about that.
+ */
+function sittingIdOf(record: TranscriptRecordBlock, first: TranscriptEventBlock, isFirst: boolean): string {
+  const id = record.sessionId.toLowerCase()
+  return isFirst && record.copiedEvents === 0 ? id : `${id}::${first.uid ?? String(first.ts)}`
 }
 
 /** Extract the session id from a ParsedSession. Prefers the explicit

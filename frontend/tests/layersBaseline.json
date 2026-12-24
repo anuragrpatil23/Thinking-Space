@@ -1,16 +1,12 @@
 {
- "components/lego_blocks/units/AiActivityDayTableBlock.tsx imports components/lego_blocks/integrations/ChainTranscriptSlideOverBlock.tsx": 1,
- "components/lego_blocks/units/AiActivityDayTableBlock.tsx imports components/lego_blocks/integrations/ReadingSessionEditModalBlock.tsx": 1,
- "components/lego_blocks/units/AiActivityDayTableBlock.tsx imports components/lego_blocks/integrations/SessionGraphSlideOverBlock.tsx": 1,
- "components/lego_blocks/units/AiActivityDayTableBlock.tsx imports components/lego_blocks/integrations/ManualSessionEditModalBlock.tsx": 1,
+ "circle: services/lego_blocks/units/methodDiagramFormatBlock.ts, services/lego_blocks/units/methodDiagramRegistryBlock.ts, services/lego_blocks/units/methodDiagramWordKindsBlock.ts": 1,
  "services/lego_blocks/integrations/drawingToolsBlock.ts imports services/orchestrators/diagramDataSourceOrch.ts": 1,
  "services/lego_blocks/integrations/drawingToolsBlock.ts imports services/orchestrators/modelDiagramsOrch.ts": 1,
  "services/lego_blocks/units/getChainTranscriptBlock.ts imports services/lego_blocks/integrations/fsBlock.ts": 1,
  "services/lego_blocks/units/getChainTranscriptBlock.ts imports services/lego_blocks/integrations/nativeAiSessionsBlock.ts": 1,
- "services/lego_blocks/units/intelligence/contracts/chainContextExtractionBlock.ts imports services/lego_blocks/integrations/nativeAiSessionsBlock.ts": 1,
  "services/lego_blocks/units/intelligence/contracts/chainContextExtractionBlock.ts imports services/lego_blocks/integrations/fsBlock.ts": 1,
+ "services/lego_blocks/units/intelligence/contracts/chainContextExtractionBlock.ts imports services/lego_blocks/integrations/nativeAiSessionsBlock.ts": 1,
  "services/orchestrators/markdownTableOrch.ts only hands on": 1,
  "services/orchestrators/runtimeOrch.ts only hands on": 1,
- "services/orchestrators/storageOrch.ts only hands on": 1,
- "circle: services/lego_blocks/units/methodDiagramFormatBlock.ts, services/lego_blocks/units/methodDiagramRegistryBlock.ts, services/lego_blocks/units/methodDiagramWordKindsBlock.ts": 1
+ "services/orchestrators/storageOrch.ts only hands on": 1
 }

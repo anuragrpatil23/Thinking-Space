@@ -8,7 +8,7 @@ Paths are under `frontend/src/`.
 
 ## The file layer: one interface, four platforms
 
-- `services/lego_blocks/integrations/fsBlock.ts` — **`getVaultFS()` is how any code reaches a vault file.** It returns one `VaultFS`, made on first use and kept:
+- `services/lego_blocks/integrations/fsBlock.ts` — **`getVaultFS()` is how any code reaches a vault file.** It returns one `VaultFS`, made on first use and kept. The interface and the choice are there; each class has its own file beside it (`electronVaultFsBlock.ts`, `capacitorVaultFsBlock.ts`, `browserVaultFsBlock.ts`):
 
   | Class | Used when | Reaches the disk through |
   |---|---|---|
@@ -20,8 +20,8 @@ Paths are under `frontend/src/`.
   Do not ask which platform it is in order to read or write a file. If one platform needs something special, it belongs in that class.
 - **The vault root is read once, when the instance is made.** `setVaultRoot` drops the instance so the next call makes a new one. Code that stores a new root by hand keeps writing to the old vault. Tests put their own in with `setVaultFSInstance`; `tests/helpers/memoryVaultFsBlock.ts` is a ready one that lives in memory.
 - **The browser folder is kept apart.** A browser hands over a folder only from a click, or from a permission given earlier. So `initBrowserVaultFS` tries quietly, and may prompt only when the caller says a click is behind it (`{ prompt: true }`).
-- **Every path is checked before use** (`assertValidVaultPathBlock`), on every platform. In Electron this is a courtesy that gives an early, clear error: the real boundary is the guard in the main process ([SECURITY.md](../../contracts/SECURITY.md)). Never drop the second because the first exists.
-- **Some paths are not in the vault.** Linked code folders and linked documents are read through the same interface, and a write to one is refused. A folder that lives on GitHub reads through `githubRepoSourceBlock` on every platform. So "the read worked" does not mean "I may write".
+- **Every path is checked before use** (`assertValidVaultPathBlock` in `units/vaultPathCheckBlock.ts`), on every platform. In Electron this is a courtesy that gives an early, clear error: the real boundary is the guard in the main process ([SECURITY.md](../../contracts/SECURITY.md)). Never drop the second because the first exists.
+- **Some paths are not in the vault.** Linked code folders and linked documents are read through the same interface, and a write to one is refused. A folder that lives on GitHub reads through `githubRepoSourceBlock` on every platform (`linkedCodeOnGithubBlock.ts` sends it there). So "the read worked" does not mean "I may write".
 - **Every write says so.** On the desktop it is noted as our own (`recordSelfWriteBlock`), for listeners to the disk watcher; that watcher tells every window of the vault, so an open note in another window reads again within about a second. A browser has no watcher: there a tab tells the others what it saved (`units/savedInOtherTabBlock.ts`), and `subscribeExternalVaultChangesBlock` hears it. A new way to write in `BrowserVaultFS` must tell them too.
 
 ### What iPhone and iPad do differently
@@ -35,15 +35,15 @@ Paths are under `frontend/src/`.
 
 `services/orchestrators/fileSystemOrch.ts`.
 
-- **Renaming or moving also repairs links.** `rewriteMovedPathReferencesOrch` asks the link index which notes point at the old path, and rewrites wikilinks, markdown links and paths held in frontmatter. A move waits for it. A rename does not, because it can be slow and the row should answer at once; a failure there is logged and the rename stands. Never move a vault file with `fs.write` and `fs.delete`: the links would break with no error.
+- **Renaming or moving also repairs links.** `rewriteMovedPathReferencesOrch` (`movedPathReferencesOrch.ts`) asks the link index which notes point at the old path; `movedPathLinksBlock.ts` rewrites their wikilinks, markdown links and paths held in frontmatter, each in the form it was written in. What `./` and `../` mean in a link is in `units/linkPathBlock.ts`, the same for finding, listing and repairing links. A move waits for it. A rename does not, because it can be slow and the row should answer at once; a failure there is logged and the rename stands. Never move a vault file with `fs.write` and `fs.delete`: the links would break with no error.
 - **Rename, move, recursive delete and copy run only in the desktop app**, through Electron's API; elsewhere they say so (the Python backend that once did them in a browser was removed, 2026-12-18). There is no version for `CapacitorVaultFS` or `BrowserVaultFS`, and the explorer does not hide the actions there. `fs.delete` removes one file or an empty folder; `deleteVaultPathOrch` removes a folder with what is in it.
 - **A new file never takes an existing name.** Create and duplicate add " (2)", " (3)" and so on, compared without regard to capitals, because a Mac disk treats `Note.md` and `note.md` as one file. A rename or a move onto an existing name is refused instead.
 - **To list the notes, call `listMarkdownPaths` or `listMarkdownFileIndexEntries`.** They answer from the IndexedDB cache and walk the disk only if it is empty. Never walk for names alone: it asks every file for its date and size.
-- **Resting on a file shows nothing.** A card with the file's summary, its map reason and its dates used to open there; it covered the note being read and was removed (2026-12-17). `readFileSummaryOrch` stays for the graph's detail card, one file at a time.
+- **Resting on a file shows nothing.** A card with the file's summary, its map reason and its dates used to open there; it covered the note being read and was removed (2026-12-17). `readFileSummaryOrch` (`linkPreviewOrch.ts`) stays for the graph's detail card, one file at a time.
 
 ## The folder map, `_map.md`
 
-A person can give a folder an order and a reason for each file, by writing a note called `_map.md` in it. Parsed by `services/lego_blocks/units/folderMapBlock.ts`, joined to the folder by `listFolderEntries`, drawn by the explorer.
+A person can give a folder an order and a reason for each file, by writing a note called `_map.md` in it. Parsed by `services/lego_blocks/units/folderMapBlock.ts`, joined to the folder's files there too, for `listFolderEntries`, drawn by the explorer.
 
 ```markdown
 ## Start here

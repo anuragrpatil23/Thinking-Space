@@ -1,114 +1,52 @@
-// Note composer orchestrator — the headless half of New Note.
+// New Note without its looks: which note it is, where it goes, what is typed, and
+// what the page can ask for. The page (`NewNoteOrch`) decides how it looks; what
+// has no bearing on the saved note (which panel is open) is state of its own.
 //
-// Owns every piece of composer state that used to live inline in
-// the New Note page: destination selection, filename/title, todo mode,
-// note settings, content + canvas fence round-tripping, destination-note
-// load, and save. Extracted 2026-07-31.
-//
-// Why it exists:
-//  1. The architecture contract wants flow/state wiring in an orchestrator and
-//     domain logic in blocks. The page had ~25 `useState` calls braided
-//     through JSX, which is neither.
-//  2. It gives the composer a real *interface* — plain state + actions, no
-//     JSX — so the surface can be re-rendered by something that isn't React.
-//     That is the precondition for a native iOS composer view: Swift would
-//     call these same actions over the Capacitor bridge instead of a
-//     React component calling them directly.
-//
-// What deliberately stays in the view: anything that is purely presentational
-// and has no bearing on what gets written to disk — which config panel is
-// revealed, sheet/pill open state, the AI panel toggle, and the *draft*
-// fields of the quick-destination modal. A native view would own its own
-// equivalents. The boundary is "does it affect the saved note".
-//
-// Pure helpers live in `services/lego_blocks/units/noteComposerBlock`.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { addRecent } from '@/services/lego_blocks/units/recentFoldersBlock'
-import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
-import { useNoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
-import { useNoteDraftJournalBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftJournalBlock'
+// Each job is its own hook, in the order they run:
+//   useNoteDestinationBlock   the folder, and the folders offered
+//   useNoteTextBlock          the text, and what the page knows of it
+//   useNoteFileBlock          the file behind it: reading it, its version
+//   useNoteJournalsBlock      the second copy of what is typed
+//   useNoteSavingBlock        when and how it is saved
+//   useNoteHuskCleanupBlock   no empty file left behind
+//   useNoteDraftRestoreBlock  putting an unsaved draft back
+// The order counts: the journal must see the text the file hook swapped in, and
+// on the way out the save comes before the cleanup. See docs/contracts/DURABILITY.md.
+
+import { useCallback, useMemo, useRef, useState } from 'react'
+
+import { useNoteDestinationBlock } from '@/components/lego_blocks/hooks/shared/useNoteDestinationBlock'
 import { useNoteDraftRecoveryBlock, type DraftsBesideFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRecoveryBlock'
 import { useNoteDraftRestoreBlock, type RestoredNoteBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRestoreBlock'
-import { tasksWithDraftBlock } from '@/services/lego_blocks/units/noteDraftRestoreBlock'
-import type { NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
-import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { useNoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
+import { useNoteHuskCleanupBlock } from '@/components/lego_blocks/hooks/shared/useNoteHuskCleanupBlock'
+import { useNoteJournalsBlock } from '@/components/lego_blocks/hooks/shared/useNoteJournalsBlock'
+import { useNoteSavingBlock } from '@/components/lego_blocks/hooks/shared/useNoteSavingBlock'
+import { useNoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
-import { isNoteEmptyBlock, isReapableNoteHuskBlock } from '@/services/lego_blocks/units/noteHuskBlock'
-import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
-import { invokeCapabilityOrThrow } from '@/services/orchestrators/capabilityRouterOrch'
 import {
-  getThoughtForEdit,
-  saveThoughtEdit,
-  ThoughtConflictError,
-} from '@/services/orchestrators/thoughtsOrch'
-import {
-  readNewThoughtQuickDestinationsPreferenceOrch,
-  setNewThoughtQuickDestinationsPreferenceOrch,
-} from '@/services/orchestrators/vaultUiPreferencesOrch'
-import {
-  BROWSED_DESTINATIONS_KEY_BLOCK,
-  BROWSED_DESTINATIONS_LIMIT_BLOCK,
   NOTE_KIND_PREF_KEY_BLOCK,
-  DEFAULT_BASE_PATH_BLOCK,
-  DESTINATION_RECENTS_KEY_BLOCK,
+  bufferHasUnsavedTextBlock,
   buildFrontmatterPreviewBlock,
   buildTargetPathBlock,
-  clearLegacyQuickDestinationsBlock,
-  computeDraftRemainderBlock,
   computeNoteContentMetaBlock,
   ensureMarkdownFilenameBlock,
-  mergeDraftBlock,
   normalizePickableNoteKindBlock,
-  rebaseBufferOntoWriteBlock,
   normalizeSegmentsBlock,
-  projectDestinationsBlock,
-  projectForSegmentsBlock,
-  readBrowsedDestinationsBlock,
-  readDestinationUsageCountsBlock,
-  readRecentDestinationsBlock,
-  readJsonStorageBlock,
-  readLegacyQuickDestinationsBlock,
   noteKindFolderBlock,
   noteTitleFromFilenameBlock,
-  splitNoteFrontmatterBlock,
-  splitTodoItemsBlock,
+  readJsonStorageBlock,
   todayDateStrBlock,
   todayFilenameBlock,
-  topUsedDestinationsBlock,
-  unreachableQuickDestinationPathsBlock,
-  withSuffixBlock,
-  writeDestinationUsageCountsBlock,
-  bufferHasUnsavedTextBlock,
-  saveRetryDelayBlock,
-  shouldFlushOnTeardownBlock,
-  shouldRequestSaveBlock,
-  originCleanupActionBlock,
-  noteEditorBodyBlock,
   writeJsonStorageBlock,
   type NoteContentMetaBlock,
   type NoteKindBlock,
   type NoteSaveStateBlock,
   type ProjectDestinationBlock,
 } from '@/services/lego_blocks/units/noteComposerBlock'
-import type { CapabilityActor } from '@/services/lego_blocks/units/capabilityAreaBlock'
-
-/** Long enough that a normal typing pause doesn't write, short enough that
- *  stepping away for a moment leaves the note on disk. */
-const AUTO_SAVE_DEBOUNCE_MS = 1200
-
-function fileStateBlock(path: string, file: { mtime: number; hash: string } | null): TargetFileStateBlock {
-  return { path, exists: file !== null, baseMtime: file?.mtime ?? null, baseHash: file?.hash ?? null }
-}
-
-const THOUGHTS_ACTOR: CapabilityActor = { kind: 'human', id: 'ui.new-note' }
-const TODO_ACTOR: CapabilityActor = { kind: 'human', id: 'ui.new-note.todos' }
-
-interface TargetFileStateBlock {
-  path: string
-  exists: boolean
-  baseMtime: number | null
-  baseHash: string | null
-}
+import type { NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
+import { tasksWithDraftBlock } from '@/services/lego_blocks/units/noteDraftRestoreBlock'
+import { moveNoteOrch } from '@/services/orchestrators/moveNoteOrch'
 
 export interface NoteComposerOrch {
   // --- destination ---
@@ -196,285 +134,136 @@ export interface NoteComposerOrch {
   discardDraft: (id: string) => Promise<void>
 }
 
-/** Where a note is being moved to. */
-interface PendingDestinationBlock {
-  /** Vault-relative base segments the user picked. */
-  segments: string[]
-  /** Human-readable name of where they picked. */
-  label: string
-}
-
 export function useNoteComposerOrch(): NoteComposerOrch {
-  // --- destination ---
-  // Empty: no project chosen, so a thought goes to `thoughts/` at the vault's root.
-  const [folderBaseSegments, setFolderBaseSegments] = useState<string[]>(DEFAULT_BASE_PATH_BLOCK)
-  /** The folder of the note's kind, under the base; empty for a folder picked by hand. */
-  const [kindFolder, setKindFolder] = useState<string[]>(['thoughts'])
-  const [usageCounts, setUsageCounts] = useState<Record<string, number>>(readDestinationUsageCountsBlock)
-  // The destination base is a *project*, not a remembered path. The list is the
-  // one the user already maintains in Settings (`.thinking-space/projects.json`),
-  // which is why the composer no longer keeps a parallel list of its own.
-  const { projects, loading: projectsLoading } = useProjectsBlock()
-  const projectDestinations = useMemo(() => projectDestinationsBlock(projects), [projects])
+  const [error, setError] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
 
-  // --- identity ---
-  const [filename, setFilename] = useState(todayFilenameBlock())
-
-  // --- mode + settings ---
-  // Note kind supersedes the old boolean todo switch. `makeThisTodo` survives
-  // as a derived value because a dozen branches below (and the whole todo save
-  // path) read it, and rewriting them all would bury the actual change.
+  // --- which note ---
   const [noteKind, setNoteKindState] = useState<NoteKindBlock>(
     () => normalizePickableNoteKindBlock(readJsonStorageBlock<NoteKindBlock>(NOTE_KIND_PREF_KEY_BLOCK, 'thought')),
   )
-  const makeThisTodo = noteKind === 'todo'
-  const [todoDateStr, setTodoDateStr] = useState(todayDateStrBlock())
+  const isTodo = noteKind === 'todo'
+  const destination = useNoteDestinationBlock(noteKindFolderBlock(noteKind))
+  const [filename, setFilename] = useState(todayFilenameBlock)
+  const [todoDateStr, setTodoDateStr] = useState(todayDateStrBlock)
   const [emotions, setEmotions] = useState<string[]>([])
   const [tags, setTags] = useState<string[]>([])
-
-  // --- content ---
-  const loadedBaseContentRef = useRef('')
-  const {
-    content, contentRef, contentTurn, editorBody, lastKeyAtRef, onKeyRef, putContent, setEditorBody, showContent, textNow,
-  } = useNoteTextBlock({ savedRef: loadedBaseContentRef, everyKey: makeThisTodo })
-
-  // --- status ---
-  const [saving, setSaving] = useState(false)
-  const [loadingTargetContent, setLoadingTargetContent] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
-  const [saveFeedbackVisible, setSaveFeedbackVisible] = useState(false)
-  const [startingNewNote, setStartingNewNote] = useState(false)
-  const [loadedTargetPath, setLoadedTargetPath] = useState<string | null>(null)
-  const [targetFileState, setTargetFileState] = useState<TargetFileStateBlock | null>(null)
-
-  const saveFeedbackTimeoutRef = useRef<number | null>(null)
-  const loadTargetRequestRef = useRef(0)
-  /** A destination that could not be read: the load is over, without a note. */
-  const failedTargetPathRef = useRef<string | null>(null)
-
-  // Declared here rather than beside `save` so the callbacks defined above it
-  // can flush without a use-before-declaration dance. Assigned on every render
-  // further down.
-  // Second copy of typed text, independent of whether the note file is being
-  // written. See docs/contracts/DURABILITY.md.
-  const journal = useNoteDraftJournalBlock()
-  const tasksJournal = useNoteDraftJournalBlock('tasks')
-  /** Did this session bring the target file into existence? Journaled rather
-   *  than kept only in memory, because memory does not survive the crash the
-   *  journal exists for — and after a crash an empty note we made is otherwise
-   *  indistinguishable from a stub the user made deliberately. */
-  const createdTargetRef = useRef(false)
-  /** Content of the last successful `todos.create`. `todos.create` *appends*,
-   *  so re-submitting the same list adds every task a second time — which is
-   *  why auto-save skips todo mode entirely. An explicit Cmd+S has to carry the
-   *  same guard, since a reflex keystroke repeats far more readily than a
-   *  deliberate button press. */
-  const lastTodoSubmitRef = useRef<string | null>(null)
-  /** What was on disk at the target when this session first landed on it.
-   *
-   *  The move needs it to answer a question `loadedBaseContentRef` cannot:
-   *  auto-save re-seeds that baseline on every write, so by the time you pick a
-   *  project it says "everything here is mine", which would licence deleting a
-   *  day note that existed before you arrived. This one does not move. */
-  const sessionOriginContentRef = useRef('')
-  const recovery = useNoteDraftRecoveryBlock({ own: [journal.draftId, tasksJournal.draftId] })
-
-  const saveRef = useRef<() => Promise<void>>(async () => {})
-  const makeThisTodoRef = useRef(makeThisTodo)
-  makeThisTodoRef.current = makeThisTodo
-  // Read through a ref by the stash below rather than closed over: the
-  // destination-load effect *sets* this, so listing it as a dependency would
-  // make the effect retrigger itself.
-  const targetFileStateRef = useRef<TargetFileStateBlock | null>(null)
-
-  // Prose held aside while the composer is in To Do mode.
-  //
-  // Todo mode reuses the one editor buffer for a different document — one task
-  // per line — and the destination-load effect used to make room by calling
-  // `setContent('')`. That destroyed whatever prose was on screen: outright,
-  // with no disk copy at all when auto-save was off, and with no way back even
-  // when there was one. Note kind is a *toggle*, and a toggle must not be
-  // destructive. Both documents are now stashed rather than dropped, so
-  // flipping back and forth returns you to exactly what you had.
-  const stashedProseRef = useRef<{
-    content: string
-    base: string
-    loadedPath: string | null
-    fileState: TargetFileStateBlock | null
-  } | null>(null)
-  const stashedTodoRef = useRef('')
-
-  // Count of consecutive failed saves, driving the retry backoff below. State
-  // rather than a ref because the retry effect has to re-run when it changes.
-  const [saveFailureCount, setSaveFailureCount] = useState(0)
-  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
-  const [saveError, setSaveError] = useState<string | null>(null)
-
-  /** A destination change waiting on the question only a person can answer:
-   *  does this note belong there, or do you want a fresh one there?
-   *
-   *  Raised only when the buffer holds text and the destination actually
-   *  changes — at most once per note, at the moment you have stopped writing
-   *  and reached for a picker. Without it the ordering ("new note first, then
-   *  pick the project") is a rule nothing on screen teaches, and getting it
-   *  backwards silently misfiles a note. */
-  const [movingNote, setMovingNote] = useState(false)
-  // Defined further down (it needs the save machinery); the destination
-  // actions above it reach it through this ref.
-  const moveNoteToRef = useRef<(destination: PendingDestinationBlock) => Promise<void>>(async () => {})
-
-  const triggerSaveFeedback = useCallback(() => {
-    if (saveFeedbackTimeoutRef.current !== null) {
-      window.clearTimeout(saveFeedbackTimeoutRef.current)
-    }
-    setSaveFeedbackVisible(true)
-    saveFeedbackTimeoutRef.current = window.setTimeout(() => {
-      setSaveFeedbackVisible(false)
-      saveFeedbackTimeoutRef.current = null
-    }, 1600)
-  }, [])
-
-  useEffect(() => () => {
-    if (saveFeedbackTimeoutRef.current !== null) {
-      window.clearTimeout(saveFeedbackTimeoutRef.current)
-    }
-  }, [])
-
-  // --- persisted destination prefs ------------------------------------------
-
-  // One-time retirement of quick destinations (2026-08-19). They were flat
-  // whole-path snapshots that set project and note-type folder at once, which is
-  // the composition this orchestrator already had — most of them were the user
-  // hand-rebuilding `<project>/<kind folder>` because the UI offered no way to
-  // say it structurally. The picker reproduces those exactly, so they are simply
-  // dropped. The ones it *cannot* reproduce — a sub-area inside a project, e.g.
-  // `operations/sfw/airms/meetings` — become Explorer picks rather than vanishing:
-  // that list is what the panel shows, and it is where a hand-found sub-area
-  // belongs. The
-  // retired list was a roamed vault preference, and silently deleting one is the
-  // kind of loss noticed a week later with no way back.
-  //
-  // Waits for the project list: with it still loading, every path looks
-  // unreachable and the whole list would be converted.
-  const quickDestinationsMigratedRef = useRef(false)
-  useEffect(() => {
-    if (projectsLoading || quickDestinationsMigratedRef.current) return
-    quickDestinationsMigratedRef.current = true
-
-    let cancelled = false
-    const migrate = async () => {
-      let stored: Array<{ pathSegments: string[] }> = []
-      try {
-        stored = await readNewThoughtQuickDestinationsPreferenceOrch()
-      } catch {
-        // Vault preferences unavailable — the legacy key below is the fallback.
-      }
-      if (stored.length === 0) stored = readLegacyQuickDestinationsBlock()
-      if (cancelled || stored.length === 0) return
-
-      for (const path of unreachableQuickDestinationPathsBlock(stored, projectDestinations)) {
-        addRecent(
-          BROWSED_DESTINATIONS_KEY_BLOCK,
-          normalizeSegmentsBlock(path),
-          BROWSED_DESTINATIONS_LIMIT_BLOCK,
-        )
-      }
-      if (cancelled) return
-      setBrowsedDestinations(readBrowsedDestinationsBlock())
-
-      clearLegacyQuickDestinationsBlock()
-      try {
-        await setNewThoughtQuickDestinationsPreferenceOrch([])
-      } catch {
-        // Leaving the roamed list in place is harmless — nothing reads it now,
-        // and the ref guard stops this from running twice in one session.
-      }
-    }
-
-    void migrate()
-    return () => { cancelled = true }
-  }, [projectDestinations, projectsLoading])
-
-  // --- derived destination ---------------------------------------------------
-
-  const destinationSegments = useMemo(
-    () => withSuffixBlock(folderBaseSegments, kindFolder),
-    [folderBaseSegments, kindFolder],
-  )
-  const destinationPath = destinationSegments.join('/')
-  // Derived from the path, never stored beside it — a base reached through
-  // Explorer or a recent (`operations/sfw/airms/meetings`) still resolves to its
-  // project by longest prefix, so the picker shows where you actually are rather
-  // than only where it put you.
-  const activeProjectKey = useMemo(
-    () => projectForSegmentsBlock(projectDestinations, folderBaseSegments)?.key ?? null,
-    [folderBaseSegments, projectDestinations],
-  )
   const normalizedFilename = ensureMarkdownFilenameBlock(filename)
-  const mostUsedDestinations = useMemo(() => topUsedDestinationsBlock(usageCounts, 5), [usageCounts])
+  const todoDate = todoDateStr.trim()
+  const leaf = isTodo ? (todoDate && `${todoDate}.md`) : (filename.trim() && normalizedFilename)
+  const targetPath = buildTargetPathBlock(destination.path, leaf)
 
-  const targetPath = makeThisTodo
-    ? buildTargetPathBlock(destinationPath, todoDateStr.trim() ? `${todoDateStr.trim()}.md` : '')
-    : buildTargetPathBlock(destinationPath, filename.trim() ? normalizedFilename : '')
+  // --- its text, its file, its saving ---
+  const savedRef = useRef('')
+  const text = useNoteTextBlock({ savedRef, everyKey: isTodo })
+  const { content, contentRef, editorBody, putContent, showContent } = text
+  const file = useNoteFileBlock({ text, targetPath, isTodo, onError: setError })
+  const journals = useNoteJournalsBlock({ text, file, targetPath, isTodo })
+  const recovery = useNoteDraftRecoveryBlock({ own: [journals.note.draftId, journals.tasks.draftId] })
+  const saving = useNoteSavingBlock({
+    note: { kind: noteKind, targetPath, filename: normalizedFilename, todoDate: todoDateStr, emotions, tags },
+    text,
+    file,
+    journals,
+    destination,
+    setFilename,
+    setError,
+    setMessage,
+  })
+  useNoteHuskCleanupBlock({ text, file, saving, targetPath, isTodo, forgetDraft: journals.note.resolve })
 
-  // Recents are held in state, not read from storage at render time: the
-  // browser needs the list to move the moment you pick something.
-  const [recentDestinations, setRecentDestinations] = useState<string[]>(readRecentDestinationsBlock)
-  const [browsedDestinations, setBrowsedDestinations] = useState<string[]>(readBrowsedDestinationsBlock)
+  // --- where it goes ---
 
-  const rememberDestinationUsage = useCallback((segments: string[]) => {
-    const normalized = normalizeSegmentsBlock(segments)
-    if (normalized.length === 0) return
-    addRecent(DESTINATION_RECENTS_KEY_BLOCK, normalized)
-    setRecentDestinations(readRecentDestinationsBlock())
-    setUsageCounts((previous) => {
-      const key = normalized.join('/')
-      const next = { ...previous, [key]: (previous[key] ?? 0) + 1 }
-      writeDestinationUsageCountsBlock(next)
-      return next
-    })
-  }, [])
+  /** Another folder, with no questions asked. */
+  const setBase = (base: string[], byHand: boolean) => {
+    destination.setBase(base, byHand)
+    setError(null)
+    setMessage(null)
+  }
 
-  /** Deliberately *not* called from `applyDestinationPath`. Clicking through
-   *  a tree commits as you go, so recording every step filled the list with the
-   *  folders you passed through and re-sorted it under the cursor while you were
-   *  still aiming (2026-07-31). One record when the browser closes is the whole
-   *  point of the pick, and nothing else. */
-  const rememberBrowsedDestination = useCallback(() => {
-    const normalized = normalizeSegmentsBlock(destinationSegments)
-    if (normalized.length === 0) return
-    addRecent(BROWSED_DESTINATIONS_KEY_BLOCK, normalized, BROWSED_DESTINATIONS_LIMIT_BLOCK)
-    setBrowsedDestinations(readBrowsedDestinationsBlock())
-  }, [destinationSegments])
+  const [moving, setMoving] = useState(false)
+  const moveNote = async (base: string[], byHand: boolean, kind: Exclude<NoteKindBlock, 'todo'>) => {
+    if (moving) return
+    setMoving(true)
+    setError(null)
+    setMessage(null)
+    try {
+      const folder = byHand ? base : destination.under(base)
+      const moved = await moveNoteOrch({
+        content: contentRef.current,
+        folder: folder.join('/'),
+        filename: normalizedFilename,
+        kind,
+        emotions,
+        tags,
+        origin: {
+          path: targetPath,
+          lastWritten: savedRef.current,
+          sessionStart: file.foundRef.current,
+          createdHere: file.createdHereRef.current,
+        },
+      })
+      setBase(base, byHand)
+      setFilename(moved.filename)
+      file.arrive(moved.path, moved.file, moved.file.content, true)
+      saving.forgetFailures()
+      journals.note.resolve()
+      destination.rememberUse(folder)
+      setMessage(`Moved to ${moved.path}.${moved.originNote}`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not move the note')
+    } finally {
+      setMoving(false)
+    }
+  }
 
-  /** "New note" from inside the composer: same folder, same kind, blank page.
-   *
-   *  It has to look at the disk. The composer *opens* the note already at the
-   *  target path — one note per day per folder, by design — so without a free
-   *  name this button would silently drop you into today's existing note, which
-   *  is the exact opposite of what it says. So: today's name if nothing holds
-   *  it, `-2`, `-3` and so on if something does.
-   *
-   *  Content is cleared *before* the path changes, so the destination-load
-   *  effect finds no draft to carry across (`computeDraftRemainderBlock`
-   *  deliberately preserves typing when you re-target a note; here that would
-   *  paste the old note into the new one). */
-  const startNewNote = useCallback(async () => {
-    if (!destinationPath.trim()) {
+  /** With text on screen, another folder moves this note; without, it opens the
+   *  note of that folder. It never asks: starting a new one is New note's job. */
+  const goTo = async (base: string[], byHand: boolean) => {
+    if (!(await journals.keepNow())) {
+      setError(
+        'Could not put this note anywhere safe yet, so nothing was moved or cleared. '
+        + 'Your text is still here — check that the vault is reachable.',
+      )
+      return
+    }
+    const hasText = contentRef.current.trim().length > 0
+    // Tasks are added to a list, so there is no file of theirs to move.
+    if (!hasText || noteKind === 'todo' || base.join('/') === destination.base.join('/')) setBase(base, byHand)
+    else await moveNote(base, byHand, noteKind)
+  }
+
+  const applyDestinationPath = async (path: string) => {
+    const base = normalizeSegmentsBlock(path)
+    if (base.length > 0) await goTo(base, true)
+  }
+
+  const selectProject = (projectKey: string | null) => (
+    goTo(destination.projects.find(({ key }) => key === projectKey)?.segments ?? [], false)
+  )
+
+  const { setKindFolder } = destination
+  const setNoteKind = useCallback((kind: NoteKindBlock) => {
+    setNoteKindState(kind)
+    writeJsonStorageBlock(NOTE_KIND_PREF_KEY_BLOCK, kind)
+    const folder = noteKindFolderBlock(kind)
+    if (folder) setKindFolder([folder])
+  }, [setKindFolder])
+
+  // --- a new one ---
+
+  /** A blank note in the same folder. The composer opens the note a path already
+   *  has, one a day per folder, so this looks for a name nothing has. */
+  const [startingNewNote, setStartingNewNote] = useState(false)
+  const startNewNote = async () => {
+    if (!destination.path) {
       setError('Pick a destination folder first.')
       return
     }
-    // Never clear a buffer that isn't on disk. Below, this used to call
-    // `setContent('')` unconditionally — correct for its stated purpose (stop
-    // the old note being pasted into the new one) and silently destructive
-    // whenever the text had not been written yet, which is every note in manual
-    // mode and any note whose last auto-save failed.
-    if (bufferHasUnsavedTextBlock(contentRef.current, loadedBaseContentRef.current)) {
-      await saveRef.current()
-      if (contentRef.current !== loadedBaseContentRef.current) {
-        // `save` has already surfaced the reason. Say what was *not* done, which
-        // is the part the user cares about.
+    if (bufferHasUnsavedTextBlock(contentRef.current, savedRef.current)) {
+      await saving.saveRef.current()
+      if (contentRef.current !== savedRef.current) {
+        // The save has given its reason. This says what was not done.
         setMessage(null)
         setError(current => current
           ? `${current} — the current note was left open and nothing was cleared.`
@@ -484,17 +273,17 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     }
     setStartingNewNote(true)
     try {
-      const chosen = await findFreeNoteFilenameBlock(destinationPath, todayFilenameBlock())
-      if (!chosen) {
-        setError(`Could not find a free file name in ${destinationPath}.`)
+      const free = await findFreeNoteFilenameBlock(destination.path, todayFilenameBlock())
+      if (!free) {
+        setError(`Could not find a free file name in ${destination.path}.`)
         return
       }
-
+      // Cleared before the path changes: text on screen is carried along to another file.
       putContent('')
-      loadedBaseContentRef.current = ''
+      savedRef.current = ''
       setEmotions([])
       setTags([])
-      setFilename(chosen)
+      setFilename(free)
       setError(null)
       // No message: the title bar and the blank page say it.
       setMessage(null)
@@ -503,832 +292,116 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     } finally {
       setStartingNewNote(false)
     }
-  }, [contentRef, destinationPath, putContent])
-
-  const setNoteKind = useCallback((kind: NoteKindBlock) => {
-    setNoteKindState(kind)
-    writeJsonStorageBlock(NOTE_KIND_PREF_KEY_BLOCK, kind)
-    // Kind seeds the folder — Thought → `thoughts/`, Meeting → `meetings/`, To
-    // Do → `todos/`, None → wherever you already were. It does not lock it: the
-    // project picker and Explorer both write the folder afterwards and win,
-    // until you touch this control again. Last action wins, in both directions,
-    // which is what lets a note tagged `meeting` live under a sub-area folder
-    // Explorer found (see `noteKindFolderBlock`).
-    const seeded = noteKindFolderBlock(kind)
-    if (seeded) setKindFolder([seeded])
-  }, [])
-
-  // --- destination actions ---------------------------------------------------
-
-  /** Delete an empty, app-generated note left behind at `path`.
-   *
-   *  Safe by construction: `isReapableNoteHuskBlock` returns true only for a
-   *  file whose frontmatter the app generated entirely by itself and whose body
-   *  and canvas are both empty. Such a file contains, by definition, nothing a
-   *  person typed — so even if the journal is holding unsaved text aimed at
-   *  this path, that text is *not* in this file, and removing it makes the
-   *  recovery sweep offer the draft rather than believe it landed.
-   *
-   *  Every failure path leaves the file alone. A stray empty note is a
-   *  nuisance; a wrongly deleted one is not recoverable. */
-  const reapHuskAtPath = useCallback(async (path: string | null) => {
-    if (!path) return
-    try {
-      const fs = getVaultFS()
-      if (!(await fs.exists(path))) return
-      const existing = await fs.read(path)
-      const filename = path.split('/').pop() ?? ''
-      if (!isReapableNoteHuskBlock({ content: existing, filename })) return
-      await fs.delete(path)
-    } catch {
-      // Unreadable, undeletable, or vault unavailable — leave it.
-    }
-  }, [])
-
-  /** The transition chokepoint. See docs/contracts/DURABILITY.md.
-   *
-   *  Every path that clears or replaces `content` asks this first. It requires
-   *  *durability*, not publication — it never writes the note file, so it is
-   *  identical in manual mode, where the whole point is that nothing reaches
-   *  the note until you say so.
-   *
-   *  Returns false only when **both** tiers failed, which is the one case where
-   *  the buffer really is the only copy. Then the transition is cancelled and
-   *  the text stays on screen. The transition loses, never the text.
-   *
-   *  `durable: false` is for browsing — the folder picker commits on every
-   *  click inside the tree, and a vault write per click would churn an iCloud
-   *  vault for a person who is still aiming. The hot tier is synchronous and
-   *  free, so it always runs. */
-  const ensureBufferDurable = useCallback(async (options?: { durable?: boolean }): Promise<boolean> => {
-    if (!bufferHasUnsavedTextBlock(contentRef.current, loadedBaseContentRef.current)) return true
-    const active = makeThisTodo ? tasksJournal : journal
-    active.record({ content: contentRef.current, targetPath, createdTarget: createdTargetRef.current })
-    const hotOk = active.flushHotSync()
-    const durableOk = options?.durable === false ? false : await active.flushDurable()
-    if (hotOk || durableOk) return true
-    setError(
-      'Could not put this note anywhere safe yet, so nothing was moved or cleared. '
-      + 'Your text is still here — check that the vault is reachable.',
-    )
-    return false
-  }, [contentRef, journal, makeThisTodo, targetPath, tasksJournal])
-
-  const clearTransientStatus = useCallback(() => {
-    setError(null)
-    setMessage(null)
-  }, [])
-
-  /** Move the base with no questions asked. The public actions below decide
-   *  whether a question is owed first. */
-  const applyBaseSegments = useCallback((normalized: string[], byHand: boolean) => {
-    setFolderBaseSegments(normalized)
-    if (byHand) setKindFolder([])
-    clearTransientStatus()
-  }, [clearTransientStatus])
-
-  const applyDestinationPath = useCallback(async (path: string) => {
-    const normalized = normalizeSegmentsBlock(path)
-    if (normalized.length === 0) return
-    if (!(await ensureBufferDurable())) return
-    // Text on screen: changing the folder moves *this* note (2026-10-29).
-    // It used to ask "move it, or start a new one there?" — and the second
-    // answer, one click from the first, is what people kept getting when they
-    // wrote first and filed after. Starting fresh is the compose button's job.
-    if (normalized.join('/') !== folderBaseSegments.join('/')
-      && contentRef.current.trim().length > 0) {
-      await moveNoteToRef.current({ segments: normalized, label: normalized.join('/') })
-      return
-    }
-    applyBaseSegments(normalized, true)
-    // Deliberately does NOT record usage. Selecting is browsing, not using:
-    // recording here filled Recent with every folder you clicked through on the
-    // way somewhere else, and — because both lists re-sort on write — made the
-    // whole panel reshuffle under the cursor on every click (2026-07-31).
-    // Usage is recorded on save, where it reflects an actual destination.
-  }, [contentRef, applyBaseSegments, ensureBufferDurable, folderBaseSegments])
-
-  /** Move the base to a project, leaving the note-type suffix alone: picking a
-   *  project is half the address, not the whole one. `null` is the vault root,
-   *  which is a real answer ("this note isn't project work"), not an absence. */
-  const selectProject = useCallback(async (projectKey: string | null) => {
-    if (!(await ensureBufferDurable())) return
-    const project = projectKey
-      ? projectDestinations.find(candidate => candidate.key === projectKey) ?? null
-      : null
-    const segments = project ? project.segments : []
-    if (segments.join('/') !== folderBaseSegments.join('/')
-      && contentRef.current.trim().length > 0) {
-      await moveNoteToRef.current({ segments, label: project ? project.name : 'the vault root' })
-      return
-    }
-    // Unlike `applyDestinationPath` this keeps the kind's
-    // folder: the whole point is that the suffix survives, so switching
-    // projects keeps you in the same kind of folder.
-    applyBaseSegments(segments, false)
-  }, [contentRef, applyBaseSegments, ensureBufferDurable, folderBaseSegments, projectDestinations])
-
-  /** Move the note in the buffer to `pending`.
-   *
-   *  Ordered so no failure can destroy: journal, write the new file, verify it
-   *  by read-back, and only then touch the origin. A failure before the last
-   *  step leaves a duplicate, which a person fixes in seconds; the reverse
-   *  order leaves nothing.
-   *
-   *  Never appends. A destination that already holds today's note gets a
-   *  `-2` beside it, so one move is always one file. */
-  const moveNoteTo = useCallback(async (pending: PendingDestinationBlock) => {
-    if (movingNote) return
-    // Todo mode has no note to move — `todos.create` appends into a list, so
-    // there is no single file that is "this note".
-    if (makeThisTodo) {
-      applyBaseSegments(pending.segments, false)
-      return
-    }
-    setMovingNote(true)
-    setError(null)
-    setMessage(null)
-    try {
-      if (!(await ensureBufferDurable())) return
-
-      const originPath = targetPath
-      const originContent = contentRef.current
-      const originLastWritten = loadedBaseContentRef.current
-      const originSessionStart = sessionOriginContentRef.current
-      const originCreatedHere = createdTargetRef.current
-
-      const destinationSegmentsNext = withSuffixBlock(pending.segments, kindFolder)
-      const destinationFolder = destinationSegmentsNext.join('/')
-      const chosen = await findFreeNoteFilenameBlock(destinationFolder, normalizedFilename)
-      if (!chosen) {
-        setError(`Could not find a free file name in ${destinationFolder}.`)
-        return
-      }
-
-      // The buffer holds generated frontmatter from earlier saves; the
-      // capability generates its own, so only the body travels.
-      const body = splitNoteFrontmatterBlock(originContent).body
-      const created = await invokeCapabilityOrThrow({
-        capability: 'thoughts.create',
-        input: {
-          folder_path: destinationFolder,
-          filename: chosen,
-          content: body,
-          title: null,
-          // Already baked into the body by whichever save wrote it first;
-          // asking for it again would stamp a second one.
-          date_header: false,
-          emotions,
-          tags,
-          // Narrowed by the todo early-return above.
-          note_kind: noteKind,
-        },
-        actor: THOUGHTS_ACTOR,
-      })
-      const refreshed = await getThoughtForEdit(created.output_path)
-
-      // Origin cleanup. Only ever touched when it still holds exactly what we
-      // last wrote — if anything changed it underneath us, it is not ours.
-      let originNote = ''
-      if (originPath) {
-        try {
-          const fs = getVaultFS()
-          if (await fs.exists(originPath)) {
-            const action = originCleanupActionBlock({
-              onDisk: await fs.read(originPath),
-              lastWritten: originLastWritten,
-              sessionStart: originSessionStart,
-              createdHere: originCreatedHere,
-            })
-            if (action === 'delete') await fs.delete(originPath)
-            else if (action === 'restore') await fs.write(originPath, originSessionStart)
-            else if (action === 'changed-elsewhere') {
-              originNote = ' The original was changed elsewhere, so it was left in place.'
-            }
-          }
-        } catch {
-          originNote = ' The original could not be cleaned up and is still there.'
-        }
-      }
-
-      // Retarget onto the note's new home.
-      applyBaseSegments(pending.segments, false)
-      setFilename(chosen)
-      putContent(refreshed.content)
-      loadedBaseContentRef.current = refreshed.content
-      sessionOriginContentRef.current = refreshed.content
-      createdTargetRef.current = true
-      setLoadedTargetPath(created.output_path)
-      setTargetFileState(fileStateBlock(created.output_path, refreshed))
-      setSaveFailureCount(0)
-      journal.resolve()
-      rememberDestinationUsage(destinationSegmentsNext)
-      setMessage(`Moved to ${created.output_path}.${originNote}`)
-      triggerSaveFeedback()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not move the note')
-    } finally {
-      setMovingNote(false)
-    }
-  }, [contentRef,
-    kindFolder,
-    applyBaseSegments,
-    emotions,
-    ensureBufferDurable,
-    makeThisTodo,
-    journal,
-    movingNote,
-    noteKind,
-    normalizedFilename,
-    rememberDestinationUsage,
-    tags,
-    targetPath,
-    triggerSaveFeedback,
-    putContent,
-  ])
-
-  moveNoteToRef.current = moveNoteTo
-
-  // --- destination note load -------------------------------------------------
-
-  useEffect(() => {
-    if (makeThisTodo) {
-      // Only on the *transition* into todo mode. This branch also runs when the
-      // destination changes while already in todo mode, and swapping the buffer
-      // then would throw away the tasks being typed.
-      if (stashedProseRef.current === null) {
-        stashedProseRef.current = {
-          content: contentRef.current,
-          base: loadedBaseContentRef.current,
-          loadedPath: loadedTargetPath,
-          fileState: targetFileStateRef.current,
-        }
-        putContent(stashedTodoRef.current)
-        loadedBaseContentRef.current = ''
-      }
-      setLoadingTargetContent(false)
-      setLoadedTargetPath(null)
-      setTargetFileState(null)
-      return
-    }
-    // Leaving todo mode: hand the prose back, and stash the tasks in its place
-    // so the return trip is symmetric.
-    if (stashedProseRef.current) {
-      const stash = stashedProseRef.current
-      stashedProseRef.current = null
-      stashedTodoRef.current = contentRef.current
-      putContent(stash.content)
-      loadedBaseContentRef.current = stash.base
-      setLoadedTargetPath(stash.loadedPath)
-      setTargetFileState(stash.fileState)
-      // Its file was never read when the page opened in To Do mode, or was left before the read ended.
-      if (stash.loadedPath) return
-    }
-    if (!targetPath) {
-      setLoadedTargetPath(null)
-      setTargetFileState(null)
-      loadedBaseContentRef.current = ''
-      return
-    }
-    if (targetPath === loadedTargetPath) return
-
-    // What was typed, asked for when the file is there and not before: reading it can take seconds
-    // (iCloud), and typing goes on meanwhile.
-    const typed = () => computeDraftRemainderBlock(contentRef.current, loadedBaseContentRef.current)
-
-    const requestId = loadTargetRequestRef.current + 1
-    loadTargetRequestRef.current = requestId
-    let cancelled = false
-    failedTargetPathRef.current = null
-    setLoadingTargetContent(true)
-    setError(null)
-
-    void (async () => {
-      try {
-        const fs = getVaultFS()
-        const exists = await fs.exists(targetPath)
-        if (cancelled || requestId !== loadTargetRequestRef.current) return
-        if (!exists) {
-          // Nothing there yet, so whatever this session writes brings the file
-          // into existence — which is what makes it safe to reap later if it
-          // ends up empty.
-          createdTargetRef.current = true
-          sessionOriginContentRef.current = ''
-          putContent(typed())
-          loadedBaseContentRef.current = ''
-          setLoadedTargetPath(targetPath)
-          setTargetFileState(fileStateBlock(targetPath, null))
-          return
-        }
-        const existing = await getThoughtForEdit(targetPath)
-        if (cancelled || requestId !== loadTargetRequestRef.current) return
-        createdTargetRef.current = false
-        sessionOriginContentRef.current = existing.content
-        putContent(mergeDraftBlock(existing.content, typed()))
-        loadedBaseContentRef.current = existing.content
-        setLoadedTargetPath(targetPath)
-        setTargetFileState(fileStateBlock(targetPath, existing))
-      } catch (err) {
-        if (cancelled || requestId !== loadTargetRequestRef.current) return
-        failedTargetPathRef.current = targetPath
-        setError(err instanceof Error ? err.message : 'Failed to load destination note')
-      } finally {
-        // Guarded rather than returned out of: a `return` inside `finally`
-        // discards whatever the block was completing with, including an
-        // in-flight exception. Equivalent here — the catch above swallows
-        // everything and the IIFE returns void — but the shape is a trap, and
-        // the same shape one file over sits on a try with no catch at all.
-        if (!cancelled && requestId === loadTargetRequestRef.current) {
-          setLoadingTargetContent(false)
-        }
-      }
-    })()
-
-    return () => { cancelled = true }
-  }, [contentRef, loadedTargetPath, makeThisTodo, putContent, targetPath])
-
-  // --- derived content -------------------------------------------------------
-
-  // Counts and todo items describe what the *user wrote*, so they run on
-  // `editorBody` — counting generated frontmatter lines as the note's words
-  // would be wrong, and in todo mode each frontmatter line would become a task.
-  const contentMeta = useMemo(() => computeNoteContentMetaBlock(editorBody), [editorBody])
-  const todoItemCount = useMemo(() => splitTodoItemsBlock(editorBody).length, [editorBody])
-  const frontmatterPreview = useMemo(
-    () => buildFrontmatterPreviewBlock({
-      title: noteTitleFromFilenameBlock(normalizedFilename),
-      emotions,
-      tags,
-    }),
-    [emotions, tags, normalizedFilename],
-  )
-
-  targetFileStateRef.current = targetFileState
-
-  const canSave = makeThisTodo
-    ? Boolean(destinationPath.trim() && todoDateStr.trim() && todoItemCount > 0 && !saving)
-    : Boolean(destinationPath.trim() && filename.trim() && editorBody.trim() && !saving && !loadingTargetContent)
-
-  // Content the user has typed that isn't on disk yet. `loadedBaseContentRef`
-  // is re-seeded after every successful save and every destination load, so
-  // this goes false the moment a write lands.
-  const isDirty = !makeThisTodo && content.trim().length > 0 && content !== loadedBaseContentRef.current
-
-  const saveState: NoteSaveStateBlock = saving
-    ? 'saving'
-    : isDirty
-      ? (saveFailureCount > 0 ? 'failed' : 'dirty')
-      : loadedBaseContentRef.current ? 'saved' : 'idle'
-
-  // --- save ------------------------------------------------------------------
-
-  const save = useCallback(async () => {
-    // The text as it is now: the page is told it only when typing rests.
-    const content = textNow()
-    const editorBody = noteEditorBodyBlock(content, parseNoteCanvasBlock)
-    if (!makeThisTodo && loadingTargetContent) return
-    if (makeThisTodo) {
-      const items = splitTodoItemsBlock(editorBody)
-      if (!destinationPath.trim() || !todoDateStr.trim() || items.length === 0) return
-    } else if (!destinationPath.trim() || !filename.trim() || !content.trim()) {
-      return
-    }
-
-    setSaving(true)
-    // A retry is nobody's action, so it leaves the notice on screen.
-    if (saveFailureCount === 0) { setError(null); setMessage(null) }
-
-    try {
-      if (makeThisTodo) {
-        const data = await invokeCapabilityOrThrow({
-          capability: 'todos.create',
-          input: {
-            folderPath: destinationPath,
-            date: todoDateStr,
-            items: splitTodoItemsBlock(editorBody),
-          },
-          actor: TODO_ACTOR,
-        })
-        setSaveFailureCount(0)
-        // What was sent, which is not what is on screen if typing went on.
-        lastTodoSubmitRef.current = content
-        if (contentRef.current === content) tasksJournal.resolve()
-        rememberDestinationUsage(destinationSegments)
-        setMessage(`${data.items_added} task${data.items_added !== 1 ? 's' : ''} saved to ${data.output_path}.`)
-        triggerSaveFeedback()
-        return
-      }
-
-      const canSaveExistingFile = Boolean(
-        targetPath
-        && targetFileState?.path === targetPath
-        && targetFileState.exists
-        && targetFileState.baseMtime !== null
-        && targetFileState.baseHash,
-      )
-
-      const outputPath = canSaveExistingFile
-        ? (await saveThoughtEdit({
-          path: targetPath!,
-          content,
-          baseMtime: targetFileState!.baseMtime!,
-          baseHash: targetFileState!.baseHash!,
-        })).output_path
-        : (await invokeCapabilityOrThrow({
-          capability: 'thoughts.create',
-          input: {
-            folder_path: destinationPath,
-            filename: normalizedFilename,
-            content,
-            title: null,
-            date_header: false,
-            emotions,
-            tags,
-            note_kind: noteKind,
-          },
-          actor: THOUGHTS_ACTOR,
-        })).output_path
-
-      // Re-read so the editor holds exactly what is on disk (frontmatter is
-      // generated on save) and the next conflict check has a fresh baseline.
-      // Typing doesn't pause for the write, so the buffer may have moved on
-      // since `content` was submitted — keep those keystrokes.
-      const refreshed = await getThoughtForEdit(outputPath)
-      const nextBuffer = rebaseBufferOntoWriteBlock({
-        submitted: content,
-        onDisk: refreshed.content,
-        current: contentRef.current,
-      })
-      loadedBaseContentRef.current = refreshed.content
-      putContent(nextBuffer)
-      setLoadedTargetPath(outputPath)
-      setTargetFileState(fileStateBlock(outputPath, refreshed))
-      setSaveFailureCount(0)
-      if (saveFailureCount > 0) setError(null)
-      setSaveError(null)
-      setLastSavedAt(Date.now())
-      // The read-back above confirms the text is at its target, which is the
-      // only condition under which a draft may be forgotten. Text typed during
-      // the write isn't there yet, so it stays journaled.
-      if (nextBuffer === refreshed.content) {
-        journal.resolve()
-      } else {
-        journal.record({ content: nextBuffer, targetPath: outputPath, createdTarget: createdTargetRef.current })
-      }
-      rememberDestinationUsage(destinationSegments)
-      // Deliberately no success message: auto-save fires while you type, and a
-      // banner announcing each write would shove the writing surface down every
-      // couple of seconds. The title-bar badge already reports "Saved".
-      // (Todo mode still messages — the item count is information you can't
-      // get from the badge — and errors always surface.)
-      triggerSaveFeedback()
-    } catch (err) {
-      // The name was taken while this page was still unwritten — another
-      // window on the same vault, another device via iCloud, or a file made by
-      // hand. Nothing else can produce it: the composer opens today's note
-      // whenever it already exists at load. The create can never succeed, so
-      // retrying it looped forever (2026-10-29). Neither page ever saw the
-      // other, so they are different notes: this one takes the next free name
-      // (`-2`, `-3`…), the rule New Note and moving use, and auto-save writes
-      // it there. Never merged into the other file, which may still be open.
-      const failure = err instanceof Error ? err.message : ''
-      if (!makeThisTodo && targetPath && !targetFileState?.exists && failure.startsWith('File already exists')) {
-        const taken = normalizedFilename
-        const chosen = await findFreeNoteFilenameBlock(destinationPath, taken).catch(() => null)
-        if (chosen && chosen !== taken) {
-          setFilename(chosen)
-          setSaveError(null)
-          setSaveFailureCount(0)
-          setMessage(`${taken} was already taken, so this note is ${chosen}.`)
-          return
-        }
-      }
-      // A conflict means someone else wrote the file (or only touched its
-      // mtime — iCloud does). Adopt their content as the new baseline and
-      // replay the user's edits onto it; replacing the buffer outright threw
-      // away everything typed since the last save.
-      if (!makeThisTodo && err instanceof ThoughtConflictError && targetPath) {
-        const nextBuffer = rebaseBufferOntoWriteBlock({
-          submitted: loadedBaseContentRef.current,
-          onDisk: err.currentContent,
-          current: contentRef.current,
-        })
-        loadedBaseContentRef.current = err.currentContent
-        putContent(nextBuffer)
-        setLoadedTargetPath(targetPath)
-        setTargetFileState(fileStateBlock(targetPath, { mtime: err.currentMtime, hash: err.currentHash }))
-      }
-      // Note saves report in the status line (its hover carries the reason),
-      // not a banner — the line already says "Not saved — retrying". To dos
-      // have no status line, so theirs still surface as a banner.
-      const reason = err instanceof Error ? err.message : 'Unknown error'
-      if (makeThisTodo) setError(reason)
-      else setSaveError(reason)
-      // Drives the retry below. Without it a failed save simply sat there: the
-      // auto-save effect only re-fires on a `content` change, so stopping
-      // typing after a failure left the text unsaved indefinitely, with an
-      // error string as the only trace.
-      setSaveFailureCount(count => count + 1)
-    } finally {
-      setSaving(false)
-    }
-  }, [
-    textNow, contentRef,
-    destinationPath,
-    destinationSegments,
-    emotions,
-    tags,
-    filename,
-    loadingTargetContent,
-    noteKind,
-    makeThisTodo,
-    normalizedFilename,
-    rememberDestinationUsage,
-    journal,
-    tasksJournal,
-    saveFailureCount,
-    targetFileState,
-    targetPath,
-    todoDateStr,
-    triggerSaveFeedback,
-    putContent,
-  ])
-
-  /** Explicit save — the Cmd+S / Ctrl+S path.
-   *
-   *  In manual mode this is the primary gesture. With auto-save on it still
-   *  means something real: flush now rather than waiting out the debounce,
-   *  which is the reflex most people already have.
-   *
-   *  Silent when there is nothing to do. A reflex keystroke that raises an
-   *  error banner teaches people to stop pressing it. */
-  const requestSave = useCallback(async () => {
-    if (!shouldRequestSaveBlock({
-      makeThisTodo,
-      content: contentRef.current,
-      base: loadedBaseContentRef.current,
-      saving,
-      loadingTargetContent,
-      canSave,
-      todoItemCount,
-      lastTodoSubmit: lastTodoSubmitRef.current,
-    })) return
-    await saveRef.current()
-  }, [contentRef, canSave, loadingTargetContent, makeThisTodo, saving, todoItemCount])
-
-  // --- auto-save -------------------------------------------------------------
-  //
-  // Auto-save is the only mode (manual mode removed 2026-10-28: nobody types
-  // text they don't want kept). The save state is ambient — see
-  // `SaveStatusBlock`; ⌘S just saves sooner.
-  //
-  // Never runs in todo mode: `todos.create` *appends* the parsed items, so a
-  // debounced re-fire would duplicate every task on each keystroke pause.
-  saveRef.current = save
-
-  useEffect(() => {
-    if (makeThisTodo) return
-    if (!isDirty || !canSave) return
-    // Counted from the last key, also from one this page was not drawn for.
-    let timer = 0
-    const saveWhenQuiet = () => {
-      const quietIn = lastKeyAtRef.current + AUTO_SAVE_DEBOUNCE_MS - Date.now()
-      if (quietIn > 0) timer = window.setTimeout(saveWhenQuiet, quietIn)
-      else void saveRef.current()
-    }
-    const sinceKey = Date.now() - lastKeyAtRef.current
-    timer = window.setTimeout(saveWhenQuiet, sinceKey < AUTO_SAVE_DEBOUNCE_MS ? AUTO_SAVE_DEBOUNCE_MS - sinceKey : AUTO_SAVE_DEBOUNCE_MS)
-    return () => window.clearTimeout(timer)
-  }, [canSave, isDirty, makeThisTodo, content, lastKeyAtRef])
-
-  // Journal every keystroke that isn't on disk yet.
-  //
-  // Runs regardless of `autoSaveEnabled`, of whether a destination has been
-  // chosen, and of whether the last save failed — those are precisely the gaps
-  // where the buffer was previously the only copy. Todo mode is journaled too:
-  // `todos.create` appends, so auto-save skips it entirely, which made it the
-  // single least protected surface in the composer.
-  const keepDraft = () => {
-    const text = textNow()
-    // Between a note and its to-dos this render still has the other one's text.
-    if (text !== contentRef.current || !bufferHasUnsavedTextBlock(text, loadedBaseContentRef.current)) return
-    if (makeThisTodo && text === lastTodoSubmitRef.current) return
-    const active = makeThisTodo ? tasksJournal : journal
-    active.record({ content: text, targetPath, createdTarget: createdTargetRef.current })
   }
-  // From the key itself, because a key draws nothing; and when the text or its place changed otherwise.
-  onKeyRef.current = keepDraft
-  const keepDraftRef = useRef(keepDraft)
-  keepDraftRef.current = keepDraft
-  useEffect(() => { keepDraftRef.current() }, [content, journal, makeThisTodo, targetPath, tasksJournal])
 
-  // Retry a save that failed, with backoff, until the text is on disk.
-  //
-  // Deliberately not gated on `autoSaveEnabled`: this only ever retries an
-  // attempt that already happened, so in manual mode it is finishing the save
-  // the user asked for rather than starting one they didn't. Never runs in todo
-  // mode — `todos.create` appends, so a retry after a *partial* success would
-  // duplicate tasks.
-  //
-  // ENERGY contract: conditional, not periodic. The timer exists only while a
-  // failure is outstanding and the buffer is still dirty, and it stops the
-  // moment either clears.
-  useEffect(() => {
-    if (saveFailureCount === 0 || makeThisTodo) return
-    if (!isDirty || !canSave || saving) return
-    const delay = saveRetryDelayBlock(saveFailureCount)
-    if (delay === 0) return
-    const timer = window.setTimeout(() => { void saveRef.current() }, delay)
-    return () => window.clearTimeout(timer)
-  }, [canSave, isDirty, makeThisTodo, saveFailureCount, saving])
-
-  // Reap the husk left behind when the destination moves.
-  //
-  // The frontmatter-only file that auto-save creates from a single character —
-  // typed, then deleted — would otherwise sit in the vault forever, because
-  // `canSave` goes false the moment the body empties and auto-save never fires
-  // again to clean up after itself.
-  const previousTargetRef = useRef<string | null>(null)
-  useEffect(() => {
-    const previous = previousTargetRef.current
-    previousTargetRef.current = targetPath
-    if (!previous || previous === targetPath) return
-    void reapHuskAtPath(previous)
-  }, [reapHuskAtPath, targetPath])
-
-  // Reap it as soon as it *becomes* a husk, not only on the way out
-  // (2026-10-29). Leaving was the only trigger, so a note you emptied and then
-  // simply left open — or a browser tab you closed, where teardown can't finish
-  // async work — kept a frontmatter-only file in the vault. Only a file this
-  // session created, only once typing has settled, and `reapHuskAtPath`
-  // re-reads the file and refuses anything with content in it.
-  //
-  // The journal is resolved with it: its last entry is the text from before
-  // you deleted it, and offering that back as "recovered" would undo a
-  // deliberate edit.
-  useEffect(() => {
-    // A save that failed is not tried again from here: the timer would come back each time.
-    if (makeThisTodo || saving || saveFailureCount > 0 || !targetPath || !createdTargetRef.current) return
-    if (!targetFileState?.exists || targetFileState.path !== targetPath) return
-    if (!isNoteEmptyBlock(content)) return
-    const path = targetPath
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        // The file still has the words that were deleted, and only a file without any goes.
-        if (contentRef.current !== loadedBaseContentRef.current) await saveRef.current()
-        if (!isNoteEmptyBlock(contentRef.current)) return
-        await reapHuskAtPath(path)
-        if (await getVaultFS().exists(path).catch(() => true)) return
-        if (!isNoteEmptyBlock(contentRef.current)) return
-        journal.resolve()
-        // Back to a note that was never written: the next keystroke creates
-        // the file again, with fresh generated frontmatter.
-        loadedBaseContentRef.current = ''
-        putContent('')
-        setTargetFileState(fileStateBlock(path, null))
-      })()
-    }, AUTO_SAVE_DEBOUNCE_MS)
-    return () => window.clearTimeout(timer)
-  }, [contentRef, content, journal, makeThisTodo, reapHuskAtPath, saveFailureCount, saving, targetFileState, targetPath, putContent])
+  // --- an unsaved draft, put back ---
 
   // The hook has saved what was on screen and joined the draft with its file.
-  const adoptRestoredNote = (entry: NoteDraftEntryBlock, note: RestoredNoteBlock) => {
-    const base = note.onDisk?.content ?? ''
+  const adoptNote = (entry: NoteDraftEntryBlock, note: RestoredNoteBlock) => {
     const segments = normalizeSegmentsBlock(note.targetPath)
     setFilename(segments.pop() ?? filename)
-    applyBaseSegments(segments, true)
-    // Already read, so the load effect has nothing to do here.
-    setLoadedTargetPath(note.targetPath)
-    setTargetFileState(fileStateBlock(note.targetPath, note.onDisk))
-    createdTargetRef.current = note.onDisk === null
-    sessionOriginContentRef.current = base
-    loadedBaseContentRef.current = base
-    putContent(note.content)
-    journal.adopt(entry.id)
+    setBase(segments, true)
+    file.arrive(note.targetPath, note.onDisk, note.content)
+    journals.note.adopt(entry.id)
     recovery.forgetDraft(entry.id)
-    if (note.content === base) {
-      journal.resolve()
+    if (note.content === savedRef.current) {
+      journals.note.resolve()
     } else {
-      journal.record({ ...note, createdTarget: createdTargetRef.current })
-      journal.flushHotSync()
+      journals.note.record({ ...note, createdTarget: file.createdHereRef.current })
+      journals.note.flushHotSync()
     }
-    setError(null)
     setMessage(note.message)
   }
 
-  const adoptRestoredTasks = (entry: NoteDraftEntryBlock) => {
-    const list = tasksWithDraftBlock(content === lastTodoSubmitRef.current ? '' : content, entry)
+  const adoptTasks = (entry: NoteDraftEntryBlock) => {
+    const list = tasksWithDraftBlock(content === journals.addedTasksRef.current ? '' : content, entry)
     if (list.target) {
-      applyBaseSegments(normalizeSegmentsBlock(list.target.folder), true)
+      setBase(normalizeSegmentsBlock(list.target.folder), true)
       setTodoDateStr(list.target.day)
     }
     putContent(list.content)
-    tasksJournal.adopt(entry.id)
+    journals.tasks.adopt(entry.id)
     recovery.forgetDraft(entry.id)
     setError(null)
     setMessage('Recovered tasks that were not added yet.')
   }
 
-  const recoverDraft = useNoteDraftRestoreBlock({
+  const restoreDraft = useNoteDraftRestoreBlock({
     content,
     contentRef,
-    baseRef: loadedBaseContentRef,
-    busy: saving || loadingTargetContent || movingNote || startingNewNote
-      || (!makeThisTodo && Boolean(targetPath) && targetPath !== loadedTargetPath && targetPath !== failedTargetPathRef.current),
-    canSave,
-    saveFailed: saveFailureCount > 0,
-    folder: destinationPath,
-    makeThisTodo,
+    baseRef: savedRef,
+    busy: saving.saving || file.awaited || moving || startingNewNote,
+    canSave: saving.canSave,
+    saveFailed: saving.hasFailed,
+    folder: destination.path,
+    makeThisTodo: isTodo,
     switchTo: setNoteKind,
-    save,
-    adopt: adoptRestoredNote,
-    adoptTasks: adoptRestoredTasks,
+    save: saving.save,
+    adopt: adoptNote,
+    adoptTasks,
     onStopped: setError,
     onDrawing: setMessage,
   })
 
-  // Flush on the way out.
-  //
-  // Nothing here listened for teardown before, so the 1200ms auto-save debounce
-  // was simply lost whenever you navigated away or quit mid-thought. Unmount is
-  // the reliable half — the app is still running, so the write completes. The
-  // window events are best-effort: neither `beforeunload` nor `pagehide` waits
-  // on async work, which is exactly why the recovery journal exists rather than
-  // this being the whole answer.
-  useEffect(() => {
-    const flush = () => {
-      if (!shouldFlushOnTeardownBlock({
-        makeThisTodo: makeThisTodoRef.current,
-        content: contentRef.current,
-        base: loadedBaseContentRef.current,
-      })) return
-      void saveRef.current()
-    }
-    window.addEventListener('beforeunload', flush)
-    window.addEventListener('pagehide', flush)
-    return () => {
-      window.removeEventListener('beforeunload', flush)
-      window.removeEventListener('pagehide', flush)
-      flush()
-      // Leaving the composer on an empty note it created: clean up rather than
-      // leave a husk. `flush` above has already saved anything worth keeping,
-      // and `reapHuskAtPath` re-reads the file and refuses anything that has
-      // content, so the two cannot fight.
-      void reapHuskAtPath(previousTargetRef.current)
-    }
-  }, [contentRef, reapHuskAtPath])
+  // --- what is shown of it ---
+  // From what the person wrote, not from the file: its frontmatter has words and lines too.
+  const contentMeta = useMemo(() => computeNoteContentMetaBlock(editorBody), [editorBody])
+  const frontmatterPreview = useMemo(
+    () => buildFrontmatterPreviewBlock({ title: noteTitleFromFilenameBlock(normalizedFilename), emotions, tags }),
+    [emotions, tags, normalizedFilename],
+  )
 
   return {
-    projectDestinations,
-    activeProjectKey,
-    mostUsedDestinations,
-    recentDestinations,
-    browsedDestinations,
-    destinationPath,
+    projectDestinations: destination.projects,
+    activeProjectKey: destination.activeProjectKey,
+    mostUsedDestinations: destination.mostUsed,
+    recentDestinations: destination.recent,
+    browsedDestinations: destination.browsed,
+    destinationPath: destination.path,
 
     filename,
     targetPath,
-
     noteKind,
-    makeThisTodo,
+    makeThisTodo: isTodo,
     todoDateStr,
     emotions,
     tags,
 
     editorBody,
+    contentTurn: text.contentTurn,
     contentMeta,
     frontmatterPreview,
-    todoItemCount,
+    todoItemCount: saving.todoItemCount,
 
-    saving,
-    loadingTargetContent,
-    readyForTyping: makeThisTodo || (targetPath !== null && targetPath === loadedTargetPath),
+    saving: saving.saving,
+    loadingTargetContent: file.loading,
+    readyForTyping: file.isRead,
     error,
-    lastSavedAt,
-    saveError,
     message,
-    canSave,
-    saveFeedbackVisible,
-    saveState,
+    canSave: saving.canSave,
+    saveFeedbackVisible: saving.tasksJustSaved,
+    saveState: saving.state,
+    lastSavedAt: saving.lastSavedAt,
+    saveError: saving.saveError,
 
     setFilename,
     setEmotions,
     setTags,
     setTodoDateStr,
     setNoteKind,
-    contentTurn,
-    setEditorBody,
+    setEditorBody: text.setEditorBody,
     setMessage,
     applyDestinationPath,
     selectProject,
-    rememberBrowsedDestination,
+    rememberBrowsedDestination: destination.rememberBrowsed,
     startNewNote,
     startingNewNote,
-    save,
-    requestSave,
+    save: saving.save,
+    requestSave: saving.requestSave,
 
-    recoverableDrafts: recovery.recoverableDrafts, draftsBesideFile: recovery.besideFile,
-    recoverDraft: (entry: NoteDraftEntryBlock) => { showContent(); recoverDraft(entry) },
+    recoverableDrafts: recovery.recoverableDrafts,
+    draftsBesideFile: recovery.besideFile,
+    recoverDraft: (entry) => { showContent(); restoreDraft(entry) },
     discardDraft: recovery.discardDraft,
   }
 }

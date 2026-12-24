@@ -3,7 +3,7 @@
 // frontend/electron/src/lego_blocks/scheduleStorageBlock.ts
 //
 // The bridge accessor uses a local typed cast to avoid mutating the global
-// ElectronAPI declaration in fsBlock.ts — schedules methods are optional on
+// ElectronAPI declaration in electronApiBlock.ts — schedules methods are optional on
 // the window.electronAPI surface and only present when running in Electron.
 
 export type ScheduleSessionModeBlock = 'new' | 'continue' | 'resume'

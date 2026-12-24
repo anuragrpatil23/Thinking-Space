@@ -155,8 +155,9 @@ function flushOrch(state: SessionStateOrch): Promise<void> {
           for (const [id, mark] of Object.entries(onDisk.marks)) adoptOrch(state, id, mark)
         }
         const file = state.own[kind]
-        file.source = state.source
+        file.source = { ...onDisk?.source, ...state.source }
         file.unread = onDisk?.unread
+        file.rest = onDisk?.rest
         const written = { ...file.marks }
         state.dirty.delete(kind)
         try {

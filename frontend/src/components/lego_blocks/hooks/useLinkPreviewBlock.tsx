@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import LinkPreviewCardBlock from '@/components/lego_blocks/units/ui/LinkPreviewCardBlock'
 import { useHoverGoneBlock } from '@/components/lego_blocks/hooks/shared/useHoverGoneBlock'
 import { windowLeftSinceBlock } from '@/services/lego_blocks/units/hoverGoneBlock'
-import { readLinkPreviewOrch, type LinkPreviewOrch } from '@/services/orchestrators/fileSystemOrch'
+import { readLinkPreviewOrch, type LinkPreviewOrch } from '@/services/orchestrators/linkPreviewOrch'
 
 export const LINK_PREVIEW_DELAY_MS_BLOCK = 450
 

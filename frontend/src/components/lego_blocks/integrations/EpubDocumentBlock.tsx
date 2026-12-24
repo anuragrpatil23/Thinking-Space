@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { ALargeSmall, ChevronLeft, ChevronRight, Undo2 } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { FoliateRelocateDetail, FoliateTocItem, View } from '@/vendor/foliate-js/view.js'
@@ -11,7 +10,15 @@ import {
   useReadingAttentionBlock,
 } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
-import { ReaderFocusButtonBlock, ReaderPaperMenuBlock, ReadingPacerBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
+import {
+  ReaderFocusButtonBlock,
+  ReaderPaperMenuBlock,
+  ReaderToolbarBlock,
+  ReaderToolbarDividerBlock,
+  ReadingPacerBlock,
+} from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
+import { ReaderMarkBarsBlock } from '@/components/lego_blocks/integrations/ReaderMarkBarsBlock'
+import { useReaderMarkStyleBlock, useReaderPaperBlock } from '@/components/lego_blocks/hooks/shared/useReaderChoicesBlock'
 import { epubPacerSurfaceBlock } from '@/components/lego_blocks/units/epubPacerSurfaceBlock'
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
@@ -43,10 +50,7 @@ import {
   type EpubMarkViewBlock,
   type EpubOverlayerBlock,
 } from '@/components/lego_blocks/hooks/shared/useEpubReadingMarksBlock'
-import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
-import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
 import { takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
-import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import { openExternalUrlOrch } from '@/services/orchestrators/fileSystemOrch'
 import { splitChapterTitleBlock } from '@/services/lego_blocks/units/chapterTitleBlock'
 import { guardEpubMarkupBlock, isEpubMarkupTypeBlock } from '@/services/lego_blocks/units/epubContentGuardBlock'
@@ -61,15 +65,7 @@ import {
   type EpubReaderPrefsBlock,
 } from '@/services/lego_blocks/units/epubReaderBlock'
 import {
-  PDF_MARK_PALETTE_BLOCK,
-  readPdfMarkStyleBlock,
-  writePdfMarkStyleBlock,
-  type PdfMarkStyleBlock,
-} from '@/services/lego_blocks/units/pdfMarkStyleBlock'
-import {
   PDF_PAPER_THEME_BACKGROUNDS_BLOCK,
-  readPdfPaperThemeBlock,
-  writePdfPaperThemeBlock,
   type PdfPaperThemeBlock,
 } from '@/services/lego_blocks/units/pdfPaperThemeBlock'
 
@@ -281,7 +277,7 @@ export default function EpubDocumentBlock({
     href: null,
   })
   const [prefs, setPrefs] = useState<EpubReaderPrefsBlock>(readEpubReaderPrefsBlock)
-  const [paperTheme, setPaperTheme] = useState<PdfPaperThemeBlock>(readPdfPaperThemeBlock)
+  const [paperTheme, setPaperTheme] = useReaderPaperBlock()
   /* Original paper follows the app: in dark mode the book reads as Night, and
      returns to white with the app. A tone picked on purpose (Warm, Sepia,
      Night) is left as chosen. `paperTheme` is the stored choice; `look` is
@@ -338,13 +334,9 @@ export default function EpubDocumentBlock({
   const placeRef = useRef({ fraction: 0, chapter: '' })
   /* What the Apple Pencil does (draw, highlight, erase), shared with the PDF
      reader: one choice for both formats. */
-  const [markStyle, setMarkStyle] = useState<PdfMarkStyleBlock>(readPdfMarkStyleBlock)
+  const [markStyle, setMarkStyle] = useReaderMarkStyleBlock()
   const markStyleRef = useRef(markStyle)
   markStyleRef.current = markStyle
-  const applyMarkStyleBlock = useCallback((next: PdfMarkStyleBlock) => {
-    setMarkStyle(next)
-    writePdfMarkStyleBlock(next)
-  }, [])
   const marks = useEpubReadingMarksBlock({
     path,
     enabled: !loadFile,
@@ -353,7 +345,6 @@ export default function EpubDocumentBlock({
   })
   const marksRef = useRef(marks)
   marksRef.current = marks
-  const thought = useMakeReadingThoughtBlock()
 
   const swipeRef = useRef<{ x: number; y: number; turned: boolean } | null>(null)
   const handleSwipeBlock = useCallback((event: TouchEvent) => {
@@ -653,11 +644,6 @@ export default function EpubDocumentBlock({
     writeEpubReaderPrefsBlock(next)
   }, [])
 
-  const applyPaperThemeBlock = useCallback((next: PdfPaperThemeBlock) => {
-    setPaperTheme(next)
-    writePdfPaperThemeBlock(next)
-  }, [])
-
   /* The same keys whether the page or the window around it has the focus. */
   handleKeyRef.current = (event) => {
     const target = event.target as HTMLElement | null
@@ -761,7 +747,7 @@ export default function EpubDocumentBlock({
         <ChevronRight strokeWidth={1.75} />
       </Button>
 
-      <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
+      <ReaderToolbarDividerBlock />
 
       <PdfToolbarMenuBlock
         title="Text"
@@ -778,11 +764,11 @@ export default function EpubDocumentBlock({
       >
         <APP_ICONS.search strokeWidth={1.75} />
       </Button>
-      <ReaderPaperMenuBlock value={paperTheme} shown={look} onChange={applyPaperThemeBlock} />
+      <ReaderPaperMenuBlock value={paperTheme} shown={look} onChange={setPaperTheme} />
       {/* What the Apple Pencil does on the page: draw, highlight or erase.
           A finger still scrolls and selects. Not for a book assembled in
           memory, which keeps no marks. */}
-      {!loadFile && <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} />}
+      {!loadFile && <PdfMarkSettingsBlock style={markStyle} onChange={setMarkStyle} />}
       {!loadFile && (
         <Button
           type="button"
@@ -795,7 +781,7 @@ export default function EpubDocumentBlock({
         </Button>
       )}
 
-      <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
+      <ReaderToolbarDividerBlock />
 
       <ReadingPacerBlock surface={pacerSurface} filePath={path} source="reading-epub" />
       <ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />
@@ -822,21 +808,7 @@ export default function EpubDocumentBlock({
       {focusMode && electronRuntime && (
         <div aria-hidden="true" className="absolute inset-x-0 top-0 z-10 h-9 [-webkit-app-region:drag]" />
       )}
-      {docked ? createPortal(
-        <div className="flex items-center gap-0.5 [&_button]:h-8">{toolbarControls}</div>,
-        toolbarHost,
-      ) : (
-        <div
-          className={cn(
-            'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-glass px-1.5 py-1 shadow-float [scrollbar-width:none]',
-            '[&_button]:h-8',
-            electronRuntime && '[-webkit-app-region:no-drag]',
-          )}
-          style={{ top: `calc(${safeTop} + 0.5rem)` }}
-        >
-          {toolbarControls}
-        </div>
-      )}
+      <ReaderToolbarBlock host={docked ? toolbarHost : null} safeTop={safeTop}>{toolbarControls}</ReaderToolbarBlock>
 
       <div
         ref={deskRef}
@@ -937,40 +909,7 @@ export default function EpubDocumentBlock({
         />
       )}
 
-      {marks.selection && (
-        <ReadingMarkSelectionBarBlock
-          rect={marks.selection.rect}
-          boundsTop={themeScopeRef.current?.getBoundingClientRect().top ?? 0}
-          boundsRight={themeScopeRef.current?.getBoundingClientRect().right}
-          colors={marks.colors}
-          colorKey={marks.colorKey}
-          onHighlight={marks.highlight}
-          onInteract={marks.holdSelection}
-          onCopy={() => {
-            void navigator.clipboard?.writeText(marks.selection?.text ?? '')
-            marks.clearSelection()
-          }}
-        />
-      )}
-      {marks.activeMark && marks.activeEntry && (
-        <ReadingMarkActionBarBlock
-          key={marks.activeMark.id}
-          anchor={marks.activeMark}
-          boundsTop={themeScopeRef.current?.getBoundingClientRect().top ?? 0}
-          colors={marks.activeEntry.mark.kind === 'ink' ? PDF_MARK_PALETTE_BLOCK : marks.colors}
-          colorKey={marks.activeEntry.mark.color}
-          quote={marks.activeEntry.mark.quote}
-          note={marks.activeEntry.mark.note ?? ''}
-          onColor={(key) => marks.updateMark(marks.activeMark!.id, { color: key })}
-          onNoteChange={(note) => marks.updateMark(marks.activeMark!.id, { note })}
-          onCopy={() => { void navigator.clipboard?.writeText(marks.activeEntry?.mark.quote ?? '') }}
-          onMakeThought={marks.source
-            ? () => void thought.makeThought(marks.source!, marks.activeMark!.id, marks.activeEntry!.mark)
-            : undefined}
-          onDelete={() => marks.removeMark(marks.activeMark!.id)}
-          onClose={marks.closeActiveMark}
-        />
-      )}
+      <ReaderMarkBarsBlock marks={marks} boundsRef={themeScopeRef} />
     </div>
   )
 }

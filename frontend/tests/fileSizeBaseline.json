@@ -1,14 +1,6 @@
 {
- "src/components/lego_blocks/integrations/ExcalidrawDocumentBlock.tsx": 1454,
- "src/components/lego_blocks/integrations/MarkdownRichEditorBlock.tsx": 1773,
- "src/components/lego_blocks/integrations/PdfDocumentBlock.tsx": 1915,
- "src/components/lego_blocks/integrations/TableDocumentBlock.tsx": 1044,
- "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx": 1390,
- "src/components/orchestrators/useNoteComposerOrch.ts": 1334,
- "src/index.css": 2586,
- "src/services/lego_blocks/integrations/fsBlock.ts": 1291,
- "src/services/orchestrators/fileSystemOrch.ts": 1146,
- "electron/src/index.ts": 1750,
- "electron/src/setup.ts": 1131,
- "scripts/agent/capabilityRunner.ts": 1962
+  "src/components/lego_blocks/integrations/TableDocumentBlock.tsx": 1044,
+  "src/index.css": 2586,
+  "electron/src/setup.ts": 1001,
+  "scripts/agent/capabilityRunner.ts": 1962
 }

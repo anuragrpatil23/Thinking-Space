@@ -228,6 +228,22 @@ describe('the sync engine', () => {
     await engine.syncNow('yours')
     expect(flushed).toBe(1)
   })
+
+  it('says so when what a dataset batched could not be written, and leaves its site for the next check', async () => {
+    trace = []
+    const { engine, run } = rig()
+    let isFull = true
+    engine.registerDataset(dataset('live-quote', 'yahoo', { label: 'Live quotes', cadence: 'on-demand', order: 5, flush: async () => { if (isFull) throw new Error('No space left on the disk') } }).d)
+    const later = dataset('options', 'yahoo', { order: 20 })
+    engine.registerDataset(later.d)
+    await run()
+    expect(engine.read().notices).toEqual(['Live quotes: what was fetched could not be saved. No space left on the disk'])
+    expect(later.calls).toEqual([])
+    isFull = false
+    await run()
+    expect(engine.read().notices).toEqual([])
+    expect(later.calls).toHaveLength(3)
+  })
 })
 
 describe('what must never be mistaken for something else', () => {
