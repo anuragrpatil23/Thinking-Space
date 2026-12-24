@@ -11,13 +11,23 @@
 //   3. in-flight promise — collapses concurrent requests for the same path,
 //                          which a tree does constantly when several nodes
 //                          expand at once
-import { listChildFolders } from '@/services/orchestrators/fileSystemOrch'
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 const CACHE_TTL_MS = 5 * 60 * 1000
 const SESSION_PREFIX = 'ltm-folder-children:'
 
 const childrenCache = new Map<string, { ts: number; data: string[] }>()
 const inFlight = new Map<string, Promise<string[]>>()
+
+async function listChildFolders(path: string): Promise<string[]> {
+  const fs = getVaultFS()
+  try {
+    const { folders } = await fs.list(path)
+    return folders.sort()
+  } catch {
+    return []
+  }
+}
 
 function getCachedChildren(path: string): string[] | null {
   const entry = childrenCache.get(path)

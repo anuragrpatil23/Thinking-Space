@@ -55,7 +55,7 @@ import { appendManualSession } from '@/services/lego_blocks/integrations/manualS
 import { addProjectBlock } from '@/services/lego_blocks/integrations/projectsStorageBlock'
 import { appendReadingPaceBlock } from '@/services/lego_blocks/integrations/readingPaceStoreBlock'
 import { createTodo } from '@/services/lego_blocks/integrations/todoScannerBlock'
-import { setManagedVaultGitignorePrefixes } from '@/services/lego_blocks/units/vaultGitignoreBlock'
+import { setManagedVaultGitignorePrefixes } from '@/services/lego_blocks/integrations/vaultGitignoreBlock'
 import { addRssFeedGroupOrch } from '@/services/orchestrators/rssFeedOrch'
 import { setNewThoughtQuickDestinationsPreferenceOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { addWebSiteOrch } from '@/services/orchestrators/webSiteOrch'

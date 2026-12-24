@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { useNoteDraftRecoveryBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRecoveryBlock'
 import { useNoteDraftRestoreBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRestoreBlock'
-import NoteDraftBannerBlock from '@/components/lego_blocks/integrations/NoteDraftBannerBlock'
+import NoteDraftBannerBlock from '@/components/lego_blocks/units/NoteDraftBannerBlock'
 
 export function useOpenNoteDraftsBlock({ path, offers, phone, content, text, readText, showText, busy, canSave, saveFailed, ownDraftId, saveAll, onRestored, onStopped }: {
   path: string

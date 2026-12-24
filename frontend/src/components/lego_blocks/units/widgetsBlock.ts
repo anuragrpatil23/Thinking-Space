@@ -34,7 +34,7 @@ export const APP_WIDGETS_BLOCK: readonly WidgetBlock[] = [
     says: 'What you wrote last',
     size: { w: 370, h: 262 },
     minSize: { w: 220, h: 130 },
-    Component: lazy(() => import('@/components/lego_blocks/integrations/LatestNotesWidgetBlock')),
+    Component: lazy(() => import('@/components/lego_blocks/units/LatestNotesWidgetBlock')),
   },
 ]
 

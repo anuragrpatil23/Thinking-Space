@@ -6,7 +6,7 @@ import {
   splitTextByWikilinksBlock,
   parseWikilinkTargetBlock,
   resolveWikilinkPathBlock,
-} from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+} from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 
 // ── Types ──
 

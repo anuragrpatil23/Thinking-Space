@@ -11,7 +11,7 @@ import { smartSync } from '@/services/orchestrators/vaultSyncOrch'
 
 // The snapshot walks the vault itself; what matters here is when it is asked for.
 vi.mock('@/services/lego_blocks/integrations/homeSnapshotBlock', () => ({ regenerateHomeSnapshot: vi.fn(async () => true) }))
-vi.mock('@/services/lego_blocks/units/vaultGitignoreBlock', () => ({ setManagedVaultGitignorePrefixes: async () => undefined }))
+vi.mock('@/services/lego_blocks/integrations/vaultGitignoreBlock', () => ({ setManagedVaultGitignorePrefixes: async () => undefined }))
 
 type Vault = ReturnType<typeof createDiskVaultBlock>
 type WatchEvent = { kind: 'add' | 'change' | 'unlink' | 'addDir' | 'unlinkDir'; path: string }

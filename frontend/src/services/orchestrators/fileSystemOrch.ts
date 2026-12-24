@@ -16,7 +16,7 @@ import {
   parseWikilinkTargetBlock,
   resolveWikilinkPathBlock,
   splitTextByWikilinksBlock,
-} from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+} from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 import {
   splitFrontmatterDocumentBlock,
   isLikelyYamlPathScalarBlock,
@@ -709,16 +709,6 @@ export async function listPdfFiles(limit = 500): Promise<string[]> {
     .map(e => e.path)
     .sort()
     .slice(0, limit)
-}
-
-export async function listChildFolders(path: string): Promise<string[]> {
-  const fs = getVaultFS()
-  try {
-    const { folders } = await fs.list(path)
-    return folders.sort()
-  } catch {
-    return []
-  }
 }
 
 export async function listFolderEntries(path: string): Promise<FolderEntries> {

@@ -9,7 +9,7 @@ import {
   WidgetType,
 } from '@codemirror/view'
 import { onVaultAssetsListedOrch, resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
-import { parseThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+import { parseThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 import { readImageDocumentOrch } from '@/services/orchestrators/imageDocumentsOrch'
 
 // Live-preview phase 1 (CM6 decoration model — markdown stays the document,

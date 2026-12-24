@@ -14,8 +14,8 @@ import {
 import NotebookPageBlock from '@/components/lego_blocks/integrations/NotebookPageBlock'
 import NotebookTocBlock, { type NotebookTocViewMode } from '@/components/lego_blocks/integrations/NotebookTocBlock'
 import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
-import { writeSortOrdersBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
-import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
+import { writeSortOrdersBlock } from '@/services/lego_blocks/integrations/notebookOrderBlock'
+import { writeNotebookSidecarBlock } from '@/services/lego_blocks/integrations/notebookSidecarBlock'
 
 const TOC_MIN_WIDTH = 160
 const TOC_MAX_WIDTH = 480

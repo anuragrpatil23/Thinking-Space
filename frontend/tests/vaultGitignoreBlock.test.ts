@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { setManagedVaultGitignorePrefixes } from '@/services/lego_blocks/units/vaultGitignoreBlock'
+import { setManagedVaultGitignorePrefixes } from '@/services/lego_blocks/integrations/vaultGitignoreBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 function makeMockVaultFs(initialFiles?: Record<string, string>): {

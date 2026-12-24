@@ -87,9 +87,7 @@
  "src/components/lego_blocks/units/AiActivityTrendChartBlock.tsx › AiActivityTrendChartBlock": 278,
  "src/components/lego_blocks/units/AiPlanUsageChartBlock.tsx › AiPlanUsageChartBlock": 229,
  "src/components/lego_blocks/units/AppTabsBlock.tsx › AppTabsBlock": 203,
- "src/components/lego_blocks/units/CanvasTileBlock.tsx › CanvasTileBlockImpl": 188,
  "src/components/lego_blocks/units/CanvasTileToolbarBlock.tsx › CanvasTileToolbarBlock": 515,
- "src/components/lego_blocks/units/CanvasWebWidgetPickerBlock.tsx › CanvasWebWidgetPickerBlock": 268,
  "src/components/lego_blocks/units/IntelligenceRunsTabBlock.tsx › IntelligenceRunsTabBlock": 311,
  "src/components/lego_blocks/units/MoonSceneBlock.tsx › MoonSceneBlock": 370,
  "src/components/lego_blocks/units/MoonSceneKeyframesBlock.tsx › MoonSceneKeyframesBlock": 255,
@@ -155,5 +153,7 @@
  "scripts/agent/bootstrapAgentWorkspace.ts › main": 170,
  "scripts/agent/restructureAgentWorkspace.ts › main": 389,
  "scripts/agent/sessionsTools.ts › createSessionsTools": 240,
- "scripts/look-app/weigh.mjs › weigh": 239
+ "scripts/look-app/weigh.mjs › weigh": 239,
+ "src/components/lego_blocks/integrations/CanvasTileBlock.tsx › CanvasTileBlockImpl": 188,
+ "src/components/lego_blocks/integrations/CanvasWebWidgetPickerBlock.tsx › CanvasWebWidgetPickerBlock": 268
 }

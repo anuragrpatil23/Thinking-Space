@@ -1,5 +1,5 @@
-import { isElectron } from '@/services/orchestrators/runtimeOrch'
-import { STORAGE_KEYS, getStorageItem, setStorageItem } from './storageKeyBlock'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import { STORAGE_KEYS, getStorageItem, setStorageItem } from '@/services/lego_blocks/units/storageKeyBlock'
 
 // Which page Home opens: the dashboard (stacked tiles) or the canvas (a board with the AI
 // activity panel in its centre tile). "auto" keeps the default for the device: the canvas in

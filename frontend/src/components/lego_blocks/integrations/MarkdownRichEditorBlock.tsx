@@ -78,7 +78,7 @@ import {
   deriveWikilinkLabelBlock,
   type WikilinkSuggestionBlock,
   toObsidianWikilinkTargetBlock,
-} from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+} from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 import {
   buildInlineTextDiffSessionBlock,
   buildLineStartOffsetsBlock,

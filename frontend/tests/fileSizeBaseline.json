@@ -7,7 +7,7 @@
  "src/components/orchestrators/useNoteComposerOrch.ts": 1334,
  "src/index.css": 2586,
  "src/services/lego_blocks/integrations/fsBlock.ts": 1291,
- "src/services/orchestrators/fileSystemOrch.ts": 1156,
+ "src/services/orchestrators/fileSystemOrch.ts": 1146,
  "electron/src/index.ts": 1750,
  "electron/src/setup.ts": 1131,
  "scripts/agent/capabilityRunner.ts": 1962

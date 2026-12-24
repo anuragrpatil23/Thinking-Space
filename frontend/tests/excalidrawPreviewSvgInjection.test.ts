@@ -7,7 +7,7 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
   }),
 }))
 
-const { loadExcalidrawSvgPreviewBlock } = await import('@/services/lego_blocks/units/excalidrawPreviewBlock')
+const { loadExcalidrawSvgPreviewBlock } = await import('@/services/lego_blocks/integrations/excalidrawPreviewBlock')
 
 const BREAKOUT = '1"/><image href="x" onerror="alert(1)"/><rect x="'
 
