@@ -60,7 +60,6 @@
  "src/components/lego_blocks/units/AiActivityTrendChartBlock.tsx › AiActivityTrendChartBlock": 278,
  "src/components/lego_blocks/units/AiPlanUsageChartBlock.tsx › AiPlanUsageChartBlock": 229,
  "src/components/lego_blocks/units/AppTabsBlock.tsx › AppTabsBlock": 203,
- "src/components/lego_blocks/units/IntelligenceRunsTabBlock.tsx › IntelligenceRunsTabBlock": 311,
  "src/components/lego_blocks/units/MoonSceneKeyframesBlock.tsx › MoonSceneKeyframesBlock": 255,
  "src/components/lego_blocks/units/PdfMarkSettingsBlock.tsx › PdfMarkSettingsBlock": 151,
  "src/components/lego_blocks/units/ReadingMarkActionBarBlock.tsx › ReadingMarkActionBarBlock": 158,
