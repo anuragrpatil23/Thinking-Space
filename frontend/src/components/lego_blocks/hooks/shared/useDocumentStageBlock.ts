@@ -35,6 +35,9 @@ interface Shown {
   ruledNotebook: string | null
 }
 
+/** The iPhone's steps when the list has none of its own. */
+const LIST_ALONE = () => [STAGE_ROUTE]
+
 const NOTHING: Shown = { file: null, notebook: null, ruledNotebook: null }
 
 function readShown(params: URLSearchParams): Shown {
@@ -62,7 +65,7 @@ function useOldFeedAddress(params: URLSearchParams) {
 }
 
 /** Runs a change as a step of the iPhone's navigation, so it slides in and Back undoes it. Elsewhere, just runs it. */
-function usePhonePush(onPhone: boolean) {
+function usePhonePush(onPhone: boolean, steps: () => string[]) {
   return useCallback((change: () => void) => {
     if (!(isCapacitorNative() && onPhone)) {
       change()
@@ -70,14 +73,14 @@ function usePhonePush(onPhone: boolean) {
     }
     void (async () => {
       try {
-        await setNativeNavigationStackBlock([STAGE_ROUTE])
+        await setNativeNavigationStackBlock(steps())
         await pushNativeWithForwardBlock(STAGE_ROUTE, change)
       } catch (err) {
         console.warn('[ThinkingSpace] native push failed, falling back', err)
         change()
       }
     })()
-  }, [onPhone])
+  }, [onPhone, steps])
 }
 
 /**
@@ -89,8 +92,10 @@ function usePhonePush(onPhone: boolean) {
  * On the iPhone the list and the stage are two screens: opening from the list
  * is a native push, and closing a pop (`onPhone`).
  */
-export function useDocumentStageBlock({ onPhone, routeOverride }: {
+export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeOverride }: {
   onPhone: boolean
+  /** The iPhone's steps up to the list as it is now: one, and one more for each folder gone into. */
+  phoneSteps?: () => string[]
   /** The address of a workspace tab that may stand behind another one; else the window's own. */
   routeOverride?: string
 }) {
@@ -142,7 +147,7 @@ export function useDocumentStageBlock({ onPhone, routeOverride }: {
   }, [show])
   const closeAll = useCallback(() => replaceAll(NOTHING), [replaceAll])
 
-  const pushOnPhone = usePhonePush(onPhone)
+  const pushOnPhone = usePhonePush(onPhone, phoneSteps)
   const openNotebook = useCallback((folderPath: string) => {
     pushOnPhone(() => replaceAll({ ...NOTHING, notebook: folderPath }))
   }, [pushOnPhone, replaceAll])
@@ -159,18 +164,25 @@ export function useDocumentStageBlock({ onPhone, routeOverride }: {
     }
     void (async () => {
       try {
-        // Awaited, and first: the phone's stack must be [list, file] once the
+        // Awaited, and first: the phone's stack must be the list's steps and the file once the
         // push lands. Its count is what the back swipe and the chevron check,
         // and the bridge may otherwise set the stack after the push. The short
         // wait is not seen: a picture of the page already covers the screen.
-        await setNativeNavigationStackBlock([STAGE_ROUTE])
+        await setNativeNavigationStackBlock(phoneSteps())
         await pushNativeNavigationBlock(`${STAGE_ROUTE}?${FILE_QUERY_PARAM}=${encodeURIComponent(path)}`)
       } catch (err) {
         console.warn('[ThinkingSpace] pushNativeNavigation failed, falling back to inline', err)
         openFile(path)
       }
     })()
-  }, [onPhone, openFile])
+  }, [onPhone, openFile, phoneSteps])
+
+  /** A file just made. On the iPhone it slides in over the list, and Back returns there. */
+  const nothingShown = !shown.file && !shown.notebook && !shown.ruledNotebook
+  const openMade = useCallback((path: string, initialMode?: MountedDocumentBlock['initialMode']) => {
+    if (nothingShown) pushOnPhone(() => openFile(path, initialMode))
+    else openFile(path, initialMode)
+  }, [nothingShown, openFile, pushOnPhone])
 
   const closeFile = useCallback(() => {
     if (!(isCapacitorNative() && onPhone)) {
@@ -218,6 +230,7 @@ export function useDocumentStageBlock({ onPhone, routeOverride }: {
     documents,
     openFile,
     openFileFromList,
+    openMade,
     openNotebook,
     openRuledNotebook,
     closeFile,

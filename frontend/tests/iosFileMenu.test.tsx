@@ -17,7 +17,7 @@ describe('a row held on the iPhone and iPad', () => {
     for (const kind of ['file', 'folder'] as const) {
       const rows = keys(kind, true)
       expect(rows.filter(key => !key.startsWith('sep')).length).toBeLessThanOrEqual(7)
-      expect(rows.at(-1)).toBe('delete')
+      expect(rows[rows.length - 1]).toBe('delete')
       expect(rows).not.toContain('finder')
       expect(rows).not.toContain('copy-path')
     }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { hapticBlock } from '@/services/lego_blocks/units/hapticBlock'
 
 // A row of a phone list with Mail's gestures: swipe right for one action
 // (read), swipe left to show a few (save, more), and press and hold for a
@@ -32,11 +33,23 @@ const LONG_PRESS_MS = 480
 /** iOS takes a drag from the very left edge as Back; leave it alone. */
 const EDGE_GUARD = 24
 
-export function SwipeRowBlock({ children, leading, trailing = [], onLongPress, className }: {
+function SwipeButtonBlock({ action, onPress, className, width }: { action: SwipeActionBlock; onPress: (action: SwipeActionBlock) => void; className: string; width?: number }) {
+  return (
+    <button type="button" onClick={() => onPress(action)} className={cn('flex flex-col items-center justify-center gap-1 text-caption font-medium', TONE[action.tone], className)} style={{ width }}>
+      {action.icon}
+      {action.label}
+    </button>
+  )
+}
+
+export function SwipeRowBlock({ children, leading, trailing = [], onLongPress, onCard = false, className }: {
   children: ReactNode
   leading?: SwipeActionBlock
   trailing?: SwipeActionBlock[]
-  onLongPress?: () => void
+  /** Told where the finger is, for a menu that opens there. */
+  onLongPress?: (at: { x: number; y: number }) => void
+  /** It stands in a card, whose colour it takes; else it has the page's. */
+  onCard?: boolean
   className?: string
 }) {
   const [offset, setOffset] = useState(0)
@@ -64,13 +77,15 @@ export function SwipeRowBlock({ children, leading, trailing = [], onLongPress, c
     if (event.pointerType !== 'touch' || event.clientX < EDGE_GUARD) return
     start.current = { x: event.clientX, y: event.clientY, axis: null, base: offset, id: event.pointerId }
     if (onLongPress) {
+      const at = { x: event.clientX, y: event.clientY }
       pressTimer.current = window.setTimeout(() => {
         pressTimer.current = null
         if (start.current?.axis) return
         swallowClick.current = true
         start.current = null
         setOffset(0)
-        onLongPress()
+        onLongPress(at)
+        hapticBlock('hold')
       }, LONG_PRESS_MS)
     }
   }
@@ -126,30 +141,10 @@ export function SwipeRowBlock({ children, leading, trailing = [], onLongPress, c
 
   return (
     <div className={cn('relative overflow-hidden', className)}>
-      {leading && offset > 0 && (
-        <button
-          type="button"
-          onClick={() => act(leading)}
-          className={cn('absolute inset-y-0 left-0 flex flex-col items-center justify-center gap-1 text-caption font-medium', TONE[leading.tone])}
-          style={{ width: Math.max(offset, ACTION_WIDTH) }}
-        >
-          {leading.icon}
-          {leading.label}
-        </button>
-      )}
+      {leading && offset > 0 && <SwipeButtonBlock action={leading} onPress={act} className="absolute inset-y-0 left-0" width={Math.max(offset, ACTION_WIDTH)} />}
       {trailing.length > 0 && offset < 0 && (
         <div className="absolute inset-y-0 right-0 flex" style={{ width: Math.max(-offset, openWidth) }}>
-          {trailing.map(action => (
-            <button
-              key={action.key}
-              type="button"
-              onClick={() => act(action)}
-              className={cn('flex flex-1 flex-col items-center justify-center gap-1 text-caption font-medium', TONE[action.tone])}
-            >
-              {action.icon}
-              {action.label}
-            </button>
-          ))}
+          {trailing.map(action => <SwipeButtonBlock key={action.key} action={action} onPress={act} className="flex-1" />)}
         </div>
       )}
       <div
@@ -168,7 +163,8 @@ export function SwipeRowBlock({ children, leading, trailing = [], onLongPress, c
         }}
         onContextMenu={onLongPress ? (event) => event.preventDefault() : undefined}
         className={cn(
-          'relative bg-paper [touch-action:pan-y] [-webkit-touch-callout:none]',
+          onCard ? 'bg-card' : 'bg-paper',
+          'relative [touch-action:pan-y] [-webkit-touch-callout:none]',
           !dragging && 'transition-transform duration-200 ease-out motion-reduce:transition-none',
         )}
         style={{ transform: offset ? `translateX(${offset}px)` : undefined }}
