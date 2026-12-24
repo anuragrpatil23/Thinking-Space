@@ -1,5 +1,5 @@
 {
-  "src/App.tsx › App": 842,
+  "src/App.tsx › App": 418,
   "src/components/lego_blocks/hooks/integrations/useAiAssistRuntimeBlock.ts › useAiAssistRuntimeBlock": 225,
   "src/components/lego_blocks/hooks/shared/useAiActivityBlock.ts › useAiActivityBlock": 388,
   "src/components/lego_blocks/hooks/shared/useCanvasTilesBlock.ts › useCanvasTilesBlock": 220,
@@ -20,7 +20,6 @@
   "src/components/lego_blocks/hooks/units/useTableEditsBlock.ts › useTableEditsBlock": 190,
   "src/components/lego_blocks/hooks/useReadingPacerBlock.ts › useReadingPacerBlock": 322,
   "src/components/lego_blocks/integrations/AiActivityFilterMenusBlock.tsx › AiActivityQuickRangeMenuBlock": 178,
-  "src/components/lego_blocks/integrations/AiActivityPanelBlock.tsx › AiActivityPanelBlock": 390,
   "src/components/lego_blocks/integrations/AiActivityProjectMappingSettingsBlock.tsx › AiActivityProjectMappingSettingsBlock": 197,
   "src/components/lego_blocks/integrations/AiConnectionsBlock.tsx › AiConnectionRowsBlock": 298,
   "src/components/lego_blocks/integrations/AiStewardPanelBlock.tsx › AiStewardPanelBlock": 318,
@@ -76,7 +75,7 @@
   "src/components/lego_blocks/integrations/UrlDocumentBlock.tsx › UrlDocumentBlock": 422,
   "src/components/lego_blocks/integrations/VaultExplorerBlock.tsx › VaultExplorerBlockInner": 394,
   "src/components/lego_blocks/units/AiActivityDayTimelineBlock.tsx › AiActivityDayTimelineBlock": 475,
-  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx › AiActivityHeatmapBlock": 311,
+  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx › AiActivityHeatmapBlock": 173,
   "src/components/lego_blocks/units/AiActivityTimeOfDayChartBlock.tsx › AiActivityTimeOfDayChartBlock": 318,
   "src/components/lego_blocks/units/AiActivityTrendChartBlock.tsx › AiActivityTrendChartBlock": 278,
   "src/components/lego_blocks/units/AiPlanUsageChartBlock.tsx › AiPlanUsageChartBlock": 229,
@@ -142,5 +141,5 @@
   "scripts/agent/restructureAgentWorkspace.ts › main": 389,
   "scripts/agent/sessionsTools.ts › createSessionsTools": 240,
   "scripts/look-app/weigh.mjs › weigh": 239,
-  "src/components/lego_blocks/integrations/AiActivityDayTableBlock.tsx › AiActivityDayTableBlock": 333
+  "src/components/lego_blocks/integrations/AiActivityDayTableBlock.tsx › AiActivityDayTableBlock": 154
 }

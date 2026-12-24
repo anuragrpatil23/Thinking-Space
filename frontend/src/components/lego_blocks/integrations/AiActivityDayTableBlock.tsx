@@ -1,5 +1,5 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
-import { Fragment, Suspense, lazy, useMemo, useState } from 'react'
+import { Fragment, Suspense, lazy, useMemo, useState, type ReactNode } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { Check, Plus } from 'lucide-react'
 import AiActivityDayTokensBlock from '@/components/lego_blocks/units/AiActivityDayTokensBlock'
@@ -94,6 +94,256 @@ function fmtDividerDate(iso: string): string {
   return new Date(iso + 'T00:00:00').toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
+interface RowMenuAt { chain: ActivityChain; x: number; y: number }
+
+/** Draws the table again each minute while a session in it is live, so that its light goes out by itself. */
+function useRedrawWhileLive(chains: ActivityChain[]) {
+  // Liveness is a statement about wall-clock quiet, so it goes stale on its own
+  // without any data changing: a row that was live when the panel opened stops
+  // being live SESSION_SETTLE_MS after its last message, with no re-render to
+  // notice. This tick exists solely to re-evaluate it.
+  //
+  // Gated twice, per the energy contract: `useVisibleIntervalBlock` stops it in
+  // a background window, and the `anyLive ? … : null` period means the timer
+  // does not exist at all unless something on screen is actually live — which
+  // is the normal case, since the settle window is only 10 minutes. When the
+  // last live session settles, the next tick flips `anyLive` false and the
+  // interval tears itself down. New activity arrives as a new `chains` array,
+  // which recomputes `anyLive` against a fresh clock and starts it again.
+  const [clockTick, setClockTick] = useState(0)
+  const anyLive = useMemo(
+    () => chains.some(c => isLiveBlock(c.endedIso ?? c.startedIso)),
+    // clockTick is a deliberate dependency: it is the only thing that makes
+    // this re-read the clock when the chain list has not changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [chains, clockTick],
+  )
+  useVisibleIntervalBlock(() => setClockTick(t => t + 1), anyLive ? LIVE_TICK_MS : null)
+}
+
+function useCopyRows(title: string, summary: string | undefined) {
+  const [copied, setCopied] = useState(false)
+  /** Copy `rows` as the drill-down Markdown — the whole table, or one row of it.
+   *  Same builder either way, so a single row copies with the same header and
+   *  hidden token/cost columns the full table carries. */
+  const copyRowsAsMarkdown = async (rows: ActivityChain[]) => {
+    try {
+      const md = chainsMarkdownBlock(title, summary, rows)
+      await navigator.clipboard.writeText(md)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      // Clipboard can be denied (permissions, insecure context) — fail quietly
+      // rather than throwing.
+    }
+  }
+  return { copied, copyRowsAsMarkdown }
+}
+
+/** "+ Log session" sits where the next row would go, at the foot of the table
+ *  (or inside the empty-day box), the way a list offers its own "add" line. As
+ *  a chip beside the heading it was a control a long way from the rows it
+ *  makes, with nothing else on its side of the card. */
+function LogSessionButton({ canWrite, onPress }: { canWrite: boolean; onPress: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => canWrite && onPress()}
+      disabled={!canWrite}
+      className={cn(
+        'inline-flex w-full items-center gap-1.5 px-3 py-2 [@media(pointer:coarse)]:min-h-11 text-left text-label leading-4 transition-colors',
+        'outline-none focus-visible:bg-foreground/[0.04]',
+        canWrite
+          ? 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground'
+          : 'cursor-not-allowed text-muted-foreground/40',
+      )}
+      title={canWrite
+        ? 'Log a session by hand (e.g. "painting 4h") — it shows on the timeline and totals.'
+        : 'Enable vault-backed AI Activity in Settings → AI to log sessions by hand.'}
+    >
+      <Plus className="h-3 w-3" />
+      Log session
+    </button>
+  )
+}
+
+function TableHeading({ title, heading, summary, copied }: Pick<AiActivityDayTableBlockProps, 'title' | 'heading' | 'summary'> & { copied: boolean }) {
+  return (
+    // px-3 matches the cells' own padding, so the heading starts on the same line
+    // as the first column's text instead of out at the box's border.
+    <div className="flex items-baseline justify-between gap-3 px-3">
+      <div>
+        <h4
+          className={cn(
+            'text-reading leading-5 text-foreground',
+            // A host-supplied heading is a caption under the host's own
+            // title, so it does not get a title's weight.
+            heading ? 'font-normal' : 'font-semibold',
+          )}
+        >
+          {heading ?? title}
+        </h4>
+        {summary && (
+          <p className="text-caption text-muted-foreground/80">{summary}</p>
+        )}
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5">
+        {/* Copy lives in the right-click menu now — see `RowMenu`. It is a
+            once-in-a-while action, and a permanent chip for it competed with
+            the ones that are not. The confirmation stays: a clipboard write
+            that says nothing is indistinguishable from one that failed. */}
+        {copied && (
+          <ChipBadgeBlock tone="good" size="sm" icon={Check}>Copied</ChipBadgeBlock>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function EmptyDay({ loading, foot }: { loading: boolean; foot: ReactNode }) {
+  return (
+    <div className="overflow-hidden rounded-lg border border-border/40 bg-card/40 text-label leading-4 text-muted-foreground">
+      <div className="py-1.5">
+        <StateLineBlock kind={loading ? 'waiting' : 'empty'}>{loading ? 'Reading the sessions' : 'No sessions on this day.'}</StateLineBlock>
+      </div>
+      {foot && <div className="border-t border-border/30">{foot}</div>}
+    </div>
+  )
+}
+
+/** The table without its rows: how it pans, its columns and their names. `foot` is its last line. */
+function TableFrame({ stacked, foot, children }: { stacked: boolean; foot: ReactNode; children: ReactNode }) {
+  return (
+    <div
+      className="overflow-x-auto rounded-lg border border-border/40 bg-card/40"
+      style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}
+    >
+      {/* overflow-x-auto + the table's min-width make the table pan
+          horizontally on narrow screens (iPhone) instead of crushing the
+          fixed columns to nothing; touch-action pan-x re-enables horizontal
+          drag inside the shell's pan-y-only main scroller. */}
+      {/* table-layout: fixed so colgroup widths are authoritative AND a wide
+          `colSpan` cell (the expanded row's full topic text) cannot stretch
+          the table past its container — long topics wrap inside the row
+          instead of running off the right edge. */}
+      <table
+        className={cn('w-full text-label leading-4', stacked && 'block')}
+        style={stacked ? undefined : { tableLayout: 'fixed', minWidth: 600 }}
+      >
+        {/* Explicit column widths so the Topic column takes the remaining
+            space instead of fighting with the natural widths of the other
+            cells. Without this, Time gets too much breathing room and
+            Topic is squashed to ~10 chars. */}
+        {!stacked && (
+        <colgroup>
+          <col style={{ width: '170px' }} />
+          <col style={{ width: '90px' }} />
+          <col style={{ width: '130px' }} />
+          <col style={{ width: '88px' }} />
+          <col />
+        </colgroup>
+        )}
+        <thead className={stacked ? 'hidden' : undefined}>
+          <tr className="border-b border-border/30 text-left text-caption text-muted-foreground">
+            <th className="px-3 py-1.5 font-medium">Time</th>
+            <th className="px-3 py-1.5 text-right font-medium">Duration</th>
+            <th className="px-3 py-1.5 font-medium">Project</th>
+            <th className="px-3 py-1.5 text-right font-medium">Messages</th>
+            <th className="px-3 py-1.5 font-medium">Topic</th>
+          </tr>
+        </thead>
+        <tbody className={stacked ? 'block' : undefined}>
+          {children}
+        </tbody>
+        {foot && (
+          <tfoot className={stacked ? 'block' : undefined}>
+            <tr className={cn('border-t border-border/30', stacked && 'block')}>
+              <td colSpan={5} className={cn('p-0', stacked && 'block')}>
+                {foot}
+              </td>
+            </tr>
+          </tfoot>
+        )}
+      </table>
+    </div>
+  )
+}
+
+function DayDivider({ date, anchorDateIso, stacked }: { date: string; anchorDateIso: string | null; stacked: boolean }) {
+  return (
+    <tr className={cn('border-y border-border/30 bg-muted/20', stacked && 'block')}>
+      <td colSpan={5} className={cn('px-3 py-1 text-caption text-muted-foreground', stacked &&'block')}>
+        {fmtDividerDate(date)}
+        {anchorDateIso && date > anchorDateIso && (
+          <span className="ml-1.5 text-muted-foreground/60">· overnight tail</span>
+        )}
+      </td>
+    </tr>
+  )
+}
+
+/** What a row opens to, across all its columns. */
+function DetailRow({ stacked, children }: { stacked: boolean; children: ReactNode }) {
+  return (
+    <tr className={cn('border-b border-border/20 bg-foreground/[0.02]', stacked && 'block')}>
+      <td
+        colSpan={5}
+        className={cn('space-y-2 px-3 py-2 text-caption text-muted-foreground', stacked && 'block')}
+        // The zeroes make the cell as wide as its columns, so
+        // that long unbroken text wraps in it; the fixed
+        // layout alone does not always. Stacked, the cell is a
+        // block and sizes itself.
+        style={stacked ? undefined : { width: 0, maxWidth: 0 }}
+      >
+        {children}
+      </td>
+    </tr>
+  )
+}
+
+function RowMenu({ at, canPeek, onClose, onPeek, onTranscript, onCopyRow, onCopyTable }: {
+  at: RowMenuAt
+  canPeek: boolean
+  onClose: () => void
+  onPeek: (chain: ActivityChain) => void
+  onTranscript: (chain: ActivityChain) => void
+  onCopyRow: (chain: ActivityChain) => void
+  onCopyTable: () => void
+}) {
+  return (
+    <ContextMenuBlock
+      position={{ x: at.x, y: at.y }}
+      onClose={onClose}
+      entries={([
+        // Graph + transcript only where they lead somewhere; copy always.
+        canPeek && !isManualSource(at.chain.source) && {
+          key: 'show-in-graph',
+          label: 'Show in graph',
+          onClick: () => { onPeek(at.chain); onClose() },
+        },
+        canPeek &&
+          !isManualSource(at.chain.source) &&
+          !isReadingSource(at.chain.source) && {
+            key: 'open-transcript',
+            label: 'Open transcript',
+            onClick: () => { onTranscript(at.chain); onClose() },
+          },
+        { key: 'copy-sep', kind: 'separator' as const },
+        {
+          key: 'copy-row',
+          label: 'Copy row as Markdown',
+          onClick: () => { onCopyRow(at.chain); onClose() },
+        },
+        {
+          key: 'copy-table',
+          label: 'Copy table as Markdown',
+          onClick: () => { onCopyTable(); onClose() },
+        },
+      ].filter(Boolean)) as ContextMenuEntryBlock[]}
+    />
+  )
+}
+
 export default function AiActivityDayTableBlock({
   title,
   heading,
@@ -116,32 +366,13 @@ export default function AiActivityDayTableBlock({
   const [transcriptChain, setTranscriptChain] = useState<ActivityChain | null>(null)
   const [editingChain, setEditingChain] = useState<ActivityChain | null>(null)
   const [peekChain, setPeekChain] = useState<ActivityChain | null>(null)
-  const [rowMenu, setRowMenu] = useState<{ chain: ActivityChain; x: number; y: number } | null>(null)
+  const [rowMenu, setRowMenu] = useState<RowMenuAt | null>(null)
   const [manualModal, setManualModal] = useState<
     { mode: 'create' } | { mode: 'edit'; record: ManualSessionRecord } | null
   >(null)
 
-  // Liveness is a statement about wall-clock quiet, so it goes stale on its own
-  // without any data changing: a row that was live when the panel opened stops
-  // being live SESSION_SETTLE_MS after its last message, with no re-render to
-  // notice. This tick exists solely to re-evaluate it.
-  //
-  // Gated twice, per the energy contract: `useVisibleIntervalBlock` stops it in
-  // a background window, and the `anyLive ? … : null` period means the timer
-  // does not exist at all unless something on screen is actually live — which
-  // is the normal case, since the settle window is only 10 minutes. When the
-  // last live session settles, the next tick flips `anyLive` false and the
-  // interval tears itself down. New activity arrives as a new `chains` array,
-  // which recomputes `anyLive` against a fresh clock and starts it again.
-  const [clockTick, setClockTick] = useState(0)
-  const anyLive = useMemo(
-    () => chains.some(c => isLiveBlock(c.endedIso ?? c.startedIso)),
-    // clockTick is a deliberate dependency: it is the only thing that makes
-    // this re-read the clock when the chain list has not changed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [chains, clockTick],
-  )
-  useVisibleIntervalBlock(() => setClockTick(t => t + 1), anyLive ? LIVE_TICK_MS : null)
+  useRedrawWhileLive(chains)
+
 
   // A manual chain carries the record key on its (single) session; the note
   // isn't on the chain, so load the full record before opening the editor.
@@ -151,7 +382,6 @@ export default function AiActivityDayTableBlock({
     const record = await getManualSession(getVaultFS(), key).catch((cause: unknown) => { showTabErrorNoticeBlock('This session could not be opened', cause) })
     if (record) setManualModal({ mode: 'edit', record })
   }, { on: chain => ({ key: chain.sessions[0]?.sessionId ?? '', says: 'Opening…' }) })
-  const [copied, setCopied] = useState(false)
 
   // How much of the plan's limits each sitting used. Keyed on `chains` so a
   // refresh that brings new activity also brings its share.
@@ -165,236 +395,77 @@ export default function AiActivityDayTableBlock({
 
   const dayTotals = useMemo(() => dayTokensBlock(sorted), [sorted])
 
-  /** Copy `rows` as the drill-down Markdown — the whole table, or one row of it.
-   *  Same builder either way, so a single row copies with the same header and
-   *  hidden token/cost columns the full table carries. */
-  const copyRowsAsMarkdown = async (rows: ActivityChain[]) => {
-    try {
-      const md = chainsMarkdownBlock(title, summary, rows)
-      await navigator.clipboard.writeText(md)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
-    } catch {
-      // Clipboard can be denied (permissions, insecure context) — fail quietly
-      // rather than throwing.
-    }
-  }
+  const { copied, copyRowsAsMarkdown } = useCopyRows(title, summary)
 
-  // "+ Log session" sits where the next row would go, at the foot of the table
-  // (or inside the empty-day box), the way a list offers its own "add" line. As
-  // a chip beside the heading it was a control a long way from the rows it
-  // makes, with nothing else on its side of the card.
   const logSessionButton = manualSessionsEnabled !== undefined && (
-    <button
-      type="button"
-      onClick={() => manualSessionsEnabled && setManualModal({ mode: 'create' })}
-      disabled={!manualSessionsEnabled}
-      className={cn(
-        'inline-flex w-full items-center gap-1.5 px-3 py-2 [@media(pointer:coarse)]:min-h-11 text-left text-label leading-4 transition-colors',
-        'outline-none focus-visible:bg-foreground/[0.04]',
-        manualSessionsEnabled
-          ? 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground'
-          : 'cursor-not-allowed text-muted-foreground/40',
-      )}
-      title={manualSessionsEnabled
-        ? 'Log a session by hand (e.g. "painting 4h") — it shows on the timeline and totals.'
-        : 'Enable vault-backed AI Activity in Settings → AI to log sessions by hand.'}
-    >
-      <Plus className="h-3 w-3" />
-      Log session
-    </button>
+    <LogSessionButton canWrite={manualSessionsEnabled} onPress={() => setManualModal({ mode: 'create' })} />
   )
 
   return (
     <div ref={hostRef} className="space-y-2">
-      {/* px-3 matches the cells' own padding, so the heading starts on the
-          same line as the first column's text instead of out at the box's
-          border. */}
-      <div className="flex items-baseline justify-between gap-3 px-3">
-        <div>
-          <h4
-            className={cn(
-              'text-reading leading-5 text-foreground',
-              // A host-supplied heading is a caption under the host's own
-              // title, so it does not get a title's weight.
-              heading ? 'font-normal' : 'font-semibold',
-            )}
-          >
-            {heading ?? title}
-          </h4>
-          {summary && (
-            <p className="text-caption text-muted-foreground/80">{summary}</p>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {/* Copy lives in the right-click menu now — see `rowMenu`. It is a
-              once-in-a-while action, and a permanent chip for it competed with
-              the ones that are not. The confirmation stays: a clipboard write
-              that says nothing is indistinguishable from one that failed. */}
-          {copied && (
-            <ChipBadgeBlock tone="good" size="sm" icon={Check}>Copied</ChipBadgeBlock>
-          )}
-        </div>
-      </div>
+      <TableHeading title={title} heading={heading} summary={summary} copied={copied} />
       {sorted.length === 0 ? (
-        <div className="overflow-hidden rounded-lg border border-border/40 bg-card/40 text-label leading-4 text-muted-foreground">
-          <div className="py-1.5">
-            <StateLineBlock kind={loading ? 'waiting' : 'empty'}>{loading ? 'Reading the sessions' : 'No sessions on this day.'}</StateLineBlock>
-          </div>
-          {logSessionButton && <div className="border-t border-border/30">{logSessionButton}</div>}
-        </div>
+        <EmptyDay loading={loading} foot={logSessionButton} />
       ) : (
-        <div
-          className="overflow-x-auto rounded-lg border border-border/40 bg-card/40"
-          style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}
-        >
-          {/* overflow-x-auto + the table's min-width make the table pan
-              horizontally on narrow screens (iPhone) instead of crushing the
-              fixed columns to nothing; touch-action pan-x re-enables horizontal
-              drag inside the shell's pan-y-only main scroller. */}
-          {/* table-layout: fixed so colgroup widths are authoritative AND a wide
-              `colSpan` cell (the expanded row's full topic text) cannot stretch
-              the table past its container — long topics wrap inside the row
-              instead of running off the right edge. */}
-          <table
-            className={cn('w-full text-label leading-4', stacked && 'block')}
-            style={stacked ? undefined : { tableLayout: 'fixed', minWidth: 600 }}
-          >
-            {/* Explicit column widths so the Topic column takes the remaining
-                space instead of fighting with the natural widths of the other
-                cells. Without this, Time gets too much breathing room and
-                Topic is squashed to ~10 chars. */}
-            {!stacked && (
-            <colgroup>
-              <col style={{ width: '170px' }} />
-              <col style={{ width: '90px' }} />
-              <col style={{ width: '130px' }} />
-              <col style={{ width: '88px' }} />
-              <col />
-            </colgroup>
-            )}
-            <thead className={stacked ? 'hidden' : undefined}>
-              <tr className="border-b border-border/30 text-left text-caption text-muted-foreground">
-                <th className="px-3 py-1.5 font-medium">Time</th>
-                <th className="px-3 py-1.5 text-right font-medium">Duration</th>
-                <th className="px-3 py-1.5 font-medium">Project</th>
-                <th className="px-3 py-1.5 text-right font-medium">Messages</th>
-                <th className="px-3 py-1.5 font-medium">Topic</th>
-              </tr>
-            </thead>
-            <tbody className={stacked ? 'block' : undefined}>
-              {(() => {
-                // A divider where the table goes on to another day than the one clicked, or than the row before.
-                let lastDate = anchorDateIso ?? (sorted[0] ? wakingDayBlock(sorted[0].startedIso) : null)
-                return sorted.map(c => {
-                  const rowDate = wakingDayBlock(c.startedIso)
-                  const showDivider = rowDate !== lastDate
-                  lastDate = rowDate
-                  const isExpanded = expandedKey === c.key
-                  return (
-                    <Fragment key={c.key}>
-                      {showDivider && (
-                        <tr className={cn('border-y border-border/30 bg-muted/20', stacked && 'block')}>
-                          <td colSpan={5} className={cn('px-3 py-1 text-caption text-muted-foreground', stacked &&'block')}>
-                            {fmtDividerDate(rowDate)}
-                            {anchorDateIso && rowDate > anchorDateIso && (
-                              <span className="ml-1.5 text-muted-foreground/60">· overnight tail</span>
-                            )}
-                          </td>
-                        </tr>
-                      )}
-                      <AiActivitySittingRowBlock
-                        chain={c}
-                        isDark={isDark}
-                        stacked={stacked}
-                        isExpanded={isExpanded}
-                        isHighlighted={highlightProject != null && c.project === highlightProject}
-                        isSelected={selectedChainKey === c.key}
-                        canPeek={enableGraphPeek}
-                        zoomsGraph={onSelectChain !== undefined}
-                        onPress={(chain) => {
-                          onSelectChain?.(chain)
-                          setExpandedKey(prev => (prev === chain.key ? null : chain.key))
-                        }}
-                        onPeek={setPeekChain}
-                        onNear={warmVaultGraph}
-                        onMenu={(chain, at) => setRowMenu({ chain, ...at })}
-                      />
-                      {isExpanded && (
-                        <tr className={cn('border-b border-border/20 bg-foreground/[0.02]', stacked && 'block')}>
-                          <td
-                            colSpan={5}
-                            className={cn('space-y-2 px-3 py-2 text-caption text-muted-foreground', stacked && 'block')}
-                            // The zeroes make the cell as wide as its columns, so
-                            // that long unbroken text wraps in it; the fixed
-                            // layout alone does not always. Stacked, the cell is a
-                            // block and sizes itself.
-                            style={stacked ? undefined : { width: 0, maxWidth: 0 }}
-                          >
-                            <AiActivitySittingDetailBlock
-                              chain={c}
-                              limitShares={limitShares}
-                              canPeek={enableGraphPeek}
-                              canEditManual={manualSessionsEnabled === true}
-                              isOpeningManual={Boolean(manualEdit.doing[c.sessions[0]?.sessionId ?? ''])}
-                              onTranscript={setTranscriptChain}
-                              onPeek={setPeekChain}
-                              onNear={warmVaultGraph}
-                              onEditManual={(chain) => { void manualEdit.run(chain) }}
-                              onEditReading={setEditingChain}
-                            />
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  )
-                })
-              })()}
-            </tbody>
-            {logSessionButton && (
-              <tfoot className={stacked ? 'block' : undefined}>
-                <tr className={cn('border-t border-border/30', stacked && 'block')}>
-                  <td colSpan={5} className={cn('p-0', stacked && 'block')}>
-                    {logSessionButton}
-                  </td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </div>
+        <TableFrame stacked={stacked} foot={logSessionButton}>
+          {sorted.map((c, index) => {
+            const rowDate = wakingDayBlock(c.startedIso)
+            // A divider where the table goes on to another day than the one clicked, or than the row before.
+            const dateAbove = index > 0 ? wakingDayBlock(sorted[index - 1].startedIso) : anchorDateIso ?? rowDate
+            const showDivider = rowDate !== dateAbove
+            const isExpanded = expandedKey === c.key
+            return (
+              <Fragment key={c.key}>
+                {showDivider && <DayDivider date={rowDate} anchorDateIso={anchorDateIso} stacked={stacked} />}
+                <AiActivitySittingRowBlock
+                  chain={c}
+                  isDark={isDark}
+                  stacked={stacked}
+                  isExpanded={isExpanded}
+                  isHighlighted={highlightProject != null && c.project === highlightProject}
+                  isSelected={selectedChainKey === c.key}
+                  canPeek={enableGraphPeek}
+                  zoomsGraph={onSelectChain !== undefined}
+                  onPress={(chain) => {
+                    onSelectChain?.(chain)
+                    setExpandedKey(prev => (prev === chain.key ? null : chain.key))
+                  }}
+                  onPeek={setPeekChain}
+                  onNear={warmVaultGraph}
+                  onMenu={(chain, at) => setRowMenu({ chain, ...at })}
+                />
+                {isExpanded && (
+                  <DetailRow stacked={stacked}>
+                    <AiActivitySittingDetailBlock
+                      chain={c}
+                      limitShares={limitShares}
+                      canPeek={enableGraphPeek}
+                      canEditManual={manualSessionsEnabled === true}
+                      isOpeningManual={Boolean(manualEdit.doing[c.sessions[0]?.sessionId ?? ''])}
+                      onTranscript={setTranscriptChain}
+                      onPeek={setPeekChain}
+                      onNear={warmVaultGraph}
+                      onEditManual={(chain) => { void manualEdit.run(chain) }}
+                      onEditReading={setEditingChain}
+                    />
+                  </DetailRow>
+                )}
+              </Fragment>
+            )
+          })}
+        </TableFrame>
       )}
       <AiActivityDayTokensBlock totals={dayTotals} chainCount={sorted.length} folded={stacked} />
       <ChainTranscriptSlideOverBlock chain={transcriptChain} onClose={() => setTranscriptChain(null)} />
       {rowMenu && (
-        <ContextMenuBlock
-          position={{ x: rowMenu.x, y: rowMenu.y }}
+        <RowMenu
+          at={rowMenu}
+          canPeek={enableGraphPeek}
           onClose={() => setRowMenu(null)}
-          entries={([
-            // Graph + transcript only where they lead somewhere; copy always.
-            enableGraphPeek && !isManualSource(rowMenu.chain.source) && {
-              key: 'show-in-graph',
-              label: 'Show in graph',
-              onClick: () => { setPeekChain(rowMenu.chain); setRowMenu(null) },
-            },
-            enableGraphPeek &&
-              !isManualSource(rowMenu.chain.source) &&
-              !isReadingSource(rowMenu.chain.source) && {
-                key: 'open-transcript',
-                label: 'Open transcript',
-                onClick: () => { setTranscriptChain(rowMenu.chain); setRowMenu(null) },
-              },
-            { key: 'copy-sep', kind: 'separator' as const },
-            {
-              key: 'copy-row',
-              label: 'Copy row as Markdown',
-              onClick: () => { void copyRowsAsMarkdown([rowMenu.chain]); setRowMenu(null) },
-            },
-            sorted.length > 0 && {
-              key: 'copy-table',
-              label: 'Copy table as Markdown',
-              onClick: () => { void copyRowsAsMarkdown(sorted); setRowMenu(null) },
-            },
-          ].filter(Boolean)) as ContextMenuEntryBlock[]}
+          onPeek={setPeekChain}
+          onTranscript={setTranscriptChain}
+          onCopyRow={(chain) => { void copyRowsAsMarkdown([chain]) }}
+          onCopyTable={() => { void copyRowsAsMarkdown(sorted) }}
         />
       )}
       {peekChain && (
