@@ -47,6 +47,14 @@ it('what was asked for by name starts beside the side menu, and is called by the
   expect(document.title.startsWith('Garden plan')).toBe(true)
 })
 
+it('only one place is where to start from, so none keeps the name of what was open before', () => {
+  startAtPageBlock()
+  startAtContentBlock()
+  nameWindowBlock('Garden note')
+  expect([...document.querySelectorAll('[data-focus-start]')].map(place => [place.id, place.getAttribute('aria-label')])).toEqual([['pane', 'Garden note']])
+  expect(at()).toBe('pane')
+})
+
 it('the mouse finds the page as it was: a press leaves nothing that can take the focus', () => {
   startAtPageBlock()
   window.dispatchEvent(new Event('pointerdown'))
