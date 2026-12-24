@@ -4,7 +4,8 @@
 
 1. Define a Contract in
    `services/lego_blocks/units/intelligence/contracts/<name>ContractBlock.ts`
-   (typed JSON-schema output via `schemaBlock`, prompt + `promptVersion`).
+   (typed JSON-schema output via `schemaBlock`, prompt + `promptVersion`). One that reads
+   files itself goes in the same folder under `integrations/`.
 2. Call it: `runContract(contract, input)` from `intelligenceOrch.ts`.
 3. Caching is automatic (`~/.thinking-space/intelligence-cache/<taskId>/`); bumping
    `promptVersion` invalidates.

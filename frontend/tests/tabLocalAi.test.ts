@@ -2,7 +2,7 @@
 import '@/services/lego_blocks/integrations/intelligence/localModelBlock'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { askTabAiOrch, readTabLocalAiOrch } from '@/services/orchestrators/tabServicesOrch'
-import { isForwardedModelBlock, isThisComputerUrlBlock } from '@/services/lego_blocks/units/thisComputerBlock'
+import { isForwardedModelBlock, isThisComputerUrlBlock } from '../electron/src/lego_blocks/thisComputerBlock'
 
 // "Only on this Mac" is a promise to the person whose words they are. What is tested is what is
 // NOT asked: every way there could be no local model ends in an error, and no other AI is tried.

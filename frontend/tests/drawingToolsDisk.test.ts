@@ -14,7 +14,7 @@ const disk = await vi.hoisted(async () => {
 vi.mock('fs', () => ({ ...disk.fs, default: disk.fs }))
 vi.mock('fs/promises', () => ({ ...disk.promises, default: disk.promises }))
 
-import { createDrawingToolsBlock } from '@/services/lego_blocks/integrations/drawingToolsBlock'
+import { createDrawingToolsBlock } from '@/services/orchestrators/drawingToolsBlock'
 
 const at = (name: string) => `${disk.home}/vault/${name}`
 const PAGE = '<!doctype html><title>Engine</title><script src="data.js"></script><script>draw(DATA)</script><p>the end</p>\n'

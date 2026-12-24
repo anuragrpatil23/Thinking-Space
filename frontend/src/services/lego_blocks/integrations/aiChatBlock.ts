@@ -19,7 +19,7 @@ import {
 } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
 import { getEngineStateBlock, refreshEngineStateBlock } from '@/services/lego_blocks/integrations/intelligence/engineMonitorBlock'
 import { pausedWhyBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
-import { NotThisComputerProblemBlock } from '@/services/lego_blocks/units/thisComputerBlock'
+import { NotThisComputerProblemBlock } from '../../../../electron/src/lego_blocks/thisComputerBlock'
 import { localThinkingFieldsBlock, sendToLocalModelBlock } from '@/services/lego_blocks/integrations/intelligence/localModelBlock'
 import { aiDebugBlock, aiDebugErrorMessageBlock, aiDebugWarnBlock } from '@/services/lego_blocks/units/aiDebugBlock'
 

@@ -26,7 +26,7 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
 }))
 
 const { getChainSessionTranscriptsBlock } = await import(
-  '@/services/lego_blocks/units/getChainTranscriptBlock'
+  '@/services/lego_blocks/integrations/getChainTranscriptBlock'
 )
 
 const T0 = Date.parse('2026-08-03T15:18:00.000Z')

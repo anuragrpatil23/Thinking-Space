@@ -4,9 +4,9 @@ import {
   buildMarkdownTableTemplateBlock,
   detectAndParseDelimitedTableBlock,
   formatMarkdownTableAtSelectionBlock,
-} from '@/services/orchestrators/markdownTableOrch'
+} from '@/services/lego_blocks/units/markdownTableBlock'
 
-describe('markdownTableOrch', () => {
+describe('markdownTableBlock', () => {
   it('builds a default markdown table template', () => {
     const table = buildMarkdownTableTemplateBlock(3, 2)
     const lines = table.split('\n')

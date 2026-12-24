@@ -13,7 +13,7 @@ import {
   LINKED_CODE_SECRET_CONTENT_BLOCK,
   LINKED_CODE_TEXT_EXTENSIONS_BLOCK,
   LINKED_CODE_TEXT_NAMES_BLOCK,
-} from '../src/services/lego_blocks/units/linkedCodeRulesBlock'
+} from '../electron/src/lego_blocks/linkedCodeRulesBlock'
 
 const sorted = (set: ReadonlySet<string>) => [...set].sort()
 

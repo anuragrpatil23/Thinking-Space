@@ -9,7 +9,7 @@ import type {
   AiRequestRouteBlock,
   ElectronAiKeysBlock,
 } from '@/services/lego_blocks/units/aiKeysTypesBlock'
-import { mustStayOnThisComputerBlock } from '@/services/lego_blocks/units/thisComputerBlock'
+import { mustStayOnThisComputerBlock } from '../../../../electron/src/lego_blocks/thisComputerBlock'
 import { normalizeBaseUrlBlock } from '@/services/lego_blocks/units/intelligence/serverProfileBlock'
 import { getJsonStorageItem, getStorageItem, removeStorageItemBlock, setJsonStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 

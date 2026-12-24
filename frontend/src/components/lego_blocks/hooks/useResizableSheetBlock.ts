@@ -1,5 +1,5 @@
 import { useCallback, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem, type StorageKey } from '@/services/orchestrators/storageOrch'
+import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem, type StorageKey } from '@/services/lego_blocks/units/storageKeyBlock'
 
 // Every slide-over's width is the reader's to choose: drag its left edge, or
 // double-click the edge to swap between the default and nearly full screen.

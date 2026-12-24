@@ -1,5 +1,5 @@
-import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
-import { getVaultFS } from '@/services/orchestrators/runtimeOrch'
+import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import {
   AI_ASSIST_PROMPT_HISTORY_DIR_PATH_BLOCK,

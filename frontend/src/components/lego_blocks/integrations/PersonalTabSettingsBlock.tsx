@@ -3,7 +3,7 @@ import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabs
 import { usePersonalTabNameBlock } from '@/components/lego_blocks/hooks/usePersonalTabNameBlock'
 import { SettingsGroupBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
-import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { PersonalTabBoundary } from './PersonalTabHostBlock'
 import BackgroundSyncSettingsBlock from './BackgroundSyncSettingsBlock'
 import PersonalTabNameSettingsBlock from './PersonalTabNameSettingsBlock'

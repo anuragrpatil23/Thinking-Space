@@ -3,8 +3,8 @@ import {
   getJsonStorageItem,
   getStoredVaultRoot,
   setJsonStorageItem,
-} from '@/services/orchestrators/storageOrch'
-import { isElectron } from '@/services/orchestrators/runtimeOrch'
+} from '@/services/lego_blocks/units/storageKeyBlock'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 
 interface GitSyncStatusEntryOrch {
   lastCommitAt: number | null

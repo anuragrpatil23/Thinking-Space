@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import { sessionDigestContract } from '@/services/lego_blocks/units/intelligence/contracts/sessionDigestContractBlock'
+import { sessionDigestContract } from '@/services/lego_blocks/integrations/intelligence/contracts/sessionDigestContractBlock'
 
 // The loop this prevents: the system prompt instructs the model to write
 // "TITLE: (empty session)" for a session with nothing in it, and the title

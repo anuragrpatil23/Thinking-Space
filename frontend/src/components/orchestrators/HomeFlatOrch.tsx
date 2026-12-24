@@ -21,7 +21,7 @@ import ThisWeekDigestBlock from '@/components/lego_blocks/integrations/ThisWeekD
 import HomeBoardFeedBlock from '@/components/lego_blocks/integrations/HomeBoardFeedBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
-import { isCapacitorNative } from '@/services/orchestrators/runtimeOrch'
+import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { dispatchTopChromeAppearanceBlock } from '@/services/lego_blocks/units/topChromeAppearanceBlock'
 import type { CanvasThemeTokens } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 

@@ -109,7 +109,6 @@
   "src/personal_extension/reference-tabs/starter-reading-list/ReadingListTabOrch.tsx › ReadingListTabOrch": 175,
   "src/services/lego_blocks/integrations/aiActivityCacheBlock.ts › performLoad": 268,
   "src/services/lego_blocks/integrations/drawingComponentToolsBlock.ts › createDrawingComponentToolsBlock": 214,
-  "src/services/lego_blocks/integrations/drawingToolsBlock.ts › createDrawingToolsBlock": 513,
   "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts › buildScene": 175,
   "src/services/lego_blocks/integrations/modelDiagramMountBlock.ts › mountModelDiagram": 312,
   "src/services/lego_blocks/integrations/modelDiagramRendererBlock.ts › createModelDiagramRendererBlock": 349,
@@ -139,5 +138,6 @@
   "scripts/agent/restructureAgentWorkspace.ts › main": 389,
   "scripts/agent/sessionsTools.ts › createSessionsTools": 240,
   "scripts/look-app/weigh.mjs › weigh": 239,
-  "src/components/lego_blocks/integrations/AiActivityDayTableBlock.tsx › AiActivityDayTableBlock": 154
+  "src/components/lego_blocks/integrations/AiActivityDayTableBlock.tsx › AiActivityDayTableBlock": 154,
+  "src/services/orchestrators/drawingToolsBlock.ts › createDrawingToolsBlock": 513
 }

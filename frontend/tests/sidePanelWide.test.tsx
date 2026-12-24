@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { SidePanelBlock, WorkspaceWidePanelBlock } from '@/kit/UIKit'
-import { STORAGE_KEYS } from '@/services/orchestrators/storageOrch'
+import { STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 
 /** The handle stands on the panel's edge, 4px in: jsdom does not keep a `min(…)` width. */
 const widths = () => screen.getAllByRole('separator').map(handle => parseInt(handle.style.right) + 4)

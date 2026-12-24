@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BROWSER_VAULT_ROOT_BLOCK, hasBrowserVaultFSBlock } from '@/services/lego_blocks/integrations/browserVaultFsBlock'
-import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCapacitorNative, isElectron, setVaultRoot } from '@/services/lego_blocks/integrations/fsBlock'
 import { folderPickerPluginBlock } from '@/services/lego_blocks/units/folderPickerPluginBlock'
-import { isElectron, setVaultRoot } from '@/services/orchestrators/runtimeOrch'
-import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
+import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 
 /**
  * Whether the app shows the setup screen instead of itself: there is no folder yet, the folder

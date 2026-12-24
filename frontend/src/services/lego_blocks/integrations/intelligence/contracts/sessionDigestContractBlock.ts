@@ -1,6 +1,6 @@
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import { defineContractBlock, type ContractOutput } from '../promptContractBlock'
-import { s } from '../schemaBlock'
+import { defineContractBlock, type ContractOutput } from '@/services/lego_blocks/units/intelligence/promptContractBlock'
+import { s } from '@/services/lego_blocks/units/intelligence/schemaBlock'
 import {
   CHAIN_DIGEST_LEAK_PREFIX_RE,
   CHAIN_DIGEST_USER_QUOTE_LEAD_RE,

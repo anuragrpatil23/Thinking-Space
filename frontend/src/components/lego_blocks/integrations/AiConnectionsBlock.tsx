@@ -19,7 +19,7 @@ import type { AiProvider } from '@/services/lego_blocks/integrations/aiProviderB
 import { SettingsFoldRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import ClaudePlanUsageRowBlock from '@/components/lego_blocks/integrations/ClaudePlanUsageRowBlock'
-import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { useLocalModelBlock } from '@/components/lego_blocks/hooks/shared/useLocalModelBlock'
 import { localModelPlaceBlock } from '@/components/lego_blocks/integrations/LocalModelSettingsBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'

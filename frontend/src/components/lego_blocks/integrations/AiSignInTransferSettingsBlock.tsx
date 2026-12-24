@@ -12,7 +12,7 @@ import {
   getImportedAiLoginStateOrch,
   importAiLoginTransferCodeOrch,
 } from '@/services/orchestrators/aiLoginTransferOrch'
-import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 
 const namesOf = (state: Awaited<ReturnType<typeof getImportedAiLoginStateOrch>>) =>
   [state.hasClaudeOauth && 'Claude', state.hasCodexOauth && 'Codex'].filter(Boolean).join(' and ')

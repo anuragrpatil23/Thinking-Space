@@ -7,22 +7,22 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { drawingModelCallsBlock, packDrawingBlock, withDrawingAnswersBlock, withDrawingModelsBlock, type DrawingPackResult } from '../units/drawingPackBlock'
-import { recordDrawingAnswersBlock } from './drawingRecordBlock'
-import type { DrawingModelDataBlock } from '../units/drawingModelBlock'
+import { drawingModelCallsBlock, packDrawingBlock, withDrawingAnswersBlock, withDrawingModelsBlock, type DrawingPackResult } from '../lego_blocks/units/drawingPackBlock'
+import { recordDrawingAnswersBlock } from '../lego_blocks/integrations/drawingRecordBlock'
+import type { DrawingModelDataBlock } from '../lego_blocks/units/drawingModelBlock'
 import { readDiagramTextOrch, resolveDiagramFolderOrch, setDiagramCodeReposBlock } from '@/services/orchestrators/diagramDataSourceOrch'
 import { loadModelDiagramOrch, resolveModelOrch } from '@/services/orchestrators/modelDiagramsOrch'
-import { createDiskCodeReposBlock, drawingWeightsFromRepoBlock } from './drawingCodeReposBlock'
-import type { DrawingAdoptInput, DrawingBuildInput, DrawingCheckInput, DrawingNewInput, DrawingToolResult, DrawingToolsBlock } from '../units/drawingCapabilityBlock'
-import { drawingRecoverScriptsBlock, drawingRuntimeAddressesBlock } from '../units/drawingAdoptBlock'
+import { createDiskCodeReposBlock, drawingWeightsFromRepoBlock } from '../lego_blocks/integrations/drawingCodeReposBlock'
+import type { DrawingAdoptInput, DrawingBuildInput, DrawingCheckInput, DrawingNewInput, DrawingToolResult, DrawingToolsBlock } from '../lego_blocks/units/drawingCapabilityBlock'
+import { drawingRecoverScriptsBlock, drawingRuntimeAddressesBlock } from '../lego_blocks/units/drawingAdoptBlock'
 import {
   DRAWING_BLANK_BELOW_BLOCK, DRAWING_SLOW_MS_BLOCK, DRAWING_STAGE_SCRIPT_BLOCK, DRAWING_TEXT_SCRIPT_BLOCK,
   DRAWING_BUTTONS_SCRIPT_BLOCK, DRAWING_WATCH_GPU_SCRIPT_BLOCK, DRAWING_KEEP_STAGE_SCRIPT_BLOCK, drawingCoverPlanBlock, drawingHideCssBlock, drawingPressScriptBlock, drawingStepsBlock, isDrawingOpeningBlock, drawingReportBlock, drawnShareBlock, stackPngsBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings, type DrawingTextBlock,
-} from '../units/drawingCheckBlock'
-import { atomicWriteFileSyncBlock } from '../../../../electron/src/lego_blocks/atomicWriteBlock'
-import { latestPackageVersionBlock, readPackageFileBlock } from './npmPackageCacheBlock'
-import { createDrawingComponentToolsBlock } from './drawingComponentToolsBlock'
-import { ChromePictureStalledError, openHeadlessChromeBlock, type HeadlessChromeBlock } from './headlessChromeBlock'
+} from '../lego_blocks/units/drawingCheckBlock'
+import { atomicWriteFileSyncBlock } from '../../../electron/src/lego_blocks/atomicWriteBlock'
+import { latestPackageVersionBlock, readPackageFileBlock } from '../lego_blocks/integrations/npmPackageCacheBlock'
+import { createDrawingComponentToolsBlock } from '../lego_blocks/integrations/drawingComponentToolsBlock'
+import { ChromePictureStalledError, openHeadlessChromeBlock, type HeadlessChromeBlock } from '../lego_blocks/integrations/headlessChromeBlock'
 
 declare const __THINKSPC_DRAWING_KIT__: string | undefined
 declare const __THINKSPC_DRAWING_MODEL__: string | undefined

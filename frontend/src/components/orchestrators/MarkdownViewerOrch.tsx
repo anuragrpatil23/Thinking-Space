@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { cn } from '@/lib/utils'
-import { STORAGE_KEYS } from '@/services/orchestrators/storageOrch'
+import { STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 import { PageTopicContext } from '@/components/lego_blocks/units/pageTopicContextBlock'
 import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'

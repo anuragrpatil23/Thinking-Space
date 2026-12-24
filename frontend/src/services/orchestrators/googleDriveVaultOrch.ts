@@ -1,4 +1,4 @@
-import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
+import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 
 const GOOGLE_DRIVE_ROOT_HINTS_BLOCK = [
   /google\s*drive/i,

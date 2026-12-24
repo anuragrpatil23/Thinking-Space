@@ -1,7 +1,7 @@
 import { useCallback, useEffect, type RefObject } from 'react'
 import type { EditorView } from '@codemirror/view'
 
-import { buildMarkdownTableFromRowsBlock, detectAndParseDelimitedTableBlock } from '@/services/orchestrators/markdownTableOrch'
+import { buildMarkdownTableFromRowsBlock, detectAndParseDelimitedTableBlock } from '@/services/lego_blocks/units/markdownTableBlock'
 
 /** Paste as Table, from the app's Edit menu: rows copied from a spreadsheet become a Markdown table. */
 export function usePasteAsTableBlock(editorViewRef: RefObject<EditorView | null>) {

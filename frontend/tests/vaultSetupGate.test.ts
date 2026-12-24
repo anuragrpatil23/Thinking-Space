@@ -3,9 +3,8 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const on = vi.hoisted(() => ({ stored: null as string | null, electron: false, native: false, browserFolder: false, setRoot: vi.fn(), restore: vi.fn() }))
-vi.mock('@/services/orchestrators/storageOrch', () => ({ getStoredVaultRoot: () => on.stored }))
-vi.mock('@/services/orchestrators/runtimeOrch', () => ({ isElectron: () => on.electron, setVaultRoot: on.setRoot }))
-vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({ isCapacitorNative: () => on.native }))
+vi.mock('@/services/lego_blocks/units/storageKeyBlock', () => ({ getStoredVaultRoot: () => on.stored }))
+vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({ isElectron: () => on.electron, setVaultRoot: on.setRoot, isCapacitorNative: () => on.native }))
 vi.mock('@/services/lego_blocks/integrations/browserVaultFsBlock', () => ({ BROWSER_VAULT_ROOT_BLOCK: 'browser-fs', hasBrowserVaultFSBlock: () => on.browserFolder }))
 vi.mock('@/services/lego_blocks/units/folderPickerPluginBlock', () => ({ folderPickerPluginBlock: { restoreBookmark: on.restore } }))
 
