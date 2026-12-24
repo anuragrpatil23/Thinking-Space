@@ -89,11 +89,11 @@ final class RailState: ObservableObject {
 
     /// The app's own tabs this build has, with the personal tabs in the places
     /// PRIMARY_NAV_ITEMS gives them: the `front` ones after New Note, the rest
-    /// before Tools.
+    /// before the graph.
     private static func visibleTabs(optionalIds: Set<String>, personal: [PersonalRailTab]) -> [RailTab] {
         var tabs: [RailTab] = []
         for tab in defaultTabs where !optionalTabIds.contains(tab.id) || optionalIds.contains(tab.id) {
-            if tab.id == "/tools" { tabs += personal.filter { !$0.front }.map(\.railTab) }
+            if tab.id == "/vault-graph" { tabs += personal.filter { !$0.front }.map(\.railTab) }
             tabs.append(tab)
             if tab.id == "/new-thought" { tabs += personal.filter(\.front).map(\.railTab) }
         }
@@ -124,16 +124,10 @@ final class RailState: ObservableObject {
 
     /// MANUAL SYNC REQUIRED: this list is hardcoded and must be kept in sync by
     /// hand with the React nav source of truth — `PRIMARY_NAV_ITEMS` and
-    /// `TOOLS_NAV_ITEM` in appShellPartsBlock.ts. (An earlier try at sending
+    /// `VAULT_GRAPH_NAV_ITEM` in appShellPartsBlock.ts. (An earlier try at sending
     /// the whole rail from React had ordering and timing problems, so the app's
     /// own rows stay static here. The person's own tabs cannot be known here:
     /// they come from React and are kept between launches, setPersonalTabs.)
-    ///
-    /// AI, Web and Insights are intentionally NOT top-level rail tabs: they live
-    /// inside the Tools shell now. The Tools tab (`/tools`) covers them via
-    /// `activePaths` so it stays highlighted on those routes — mirroring
-    /// `nativeTopDrawerActiveNavItemId` in App.tsx, which funnels all tool
-    /// sub-routes to `/tools`.
     ///
     /// Keep order AND icons matched to the React nav. The glyphs below are the
     /// EXACT lucide/phosphor icons the Electron rail uses, bundled as template
@@ -143,21 +137,15 @@ final class RailState: ObservableObject {
     ///   Thinking Space   RailExplorerIcon  ↔ lucide Compass
     ///   New Note         RailNewNoteIcon   ↔ NewNoteNavIcon (rounded SquarePen)
     ///   personal tabs    their own text or drawn icon (order below 0 here,
-    ///                    the others before Tools)
+    ///                    the others before the graph)
     ///   Reading          RailTextbooksIcon ↔ lucide LibraryBig   (optional; AI Textbooks is a view inside it, at /textbooks)
-    ///   Tools            RailToolsIcon     ↔ ToolsShapesNavIcon (Shapes)
     static let defaultTabs: [RailTab] = [
         RailTab(id: "/",                   title: "Home",               icon: .asset("RailHomeIcon"),                  activePaths: []),
         RailTab(id: "/thinking-space",     title: "Thinking Space Explorer", icon: .template("RailExplorerIcon"),      activePaths: []),
         RailTab(id: "/new-thought",        title: "New Note",           icon: .template("RailNewNoteIcon"),            activePaths: []),
         RailTab(id: "/reading",            title: "Reading",            icon: .template("RailTextbooksIcon"),          activePaths: ["/textbooks"]),
-        RailTab(id: "/tools",              title: "Tools",              icon: .template("RailToolsIcon"),              activePaths: [
-            "/ai/chat", "/ai/schedules", "/web", "/git-insights",
-            "/excalidraw-plus", "/capabilities", "/extension-builder",
-            "/terminal", "/password-manager", "/personal-tools", "/personal-extension",
-        ]),
         // Vault Graph is a primary rail destination on Electron
-        // (VAULT_GRAPH_NAV_ITEM, sits right after Tools). RailGraphIcon is
+        // (VAULT_GRAPH_NAV_ITEM, under the tabs). RailGraphIcon is
         // the same lucide Waypoints glyph the Electron rail renders.
         RailTab(id: "/vault-graph",        title: "Thinking Space Graph", icon: .template("RailGraphIcon"),              activePaths: []),
         // Settings is a fixed anchor on the Electron rail (not part of

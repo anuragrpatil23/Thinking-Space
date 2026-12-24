@@ -1,10 +1,9 @@
 # Every page with a sidebar uses one frame
 
-Settings, Schedules, Tools and every personal tab are drawn by `WorkspaceShellBlock` with a `WorkspaceSidebarBlock` in it, and behave through `useWorkspaceShellBlock` (fold, top-bar button, iPad swipe, iPhone list-then-page). Reading uses the same sidebar and hook with its own column. A page passes sections; it does not write its own `<aside>`.
+Settings, Schedules and every personal tab are drawn by `WorkspaceShellBlock` with a `WorkspaceSidebarBlock` in it, and behave through `useWorkspaceShellBlock` (fold, top-bar button, iPad swipe, iPhone list-then-page). Reading uses the same sidebar and hook with its own column. A page passes sections; it does not write its own `<aside>`.
 
 - A tab that stays mounted behind others (`keepMounted`) is told so by the shell: while it is behind, the hook leaves the button and the swipe alone.
-- Schedules lights the Tools rail item and shares the Tools top-bar channel; `App.tsx` shows that button on every `/ai/schedules/…` address.
-- Tools has no tools today, so it passes `hasSidebar: false` and shows only its landing page.
+- Schedules is not on the rail: ⌘K opens it. `App.tsx` shows its side menu's button on every `/ai/schedules/…` address.
 - A sidebar section with nothing in it is not drawn, heading included, unless it has `empty` words to say (`workspaceSidebarBlock.test.tsx`): a new tab's "Dates" over a blank space read as broken.
 - Left outside on purpose: the Explorer (a file tree, with its own resize and phone slide).
 

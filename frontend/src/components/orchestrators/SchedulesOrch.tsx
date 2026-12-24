@@ -13,7 +13,7 @@ import { BannerBlock, EmptyStateBlock } from '@/components/lego_blocks/units/ui/
 import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 import { cn } from '@/lib/utils'
 import { isSchedulesBridgeAvailable, type ScheduleSpecBlock, type ScheduleTriggerSpecBlock } from '@/services/lego_blocks/integrations/schedulesBlock'
-import { toolsSidebarChromeBlock } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
+import { schedulesSidebarChromeBlock } from '@/services/lego_blocks/units/schedulesSidebarChromeBlock'
 import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 
@@ -61,8 +61,7 @@ function DesktopSchedulesOrch({ active = true }: SchedulesOrchProps) {
   const { schedules, externalAgents, loading, error, refresh } = useScheduleListBlock()
   const shell = useWorkspaceShellBlock({
     route: '/ai/schedules',
-    // Schedules lights the Tools rail item, and uses its top-bar button too.
-    chrome: toolsSidebarChromeBlock,
+    chrome: schedulesSidebarChromeBlock,
     label: 'Schedules',
     collapsedStorageKey: 'schedules-sidebar-collapsed',
     active,

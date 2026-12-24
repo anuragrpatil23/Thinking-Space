@@ -1,6 +1,5 @@
 import { useThemeSurfaceColorBlock } from '@/components/lego_blocks/hooks/shared/useThemeSurfaceColorBlock'
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { isToolsShellRoute } from '@/components/lego_blocks/integrations/ToolsShellBlock'
 import { type AppWorkspaceTabBlockModel } from '@/components/lego_blocks/units/AppTabsBlock'
 import { useNativeTopChromeBlock } from '@/components/lego_blocks/hooks/shared/useNativeTopChromeBlock'
 import { useNativePushNavigationBlock } from '@/components/lego_blocks/hooks/shared/useNativePushNavigationBlock'
@@ -168,11 +167,7 @@ export function useNativeChromeBridgeBlock({
         return location.pathname
       case '/textbooks':
         return '/reading'
-      case '/tools':
-      case '/ai/schedules':
-        return '/tools'
       default:
-        if (isToolsShellRoute(location.pathname)) return '/tools'
         if (isPersonalTabRouteBlock(location.pathname)) return location.pathname
         return undefined
     }
@@ -268,7 +263,6 @@ export function useNativeChromeBridgeBlock({
       case '/thinking-space':
       case '/new-thought':
       case '/settings':
-      case '/tools':
       case '/vault-graph':
       case '/reading':
       case '/textbooks':

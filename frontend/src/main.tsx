@@ -6,7 +6,6 @@ import { enforceIPhoneViewportNoZoomBlock } from './services/lego_blocks/units/i
 import { requestPersistentStorageBlock } from './services/lego_blocks/units/persistentStorageBlock'
 import { installKeyboardNavBlock } from './services/lego_blocks/units/keyboardNavBlock'
 import { startHoverNamesBlock } from './components/lego_blocks/units/hoverNamesBlock'
-import { seedNavRailDefaultsBlock } from './services/lego_blocks/units/navRailPrefsBlock'
 import { installReadingTraceConsoleBlock } from './services/lego_blocks/units/readingTraceBlock'
 import { drainReadingJournalOrch } from './services/orchestrators/readingJournalDrainOrch'
 import { drainReadingMarkJournalOrch } from '@/services/orchestrators/readingMarksOrch'
@@ -17,11 +16,6 @@ installKeyboardNavBlock()
 startHoverNamesBlock()
 enforceIPhoneViewportNoZoomBlock()
 requestPersistentStorageBlock()
-// Before the first render, so the rail never flashes the wrong shape. It does
-// NOT need to beat the app's other storage writes: a cold boot writes theme,
-// color mode, and the shell tab record on its own, and the seeding rule knows
-// to discount exactly those.
-seedNavRailDefaultsBlock()
 installReadingTraceConsoleBlock()
 // Recover any sitting the app died holding. Fire-and-forget: it must not delay
 // first paint, and an entry that fails to drain stays journalled for next time.

@@ -27,7 +27,6 @@ export { NewNoteNavIcon as newNote } from '@/components/lego_blocks/units/appShe
 export { OrganizerNavIcon as organizer } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 export { LibraryBig as reading } from 'lucide-react'
 export { Waypoints as graph } from 'lucide-react'
-export { ToolsNavIcon as tools } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 export { Settings as settings } from 'lucide-react'
 export { Search as search } from 'lucide-react'
 export { FolderTree as projects } from 'lucide-react'

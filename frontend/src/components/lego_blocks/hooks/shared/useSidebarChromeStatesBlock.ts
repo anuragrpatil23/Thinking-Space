@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useChromeStateEventBlock } from '@/components/lego_blocks/hooks/shared/useChromeStateEventBlock'
 import { thinkingSpaceGoogleWorkspaceChromeBlock, type ThinkingSpaceGoogleWorkspaceChromeStateBlock } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
 import { workspaceTabSidebarChromeBlock, type WorkspaceTabSidebarChromeStateBlock } from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
-import { toolsSidebarChromeBlock, type ToolsSidebarChromeStateBlock } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
+import { schedulesSidebarChromeBlock, type SchedulesSidebarChromeStateBlock } from '@/services/lego_blocks/units/schedulesSidebarChromeBlock'
 import { readingSidebarChromeBlock, type ReadingSidebarChromeStateBlock } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
 import { settingsSidebarChromeBlock, type SettingsSidebarChromeStateBlock } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
 
@@ -22,10 +22,10 @@ export function useSidebarChromeStatesBlock() {
     enabled: false,
     collapsed: false,
   })
-  const [toolsSidebarChromeState, setToolsSidebarChromeState] = useState<ToolsSidebarChromeStateBlock>({
+  const [schedulesSidebarChromeState, setSchedulesSidebarChromeState] = useState<SchedulesSidebarChromeStateBlock>({
     enabled: false,
     collapsed: false,
-    label: 'Tools',
+    label: 'Schedules',
   })
   const [readingSidebarChromeState, setReadingSidebarChromeState] = useState<ReadingSidebarChromeStateBlock>({
     enabled: false,
@@ -71,13 +71,13 @@ export function useSidebarChromeStatesBlock() {
     },
   )
 
-  useChromeStateEventBlock<ToolsSidebarChromeStateBlock>(
-    toolsSidebarChromeBlock.stateEvent,
+  useChromeStateEventBlock<SchedulesSidebarChromeStateBlock>(
+    schedulesSidebarChromeBlock.stateEvent,
     (detail) => {
-      setToolsSidebarChromeState({
+      setSchedulesSidebarChromeState({
         enabled: Boolean(detail.enabled),
         collapsed: Boolean(detail.collapsed),
-        label: typeof detail.label === 'string' ? detail.label : 'Tools',
+        label: typeof detail.label === 'string' ? detail.label : 'Schedules',
       })
     },
   )
@@ -93,5 +93,5 @@ export function useSidebarChromeStatesBlock() {
     },
   )
 
-  return { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, toolsSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState }
+  return { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, schedulesSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState }
 }

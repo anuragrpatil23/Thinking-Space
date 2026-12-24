@@ -30,7 +30,7 @@ export default function AppDesktopRailBlock({
   shortcutHint,
   startRailLongPress,
   suppressRailExitClickRef,
-  toolsNavItems,
+  lowerNavItems,
   utilityNavItems,
 }: {
   allowHomeRailDrop: (event: React.DragEvent) => void
@@ -51,7 +51,7 @@ export default function AppDesktopRailBlock({
   shortcutHint: (digit: number) => string
   startRailLongPress: () => void
   suppressRailExitClickRef: MutableRefObject<boolean>
-  toolsNavItems: NavItem[]
+  lowerNavItems: NavItem[]
   utilityNavItems: NavItem[]
 }) {
   const labelsShown = useNavRailLabelsShownBlock()
@@ -134,7 +134,7 @@ export default function AppDesktopRailBlock({
           </div>
 
           <div className="ltm-sidebar-nav-group space-y-1">
-            {toolsNavItems.map((item, index) => {
+            {lowerNavItems.map((item, index) => {
               const Icon = item.icon
               const active = isNavItemActiveBlock(location.pathname, item)
               return (
@@ -153,7 +153,7 @@ export default function AppDesktopRailBlock({
                       onDrop={(event) => {
                         event.preventDefault()
                         const dragged = railDraggedIdRef.current
-                        if (dragged && dragged !== '/') reorderNavRailItemBlock(toolsNavItems.map(entry => entry.to), dragged, item.to)
+                        if (dragged && dragged !== '/') reorderNavRailItemBlock(lowerNavItems.map(entry => entry.to), dragged, item.to)
                       }}
                       aria-label={item.label}
                       aria-current={active ? 'page' : undefined}
