@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { thinkingSpaceGoogleWorkspaceChromeBlock, type ThinkingSpaceGoogleWorkspaceChromeStateBlock } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
 import { workspaceTabSidebarChromeBlock, type WorkspaceTabSidebarChromeStateBlock } from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
-import { toolsSidebarChromeBlock, type ToolsSidebarChromeStateBlock } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
+import { schedulesSidebarChromeBlock, type SchedulesSidebarChromeStateBlock } from '@/services/lego_blocks/units/schedulesSidebarChromeBlock'
 import { readingSidebarChromeBlock, type ReadingSidebarChromeStateBlock } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
 import { settingsSidebarChromeBlock, type SettingsSidebarChromeStateBlock } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
 import { SidebarChromeButtonConfig } from '@/components/lego_blocks/units/appShellPartsBlock'
@@ -24,10 +24,10 @@ export function useTopBarLayoutBlock({
   showLeftAlignedGoogleWorkspaceChromeControls,
   showReadingSidebarChromeControl,
   showSettingsSidebarChromeControl,
-  showToolsSidebarChromeControl,
+  showSchedulesSidebarChromeControl,
   showWorkspaceTabSidebarChromeControl,
   thinkingSpaceGoogleWorkspaceChromeState,
-  toolsSidebarChromeState,
+  schedulesSidebarChromeState,
   useNativeTopChrome,
   workspaceTabSidebarChromeState,
 }: {
@@ -43,10 +43,10 @@ export function useTopBarLayoutBlock({
   showLeftAlignedGoogleWorkspaceChromeControls: boolean
   showReadingSidebarChromeControl: boolean
   showSettingsSidebarChromeControl: boolean
-  showToolsSidebarChromeControl: boolean
+  showSchedulesSidebarChromeControl: boolean
   showWorkspaceTabSidebarChromeControl: boolean
   thinkingSpaceGoogleWorkspaceChromeState: ThinkingSpaceGoogleWorkspaceChromeStateBlock
-  toolsSidebarChromeState: ToolsSidebarChromeStateBlock
+  schedulesSidebarChromeState: SchedulesSidebarChromeStateBlock
   useNativeTopChrome: boolean
   workspaceTabSidebarChromeState: WorkspaceTabSidebarChromeStateBlock
 }) {
@@ -92,10 +92,10 @@ export function useTopBarLayoutBlock({
       toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
     },
     {
-      id: 'tools',
-      show: showToolsSidebarChromeControl,
-      block: toolsSidebarChromeBlock,
-      collapsed: toolsSidebarChromeState.collapsed,
+      id: 'schedules',
+      show: showSchedulesSidebarChromeControl,
+      block: schedulesSidebarChromeBlock,
+      collapsed: schedulesSidebarChromeState.collapsed,
       toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
     },
     {

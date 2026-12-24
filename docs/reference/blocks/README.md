@@ -18,7 +18,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [weak-computers.md](weak-computers.md) | touching what runs at the start, decoration that moves, work done at every key press, or anything slow on a small machine |
 | [personal-tabs-in-the-shell.md](personal-tabs-in-the-shell.md) | how a tab's `tab.tsx` becomes a rail icon, a page (kept loaded or not), and an answer to its old address |
 | [schedules.md](schedules.md) | touching scheduled runs, their notices, catching up after a sleep, or waking the Mac |
-| [page-frame-and-sidebar.md](page-frame-and-sidebar.md) | touching the frame or the side menu of Settings, Schedules, Tools or a personal tab |
+| [page-frame-and-sidebar.md](page-frame-and-sidebar.md) | touching the frame or the side menu of Settings, Schedules or a personal tab |
 | [capabilities-and-extensions.md](capabilities-and-extensions.md) | touching the capability registry or router, or the EPIC-3 extension platform blocks |
 | [document-viewer-and-saving.md](document-viewer-and-saving.md) | touching how a file opens, which viewer a kind of file gets, autosave, conflicts, revision history, or what loads when a file opens |
 | [excel-files.md](excel-files.md) | touching how an Excel file is shown, edited or saved: what a save keeps, formulas, what is refused |

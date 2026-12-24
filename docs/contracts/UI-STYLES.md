@@ -354,8 +354,8 @@ rounded corner around words: use `ChipBadgeBlock`, or plain quiet text)
 them with `frontend/tests/styleDriftBaseline.json`:
 
 - **A count rose, or a new file has any:** use the names above.
-- **A count fell:** run `npm run style:tighten` in `frontend/` and commit the
-  baseline, so the count cannot creep back.
+- **A count fell:** `npm run check` saves the lower one itself and says so in a
+  line, so it cannot creep back. Commit the baseline with your change.
 
 The baseline only goes down. Never raise it to make a change pass. Do not
 add a file to it by hand either. The private folder

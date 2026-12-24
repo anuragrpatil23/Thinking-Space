@@ -7,7 +7,7 @@ import { setNavRailLabelsShownBlock } from '@/services/lego_blocks/units/navRail
 import { useNavRailLabelsShownBlock } from '@/components/lego_blocks/hooks/shared/useNavRailLabelsShownBlock'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { usePrimaryNavItemsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
-import { TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, type NavItem } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { VAULT_GRAPH_NAV_ITEM, type NavItem } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { cn } from '@/lib/utils'
 import {
@@ -29,10 +29,10 @@ import {
 // Every page on the rail, the person's own tabs among them. Home, Settings and the profile are the
 // app's fixed anchors.
 const itemOf = (item: NavItem) => ({ id: item.to, label: item.label })
-const TOOLS_ITEMS = [TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM].map(itemOf)
+const LOWER_ITEMS = [VAULT_GRAPH_NAV_ITEM].map(itemOf)
 
 export function NavRailSettingsBlock() {
-  const manageable = { primary: usePrimaryNavItemsBlock().map(itemOf), tools: TOOLS_ITEMS }
+  const manageable = { primary: usePrimaryNavItemsBlock().map(itemOf), lower: LOWER_ITEMS }
   const labelsShown = useNavRailLabelsShownBlock()
   const [prefs, setPrefs] = useState<NavRailPrefsBlock>(() => getNavRailPrefsBlock())
   const [dragged, setDragged] = useState<string | null>(null)
@@ -43,7 +43,7 @@ export function NavRailSettingsBlock() {
     return () => window.removeEventListener(NAV_RAIL_PREFS_EVENT, listener)
   }, [])
 
-  const renderGroup = (group: 'primary' | 'tools', heading: string, footnote?: string) => {
+  const renderGroup = (group: 'primary' | 'lower', heading?: string, footnote?: string) => {
     const groupItems = manageable[group]
     // Hidden ones are listed too, where they would come back.
     const order = applyNavRailPrefsBlock(
@@ -132,7 +132,7 @@ export function NavRailSettingsBlock() {
       </SettingsGroupBlock>
 
       {renderGroup('primary', 'What is on it')}
-      {renderGroup('tools', 'Tools', 'A page you switch off still opens from search.')}
+      {renderGroup('lower', undefined, 'A page you switch off still opens from search.')}
 
       <SettingsGroupBlock>
         <SettingsRowBlock label="Put it back as it came" inline control={<Button type="button" variant="outline" onClick={reset}>Reset</Button>} />

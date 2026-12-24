@@ -8,6 +8,7 @@
 // Contract: docs/contracts/CODE-ARCHITECTURE.md, "File Size".
 //
 //   node scripts/file-size.mjs           the files over the limit, longest first
+//   node scripts/file-size.mjs --check   fail when one grew, and save what got shorter (npm run check)
 //   node scripts/file-size.mjs --write   save today's counts as the baseline
 //                                        (npm run size:tighten)
 //
@@ -17,6 +18,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { saveLowered } from './lower-baseline.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const FRONTEND = join(HERE, '..')
@@ -53,19 +55,16 @@ export function countLongFiles(base = FRONTEND, limit = LIMIT, roots = ROOTS) {
   return counts
 }
 
-/** What is wrong, one plain sentence per file. */
+/** Which files grew or became long, one plain sentence per file. */
 export function compareFileSizes(current, baseline, limit = LIMIT) {
   const grew = []
-  const shrank = []
-  for (const path of [...new Set([...Object.keys(current), ...Object.keys(baseline)])].sort()) {
+  for (const path of Object.keys(current).sort()) {
     const now = current[path]
     const before = baseline[path]
     if (before === undefined) grew.push(`${path} has ${now} lines; the limit is ${limit}. Split it.`)
-    else if (now === undefined) shrank.push(`${path} is no longer over ${limit} lines (it had ${before}).`)
     else if (now > before) grew.push(`${path} has ${now} lines and may have ${before}. Move ${now - before} or more out of it.`)
-    else if (now < before) shrank.push(`${path} has ${now} lines, down from ${before}.`)
   }
-  return { grew, shrank }
+  return grew
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -76,7 +75,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--write')) {
     // Only ever tighter: a file that grew, or a new long one, has to be split.
     const before = existsSync(baseline) ? JSON.parse(readFileSync(baseline, 'utf-8')) : null
-    const { grew } = before ? compareFileSizes(counts, before) : { grew: [] }
+    const grew = before ? compareFileSizes(counts, before) : []
     if (grew.length > 0) {
       console.error(`Not saved. These files must get shorter first:\n  ${grew.join('\n  ')}`)
       process.exit(1)
@@ -84,10 +83,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(baseline, `${JSON.stringify(counts, null, 1)}\n`)
     console.log(`Saved ${Object.keys(counts).length} files over ${LIMIT} lines.`)
   } else if (process.argv.includes('--check')) {
-    const { grew, shrank } = compareFileSizes(counts, JSON.parse(readFileSync(baseline, 'utf-8')))
+    const grew = compareFileSizes(counts, JSON.parse(readFileSync(baseline, 'utf-8')))
+    saveLowered(baseline, counts)
     if (grew.length > 0) console.error(`Too long:\n  ${grew.join('\n  ')}\nMove a part with one job into its own file (docs/contracts/CODE-ARCHITECTURE.md, "File Size"). Do not raise the number.`)
-    if (shrank.length > 0) console.error(`Shorter than before. Good: save it with --write and commit ${baseline}.\n  ${shrank.join('\n  ')}`)
-    process.exitCode = grew.length + shrank.length > 0 ? 1 : 0
+    process.exitCode = grew.length > 0 ? 1 : 0
   } else {
     for (const [path, lines] of Object.entries(counts).sort((a, b) => b[1] - a[1])) console.log(`${String(lines).padStart(6)}  ${path}`)
     console.log(`${Object.keys(counts).length} files over ${LIMIT} lines`)

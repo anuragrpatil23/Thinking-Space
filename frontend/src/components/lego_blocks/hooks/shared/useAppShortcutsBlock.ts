@@ -19,7 +19,7 @@ export function useAppShortcutsBlock({
   primaryNavItems,
   resolveWorkspaceNavigationRoute,
   setCommandPaletteOpen,
-  toolsNavItems,
+  lowerNavItems,
 }: {
   activeHeaderChromeBlock: { dispatchToggleHeader(): void } | undefined
   activeSidebarChromeBlock: { dispatchToggle(): void } | undefined
@@ -32,7 +32,7 @@ export function useAppShortcutsBlock({
   primaryNavItems: ReadonlyArray<{ to: string }>
   resolveWorkspaceNavigationRoute: (route: string) => string
   setCommandPaletteOpen: (open: boolean) => void
-  toolsNavItems: ReadonlyArray<{ to: string }>
+  lowerNavItems: ReadonlyArray<{ to: string }>
 }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -92,7 +92,7 @@ export function useAppShortcutsBlock({
         return
       }
       // Cmd/Ctrl + <digit> jumps to a side-rail tab: 1..N follow rail order
-      // (primary nav + Tools), 0 is Home. Driven by the same nav source as the
+      // (the tabs, then the graph), 0 is Home. Driven by the same nav source as the
       // rail so they stay in sync. Works cleanly in Electron; on web the
       // browser may reserve these (tab switching / zoom reset).
       if (withMeta && /^Digit[0-9]$/.test(event.code)) {
@@ -102,7 +102,7 @@ export function useAppShortcutsBlock({
           navigate('/')
           return
         }
-        const railTab = [...primaryNavItems, ...toolsNavItems][digit - 1]
+        const railTab = [...primaryNavItems, ...lowerNavItems][digit - 1]
         if (railTab) {
           event.preventDefault()
           navigate(resolveWorkspaceNavigationRoute(railTab.to))
@@ -116,5 +116,5 @@ export function useAppShortcutsBlock({
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [activeHeaderChromeBlock, activeSidebarChromeBlock, activeWorkspaceTab, handleCloseWorkspaceTab, handleCreateWorkspaceTab, handleGlobalRefresh, navigate, openCommandPalette, primaryNavItems, setCommandPaletteOpen, toolsNavItems])
+  }, [activeHeaderChromeBlock, activeSidebarChromeBlock, activeWorkspaceTab, handleCloseWorkspaceTab, handleCreateWorkspaceTab, handleGlobalRefresh, navigate, openCommandPalette, primaryNavItems, setCommandPaletteOpen, lowerNavItems])
 }

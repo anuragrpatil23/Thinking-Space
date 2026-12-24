@@ -39,7 +39,7 @@ orchestrators/              page/feature containers that own flow + state wiring
 |---|---|---|---|
 | Primitives | `src/components/lego_blocks/units/` | `src/services/lego_blocks/units/` | `electron/src/lego_blocks/` |
 | Composites | `src/components/lego_blocks/integrations/` | `src/services/lego_blocks/integrations/` | (same folder) |
-| Orchestration | `src/components/orchestrators/` | `src/services/orchestrators/` | `electron/src/orchestrators/` |
+| Orchestration | `src/components/orchestrators/` | `src/services/orchestrators/` | none: `index.ts` starts the parts |
 
 Naming is **mandatory** and is how you find things:
 
@@ -82,8 +82,8 @@ piece that exists under a feature's own name should be made general, not written
   one service block is enough, UI imports the block directly; there are no pass-through `*Orch`s.
 - **`services/lego_blocks/integrations/`** — the workhorses:
   - `fsBlock.ts` — the VaultFS abstraction (Electron IPC / Capacitor / browser FS Access /
-    legacy web backend) + the `window.electronAPI` TypeScript surface. Any new preload API
-    gets typed here.
+    legacy web backend) + the `window.electronAPI` type, put together from one `…ApiBlock` for
+    each area (`units/systemApiBlock.ts`). A new call is typed in its area's file, not here.
   - `dbBlock.ts` — Dexie schema + queries (schema changes: `docs/workflows/change-dexie-schema.md`).
   - `aiKeysClientBlock.ts` — the AI keys as the app uses them (held by main, or the Keychain on iOS; never read here).
   - `aiChatBlock.ts`, `aiProviderBlock.ts` — user chat; `intelligence/` — internal AI tasks.
@@ -114,8 +114,9 @@ A personal tab takes its helpers from the kit, not from these paths.
 
 ## Electron main tour (`frontend/electron/src/`)
 
-- **`index.ts`** — every IPC handler (`ipcMain.handle`), window/CSP/session setup, Widevine.
-  Grep `ipcMain.handle` for the full IPC surface. Vault-scoped handlers must use
+- **`index.ts`** — startup, window/CSP/session setup, Widevine, and the older IPC handlers. It may
+  not grow: a new channel goes in its area's `lego_blocks/*IpcBlock.ts`
+  ([add-ipc-channel.md](workflows/add-ipc-channel.md)). Vault-scoped handlers must use
   `vaultPathGuardBlock` (see Security in ARCHITECTURE.md).
 - **`preload.ts`** — the contextBridge. Sandboxed: single file, only `require('electron')`.
 - **`setup.ts`** — BrowserWindow creation (multi-window), security flags.
@@ -145,7 +146,7 @@ ls frontend/src/components/orchestrators | grep -i graph
 ls frontend/src/services/lego_blocks/{units,integrations} | grep -i excalidraw
 
 # Full IPC surface
-grep -n "ipcMain.handle\|ipcMain.on" frontend/electron/src/index.ts
+grep -rnE "ipcMain\.(handle|on)\(" frontend/electron/src
 ```
 
 Search the organizer for prior work and decisions before starting anything non-trivial:

@@ -7,7 +7,7 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { APP_ICON_NOTES, APP_ICON_PLACES, type AppIconMeaningBlock } from '@/components/lego_blocks/units/ui/appIconNotesBlock'
-import { PRIMARY_NAV_ITEMS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { PRIMARY_NAV_ITEMS, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
 
 const SRC = join(__dirname, '../src')
 const meanings = Object.keys(APP_ICONS) as AppIconMeaningBlock[]
@@ -51,7 +51,7 @@ describe('the icon store', () => {
   })
 
   it('draws each place on the rail with its icon', () => {
-    const wrong = [...PRIMARY_NAV_ITEMS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM]
+    const wrong = [...PRIMARY_NAV_ITEMS, VAULT_GRAPH_NAV_ITEM]
       .filter(item => placeOfRoute.has(item.to) && item.icon !== APP_ICONS[placeOfRoute.get(item.to)!])
       .map(item => item.to)
     expect(wrong).toEqual([])

@@ -3,11 +3,13 @@
 // The same checks as before (types for the app and the tests, the Electron types, lint, the personal
 // tab rules, every test), with the tests split in four parts. Each one's output is kept and shown
 // only if it fails, so a green run is a few lines and a red one shows exactly what broke.
+// One runs at a time on a computer, and commits that passed are not checked again (one-check.mjs); `--again` does.
 
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { cpus } from 'node:os'
+import { cpus, setPriority } from 'node:os'
 import { resolve } from 'node:path'
+import { passedBefore, rememberPass, waitForTurn, whatStandsHere } from './one-check.mjs'
 
 const FRONTEND = resolve(new URL('..', import.meta.url).pathname)
 const PRIVATE = 'src/personal_extension/thinkingspace-personal'
@@ -24,19 +26,33 @@ const jobs = [
   ['engines', 'node', ['scripts/bundle-engines.mjs', '--out', '.cache/engines']],
   ...Array.from({ length: SHARDS }, (_, i) => [`tests ${i + 1}/${SHARDS}`, 'npx', ['vitest', 'run', `--shard=${i + 1}/${SHARDS}`]]),
 ]
-// The private folder keeps its own style baseline (most checkouts do not have it).
-if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/styleDriftBaseline.json'))) {
-  jobs.push(['private style', 'node', ['scripts/style-drift.mjs', '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/styleDriftBaseline.json`]])
-}
+// Counts that may only go down. They go first, because what became lower is saved (lower-baseline.mjs) and the
+// tests read it. The private folder keeps its own lists; most checkouts do not have it.
+const counts = [
+  ['sizes', 'node', ['scripts/file-size.mjs', '--check']],
+  ['style', 'node', ['scripts/style-drift.mjs', '--check']],
+  ...[
+    ['private sizes', 'file-size.mjs', 'fileSizeBaseline.json'],
+    ['private style', 'style-drift.mjs', 'styleDriftBaseline.json'],
+    ['past the kit', 'kit-past.mjs', 'kitPastBaseline.json'],
+  ].filter(([, , list]) => existsSync(resolve(FRONTEND, PRIVATE, 'tests', list)))
+    .map(([name, script, list]) => [name, 'node', [`scripts/${script}`, '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/${list}`, '--check']]),
+]
 
-// … and its own list of files over the size limit.
-if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/fileSizeBaseline.json'))) {
-  jobs.push(['private sizes', 'node', ['scripts/file-size.mjs', '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/fileSizeBaseline.json`, '--check']])
+const isShared = !process.env.CI
+const REPOSITORIES = [resolve(FRONTEND, '..'), resolve(FRONTEND, PRIVATE), resolve(FRONTEND, 'src/personal_extension/my-tabs')]
+const here = isShared ? whatStandsHere(REPOSITORIES) : null
+const stopIfPassed = () => {
+  const pass = process.argv.includes('--again') ? null : passedBefore(here)
+  if (!pass) return
+  console.log(`all passed before: these exact commits (${here}), at ${new Date(pass.at).toTimeString().slice(0, 5)} in ${pass.folder}\nnothing was run; npm run check -- --again runs it all the same`)
+  process.exit(0)
 }
-
-// … and its count of imports past the kit.
-if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/kitPastBaseline.json'))) {
-  jobs.push(['past the kit', 'node', ['scripts/kit-past.mjs', '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/kitPastBaseline.json`, '--check']])
+if (isShared) {
+  stopIfPassed()
+  await waitForTurn(FRONTEND)
+  stopIfPassed() // the one it waited for may have been these very commits
+  setPriority(5) // the person at this computer goes first
 }
 
 const started = Date.now()
@@ -52,11 +68,12 @@ const run = ([name, cmd, args, opts = {}]) => new Promise((done) => {
     const secs = ((Date.now() - t0) / 1000).toFixed(1)
     const tests = out.match(/Tests\s+(\d+ passed[^\n]*)/)
     console.log(`${code === 0 ? 'ok  ' : 'FAIL'}  ${name.padEnd(15)} ${secs.padStart(5)} s${tests ? `  ${tests[1].trim()}` : ''}`)
+    for (const line of out.match(/^Saved lower: .*$/gm) ?? []) console.log(`      ${line}`)
     done({ name, code, out })
   })
 })
 
-const results = await Promise.all(jobs.map(run))
+const results = [...await Promise.all(counts.map(run)), ...await Promise.all(jobs.map(run))]
 const failed = results.filter((r) => r.code !== 0)
 for (const r of failed) {
   console.log(`\n── ${r.name} ──────────────────────────────`)
@@ -64,4 +81,6 @@ for (const r of failed) {
   console.log(lines.slice(-60).join('\n'))
 }
 console.log(`\n${failed.length ? `${failed.length} failed` : 'all passed'} in ${((Date.now() - started) / 1000).toFixed(1)} s`)
+// Only when the same commits still stand here: a run that saved a lower number, or a file changed meanwhile, is another state.
+if (!failed.length && here && whatStandsHere(REPOSITORIES) === here) rememberPass(here, FRONTEND)
 process.exitCode = failed.length ? 1 : 0

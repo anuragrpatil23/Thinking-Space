@@ -7,7 +7,7 @@ import { BASELINE, KINDS, countStyleDrift, handMadeButtons, handMadeLabels, pale
 // palette status colours, hex values, one-off shadows, buttons and
 // labels made by hand) may only go down. The
 // baseline is today's count per file; a new file starts at zero. When a count
-// falls, the baseline is tightened so it cannot creep back up.
+// falls, `npm run check` saves the lower one, so it cannot creep back up.
 // Contract: docs/contracts/UI-STYLES.md.
 
 type Counts = Record<string, Record<string, number>>
@@ -65,12 +65,5 @@ describe('style drift', () => {
     expect(count('<span className="text-caption text-muted-foreground">Draft</span>')).toBe(0)
     expect(count('<span className="flex justify-center rounded-full bg-foreground px-1 text-caption">3</span>')).toBe(0)
     expect(count('<ChipBadgeBlock tone="good">Settled</ChipBadgeBlock>')).toBe(0)
-  })
-
-  it('keeps the baseline tight', () => {
-    expect(
-      compare((now, before) => now < before),
-      'Counts fell. Good: run `npm run style:tighten` in frontend/ and commit tests/styleDriftBaseline.json.',
-    ).toEqual([])
   })
 })
