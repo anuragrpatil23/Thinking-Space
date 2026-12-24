@@ -166,6 +166,7 @@ export {
 } from '@/components/lego_blocks/units/ui/DataTableBlock'
 export { TableBarBlock, type TableBarPartBlock } from '@/components/lego_blocks/units/ui/TableBarBlock'
 export { NumberGridBlock, type NumberGridColumnBlock, type NumberGridRowBlock, type NumberGridCellBlock, type NumberGridOverBlock } from '@/components/lego_blocks/units/ui/NumberGridBlock'
+export type { NumberGridPictureBlock, NumberGridBarGroupBlock, NumberGridBarBlock } from '@/components/lego_blocks/units/ui/NumberGridPictureBlock'
 
 // ── Lists ──
 export { ListGroupBlock, ListRowBlock } from '@/components/lego_blocks/units/ui/ListBlock'
@@ -197,10 +198,16 @@ export { SummaryPanelBlock, StatBlock, StatRowBlock, StatStripBlock, StatCellBlo
 export {
   ChartBlock,
   ChartLegendBlock,
+  chartHatchBlock,
   DonutChartBlock,
   SparklineBlock,
   type ChartSeriesBlock,
   type ChartMarkBlock,
+  type ChartEdgeBlock,
+  type ChartStripBlock,
+  type ChartStripItemBlock,
+  type ChartSpanBlock,
+  type ChartCalloutBlock,
   type ChartColorBlock,
   type ChartLegendItemBlock,
   type DonutSliceBlock,
