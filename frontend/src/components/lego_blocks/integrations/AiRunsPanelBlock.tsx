@@ -3,7 +3,7 @@
 // menu. It used to be a tab in the Debug Console, which said "debugging" about
 // what is really day-to-day work — is my digest coming, and why not.
 
-import { lazy, Suspense, useRef } from 'react'
+import { memo, lazy, Suspense, useRef } from 'react'
 import { Sparkles, X } from 'lucide-react'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import KeptSheetFocusBlock from '@/components/lego_blocks/units/KeptSheetFocusBlock'
@@ -19,7 +19,8 @@ interface AiRunsPanelBlockProps {
   onClose: () => void
 }
 
-export default function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBlockProps) {
+/** Memoised: it stays mounted while closed, and would be drawn at every switch of place (switching-places.md). */
+export default memo(function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBlockProps) {
   const panelRef = useRef<HTMLDivElement | null>(null)
   const sheet = useResizableSheetBlock('ai-runs', 520)
 
@@ -60,4 +61,4 @@ export default function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBlockPr
       <KeptSheetFocusBlock isOpen={isOpen} sheet={panelRef} layer={89} onClose={onClose} />
     </>
   )
-}
+})

@@ -187,8 +187,8 @@ function App() {
   // Modifier glyph for rail tooltip shortcut hints (⌘N on mac, Ctrl+N elsewhere).
   const isMacPlatform = typeof navigator !== 'undefined'
     && /(Mac|iPhone|iPad|iPod)/i.test(navigator.platform || navigator.userAgent || '')
-  const shortcutHint = (digit: number) => (isMacPlatform ? ` (⌘${digit})` : ` (Ctrl+${digit})`)
-  const { navRailPrefs, railMenu, setRailMenu, railEditMode, setRailEditMode, railDraggedIdRef, suppressRailExitClickRef, startRailLongPress, cancelRailLongPress, allowHomeRailDrop, dropHomeRailAt, clearRailDraggedId, renderHomeRailItem } = useNavRailEditBlock({ location, shortcutHint })
+  const shortcutHint = useCallback((digit: number) => (isMacPlatform ? ` (⌘${digit})` : ` (Ctrl+${digit})`), [isMacPlatform])
+  const { navRailPrefs, railMenu, setRailMenu, railEditMode, setRailEditMode, railDraggedIdRef, suppressRailExitClickRef, startRailLongPress, cancelRailLongPress, allowHomeRailDrop, dropHomeRailAt, clearRailDraggedId } = useNavRailEditBlock()
   // Keep the explorer collapse button in the same left-cluster position as every
   // other surface's chrome button (was previously right-aligned off Electron
   // desktop, which made it jump position on web/PWA). Capacitor still uses its
@@ -433,6 +433,11 @@ function App() {
     setCommandPaletteOpen(false)
   }, [])
 
+
+  // The closed panels stay mounted, so they get the same functions every time (memo: a switch of place skips them)
+  const closeDebugPanel = useCallback(() => setDebugPanelOpen(false), [setDebugPanelOpen])
+  const clearDebugLog = useCallback(() => { setDebugLogEntries([]); setDebugUnreadCount(0) }, [setDebugLogEntries, setDebugUnreadCount])
+  const closeAiRuns = useCallback(() => setAiRunsOpen(false), [])
 
   const handleRequestVaultSwitch = useCallback(() => {
     setDrawerOpen(false)
@@ -739,13 +744,11 @@ function App() {
               clearRailDraggedId={clearRailDraggedId}
               compactNav={compactNav}
               dropHomeRailAt={dropHomeRailAt}
-              location={location}
               navRailPrefs={navRailPrefs}
               primaryNavItems={primaryNavItems}
               railDraggedIdRef={railDraggedIdRef}
               railEditMode={railEditMode}
               railMenu={railMenu}
-              renderHomeRailItem={renderHomeRailItem}
               resolveWorkspaceNavigationRoute={resolveWorkspaceNavigationRoute}
               setRailEditMode={setRailEditMode}
               setRailMenu={setRailMenu}
@@ -909,10 +912,10 @@ function App() {
         <DebugPanelBlock
           entries={debugLogEntries}
           isOpen={debugPanelOpen}
-          onClose={() => setDebugPanelOpen(false)}
-          onClear={() => { setDebugLogEntries([]); setDebugUnreadCount(0) }}
+          onClose={closeDebugPanel}
+          onClear={clearDebugLog}
         />
-        <AiRunsPanelBlock isOpen={aiRunsOpen} onClose={() => setAiRunsOpen(false)} />
+        <AiRunsPanelBlock isOpen={aiRunsOpen} onClose={closeAiRuns} />
         {debugToast && (
           <div
             className="pointer-events-none fixed right-4 z-[100]"

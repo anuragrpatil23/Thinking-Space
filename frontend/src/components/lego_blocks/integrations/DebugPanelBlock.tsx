@@ -1,5 +1,5 @@
 import type { DebugHostSnapshotBlock } from '@/services/lego_blocks/units/debugHostSnapshotTypesBlock'
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { memo, useState, useRef, useEffect, useCallback } from 'react'
 import { X, ChevronDown, ChevronRight, Info, Bug, Cpu } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
@@ -582,7 +582,8 @@ function PerformanceTab() {
   )
 }
 
-export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: DebugPanelBlockProps) {
+/** Memoised: it stays mounted while closed, and would be drawn at every switch of place (switching-places.md). */
+export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear }: DebugPanelBlockProps) {
   const [activeTab, setActiveTab] = useState<TabFilter>('all')
   const [copiedAll, setCopiedAll] = useState(false)
   const listRef = useRef<HTMLDivElement | null>(null)
@@ -742,4 +743,4 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
       <KeptSheetFocusBlock isOpen={isOpen} sheet={panelRef} layer={89} onClose={onClose} />
     </>
   )
-}
+})

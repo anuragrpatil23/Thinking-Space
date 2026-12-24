@@ -12,7 +12,7 @@ const LIMIT_MS = 20000
 
 /** Counters installed in the page before any app code runs. */
 export function installSwitchProbe() {
-  const probe = { rendered: 0, byName: {}, byRegion: {}, hiddenNames: {}, roots: {}, why: [], reads: 0, lists: 0, commits: 0, longTasks: [], lastMutation: 0, chunks: 0 }
+  const probe = { rendered: 0, byName: {}, byRegion: {}, hiddenNames: {}, regionNames: {}, roots: {}, why: [], reads: 0, lists: 0, commits: 0, longTasks: [], lastMutation: 0, chunks: 0 }
   window.__switchProbe = probe
   const getFile = FileSystemFileHandle.prototype.getFile
   FileSystemFileHandle.prototype.getFile = function (...args) { probe.reads++; return getFile.apply(this, args) }
@@ -50,6 +50,7 @@ export function installSwitchProbe() {
           const t = f.type
           const name = (t && (t.displayName || t.name || (t.render && (t.render.displayName || t.render.name)))) || 'anon'
           probe.byName[name] = (probe.byName[name] || 0) + 1
+          probe.regionNames[`${region}/${name}`] = (probe.regionNames[`${region}/${name}`] || 0) + 1
           if (region === 'hidden' && prev !== null) probe.hiddenNames[name] = (probe.hiddenNames[name] || 0) + 1
           // Where a redraw started: a component that ran under one that did not.
           if (!parentRan && prev !== null) {
@@ -83,8 +84,10 @@ export function installSwitchProbe() {
 async function timeSwitch(page, href) {
   await page.evaluate((h) => {
     const p = window.__switchProbe
-    p.byName = {}; p.byRegion = {}; p.hiddenNames = {}; p.roots = {}; p.why = []; p.mark = { rendered: p.rendered, reads: p.reads, lists: p.lists, commits: p.commits, chunks: p.chunks, tasks: p.longTasks.length }
-    const link = document.querySelector(`[data-ltm-nav-region="rail"] a[href="${h}"]`)
+    p.byName = {}; p.byRegion = {}; p.hiddenNames = {}; p.regionNames = {}; p.roots = {}; p.why = []; p.mark = { rendered: p.rendered, reads: p.reads, lists: p.lists, commits: p.commits, chunks: p.chunks, tasks: p.longTasks.length }
+    // The link of a tab that stays loaded leads to where it was left: its address and a `?…`.
+    const rail = '[data-ltm-nav-region="rail"] a'
+    const link = document.querySelector(`${rail}[href="${h}"]`) ?? document.querySelector(`${rail}[href^="${h}?"]`)
     p.clickAt = performance.now()
     p.firstFrame = null
     requestAnimationFrame(() => { requestAnimationFrame(() => { p.firstFrame = performance.now() }) })
@@ -117,6 +120,8 @@ async function timeSwitch(page, href) {
       where: Object.entries(p.byRegion).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n}:${c}`).join(' '),
       why: p.why.join(' | '),
       roots: Object.entries(p.roots).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([n, c]) => `${n}:${c}`).join(' '),
+      // What was drawn outside the page itself, which a switch should leave alone (switching-places.md).
+      around: Object.entries(p.regionNames).filter(([n]) => n.startsWith('rail/') || n.startsWith('shell/')).sort((a, b) => b[1] - a[1]).slice(0, 80).map(([n, c]) => `${n}:${c}`).join(' '),
       hiddenTop: Object.entries(p.hiddenNames).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([n, c]) => `${n}:${c}`).join(' '),
       top: Object.entries(p.byName).sort((a, b) => b[1] - a[1]).slice(0, 60).map(([n, c]) => `${n}:${c}`).join(' '),
       reads: p.reads - p.mark.reads,
