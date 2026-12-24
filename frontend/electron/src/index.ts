@@ -22,7 +22,8 @@ import { autoUpdater } from 'electron-updater';
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { ElectronCapacitorApp, setupContentSecurityPolicy, setupReloadWatcher, setupWebviewSessionPermissions } from './setup';
+import { ElectronCapacitorApp, setupReloadWatcher, setupWebviewSessionPermissions } from './setup';
+import { setupContentSecurityPolicy } from './lego_blocks/contentPolicyBlock';
 import { registerAiKeysIpcBlock } from './lego_blocks/aiKeysIpcBlock';
 import { initializeCodexProfileBlock } from './lego_blocks/codexProfileBlock';
 import { registerTabServicesIpcBlock } from './lego_blocks/tabServicesIpcBlock';

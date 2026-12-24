@@ -22,6 +22,7 @@
 /frontend/electron/src/lego_blocks/intelligenceIpcBlock.ts           @anuragrpatil23
 /frontend/electron/src/lego_blocks/appIpcBlock.ts                    @anuragrpatil23
 /frontend/electron/src/lego_blocks/flushBeforeQuitBlock.ts           @anuragrpatil23
+/frontend/electron/src/lego_blocks/contentPolicyBlock.ts             @anuragrpatil23
 /frontend/electron/src/lego_blocks/vaultPathGuardBlock.ts            @anuragrpatil23
 /frontend/electron/src/lego_blocks/cspWhitelistBlock.ts              @anuragrpatil23
 /frontend/electron/src/lego_blocks/aiCredentialBlock.ts              @anuragrpatil23
