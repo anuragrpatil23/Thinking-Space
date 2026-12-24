@@ -645,8 +645,7 @@ final class RootShellViewController: UIViewController {
 
         let apply = { self.applyDrawerVisualState() }
         let completion: (Bool) -> Void = { _ in
-            self.mainShellContainerView.isUserInteractionEnabled = false
-            self.layoutDrawerTapShield()
+            self.settleDrawerTouches()
             if self.isDrawerOpen { UIAccessibility.post(notification: .screenChanged, argument: self.leftDrawerContainerView) }
         }
 
@@ -675,11 +674,7 @@ final class RootShellViewController: UIViewController {
 
         let apply = { self.applyDrawerVisualState() }
         let completion: (Bool) -> Void = { _ in
-            self.mainShellContainerView.isUserInteractionEnabled = true
-            self.leftDrawerContainerView.isUserInteractionEnabled = false
-            self.leftDrawerContainerView.accessibilityElementsHidden = true
-            self.drawerTapShieldView.isHidden = true
-            self.layoutDrawerTapShield()
+            self.settleDrawerTouches()
             if !self.isDrawerOpen {
                 UIAccessibility.post(notification: .screenChanged, argument: toPage ? self.mainShellContainerView : self.bottomChromeContainerView)
             }
@@ -700,6 +695,16 @@ final class RootShellViewController: UIViewController {
             apply()
             completion(true)
         }
+    }
+
+    /// Who is touched once a slide ends: as the drawer is by then, not as it was when that slide began. Closed or
+    /// opened again meanwhile, the first slide's end left the page, or the open drawer, deaf.
+    private func settleDrawerTouches() {
+        mainShellContainerView.isUserInteractionEnabled = !isDrawerOpen
+        leftDrawerContainerView.isUserInteractionEnabled = isDrawerOpen
+        leftDrawerContainerView.accessibilityElementsHidden = !isDrawerOpen
+        drawerTapShieldView.isHidden = !isDrawerOpen
+        layoutDrawerTapShield()
     }
 
     private func applyDrawerVisualState() {
