@@ -44,7 +44,8 @@ async function writeRawBytesBlock(path: string, bytes: Uint8Array, expected: Uin
     await fs.writeBytes(path, bytes, { expected })
     return
   }
-  await fs.write(path, bytesToUtf8Block(bytes), { expected: new TextDecoder('utf-8', { ignoreBOM: true }).decode(expected) })
+  const wholeText = (from: Uint8Array) => new TextDecoder('utf-8', { ignoreBOM: true }).decode(from)
+  await fs.write(path, wholeText(bytes), { expected: wholeText(expected) })
 }
 
 export async function readTableDocument(path: string): Promise<{

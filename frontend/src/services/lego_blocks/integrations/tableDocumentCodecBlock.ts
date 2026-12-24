@@ -43,6 +43,8 @@ export function decodeTableDocumentBlock(path: string, input: { text?: string | 
   return normalizeTableDocumentBlock(decodeGoogleSheetFileBlock(input.text ?? ''), 'gsheet')
 }
 
+const textOfBlock = (bytes: Uint8Array) => new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes)
+
 /** `original` is the file as it is now. An Excel file is that file with the changed cells written anew. */
 export function encodeTableDocumentBlock(path: string, document: TableDocumentBlock, original: Uint8Array): EncodedTableDocumentBlock {
   const kind = tableDocumentKindFromPathBlock(path)
@@ -56,7 +58,7 @@ export function encodeTableDocumentBlock(path: string, document: TableDocumentBl
     }
   }
   if (kind === 'tsv') {
-    const text = encodeDelimitedTableBlock(normalized, '\t')
+    const text = encodeDelimitedTableBlock(normalized, '\t', textOfBlock(original))
     return {
       kind,
       text,
@@ -64,7 +66,7 @@ export function encodeTableDocumentBlock(path: string, document: TableDocumentBl
     }
   }
   if (kind === 'csv') {
-    const text = encodeDelimitedTableBlock(normalized, ',')
+    const text = encodeDelimitedTableBlock(normalized, ',', textOfBlock(original))
     return {
       kind,
       text,

@@ -56,7 +56,7 @@ export function parseCsvBlock(text: string): string[][] {
       if (c === '"' && text[i + 1] === '"') { field += '"'; i += 1 }
       else if (c === '"') quoted = false
       else field += c
-    } else if (c === '"') quoted = true
+    } else if (c === '"' && field.trim() === '') quoted = true
     else if (c === ',') { row.push(field); field = '' }
     else if (c === '\n' || c === '\r') {
       if (c === '\r' && text[i + 1] === '\n') i += 1
