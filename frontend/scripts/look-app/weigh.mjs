@@ -177,12 +177,13 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
     if (wanted('page')) {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
     const metric = async (name) => (await cdp.send('Performance.getMetrics')).metrics.find((each) => each.name === name).value
-    for (const [name, route] of [['home', '/'], ['a note', fileRoute('Every shape.md')], ['the long note', fileRoute('Long note.md')]]) {
+    const editable = (at) => at.getByRole('button', { name: 'Edit file' })
+    for (const [name, route, shown] of [['home', '/'], ['a PDF', fileRoute('Files/A page.pdf'), (at) => at.locator('.ltm-app-main canvas')], ['a note', fileRoute('Every shape.md'), editable], ['the long note', fileRoute('Long note.md'), editable]]) {
       await page.evaluate((to) => { location.hash = to }, route)
       const before = (await counted(app)).ipc
       await page.reload()
       await page.locator('a[href*="/settings"]').first().waitFor()
-      if (route !== '/') await page.getByRole('button', { name: 'Edit file' }).first().waitFor()
+      if (shown) await shown(page).first().waitFor()
       const ready = await page.evaluate(() => Math.round(performance.now()))
       const settled = await quiet(app, page)
       say(`slow page, ${name}`, {
@@ -192,6 +193,15 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
         script: Number((await metric('ScriptDuration')).toFixed(1)), asked: Object.values(lessThan(before, (await counted(app)).ipc)).reduce((a, b) => a + b, 0),
       })
     }
+
+    // Search, from the key to the box and from the words to a file with that name.
+    const until = async (seen) => { const from = await page.evaluate(() => performance.now()); await page.waitForFunction(seen, null, { polling: 'raf' }); return Math.round(await page.evaluate(() => performance.now()) - from) }
+    await page.keyboard.press('Meta+k')
+    const opens = await until(() => document.activeElement?.closest('[role="dialog"]'))
+    if (await page.evaluate(() => document.querySelector('[role="dialog"]')?.innerText.includes('Garden plan'))) throw new Error('the note searched for is listed before anything is typed')
+    await page.keyboard.insertText('garden plan') // at once: letter by letter, it is found before the last
+    say('slow page, search (ms)', { opens, found: await until(() => document.querySelector('[role="dialog"]')?.innerText.includes('Garden plan')) })
+    await page.keyboard.press('Escape')
 
     // 4. Typing and scrolling in the long note.
     const frames = (job) => page.evaluate(async (source) => {

@@ -3,19 +3,19 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--landscape] [--width PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--empty] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--empty] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
-//   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
+//   npm run look -- explorer [--url URL] [--throttle N]   (times the file list on folders of 500, 2,000 and 5,000)
 //   npm run look -- typing [--url URL] [--profile short|long]   (times each key in a short note and in one of 5,000 lines: scripts/look/typingBench.mjs)
 //   npm run look -- activity --add-files FIXTURE.json [--shots DIR] [--out FILE]   (the AI activity page on long ranges: scripts/look/aiActivityBench.mjs)
 //   npm run look -- swap FROM TO [--home-canvas] [--phone]   (is a switch an instant swap? every frame looked at: scripts/look/swapCheck.mjs)
-//   npm run look -- switch [--url URL] [--out FILE] [--add-files FILE] [--phone]   (times every switch between the rail's places, and counts the work)
+//   npm run look -- switch [--url URL] [--throttle N] [--out FILE] [--add-files FILE] [--phone]   (times every switch between the rail's places, and counts the work; "tab/x@Label" also times a step inside one)
 //
 // --mac gives the shell the Mac app's colours (its frame and panels). The system's blur behind the
 // frame does not exist in a browser, so a flat grey stands in for it: judge the wash, not the blur.
 //
-// --width is the window's width (1440 without it): look at 1130 and 1600 too. --motion leaves the app's transitions and
+// --width is the window's width (1440 without it): look at 1130 and 1600 too. --height shows more of a long page at once. --motion leaves the app's transitions and
 // animations on, which are off otherwise so that two runs compare: for judging or timing a movement.
 // --pad is --phone for an upright iPad (820x1180). --audit lists what a thumb runs into on each page
 // (touchAudit.mjs). --keyboard draws the on-screen keyboard while a field has the focus. --empty opens a folder with nothing in it.
@@ -37,6 +37,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 import { makeFixtureVault } from './fixtureVault.mjs'
+import { makeFullVault } from './fullVault.mjs'
 import { benchExplorer } from './explorerBench.mjs'
 import { soak } from './soak.mjs'
 import { benchSwitches } from './switchBench.mjs'
@@ -51,10 +52,10 @@ import { addedFiles, appAddress, assertAppAt, routeSteps, takeStep } from './ste
 const FRONTEND = resolve(new URL('../..', import.meta.url).pathname)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-function widthOf(said) {
-  const width = Number(said)
-  if (!Number.isInteger(width) || width < 200) throw new Error(`--width takes a number of pixels, such as 1130 (not "${said}")`)
-  return width
+function pixelsOf(name, said) {
+  const pixels = Number(said)
+  if (!Number.isInteger(pixels) || pixels < 200) throw new Error(`${name} takes a number of pixels, such as 1130 (not "${said}")`)
+  return pixels
 }
 
 function parseArgs(argv) {
@@ -69,7 +70,8 @@ function parseArgs(argv) {
     else if (a === '--pad') opts.pad = true
     else if (a === '--keyboard') opts.keyboard = true
     else if (a === '--landscape') opts.landscape = true
-    else if (a === '--width') opts.width = widthOf(argv[++i])
+    else if (a === '--width') opts.width = pixelsOf(a, argv[++i])
+    else if (a === '--height') opts.height = pixelsOf(a, argv[++i])
     else if (a === '--motion') opts.motion = true
     else if (a === '--audit') opts.audit = true
     else if (a === '--keys') opts.keys = true
@@ -152,6 +154,21 @@ async function seedVault(page, files) {
   })
 }
 
+/** Runs in the page: a file written a moment ago says when the made-up vault last changed it, so that pages which order by that have a year to show. */
+function keptTimes(times) {
+  if (!window.FileSystemFileHandle) return // a frame that failed to load has none
+  const { getFile } = window.FileSystemFileHandle.prototype
+  let vault = null
+  window.FileSystemFileHandle.prototype.getFile = async function () {
+    const file = await getFile.call(this)
+    vault ??= navigator.storage.getDirectory().then((root) => root.getDirectoryHandle('look-vault'))
+    const path = await vault.then((root) => root.resolve(this)).catch(() => null)
+    const at = path && times[path.join('/')]
+    if (at) Object.defineProperty(file, 'lastModified', { value: at })
+    return file
+  }
+}
+
 /** A headless page on the made-up vault, set up so two runs of unchanged code look the same. */
 async function openSession(opts) {
   if (opts.url) await assertAppAt(opts.url)
@@ -170,7 +187,7 @@ async function openSession(opts) {
       ? { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }
       : { viewport: { width: 1440, height: 900 } }
   if (opts.landscape) device.viewport = { width: device.viewport.height, height: device.viewport.width }
-  if (opts.width) device.viewport = { ...device.viewport, width: opts.width }
+  device.viewport = { width: opts.width ?? device.viewport.width, height: opts.height ?? device.viewport.height }
   const context = await browser.newContext({ ...device, colorScheme: opts.dark ? 'dark' : 'light', reducedMotion: opts.motion ? 'no-preference' : 'reduce' })
   if (opts.phone || opts.pad) {
     await context.addInitScript((pad) => {
@@ -204,8 +221,16 @@ async function openSession(opts) {
   }, !!opts.motion)
   if (opts.keyboard) await context.addInitScript(standInKeyboard)
   if (opts.initScript) await context.addInitScript(opts.initScript)
+  // --add-files FILE.json: more made-up files ({ "path": "text", ... }, or { "base64": "…" } for a PDF) on top of the fixture, such as a
+  // private tab's folder, which the public fixture must not name.
+  const extra = opts.addFiles ? addedFiles(opts.addFiles) : []
+  const files = [...(opts.empty ? [] : opts.vault === 'full' ? makeFullVault() : makeFixtureVault(opts.vault)), ...extra, ...(opts.files ?? [])]
+  if (opts.vault === 'full') await context.addInitScript(keptTimes, Object.fromEntries(files.map(({ path, at }) => [path, at ?? 0])))
   const page = await context.newPage()
-  if (!opts.realClock) await page.clock.setFixedTime(new Date('2026-12-18T09:00:00'))
+  // A full vault opens a book half read, and the reader waits for time to pass: its clock starts at the same morning and runs.
+  const morning = new Date('2026-12-18T09:00:00')
+  if (opts.vault === 'full' && !opts.realClock) await page.clock.install({ time: morning })
+  else if (!opts.realClock) await page.clock.setFixedTime(morning)
   const errors = []
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${String(e).slice(0, 200)}`))
   page.on('console', (m) => {
@@ -222,15 +247,12 @@ async function openSession(opts) {
   const close = async () => { await browser.close(); own?.stop() }
   try {
     await page.goto(`${base}/`)
-    // --add-files FILE.json: more made-up files ({ "path": "text", ... }, or { "base64": "…" } for a PDF) on top of the fixture, such as a
-    // private tab's folder, which the public fixture must not name.
-    const extra = opts.addFiles ? addedFiles(opts.addFiles) : []
-    const files = [...(opts.empty ? [] : makeFixtureVault(opts.vault)), ...extra, ...(opts.files ?? [])]
     const started = Date.now()
     await seedVault(page, files)
     // --samples: the example tabs, which every build hides until one is tried in Settings ▸ Your tabs.
     // --references: those, and the reference tabs, which no build lists at all.
-    if (opts.samples) await page.evaluate(() => localStorage.setItem('ltm-example-tabs-shown', JSON.stringify(['example-interviews', 'example-asked-for', 'example-past-papers', 'starter-reading-list', 'starter-daily-log', 'starter-plants', 'starter-weather', 'starter-statements', 'starter-kit-gallery'])))
+    const examples = opts.vault === 'full' ? [] : ['example-interviews', 'example-asked-for', 'example-past-papers']
+    if (opts.samples) await page.evaluate((shown) => localStorage.setItem('ltm-example-tabs-shown', JSON.stringify([...shown, 'starter-reading-list', 'starter-daily-log', 'starter-plants', 'starter-weather', 'starter-statements', 'starter-kit-gallery'])), examples)
     // The app follows the hour of the day, not the system, unless told.
     if (opts.dark) await page.evaluate(() => localStorage.setItem('ltm-app-color-mode', 'dark'))
     if (opts.theme) await page.evaluate((theme) => localStorage.setItem('ltm-app-theme', theme), opts.theme)
@@ -259,20 +281,41 @@ async function holdHere(page, label) {
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
 }
 
+/** `--wait`, and then until nothing on the page says it is still loading (LoadingStateBlock): a full vault on a busy Mac takes longer than an empty one. */
+async function settled(page, seconds) {
+  await page.waitForTimeout(seconds * 1000)
+  const isLoading = () => [...document.querySelectorAll('[role="status"][aria-label]')].some((one) => one.getClientRects().length > 0)
+  if (!await page.evaluate(isLoading).catch(() => true)) return // caught: the page was loading itself again
+  await page.waitForFunction(() => ![...document.querySelectorAll('[role="status"][aria-label]')].some((one) => one.getClientRects().length > 0), null, { timeout: 60_000 }).catch(() => console.log(`    still loading after a minute: ${page.url()}`))
+  await page.waitForTimeout(seconds * 1000)
+}
+
+/** The full vault has the example tabs' own files too: each is tried in Settings, as a person would. */
+async function tryExampleTabs(page, base) {
+  for (;;) {
+    await page.goto(`${base}/settings?tab=example_tabs`)
+    const button = page.getByRole('button', { name: /^Try / }).first()
+    if (!await button.waitFor({ timeout: 15_000 }).then(() => true, () => false)) return
+    await button.click()
+    await page.waitForURL(/\/tab\/example-/, { timeout: 60_000 }) // the app loads again, at the new tab
+  }
+}
+
 async function shoot(opts) {
   const out = opts.out ?? join(tmpdir(), 'thinking-space-look', new Date().toISOString().replace(/[:.]/g, '-'))
   mkdirSync(out, { recursive: true })
   const { page, base, close, reportErrors } = await openSession(opts)
   try {
+    if (opts.vault === 'full' && opts.samples) await tryExampleTabs(page, base)
     for (const route of opts.pages) {
       // `route@Label@Label…` opens the route, then takes each step in turn (steps.mjs).
       const { path, steps, name } = routeSteps(route)
       await page.goto(`${base}/${path}`)
-      await page.waitForTimeout(opts.wait * 1000)
+      await settled(page, opts.wait)
       try {
         for (const step of steps) {
           await takeStep(page, step, { hold: holdHere })
-          await page.waitForTimeout(opts.wait * 1000)
+          await settled(page, opts.wait)
         }
       } catch (error) {
         // Open folders are remembered from page to page, so clicking one twice closes it.

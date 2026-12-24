@@ -56,6 +56,7 @@ before landing: `bad: 2219, minSeen: 0`.
   startup walk. A full sweep is a 20k-file walk to find nothing in the normal
   case; the realistic case is that the app died writing today's note and the
   next thing you do is write today's note again.
+- **Settings and schedules too** (2026-12-24): 27 writers renamed by hand and left out the `fsync`. The scheduler's runner cannot import the block and has the same steps in `schedulerStateBlock.mjs`.
 - Every backend needs its own answer — Electron via `fs.rename`, Capacitor via
   its `rename`, OPFS separately. Electron is where writing happens and ships first.
 
@@ -169,6 +170,10 @@ mode, after any tasks already there. Rule: **one journal holds one document.**
 | Ruled notebook | ink after the first save in a note with frontmatter, and the last strokes on leaving | one writer per note, one write after another (`notebookWrites.test.tsx`) |
 | Table | cells not saved, on ✕ or leaving | ✕ saves first and stays open if that fails (`tableDocumentLeave.test.tsx`) |
 | Highlights; a tab's log, journal and settings; notes on articles; feeds; web sites; hand-entered sessions; review answers; reading time; to-dos | everything in the file, when it could not be read for a moment | read before a whole-file write with `readIfThereBlock`: `exists` saying no, or a failed read, is not an empty file (`unreadableStores.test.ts`). Null means certainly not there: the desktop's and browser's own "no such file", or on the phone a folder that was listed and does not hold it (`isMissing`, `readIfThere.test.ts`), and never when iCloud's stand-in `.NAME.icloud` is there. A tab's files are also held by the browser's lock while they are changed, so two windows take turns (`tabWritesBlock.ts`), and read once more before the write (`tabDataTwoWriters.test.ts`) |
+| Profiles, linked folders, what may be written in a vault, where notices go; the vault's projects, profile, look, `.gitignore`, reading pace, sessions' lines | the rest of the file, when it could not be read for a moment before a change to it | the same rule; a settings file that is not JSON is kept beside the new one, as `.unreadable-<time>` (`writersCutOff.test.ts`) |
+| A file whose name a new note, a rename, a move or a saved attachment was given | all of it, when it could not be seen for a moment | a name is free only when `isCertainlyMissingBlock` says so; `create` refuses otherwise |
+| Any note written by `thinkspc` | the whole note, when the command was stopped during the write | it uses the app's own safe write |
+| The secrets of tabs, mail, GitHub and engines | every secret in the file, when it could not be read or unlocked once before a save | `encryptedStoreBlock.ts` ([SECURITY.md](../contracts/SECURITY.md)) |
 | Home board, table, a tab's draft | a change whose save failed on the way out | the board keeps it on the device and joins it in at the next read; text and tables become a draft that New Note offers (`keepTextAsDraftBlock`) |
 | Table, a tab's draft, on quitting | what was typed last | `beforeQuitBlock`: the app waits for the save, for a moment |
 | Any file on the phone | the old text and the new, when a rename was refused twice; a note the folder listing did not show | the old file is moved aside, never deleted first (`phoneFileWrite.test.ts`) |

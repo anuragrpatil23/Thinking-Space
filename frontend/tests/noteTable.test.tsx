@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { rehypeTrimBlockWhitespaceBlock } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { noteTextNodesBlock } from '@/components/lego_blocks/units/noteTextBlock'
 import { NoteTableBlock } from '@/components/lego_blocks/units/ui/NoteTableBlock'
+import { untilDrawnBlock } from './helpers/untilDrawnBlock'
 import { noteTableColumnBlock, noteTableValueBlock } from '@/services/lego_blocks/units/noteTableBlock'
 // Loaded with the test, so that no wait is for the code.
 import '@/components/lego_blocks/units/ui/NoteDataTableBlock'
@@ -35,7 +36,7 @@ const note = (text: string, isPlain = false) => (
 )
 const root = () => screen.getByTestId('note')
 const isShared = () => root().querySelector('table[data-shared-table]') !== null
-const shown = () => waitFor(() => expect(isShared()).toBe(true))
+const shown = () => untilDrawnBlock(() => expect(isShared()).toBe(true))
 const words = () => noteTextNodesBlock(root()).map(node => node.data)
 const names = () => [...root().querySelectorAll('tbody tr')].map(row => row.querySelector('td')?.textContent)
 const cell = (line: number, column: number) => root().querySelector(`tr[data-line="${line}"] > td[data-col="${column}"]`)!
@@ -64,14 +65,14 @@ describe('a table in a note', () => {
     expect(root().querySelector('.ltm-table-tab')?.textContent).toContain('14 rows')
     expect(words()).toEqual(before)
     // Cmd+F stays the note's.
-    expect(fireEvent.keyDown(screen.getByRole('group', { name: /^Table\./ }), { key: 'f', metaKey: true })).toBe(true)
+    expect(fireEvent.keyDown(screen.getByRole('group', { name: /^Table:/ }), { key: 'f', metaKey: true })).toBe(true)
     expect(screen.queryByPlaceholderText('Find in the table')).toBeNull()
   })
 
   it('leaves a drag within a cell to its words; into another cell it selects cells', async () => {
     render(note(SMALL))
     await shown()
-    const box = screen.getByRole('group', { name: /^Table\./ })
+    const box = screen.getByRole('group', { name: /^Table:/ })
     fireEvent.pointerDown(cell(0, 0), { button: 0 })
     fireEvent.pointerMove(cell(0, 0))
     expect(box.hasAttribute('data-selecting')).toBe(false)

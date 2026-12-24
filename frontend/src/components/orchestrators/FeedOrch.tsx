@@ -10,6 +10,8 @@ import { useRssFeedsBlock } from '@/components/lego_blocks/hooks/shared/useRssFe
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useNativeDetailScreenBlock } from '@/components/lego_blocks/hooks/shared/useNativeDetailScreenBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { loadRssItemByIdOrch, readRssFeedPreferencesOrch } from '@/services/orchestrators/rssFeedOrch'
 import type { RssArticleNavStateBlock, RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 
@@ -134,7 +136,7 @@ export default function FeedOrch() {
           <div className="grid h-full grid-cols-[clamp(480px,50%,620px)_minmax(0,1fr)] [@container(max-width:700px)]:grid-cols-[320px_minmax(0,1fr)]">
             {list}
             <div className="min-h-0 min-w-0 border-l border-border">
-              {reader ?? <p className="flex h-full items-center justify-center p-8 text-body text-muted-foreground">Pick an article on the left.</p>}
+              {reader ?? <EmptyStateBlock fill icon={APP_ICONS.feed} title="Pick an article on the left" />}
             </div>
           </div>
         </div>

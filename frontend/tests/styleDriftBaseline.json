@@ -3,7 +3,7 @@
   "handMadeButton": 1
  },
  "components/lego_blocks/integrations/AppDesktopRailBlock.tsx": {
-  "handMadeButton": 2
+  "handMadeButton": 1
  },
  "components/lego_blocks/integrations/ExcalidrawPenPaletteBlock.tsx": {
   "handMadeButton": 4
@@ -124,7 +124,7 @@
   "handMadeButton": 1,
   "handMadeLabel": 1
  },
- "pages/NewThought.tsx": {
+ "components/orchestrators/NewNoteOrch.tsx": {
   "handMadeButton": 2
  },
  "services/lego_blocks/units/outlineCounterBlock.ts": {

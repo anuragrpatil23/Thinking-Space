@@ -3,7 +3,7 @@
 // check waits for the one that runs, and commits that have passed here are not checked again.
 
 import { execFileSync } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -43,16 +43,27 @@ export function rememberPass(what, folder, { place = PLACE, now = Date.now() } =
 
 const lives = (pid) => { try { process.kill(pid, 0); return true } catch (error) { return error.code === 'EPERM' } }
 
-/** Waits until no other check runs on this computer. One that was killed leaves its file behind: its process is gone, so it does not count. */
+/** Waits until no other check runs on this computer, first come, first served. One that was killed leaves its file behind: its process is gone, so it does not count. */
 export async function waitForTurn(folder, { place = PLACE, every = 1000, say = console.log } = {}) {
   mkdirSync(place, { recursive: true })
   const file = join(place, 'running')
+  const mine = `waits-${String(Date.now()).padStart(15, '0')}-${process.pid}`
+  writeFileSync(join(place, mine), '')
+  const noLongerWaits = () => rmSync(join(place, mine), { force: true })
+  process.once('exit', noLongerWaits)
   let told = false
   for (;;) {
+    const first = readdirSync(place).filter((name) => name.startsWith('waits-')).sort().find((name) => {
+      const waits = lives(Number(name.split('-')[2]))
+      if (!waits) rmSync(join(place, name), { force: true })
+      return waits
+    })
+    if (first && first !== mine && !existsSync(file)) { await new Promise((done) => setTimeout(done, every)); continue }
     try {
       const handle = openSync(file, 'wx')
       writeSync(handle, JSON.stringify({ pid: process.pid, folder }))
       closeSync(handle)
+      noLongerWaits()
       const leave = () => { try { if (JSON.parse(readFileSync(file, 'utf-8')).pid === process.pid) rmSync(file) } catch { /* gone already */ } }
       process.once('exit', leave)
       for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.once(signal, () => process.exit(code))

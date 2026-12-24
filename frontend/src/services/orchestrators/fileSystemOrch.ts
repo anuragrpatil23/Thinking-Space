@@ -1,5 +1,6 @@
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
+import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { linkPreviewExcerptBlock, type LinkPreviewExcerptBlock } from '@/services/lego_blocks/units/linkPreviewExcerptBlock'
 import {
   applyFolderMapBlock,
@@ -736,14 +737,14 @@ export async function listFolderEntries(path: string): Promise<FolderEntries> {
     try {
       mapSource = await fs.read(path ? `${path}/${FOLDER_MAP_FILENAME}` : FOLDER_MAP_FILENAME)
     } catch {
-      // Read failure → treat as no-map, don't reorder. Preserves rule 1 (folder is truth):
-      // every file still appears, alphabetical.
+      // Read failure → as if no map: every file still appears, alphabetical (rule 1).
       return { folders: visibleFolders, files: visibleFiles }
     }
 
     const { orderedFiles, map } = resolveFolderMapAgainstFiles(mapSource, visibleFiles)
     return { folders: visibleFolders, files: orderedFiles, map }
-  } catch {
+  } catch (error) {
+    if (!path) throw error // The vault itself is never honestly missing.
     return { folders: [], files: [] }
   }
 }
@@ -939,8 +940,7 @@ export async function renameVaultPathOrch(path: string, nextName: string): Promi
   const targetPath = joinRel(parent, normalizeNewName(nextName))
   if (targetPath === currentPath) return currentPath
 
-  const fs = getVaultFS()
-  if (await fs.exists(targetPath)) {
+  if (!(await isCertainlyMissingBlock(getVaultFS(), targetPath))) {
     throw new Error(`A file or folder already exists at "${targetPath}"`)
   }
 
@@ -980,8 +980,7 @@ export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: st
   const targetPath = joinRel(targetFolder, name)
   if (targetPath === currentPath) return currentPath
 
-  const fs = getVaultFS()
-  if (await fs.exists(targetPath)) {
+  if (!(await isCertainlyMissingBlock(getVaultFS(), targetPath))) {
     throw new Error(`A file or folder already exists at "${targetPath}"`)
   }
 

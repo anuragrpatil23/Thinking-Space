@@ -33,7 +33,7 @@ const USED_IN_A_PRIVATE_TAB = new Set(`
   BOARD_BADGE_GREEN_BLOCK BOARD_BADGE_RED_BLOCK BOARD_MARK_PINK_BLOCK useAppWorkAttentionBlock
   ConversationPostBlock ConversationTimeBlock ConversationWordsBlock
   MarkdownTableBlock MoonStillBlock OpeningPageBlock PagePanelBlock
-  PickDialogBlock ProjectColorAreaBlock ProjectColorMarkBlock RecordPanelLeadBlock
+  PickDialogBlock ProjectColorAreaBlock RecordPanelLeadBlock
   RecordPanelTextBlock SessionTimelineBlock TableBarBlock TextInPlaceBlock
   centreOnBoardBlock defineTabReadCacheBlock findTabVaultFileOrch
   readSoFarSectionsOrch sittingAtBlock useLeftSessionTabsBlock useNamedSessionsBlock useOpenSessionsBlock useOpenTabBlock

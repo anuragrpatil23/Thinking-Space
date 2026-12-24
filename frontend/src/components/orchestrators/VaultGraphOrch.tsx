@@ -25,7 +25,8 @@ import {
   type VaultGraphNode,
 } from '@/services/orchestrators/vaultGraphOrch'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
-import { ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { EmptyStateBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 
 // The AI-activity card pulls the heatmap/table stack (and recharts through its
@@ -80,6 +81,7 @@ export default function VaultGraphOrch() {
   const rafRef = useRef(0)
 
   // 5) Derived data/selectors
+  const empty = data?.nodes.length === 0
   const effectiveScrubMs = scrubMs ?? data?.maxBirthMs ?? Date.now()
 
   // The canvas still filters by a hidden set; derive it by inverting the chip
@@ -180,6 +182,8 @@ export default function VaultGraphOrch() {
   // Kept mounted behind other places: a replay stops when you leave.
   const routeActiveRef = useRouteActivityListenerBlock(active => {
     if (!active) { setPlaying(false); return }
+    // The first note may have been written since: an empty graph is read again, not taken from the cache.
+    if (empty) { refreshWhenShownRef.current = false; fetchData(true); return }
     if (refreshWhenShownRef.current) {
       // As a fresh visit would: the cached graph while it is fresh, else read again. The same
       // graph back keeps the drawn one (no new layout); no spinner either way.
@@ -357,7 +361,7 @@ export default function VaultGraphOrch() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-2">
         <div className="flex items-baseline gap-3">
           <h1 className="text-sm font-semibold">Thinking Space Graph</h1>
-          {data && (
+          {data && !empty && (
             <span className="text-label tabular-nums text-muted-foreground">
               {emphasisCount !== null
                 ? `${emphasisCount.toLocaleString()} lit`
@@ -367,8 +371,8 @@ export default function VaultGraphOrch() {
         </div>
 
         {/* Lens controls */}
-        <div className="flex items-center gap-1.5">
-          <ChipBlock
+        {!empty && <div className="flex items-center gap-1.5">
+          {(unabsorbedCount > 0 || unabsorbedLens) && <ChipBlock
             on={unabsorbedLens}
             icon={Flame}
             count={unabsorbedCount}
@@ -379,7 +383,7 @@ export default function VaultGraphOrch() {
             title="Notes AI built that no human edit has touched since"
           >
             Unabsorbed
-          </ChipBlock>
+          </ChipBlock>}
           {cardSelection && (
             <ChipBlock
               on
@@ -396,9 +400,9 @@ export default function VaultGraphOrch() {
               {cardSelection.kind === 'session' ? 'Session' : 'Day'} · {cardSelection.label}{cardSelection.approximate && ' ~approx'}
             </ChipBlock>
           )}
-        </div>
+        </div>}
 
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+        {!empty && <div className="ml-auto flex flex-wrap items-center gap-1.5">
           {data?.projects.map(project => {
             const label = projectLabelBlock(project)
             const filtering = focusedProjects.size > 0
@@ -447,7 +451,7 @@ export default function VaultGraphOrch() {
             <Activity />
             AI activity
           </Button>
-        </div>
+        </div>}
       </div>
 
       {/* Graph canvas; the AI-activity control card docks to the canvas's
@@ -469,7 +473,16 @@ export default function VaultGraphOrch() {
         {error && (
           <div className="absolute inset-0 flex"><ErrorStateBlock fill title="The graph could not be drawn" description={error} onRetry={handleRefresh} /></div>
         )}
-        {data && !error && (
+        {empty && !error && (
+          <EmptyStateBlock
+            fill
+            icon={APP_ICONS.graph}
+            title="No notes yet"
+            description="Each note becomes a dot, joined to the ones it links to."
+            action={{ label: 'New note', onClick: () => navigate('/new-thought') }}
+          />
+        )}
+        {data && !empty && !error && (
           <VaultGraphCanvasBlock
             data={data}
             scrubMs={effectiveScrubMs}
@@ -487,7 +500,7 @@ export default function VaultGraphOrch() {
       </div>
 
       {/* Growth timeline scrubber */}
-      {data && !error && (
+      {data && !empty && !error && (
         // iPhone: the dock floats over the bottom of the page, so the scrubber sits above it.
         <div className="border-t border-border px-4 py-2 [html[data-ltm-ios-phone=true]_&]:pb-[calc(var(--ltm-safe-bottom,0px)+4.5rem)]">
           <VaultGraphTimelineBlock

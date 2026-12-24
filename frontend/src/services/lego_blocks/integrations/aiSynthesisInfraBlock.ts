@@ -1,6 +1,7 @@
 import path from 'node:path'
 
 import { walkVaultFoldersBlock } from '@/services/lego_blocks/integrations/walkVaultFoldersBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   parseMarkdownFrontmatterBlock,
@@ -104,7 +105,9 @@ export interface ReadNoteBlockResult {
 
 export async function readNoteBlock(fs: VaultFS, notePath: string): Promise<ReadNoteBlockResult> {
   const normalizedPath = normalizeVaultPathBlock(notePath)
-  if (!(await fs.exists(normalizedPath))) {
+  // Who asks may be about to write the whole page: null only when it is certainly not there
+  const raw = await readIfThereBlock(fs, normalizedPath)
+  if (raw === null) {
     return {
       path: normalizedPath,
       exists: false,
@@ -114,7 +117,6 @@ export async function readNoteBlock(fs: VaultFS, notePath: string): Promise<Read
     }
   }
 
-  const raw = await fs.read(normalizedPath)
   const parsed = parseMarkdownFrontmatterBlock(raw)
   return {
     path: normalizedPath,

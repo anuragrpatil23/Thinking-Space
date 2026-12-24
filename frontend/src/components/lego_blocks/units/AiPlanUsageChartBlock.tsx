@@ -1,3 +1,4 @@
+import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { memo, useEffect, useMemo, useState } from 'react'
 import {
@@ -12,6 +13,7 @@ import {
 } from 'recharts'
 import {
   formatPlanUsagePctBlock,
+  planUsageWeekLabelsBlock,
   type PlanUsageDayBlock,
   type PlanUsageWeekBlock,
 } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
@@ -45,22 +47,26 @@ interface WeekSpanBlock {
 const LABEL_EVERY_WEEK_UP_TO = 8
 
 /** Which visible days fall in each week: a day belongs to the week its noon is in. */
-function weekSpansBlock(days: PlanUsageDayBlock[], weeks: readonly PlanUsageWeekBlock[]): WeekSpanBlock[] {
-  const spans: Array<{ week: PlanUsageWeekBlock; x1: string; x2: string }> = []
+function weekSpansBlock(days: PlanUsageDayBlock[], weeks: readonly PlanUsageWeekBlock[], plotPx: number): WeekSpanBlock[] {
+  const spans: Array<{ week: PlanUsageWeekBlock; x1: string; x2: string; days: number }> = []
   for (const day of days) {
     const noon = new Date(`${day.date}T12:00:00`).getTime() / 1000
     const week = weeks.find(w => noon >= w.startsAt && noon < w.endsAt)
     if (!week) continue
     const last = spans[spans.length - 1]
-    if (last?.week === week) last.x2 = day.date
-    else spans.push({ week, x1: day.date, x2: day.date })
+    if (last?.week === week) { last.x2 = day.date; last.days++ }
+    else spans.push({ week, x1: day.date, x2: day.date, days: 1 })
   }
   const labelAll = spans.length <= LABEL_EVERY_WEEK_UP_TO
-  return spans.map(({ week, x1, x2 }) => ({
+  const labels = planUsageWeekLabelsBlock(spans.map(({ week, days: count }) => ({
+    // A week whose start the capture missed has a total that is too low.
+    pct: week.complete && (labelAll || week.pct > 100) ? week.pct : null,
+    widthPx: (plotPx / days.length) * count,
+  })))
+  return spans.map(({ week, x1, x2 }, i) => ({
     x1,
     x2,
-    // A week whose start the capture missed has a total that is too low.
-    label: week.complete && (labelAll || week.pct > 100) ? `${formatPlanUsagePctBlock(week.pct)} this week` : null,
+    label: labels[i],
     // Every other week by its own reset, so a band keeps its shade as the range moves.
     shaded: Math.round(week.endsAt / (7 * 24 * 60 * 60)) % 2 === 0,
   }))
@@ -158,15 +164,16 @@ function AiPlanUsageChartBlock({
     return Math.max(4, Math.ceil(max * 1.15))
   }, [data])
 
-  const spans = useMemo(() => weekSpansBlock(days, weeks), [days, weeks])
 
   const { hostRef, isDark } = useDarkModeClassBlock()
   const chart = chartPartsBlock(isDark)
-  const [ready, setReady] = useState(false)
+  /** The chart's width, 0 until it has a place to be drawn in. */
+  const [width, setWidth] = useState(0)
+  const spans = useMemo(() => weekSpansBlock(days, weeks, width - 2 * CHART_GUTTER_PX), [days, weeks, width])
   useEffect(() => {
     const node = hostRef.current
     if (!node) return
-    const tick = () => setReady(node.clientWidth > 0 && node.clientHeight > 0)
+    const tick = () => setWidth(node.clientHeight > 0 ? node.clientWidth : 0)
     tick()
     const obs = new ResizeObserver(tick)
     obs.observe(node)
@@ -176,7 +183,7 @@ function AiPlanUsageChartBlock({
   return (
     <div className="min-w-0">
     <div ref={hostRef} className="h-44 min-w-0">
-      {ready && (
+      {width > 0 && (
         <ResponsiveContainer
           width="100%"
           height="100%"
@@ -186,6 +193,7 @@ function AiPlanUsageChartBlock({
         >
           <ComposedChart
             data={data}
+            aria-label="Plan use over time. The arrow keys move along it."
             margin={{ top: spans.some(span => span.label) ? 22 : 8, right: CHART_GUTTER_PX, bottom: 0, left: 0 }}
           >
             <CartesianGrid stroke={chart.grid} vertical={false} />
@@ -245,12 +253,9 @@ function AiPlanUsageChartBlock({
                               {unattributed ? 'Not from a session here' : projectLabelBlock(key)}
                               {isAgent && <span className="text-muted-foreground/70"> · agents</span>}
                             </span>
-                            <span
-                              className="ml-auto tabular-nums"
-                              style={unattributed ? undefined : { color: stroke }}
-                            >
-                              {formatPlanUsagePctBlock(row.value as number)}
-                            </span>
+                            {unattributed
+                              ? <span className="ml-auto tabular-nums">{formatPlanUsagePctBlock(row.value as number)}</span>
+                              : <ProjectColorNameBlock project={key} className="ml-auto tabular-nums">{formatPlanUsagePctBlock(row.value as number)}</ProjectColorNameBlock>}
                           </div>
                         )
                       })}

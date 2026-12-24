@@ -5,7 +5,7 @@ import {
   markRssItemViewedOrch,
   markRssItemsReadOrch,
   setRssItemsReadStateOrch,
-  readRssFeedPreferencesOrch,
+  prefsToChangeOrch,
   removeRssItemsOrch,
   unmarkRssItemReadOrch,
   updateRssItemMetaOrch,
@@ -55,6 +55,8 @@ interface RssFeedsStateBlock {
   sessionReadIds: Set<string>
   /** Whether any feed has ever been configured; distinguishes "empty" from "not loaded". */
   hasFeedsConfigured: boolean
+  /** The list of feeds is there and could not be read: never the same as having none. */
+  configError: string | null
 }
 
 /** A cached store older than this refetches in the background on remount. Not a
@@ -82,6 +84,7 @@ const EMPTY_STATE: RssFeedsStateBlock = {
   loadingFeedIds: new Set(),
   sessionReadIds: new Set(),
   hasFeedsConfigured: false,
+  configError: null,
 }
 
 let state: RssFeedsStateBlock = EMPTY_STATE
@@ -195,13 +198,17 @@ export async function loadRssFeedsBlock(isRefresh = false, clearReadSession = is
     detail: isRefresh ? 'Refresh' : 'Open',
   })
   try {
-    const prefs = await readRssFeedPreferencesOrch()
-    if (requestId !== loadRequestId) return
+    const prefs = await prefsToChangeOrch().catch((error: unknown) => {
+      if (requestId === loadRequestId) setStateBlock({ configError: error instanceof Error ? error.message : String(error) })
+      return null
+    })
+    if (!prefs || requestId !== loadRequestId) return
 
     const feedConfigs = prefs.feeds
     setStateBlock({
       preferences: prefs,
       hasFeedsConfigured: feedConfigs.length > 0,
+      configError: null,
       loading: false,
       loadingFeedIds: new Set(feedConfigs.map(config => config.id)),
       ...(clearReadSession ? { sessionReadIds: new Set<string>() } : {}),

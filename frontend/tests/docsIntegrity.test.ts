@@ -117,11 +117,8 @@ describe('docs integrity', () => {
   // A contract is read before every job in its area. Its rules come first, one line each; the why goes under
   // the heading below, or into docs/history/ or docs/reference/blocks/.
   const WHY_HEADING = '\n## Why, and the details\n'
-  // Longer than the limit when it was set (2026-12-24). They may only get shorter; no name is added here.
+  // No name is added here.
   const CONTRACTS_STILL_TOO_LONG: Record<string, number> = {
-    'docs/contracts/ASSIGNMENT.md': 20_465,
-    'docs/contracts/ENERGY.md': 16_857,
-    'docs/contracts/IOS-NATIVE-CHROME.md': 24_164,
     // A security rule is never kept out for its length: no limit until its split is agreed.
     'docs/contracts/SECURITY.md': Infinity,
   }

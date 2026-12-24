@@ -1,4 +1,7 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { keepUnknownBlock } from '@/services/lego_blocks/units/keepUnknownBlock'
 import {
   createDefaultVaultUiPreferencesBlock,
   DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
@@ -69,10 +72,8 @@ async function ensurePreferencesDirOrch(): Promise<void> {
 
 /** The file as it is, or null when there is none. Throws when it is there and cannot be read. */
 async function readPreferencesFileOrch(): Promise<Record<string, unknown> | null> {
-  const fs = getVaultFS()
-  if (!(await fs.exists(UI_PREFERENCES_FILE_ORCH))) return null
-  const raw = await fs.read(UI_PREFERENCES_FILE_ORCH)
-  if (!raw.trim()) return null
+  const raw = await readIfThereBlock(getVaultFS(), UI_PREFERENCES_FILE_ORCH)
+  if (!raw?.trim()) return null
   const parsed = JSON.parse(raw) as unknown
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('it is not a list of names and values')
   return parsed as Record<string, unknown>
@@ -108,10 +109,11 @@ function updateVaultUiPreferencesOrch(
     }
     const current = normalizeVaultUiPreferencesBlock(onDisk)
     const next = normalizeVaultUiPreferencesBlock({ ...current, ...(typeof change === 'function' ? change(current) : change) })
-    // The file roams between devices on different versions: a setting this one does not know is kept.
-    const unknown = Object.fromEntries(Object.entries(onDisk ?? {}).filter(([key]) => !(key in next)))
+    // The file roams between devices on different versions: what this one does not know is kept.
+    // A list of colour rules read as empty was nobody's choice (readFolderColorRulesBlock), so it is not kept.
+    const nobodysRules = current.explorerFolderColorRules.length === 0 && normalizeExplorerFolderColorPreferencesBlock(onDisk?.explorerFolderColorRules).length > 0
+    const written = keepUnknownBlock(nobodysRules ? { ...onDisk, explorerFolderColorRules: [] } : onDisk, current, next) as VaultUiPreferencesBlock
     await ensurePreferencesDirOrch()
-    const written = { ...next, ...unknown }
     await getVaultFS().write(UI_PREFERENCES_FILE_ORCH, serializeVaultUiPreferencesBlock(written))
     // This page's own save is no news to it, unless what it found on the way was.
     if (lastSeenPreferencesOrch === JSON.stringify(onDisk)) lastSeenPreferencesOrch = JSON.stringify(written)
@@ -263,7 +265,7 @@ function scheduleAiActivityPrefsPushOrch(changed: RoamingPrefOrch): void {
         if (JSON.stringify(now[name]) === JSON.stringify(pushed[name])) changedHereOrch.delete(name)
       }
     }).catch((error: unknown) => {
-      console.warn('[vaultUiPreferencesOrch] AI-activity prefs push failed:', error)
+      tellFailureBlock('Your AI activity settings are kept on this device only: they could not be saved in the vault for the others.', error, 'Settings')
     })
   }, 1500)
 }
@@ -353,7 +355,7 @@ function scheduleGithubSourceReposPushOrch(): void {
   githubReposPushTimerOrch = setTimeout(() => {
     githubReposPushTimerOrch = null
     void updateVaultUiPreferencesOrch({ githubSourceRepos: readLocalGithubSourceReposOrch() }).catch((error: unknown) => {
-      console.warn('[vaultUiPreferencesOrch] GitHub repo list push failed:', error)
+      tellFailureBlock('Your list of GitHub repositories is kept on this device only: it could not be saved in the vault for the others.', error, 'Settings')
     })
   }, 1500)
 }

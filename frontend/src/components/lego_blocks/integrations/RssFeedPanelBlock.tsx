@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Layers, ListFilter, Plus, Rss, Sparkles, X }
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useNavigate } from 'react-router-dom'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
-import { EmptyStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { EmptyStateBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { claimPageTopInsetBlock } from '@/services/lego_blocks/units/pageTopInsetBlock'
@@ -141,7 +141,7 @@ export default function RssFeedPanelBlock({
   // store shared by every RSS surface — see useRssFeedsBlock.
   const {
     feeds: allFeeds, preferences, loading, refreshing, loadingFeedIds, sessionReadIds,
-    hasFeedsConfigured, refresh,
+    hasFeedsConfigured, configError, refresh,
   } = useRssFeedsBlock()
   const {
     readableTab, chooseReadableTab, unreadOnly: unreadChosen, toggleUnreadOnly, sourceFilter, chooseSourceFilter, groupBy, toggleGroupBy, setGroupBy,
@@ -307,7 +307,7 @@ export default function RssFeedPanelBlock({
   const inboxDaysKey = sourceInbox.map(d => d.day).join(',')
   useEffect(() => {
     if (!byTheme) return
-    for (const d of inboxDaysKey.split(',')) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) void loadRssTopicsOrch(d)
+    for (const d of inboxDaysKey.split(',')) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) loadRssTopicsOrch(d).catch(() => undefined) // asked again when the day is next shown
   }, [byTheme, inboxDaysKey])
   const dayInbox = useMemo<RssDayInboxBlock[]>(
     // Narrowed to chosen sources: only theirs, without what the other sources had
@@ -557,7 +557,9 @@ export default function RssFeedPanelBlock({
     return (
       <div className={cn('flex h-full flex-col', phone && 'bg-background', className)}>
         {phone && phoneTitle && <PhoneLargeTitleBlock title={phoneTitle.title} />}
-        <EmptyStateBlock fill icon={Rss} title="No feeds yet" description="Follow a site or a blog and its new articles show up here." action={{ label: 'Add a feed', icon: Plus, onClick: () => navigate('/settings?tab=rss') }} />
+        {configError
+          ? <ErrorStateBlock fill title="Your feeds could not be read" description={configError} onRetry={() => { void refresh() }} />
+          : <EmptyStateBlock fill icon={Rss} title="No feeds yet" description="Follow a site or a blog and its new articles show up here." action={{ label: 'Add a feed', icon: Plus, onClick: () => navigate('/settings?tab=rss') }} />}
       </div>
     )
   }

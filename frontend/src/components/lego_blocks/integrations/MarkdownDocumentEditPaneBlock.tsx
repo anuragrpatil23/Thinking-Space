@@ -1,4 +1,4 @@
-import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { useMemo, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { MarkdownDocumentConflictError } from '@/services/orchestrators/markdownDocumentsOrch'
 import { type ExcalidrawSaveTriggerBlock } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
 import { type EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
@@ -18,6 +18,7 @@ export default function MarkdownDocumentEditPaneBlock({
   conflict,
   displayDraft,
   draftFrontmatter,
+  draftTurn,
   findCapable,
   findQuery,
   handleApplyStewardSuggestion,
@@ -39,6 +40,7 @@ export default function MarkdownDocumentEditPaneBlock({
   setSaveConfirmToken,
   setShowAiPanel,
   showAiPanel,
+  typeDraft,
   typographyProfile,
   useLatestConflictVersion,
 }: {
@@ -47,6 +49,8 @@ export default function MarkdownDocumentEditPaneBlock({
   conflict: MarkdownDocumentConflictError | null
   displayDraft: string
   draftFrontmatter: string
+  /** Goes up when something other than typing changed the text. */
+  draftTurn: number
   findCapable: boolean
   findQuery: NoteFindQuery | null
   handleApplyStewardSuggestion: (suggestion: StewardMetadataSuggestion) => Promise<void>
@@ -68,37 +72,64 @@ export default function MarkdownDocumentEditPaneBlock({
   setSaveConfirmToken: Dispatch<SetStateAction<number>>
   setShowAiPanel: Dispatch<SetStateAction<boolean>>
   showAiPanel: boolean
+  /** The text as typed: kept and saved, and the page is not drawn for it. */
+  typeDraft: (next: string, before?: () => string) => void
   typographyProfile: EditorTypographyProfileBlock | undefined
   useLatestConflictVersion: () => void
 }) {
+  // One set of calls for as long as the pane is open, so that the editor is not drawn again when a
+  // save begins or ends. What they need is read when they are called.
+  const now = useRef({ path, draftFrontmatter, handleSave, openLinkedPath, openRelatedThoughtPath })
+  now.current = { path, draftFrontmatter, handleSave, openLinkedPath, openRelatedThoughtPath }
+  const calls = useMemo(() => {
+    const isThisNote = (other: string) => normalizePathForCompare(other) === normalizePathForCompare(now.current.path)
+    return {
+      saveNow: () => { void now.current.handleSave().then(() => setSaveConfirmToken(Date.now())) },
+      typed: (next: string, before?: () => string) => {
+        const { draftFrontmatter } = now.current
+        // Properties typed at the top of a note without any move to the header: the editor's text changes.
+        if (!draftFrontmatter && /^---\r?\n/.test(next)) setDraft(next)
+        else typeDraft(`${draftFrontmatter}${next}`, before && (() => `${draftFrontmatter}${before()}`))
+      },
+      openWikilink: (target: string, openInNewTab: boolean) => {
+        void (async () => {
+          const { path, openLinkedPath } = now.current
+          try {
+            const resolved = await resolveWikilinkTargetOrch({ currentPath: path, target })
+            const resolvedPath = resolved.path ?? await resolveWikilinkAssetTargetOrch({ currentPath: path, target })
+            if (!resolvedPath || resolvedPath === path) return
+            if (openInNewTab) {
+              openFileInNewTabOrch(resolvedPath)
+              return
+            }
+            openLinkedPath?.(resolvedPath)
+          } catch {
+            // Unresolvable target — ignore; the raw text stays editable.
+          }
+        })()
+      },
+      openRelated: (relatedPath: string) => {
+        const { openRelatedThoughtPath } = now.current
+        if (openRelatedThoughtPath && !isThisNote(relatedPath)) openRelatedThoughtPath(relatedPath)
+      },
+      openRelatedInNewTab: (relatedPath: string) => { if (!isThisNote(relatedPath)) openFileInNewTabOrch(relatedPath) },
+    }
+  }, [normalizePathForCompare, setDraft, setSaveConfirmToken, typeDraft])
+
   return (
     <>
     <div className={cn('space-y-4', isIosPhone && 'px-3 pb-[calc(var(--ltm-safe-bottom,0px)+0.4rem)]')}>
       <div data-ltm-edge-swipe-ignore="true">
         <MarkdownRichEditorBlock
           ref={bodyEditorRef}
-          onSaveRequest={() => { void handleSave().then(() => setSaveConfirmToken(Date.now())) }}
+          onSaveRequest={calls.saveNow}
           findQuery={findCapable ? findQuery : undefined}
           onFindMatches={reportEditFindMatches}
           onFindRequest={openFind}
           initialCursorHint={pendingEditCaretHintRef.current}
-          onOpenWikilink={(target, openInNewTab) => {
-            void (async () => {
-              try {
-                const resolved = await resolveWikilinkTargetOrch({ currentPath: path, target })
-                const resolvedPath = resolved.path ?? await resolveWikilinkAssetTargetOrch({ currentPath: path, target })
-                if (!resolvedPath || resolvedPath === path) return
-                if (openInNewTab) {
-                  openFileInNewTabOrch(resolvedPath)
-                  return
-                }
-                openLinkedPath?.(resolvedPath)
-              } catch {
-                // Unresolvable target — ignore; the raw text stays editable.
-              }
-            })()
-          }}
+          onOpenWikilink={calls.openWikilink}
           value={displayDraft}
+          valueTurn={draftTurn}
           currentPath={path}
           compactMobile={isIosPhone}
           typographyProfile={typographyProfile}
@@ -111,18 +142,9 @@ export default function MarkdownDocumentEditPaneBlock({
           aiAssistUseCase="markdown.assist"
           aiAssistHelperText="Suggestions apply inline. Auto-save is enabled by default; use Save for immediate commit. Configure provider/model in AI Settings."
           onAiStewardApplySuggestion={handleApplyStewardSuggestion}
-          onRelatedThoughtOpenPath={(relatedPath) => {
-            if (!openRelatedThoughtPath) return
-            if (normalizePathForCompare(relatedPath) === normalizePathForCompare(path)) return
-            openRelatedThoughtPath(relatedPath)
-          }}
-          onRelatedThoughtOpenPathInNewTab={(relatedPath) => {
-            if (normalizePathForCompare(relatedPath) === normalizePathForCompare(path)) return
-            openFileInNewTabOrch(relatedPath)
-          }}
-          onChange={(next) => {
-            setDraft(`${draftFrontmatter}${next}`)
-          }}
+          onRelatedThoughtOpenPath={calls.openRelated}
+          onRelatedThoughtOpenPathInNewTab={calls.openRelatedInNewTab}
+          onChange={calls.typed}
           className={cn(
             'min-h-[44vh] sm:min-h-[52vh] lg:min-h-[62vh]',
             isIosPhone && 'min-h-0 h-full',

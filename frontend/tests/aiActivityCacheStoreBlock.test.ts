@@ -94,4 +94,12 @@ describe('aiActivityCacheStoreBlock', () => {
     resetAiActivityCacheStoreBlock()
     expect(await readAiActivityCacheStoreBlock(fs, 22, '/vault', true)).toBeNull()
   })
+
+  it('says so when a month cannot be read on a device that cannot parse the sessions again', async () => {
+    await writeAiActivityCacheStoreBlock(fs, cacheOf([s('a', '2026-09-03')]), '/vault')
+    resetAiActivityCacheStoreBlock()
+    const behind = { ...fs, read: async () => { throw new Error('Unknown system error -11') } } as unknown as VaultFS
+    await expect(readAiActivityCacheStoreBlock(behind, 22, '/vault', false)).rejects.toThrow('-11')
+    expect(await readAiActivityCacheStoreBlock(behind, 22, '/vault', true)).toBeNull()
+  })
 })

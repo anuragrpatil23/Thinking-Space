@@ -6,6 +6,7 @@
 // have lost some of that day's articles, and the file is the record.
 
 import { getVaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { rssReaderFeedsBlock, type RssFeedPreferencesBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { buildRssDayInboxBlock, recentRssFeedsBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { buildFeedReadLogBlock, feedReadLogPathBlock, feedReadLogStoryCountBlock } from '@/services/lego_blocks/units/feedReadLogBlock'
@@ -30,7 +31,9 @@ export function writeFeedReadLogsOrch(feeds: RssFeedResultBlock[], preferences: 
     for (const day of days) {
       const path = feedReadLogPathBlock(folder, day.day)
       const next = buildFeedReadLogBlock(day)
-      const current = await fs.read(path).catch(() => null)
+      // One that cannot be read now may hold more stories than the cache still has: it is left for the next time
+      const current = await readIfThereBlock(fs, path).catch(() => undefined)
+      if (current === undefined) continue
       if (current === next) continue
       if (current && feedReadLogStoryCountBlock(current) > day.storyCount) continue
       await fs.write(path, next)

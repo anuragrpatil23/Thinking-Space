@@ -30,7 +30,7 @@ it('the page hands the work to a worker, and lets it go when it is done', () => 
 })
 
 it('leaving the graph ends the worker', () => {
-  layoutVaultGraphBlock(notes(), links as never, () => undefined)()
+  layoutVaultGraphBlock(notes(), links as never, () => undefined).stop()
   expect(workers[workers.length - 1].terminated).toBe(true)
 })
 
@@ -42,6 +42,22 @@ it('where a worker cannot run it is laid out on the page, in pieces', async () =
   expect(last).toHaveLength(120)
   expect([...last].every(Number.isFinite)).toBe(true)
   expect(new Set(last).size).toBeGreaterThan(100)
+})
+
+it('hidden behind another place it waits, and goes on when it is shown', async () => {
+  const heard: boolean[] = []
+  let now = 0
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 20)) // every round is a piece of its own
+  const layout = layoutVaultGraphBlock(notes(), links as never, (_places, settled) => heard.push(settled))
+  layout.hold(true)
+  expect(asked[asked.length - 1]).toEqual({ hold: true }) // the worker is told
+  workers[workers.length - 1].onerror!() // and so is the page, where no worker can run
+  const wait = (ms: number) => new Promise(done => setTimeout(done, ms))
+  await wait(100)
+  expect(heard).toEqual([])
+  layout.hold(false)
+  await vi.waitFor(() => expect(heard).toEqual([false, true]), 4000)
+  clock.mockRestore()
 })
 
 it('a note that has its place keeps it, and the same notes always come out the same', () => {

@@ -23,7 +23,8 @@ let LAST_DAY = new Date()
 
 const PROJECTS = ['Moon-base', 'Tide-tables', 'Garden-planner', 'Letters', 'Star-atlas', 'Bread-log', 'Kite-design', 'Choir-notes', 'Bike-repair', 'Map-room', 'Owl-survey', 'Paper-boats']
 const VERBS = ['Fix', 'Add', 'Tidy', 'Measure', 'Draw', 'Explain', 'Plan', 'Test', 'Rename', 'Move']
-const THINGS = ['the tide chart', 'the planting rows', 'a letter draft', 'the star list', 'the oven times', 'the kite frame', 'the choir parts', 'the chain guard', 'the map legend', 'the owl counts']
+/** What is worked on in each project, two things each, in the order of PROJECTS. */
+const THINGS = [['the landing pads', 'the air lock drawing'], ['the tide chart', 'the harbour readings'], ['the planting rows', 'the seed list'], ['a letter draft', 'the box of answers'], ['the star list', 'the winter map'], ['the oven times', 'the rye table'], ['the kite frame', 'the bridle knots'], ['the choir parts', 'the song order'], ['the chain guard', 'the spare list'], ['the map legend', 'the hedge walks'], ['the owl counts', 'the box survey'], ['the folding steps', 'the hull test']]
 const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-6', 'claude-haiku-5-5']
 
 function seeded(seed) {
@@ -31,7 +32,8 @@ function seeded(seed) {
   return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648
 }
 
-export function makeAiActivityCache({ days = 730, perDay = 30 } = {}) {
+export function makeAiActivityCache({ days = 730, perDay = 30, end: lastDay = LAST_DAY } = {}) {
+  const rows = []
   const rnd = seeded(11)
   const pick = (list) => list[Math.floor(rnd() * list.length)]
   const months = new Map()
@@ -50,7 +52,7 @@ export function makeAiActivityCache({ days = 730, perDay = 30 } = {}) {
   }
   let n = 0
   for (let back = days - 1; back >= 0; back--) {
-    const day = new Date(LAST_DAY)
+    const day = new Date(lastDay)
     day.setHours(0, 0, 0, 0)
     day.setDate(day.getDate() - back)
     const weekend = day.getDay() === 0 || day.getDay() === 6
@@ -66,7 +68,7 @@ export function makeAiActivityCache({ days = 730, perDay = 30 } = {}) {
         const minutes = 4 + Math.floor(rnd() * 70)
         const start = at
         const end = Math.min(start + minutes * 60_000, day.getTime() + 24 * 3600_000 - 60_000)
-        if (back === 0 && end > LAST_DAY.getTime()) break
+        if (back === 0 && end > lastDay.getTime()) break
         at = end + (1 + rnd() * 20) * 60_000
         const id = `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
         const codex = rnd() < 0.08
@@ -77,7 +79,7 @@ export function makeAiActivityCache({ days = 730, perDay = 30 } = {}) {
         const cost = (input * 15 + output * 75) / 1e6
         const steps = Math.max(1, Math.floor(minutes / 10))
         const spendSeries = Array.from({ length: steps }, (_, k) => [Math.floor((start + ((end - start) * (k + 1)) / steps) / 1000), Number(((cost * (k + 1)) / steps).toFixed(4))])
-        const title = `${pick(VERBS)} ${pick(THINGS)}`
+        const title = `${pick(VERBS)} ${pick(THINGS[PROJECTS.indexOf(project)])}`
         const row = {
           path: codex ? `native/codex/${id}.jsonl` : `native/claude/-fixture-${project}/${id}.jsonl`,
           source: codex ? 'codex' : 'claude-code',
@@ -109,16 +111,17 @@ export function makeAiActivityCache({ days = 730, perDay = 30 } = {}) {
         const month = row.startedIso.slice(0, 7)
         if (!months.has(month)) months.set(month, {})
         months.get(month)[row.path] = row
+        rows.push(row)
       }
     }
   }
   const files = {}
   for (const [month, sessions] of months) {
-    files[`.thinking-space/ai-activity-cache/v${CACHE_VERSION}.${month}.json`] = JSON.stringify({ version: CACHE_VERSION, sessions, updatedAt: Math.floor(LAST_DAY.getTime() / 1000) })
+    files[`.thinking-space/ai-activity-cache/v${CACHE_VERSION}.${month}.json`] = JSON.stringify({ version: CACHE_VERSION, sessions, updatedAt: Math.floor(lastDay.getTime() / 1000) })
   }
   // The same path as the small fixture's four weeks (fixtureVault.mjs), so this one replaces it.
   files['ai-activity/raw-sessions/claude/usage/fixture.jsonl'] = usage.map((row) => JSON.stringify(row)).join('\n') + '\n'
-  return { files, sessions: n }
+  return { files, sessions: n, rows }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -26,7 +26,7 @@ function stampUpdatedAtBlock(content: string, nowIso: string): string {
     return frontmatter.replace(/^updated_at:.*$/m, line) + body
   }
   if (/^created_at:.*$/m.test(frontmatter)) {
-    return frontmatter.replace(/^(created_at:.*)$/m, `$1\n${line}`) + body
+    return frontmatter.replace(/^(created_at:.*)$/m, `$1${frontmatter.includes('\r\n') ? '\r\n' : '\n'}${line}`) + body
   }
   const withLine = frontmatter.replace(/(\r?\n)(---\r?\n?)$/, `$1${line}$1$2`)
   return withLine === frontmatter ? content : withLine + body
@@ -119,7 +119,7 @@ export class MarkdownDocumentConflictError extends Error {
 export function documentErrorWordsBlock(error: unknown): string {
   const message = error instanceof Error ? error.message : ''
   if ((error instanceof Error && error.name === 'NotFoundError') || /ENOENT|no such file|does(n't| not) exist|could not be found/i.test(message)) {
-    return 'This file is not in your folder. It may have been moved, renamed or deleted.'
+    return 'This file is not in your folder. It may have been moved, renamed or deleted, or its disk is not connected.'
   }
   return message || 'This file could not be opened.'
 }

@@ -8,6 +8,7 @@ import {
   PhoneListSectionHeaderBlock,
 } from '@/components/lego_blocks/units/PhoneListBlock'
 import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { FOCUS_RING_CLASS_BLOCK, SELECTED_ROW_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
@@ -101,6 +102,8 @@ export interface WorkspaceNavSectionBlock {
   items?: WorkspaceNavItemBlock[]
   /** One quiet line shown when the section holds nothing: "No projects yet". Without it an empty section is left out, heading and all. */
   empty?: string
+  /** While its things are still being read, what is being done: "Reading your projects". Shown under what it has. */
+  waiting?: string
   /** Folding groups of things. A folded group still shows the selected thing. */
   groups?: WorkspaceNavGroupBlock[]
 }
@@ -258,7 +261,7 @@ function PhoneNavRowBlock({ item }: { item: WorkspaceNavItemBlock }) {
 }
 
 /** Nothing to list and no words for it: a heading alone would only puzzle. The first section's names the tab. */
-const hasNothing = (section: WorkspaceNavSectionBlock) => !section.items?.length && !section.empty && !section.groups?.some(group => group.items.length > 0)
+const hasNothing = (section: WorkspaceNavSectionBlock) => !section.items?.length && !section.empty && !section.waiting && !section.groups?.some(group => group.items.length > 0)
 
 export function WorkspaceSidebarBlock({
   title,
@@ -313,7 +316,7 @@ export function WorkspaceSidebarBlock({
   }, [foldGroupsEvent, openGroupsStorageKey])
 
   // A heading over nothing reads as broken: an empty section says so in words, or is not there.
-  const shownSections = sections.filter(section => !isEmptySection(section) || section.empty)
+  const shownSections = sections.filter(section => !isEmptySection(section) || section.empty || section.waiting)
 
   if (phoneListMode) {
     return (
@@ -324,7 +327,7 @@ export function WorkspaceSidebarBlock({
           const heading = section.phoneLabel ?? (section.label === title ? '' : section.label)
           return (
           <div key={section.id}>
-            {section.items && heading && (section.items.length > 0 || section.empty) && (
+            {section.items && heading && (section.items.length > 0 || section.empty || section.waiting) && (
               <PhoneListSectionHeaderBlock className={sectionIndex === 0 ? 'pt-1' : undefined}>{heading}</PhoneListSectionHeaderBlock>
             )}
             {section.items && section.items.length > 0 && (
@@ -332,7 +335,7 @@ export function WorkspaceSidebarBlock({
                 {section.items.map(item => <PhoneNavRowBlock key={item.id} item={item} />)}
               </PhoneListGroupBlock>
             )}
-            {isEmptySection(section) && (
+            {section.waiting ? <StateLineBlock kind="waiting" className="px-4 py-3 text-title">{section.waiting}</StateLineBlock> : isEmptySection(section) && (
               <p className="px-4 py-3 text-title text-muted-foreground">{section.empty}</p>
             )}
             {(section.groups ?? []).filter(group => group.items.length > 0).map(group => (
@@ -366,7 +369,7 @@ export function WorkspaceSidebarBlock({
               {section.items.map(item => <NavRowBlock key={item.id} item={item} place="view" dragging={dragging} />)}
             </nav>
           )}
-          {isEmptySection(section) && (
+          {section.waiting ? <StateLineBlock kind="waiting" className="px-2.5 py-1">{section.waiting}</StateLineBlock> : isEmptySection(section) && (
             <p className="px-2.5 py-1 text-label text-muted-foreground">{section.empty}</p>
           )}
           {section.groups && (

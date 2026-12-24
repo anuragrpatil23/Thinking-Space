@@ -1,5 +1,6 @@
 import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
 import { getVaultFS } from '@/services/orchestrators/runtimeOrch'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import {
   AI_ASSIST_PROMPT_HISTORY_DIR_PATH_BLOCK,
   AI_ASSIST_PROMPT_HISTORY_FILE_PATH_BLOCK,
@@ -25,19 +26,11 @@ function hasActiveVaultRootBlock(): boolean {
 
 async function readPromptHistoryFromVaultBlock(): Promise<AiAssistPromptHistoryEntryBlock[]> {
   if (!hasActiveVaultRootBlock()) return []
-  const fs = getVaultFS()
-  if (!(await fs.exists(AI_ASSIST_PROMPT_HISTORY_FILE_PATH_BLOCK))) {
-    return []
-  }
-  const raw = await fs.read(AI_ASSIST_PROMPT_HISTORY_FILE_PATH_BLOCK)
-  if (!raw.trim()) return []
-  try {
-    const parsed = JSON.parse(raw)
-    return normalizeAiAssistPromptHistoryBlock(parsed)
-  } catch (error) {
-    console.warn('[aiAssistPromptHistoryOrch] Failed to parse prompt history:', error)
-    return []
-  }
+  const raw = await readIfThereBlock(getVaultFS(), AI_ASSIST_PROMPT_HISTORY_FILE_PATH_BLOCK)
+  if (!raw?.trim()) return []
+  const parsed: unknown = JSON.parse(raw)
+  if (!Array.isArray(parsed)) throw new Error('it is not a list of prompts')
+  return normalizeAiAssistPromptHistoryBlock(parsed)
 }
 
 async function writePromptHistoryToVaultBlock(entries: AiAssistPromptHistoryEntryBlock[]): Promise<void> {
@@ -83,9 +76,9 @@ export async function listAiAssistPromptHistoryOrch(limit = 20): Promise<AiAssis
       cachedPromptHistoryOrch = await readPromptHistoryFromVaultBlock()
       cachedPromptHistoryVaultRootOrch = normalizedRoot
     } catch (error) {
+      // Not kept as "none": the next prompt would be written over the ones in the file
       console.warn('[aiAssistPromptHistoryOrch] Failed to read prompt history:', error)
-      cachedPromptHistoryOrch = []
-      cachedPromptHistoryVaultRootOrch = normalizedRoot
+      return []
     }
   }
 
@@ -101,7 +94,7 @@ export async function recordAiAssistPromptHistoryOrch(prompt: string): Promise<A
       current = await getPromptHistoryForWriteBlock()
     } catch (error) {
       console.warn('[aiAssistPromptHistoryOrch] Failed to load prompt history for write:', error)
-      current = []
+      return current
     }
     if (!hasActiveVaultRootBlock()) return current
 

@@ -8,10 +8,9 @@ import {
   useState,
   type MutableRefObject,
 } from 'react'
-import { createPortal } from 'react-dom'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
-import { UrlPageControlsBlock } from '@/components/lego_blocks/units/UrlPageControlsBlock'
+import { openOutsideBlock } from '@/services/lego_blocks/units/openOutsideBlock'
 import { SWIPE_NAVIGATE_EVENT_BLOCK } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 import { ChevronLeft, Link2, Globe, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -62,6 +61,15 @@ interface ElectronWebviewElementBlock extends HTMLElement {
   setAttribute: (qualifiedName: string, value: string) => void
 }
 
+/** The page on screen, for a bar that stands somewhere else. */
+export interface UrlOpenPageBlock {
+  /** Where it is now, after any click in it */
+  url: string
+  /** Given while there is a page to go back to */
+  onBack?: () => void
+  onReload: () => void
+}
+
 interface UrlDocumentBlockProps {
   /** Path to a .url file, OR a direct URL to display. */
   path?: string
@@ -75,8 +83,8 @@ interface UrlDocumentBlockProps {
   hideHeader?: boolean
   /** The page's edges as the Feed's reading side draws them: to the edge by day, a margin in the dark. */
   roomy?: boolean
-  /** Where the page's buttons are drawn instead of in a bar of its own above it. Null until that place is there. */
-  controlsHost?: HTMLElement | null
+  /** Tells the bar over the page what it needs for the page's buttons, which are then not drawn here. Null when the page goes. */
+  onPage?: (page: UrlOpenPageBlock | null) => void
   /** Suspend the native WKWebView (iOS) — use when a native-layer overlay (e.g. drawer) is open. */
   suspended?: boolean
   /** The look the page is asked for, where this place has a mode of its own (the home canvas). Left out: the app's. */
@@ -136,7 +144,7 @@ function UrlDocumentBlock({
   partition,
   hideHeader,
   roomy = false,
-  controlsHost,
+  onPage,
   suspended,
   scrollerRef,
   onCheckUnfinished,
@@ -440,6 +448,13 @@ function UrlDocumentBlock({
     }
   }, [electronGuestMounted, getElectronWebviewBlock, isElectronRuntime, remountElectronWebviewBlock])
 
+  const pageIsShown = !loading && !error && isTrusted
+  useEffect(() => {
+    if (!onPage || !pageIsShown) return
+    onPage({ url: shownUrl, onBack: isElectronRuntime && canGoBack ? handleGoBack : undefined, onReload: handleReload })
+    return () => onPage(null)
+  }, [onPage, pageIsShown, shownUrl, isElectronRuntime, canGoBack, handleGoBack, handleReload])
+
   // The page's current address, with a brief check as the only confirmation
   const [linkCopied, setLinkCopied] = useState(false)
   const copyLink = useCallback(async () => {
@@ -450,12 +465,7 @@ function UrlDocumentBlock({
   }, [shownUrl])
 
   const openExternal = useCallback(() => {
-    if (!shownUrl) return
-    if (window.electronAPI?.openExternal) {
-      window.electronAPI.openExternal(shownUrl)
-    } else {
-      window.open(shownUrl, '_blank', 'noopener,noreferrer')
-    }
+    if (shownUrl) openOutsideBlock(shownUrl)
   }, [shownUrl])
 
   if (loading) {
@@ -476,12 +486,8 @@ function UrlDocumentBlock({
 
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
-      {controlsHost && createPortal(
-        <UrlPageControlsBlock url={shownUrl} onBack={isElectronRuntime && canGoBack ? handleGoBack : undefined} onReload={handleReload} />,
-        controlsHost,
-      )}
       {/* URL bar */}
-      {!hideHeader && controlsHost === undefined && (
+      {!hideHeader && !onPage && (
         <div className="ts-doc-header flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-2">
           {isElectronRuntime && (
             <IconButtonBlock icon={ChevronLeft} label="Go back" disabled={!canGoBack} onClick={handleGoBack} />

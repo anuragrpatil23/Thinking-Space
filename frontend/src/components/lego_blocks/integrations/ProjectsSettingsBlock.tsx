@@ -3,7 +3,7 @@ import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirm
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { TextAreaFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
-import { SettingsGroupBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsAddRowBlock, SettingsDotBlock, SettingsOpenRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
@@ -13,6 +13,7 @@ import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHand
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 import {
   addProjectBlock,
+  readProjectsStateBlock,
   removeProjectBlock,
   updateProjectBlock,
 } from '@/services/lego_blocks/integrations/projectsStorageBlock'
@@ -28,7 +29,7 @@ import {
   suggestProjectKeyBlock,
   type ProjectBlock,
 } from '@/services/lego_blocks/units/projectBlock'
-import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { ErrorStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 const CLOBBER_GUARD_MESSAGE =
   'Could not read projects.json — it may have been written by a newer version on another device. ' +
@@ -199,7 +200,12 @@ function ProjectTextAreaBlock({ label, value, onChange, placeholder, rows, mono,
  * what was typed (the row says "Not saved yet"); Cancel lets it go.
  */
 export default function ProjectsSettingsBlock() {
-  const { projects, loading } = useProjectsBlock()
+  const { projects, loading, refresh } = useProjectsBlock()
+  // None to show: is there none, or could the list not be read?
+  const [unreadable, setUnreadable] = useState<string | null>(null)
+  useEffect(() => {
+    if (!loading) void readProjectsStateBlock().then(state => setUnreadable(state.status === 'unreadable' ? state.reason ?? 'It was written by a newer version of the app. Nothing in it was changed.' : null))
+  }, [loading, projects])
   const [drafts, setDrafts] = useState<Record<string, ProjectDraft>>({})
   const [openId, setOpenId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -466,6 +472,7 @@ export default function ProjectsSettingsBlock() {
     // A project with none matches no session, and that is the thing worth spotting.
     ? 'No folders, so no session finds it'
     : `${project.roots.length} ${project.roots.length === 1 ? 'folder' : 'folders'}`
+  if (unreadable) return <div className={SETTINGS_PANE_WIDTH_BLOCK}><ErrorStateBlock title="Your projects could not be read" description={unreadable} onRetry={() => { void refresh() }} /></div>
   return (
     <>
       {confirmDialog}

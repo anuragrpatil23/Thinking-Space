@@ -47,6 +47,17 @@ describe('the files of the graph', () => {
     expect(app.asked.some(extensions => extensions.includes('.md') && extensions.includes('.ts'))).toBe(true)
   })
 
+  it('leave out what a tab\'s syncs write, before and after a sync, and keep the notes beside it', async () => {
+    const { addSyncExcludedPathPrefix } = await import('@/services/lego_blocks/units/vaultSyncExclusionsBlock')
+    addSyncExcludedPathPrefix('trade', ['gaps/**/*.md'])
+    const app = await openApp(createDiskVaultBlock({ ...files, 'trade/feed/today.md': noteText({ uuid: 'u4' }), 'trade/gaps/zlum/first.md': noteText({ uuid: 'u5' }) }))
+    const all = ['code/a.ts', 'one.md', 'trade/gaps/zlum/first.md', 'two.md']
+    expect(await app.nodes(true)).toEqual(all)
+    await app.sync()
+    expect(await app.nodes(true)).toEqual(all)
+    expect(await app.nodes()).toEqual(all)
+  })
+
   it('are the vault\'s own at a later start, before and after its sync', async () => {
     const vault = createDiskVaultBlock(files)
     await (await openApp(vault)).sync()

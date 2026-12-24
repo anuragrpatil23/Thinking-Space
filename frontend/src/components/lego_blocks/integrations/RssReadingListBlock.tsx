@@ -301,7 +301,7 @@ const RssReadingRowBlock = memo(function RssReadingRowBlock({
           <span data-title={title} className="grid min-w-0 flex-1 text-reading leading-snug after:invisible after:col-start-1 after:row-start-1 after:line-clamp-3 after:font-semibold after:content-[attr(data-title)]">
             <span className={cn('col-start-1 row-start-1 line-clamp-3', quiet ? 'text-muted-foreground' : 'font-semibold text-foreground', removal === 'picked' && 'line-through decoration-destructive')}>{title}</span>
           </span>
-          <span className={cn('shrink-0 whitespace-nowrap pt-px text-label tabular-nums', soft)}>{rssAgeTextBlock(item.pubDate)}</span>
+          <span className={cn('shrink-0 whitespace-nowrap pt-px text-label tabular-nums', soft)} title={at}>{rssAgeTextBlock(item.pubDate)}</span>
         </span>
         {/* The AI's summary when it has read the article; otherwise the feed's own teaser */}
         {summary && (
@@ -310,8 +310,8 @@ const RssReadingRowBlock = memo(function RssReadingRowBlock({
             {summary}
           </span>
         )}
-        <span className={cn('mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label leading-tight', soft)}>
-          {(sourceName || at) && <span className="min-w-0 truncate tabular-nums">{[sourceName, at].filter(Boolean).join(', ')}</span>}
+        <span className={cn('mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label leading-tight empty:hidden', soft)}>
+          {sourceName && <span className="min-w-0 truncate">{sourceName}</span>}
           {alsoInLabel && <span className="min-w-0 truncate" title={alsoInTitle}>{alsoInLabel}</span>}
           {copiesGoing > 0 && <span className="shrink-0 text-destructive">{countBlock(copiesGoing, 'copy goes', 'copies go')}</span>}
           {item.keep && <Bookmark className="h-3 w-3 shrink-0 fill-warning-vivid text-warning-vivid" aria-label="Kept" />}

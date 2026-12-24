@@ -1,6 +1,7 @@
 import { app, ipcMain } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
 
 // The region the person chose for dates and numbers (Settings → Appearance), mirrored from the renderer
 // so main can hand it to Chromium at launch (`--lang`): the system date pickers follow only the
@@ -25,11 +26,7 @@ export function readPersistedRegionFormatBlock(): string | null {
 }
 
 export function writePersistedRegionFormatBlock(locale: string | null): void {
-  const target = filePath();
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  const temp = `${target}.${process.pid}.tmp`;
-  fs.writeFileSync(temp, JSON.stringify({ locale: normalizeRegionFormatBlock(locale) }, null, 2), { encoding: 'utf-8', mode: 0o600 });
-  fs.renameSync(temp, target);
+  atomicWriteFileSyncBlock(filePath(), JSON.stringify({ locale: normalizeRegionFormatBlock(locale) }, null, 2), 0o600);
 }
 
 /**

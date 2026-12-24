@@ -6,7 +6,7 @@
 // closed before the save is back. Give each document its own instance
 // (`key={path}`): that is what saves the last words of the one that is left.
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, type MutableRefObject } from 'react'
 
 import { useNoteDraftJournalBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftJournalBlock'
 import { keepTextAsDraftBlock } from '@/services/lego_blocks/integrations/keepTextAsDraftBlock'
@@ -20,7 +20,12 @@ interface DocumentTextStateBlock {
   path: string
   /** Being edited as text, and loaded. */
   editing: boolean
+  /** What is in the editor now. Not kept in a render: typing draws nothing. */
+  typedRef: MutableRefObject<string>
+  /** The same text, when it was last put on the page: only says that it may have changed. */
   draft: string
+  /** Set here, called at every key. */
+  onTypedRef?: MutableRefObject<() => void>
   content: string | null
   baseMtime: number | null
   baseHash: string | null
@@ -31,7 +36,7 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
   saved: (text: string, result: DocumentTextSavedBlock) => void
   failed: (error: unknown) => void
 }) {
-  const { path, editing, draft, content } = state
+  const { path, editing, draft, content, typedRef, onTypedRef } = state
   const latest = useRef(state)
   latest.current = state
   const handlers = useRef(on)
@@ -48,16 +53,26 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
     journal.resolve()
   }, [journal])
 
-  useEffect(() => {
-    if (!editing) return
-    if (draft === content) { forgetDraft(); return }
+  const keepDraft = useCallback(() => {
+    const now = latest.current
+    if (!now.editing) return
+    const text = now.typedRef.current
+    if (text === now.content) { forgetDraft(); return }
     journalled.current = true
-    journal.record({ content: draft, targetPath: path, createdTarget: false })
-  }, [content, draft, editing, forgetDraft, journal, path])
+    journal.record({ content: text, targetPath: now.path, createdTarget: false })
+  }, [forgetDraft, journal])
+
+  // At every key, and when anything else put a text into the editor or read the file.
+  useEffect(() => {
+    if (!onTypedRef) return
+    onTypedRef.current = keepDraft
+    return () => { onTypedRef.current = () => {} }
+  }, [keepDraft, onTypedRef])
+  useEffect(() => { keepDraft() }, [content, draft, editing, keepDraft, path, typedRef])
 
   const isUnsaved = () => {
     const now = latest.current
-    return now.editing && now.content !== null && now.baseMtime !== null && now.draft !== now.content
+    return now.editing && now.content !== null && now.baseMtime !== null && now.typedRef.current !== now.content
   }
 
   /** One write of the text as it is now; joins a write that is already running. */
@@ -66,26 +81,27 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
     if (!isUnsaved()) return Promise.resolve(true)
     const write = async (): Promise<boolean> => {
       const now = latest.current
+      const text = now.typedRef.current
       handlers.current.start()
       try {
         const result = await saveMarkdownDocument({
           path: now.path,
-          content: now.draft,
+          content: text,
           baseMtime: now.baseMtime!,
           baseHash: now.baseHash,
           baseContent: now.content,
         })
         // Given another document meanwhile: this answer is not about that one.
         if (latest.current.path !== now.path) return true
-        latest.current = { ...latest.current, content: now.draft, baseMtime: result.mtime, baseHash: result.hash }
-        handlers.current.saved(now.draft, result)
+        latest.current = { ...latest.current, content: text, baseMtime: result.mtime, baseHash: result.hash }
+        handlers.current.saved(text, result)
         // Only once their words are in the file: a restore that was undone leaves its draft.
-        restored.current = restored.current.filter(({ id, text }) => {
-          if (!isDraftCoveredByDiskBlock(text, now.draft)) return true
+        restored.current = restored.current.filter(({ id, text: wanted }) => {
+          if (!isDraftCoveredByDiskBlock(wanted, text)) return true
           void resolveDraftBlock(id)
           return false
         })
-        if (latest.current.draft === now.draft) forgetDraft()
+        if (latest.current.typedRef.current === text) forgetDraft()
         return true
       } catch (error) {
         if (latest.current.path === now.path) handlers.current.failed(error)
@@ -108,7 +124,7 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
    *  and when this note is opened again. */
   const setTextAside = useCallback(() => {
     if (!isUnsaved()) return
-    keepTextAsDraftBlock(latest.current.draft, latest.current.path)
+    keepTextAsDraftBlock(latest.current.typedRef.current, latest.current.path)
   }, [])
 
   /** The text on screen now holds a draft of an earlier session, which goes when the file has it too. */

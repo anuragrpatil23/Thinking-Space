@@ -1,3 +1,4 @@
+import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { useMemo } from 'react'
 import { cn } from '@/lib/utils'
@@ -42,13 +43,15 @@ export default function AiActivityProjectChipsBlock({
   if (visible.length === 0) {
     return (
       <div className="text-xs text-muted-foreground">
-        {loading ? 'Loading sessions…' : 'No AI sessions in these days. Your sessions with Claude Code or Codex show up here.'}
+        {loading ? 'Loading sessions…' : 'No projects in these days.'}
       </div>
     )
   }
 
   return (
-    <div ref={hostRef} className="grid grid-cols-2 gap-x-3 gap-y-0.5 md:grid-cols-3 lg:grid-cols-4">
+    // By the room it has, not the window's: beside the graph four columns cut each name to three letters.
+    <div ref={hostRef} className="[container-type:inline-size]">
+    <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 [@container(min-width:560px)]:grid-cols-3 [@container(min-width:760px)]:grid-cols-4">
       {visible.map(p => {
         const color = getProjectColor(p.name, isDark)
         const active = activeProject === p.name
@@ -58,7 +61,7 @@ export default function AiActivityProjectChipsBlock({
             type="button"
             onClick={() => onSelect(active ? null : p.name)}
             className={cn(
-              'flex items-center gap-1.5 rounded border border-transparent px-1.5 py-0.5 text-left text-caption transition-colors',
+              'flex items-center gap-1.5 rounded border border-transparent px-1.5 py-0.5 text-left text-caption transition-colors [@media(pointer:coarse)]:min-h-11',
               'hover:border-border/40 hover:bg-card/40',
               active && 'border-border/60 bg-card/60',
             )}
@@ -70,18 +73,14 @@ export default function AiActivityProjectChipsBlock({
               style={{ background: color.stroke }}
               aria-hidden
             />
-            <span
-              className="flex-1 truncate font-medium"
-              style={{ color: color.stroke }}
-            >
-              {projectLabelBlock(p.name)}
-            </span>
+            <ProjectColorNameBlock project={p.name} className="flex-1 truncate font-medium">{projectLabelBlock(p.name)}</ProjectColorNameBlock>
             <span className="shrink-0 tabular-nums text-foreground/60">
               {fmtCoarseDurationBlock(p.totalMs)}
             </span>
           </button>
         )
       })}
+    </div>
     </div>
   )
 }

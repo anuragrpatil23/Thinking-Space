@@ -1,3 +1,4 @@
+import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { Check } from 'lucide-react'
 import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
@@ -439,6 +440,7 @@ export default function AiActivityAggregateBlock({
             >
               <BarChart
                 data={graph.points}
+                aria-label="AI activity over time, bar chart. The arrow keys move along it."
                 margin={{ top: 6, right: 10, bottom: 0, left: -18 }}
                 onClick={evt => {
                   if (!onSelectRange) return
@@ -520,12 +522,9 @@ export default function AiActivityAggregateBlock({
                                 <span className="text-foreground/80">
                                   {key === OTHER_KEY ? key : projectLabelBlock(key)}
                                 </span>
-                                <span
-                                  className="ml-auto pl-3 tabular-nums"
-                                  style={{ color: stroke }}
-                                >
-                                  {fmtMetricValue(metric, e.value as number)}
-                                </span>
+                                {key === OTHER_KEY
+                                  ? <span className="ml-auto pl-3 tabular-nums">{fmtMetricValue(metric, e.value as number)}</span>
+                                  : <ProjectColorNameBlock project={key} className="ml-auto pl-3 tabular-nums">{fmtMetricValue(metric, e.value as number)}</ProjectColorNameBlock>}
                               </div>
                             )
                           })}
@@ -728,15 +727,12 @@ export default function AiActivityAggregateBlock({
                             return (
                               <div key={d.project} className="space-y-0.5">
                                 <div className="flex items-baseline gap-2 text-caption">
-                                  <span
-                                    className="inline-flex items-center gap-1.5 font-medium"
-                                    style={{ color: color.stroke }}
-                                  >
+                                  <span className="inline-flex items-center gap-1.5 font-medium">
                                     <span
                                       className="h-1.5 w-1.5 rounded-full"
                                       style={{ background: color.stroke }}
                                     />
-                                    {projectLabelBlock(d.project)}
+                                    <ProjectColorNameBlock project={d.project}>{projectLabelBlock(d.project)}</ProjectColorNameBlock>
                                   </span>
                                   <span className="tabular-nums text-foreground/70">
                                     {fmtDurationMsBlock(d.durationMs)}

@@ -7,6 +7,4 @@ export interface ReadingSidebarChromeStateBlock extends SidebarChromeStateBlock 
 
 const block = createSidebarChromeBlock<ReadingSidebarChromeStateBlock>('reading')
 
-export const READING_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK = block.toggleEvent
-export const dispatchReadingSidebarChromeStateBlock = block.dispatchState
 export const readingSidebarChromeBlock = block

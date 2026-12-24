@@ -227,7 +227,3 @@ ${renderArray(args)}
 export function getPlistPathBlock(label: string): string {
   return path.join(app.getPath('home'), 'Library', 'LaunchAgents', `${label}.plist`);
 }
-
-export function getLaunchdLogPathsBlock(spec: ScheduleSpecBlock): { stdout: string; stderr: string } {
-  return getLogPathsBlock(spec);
-}

@@ -2,13 +2,13 @@
 // The same line, the same look for drafts and the same steps as on New Note; what is here is
 // only how an open document takes the text. See docs/contracts/DURABILITY.md, "Restoring a draft".
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { useNoteDraftRecoveryBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRecoveryBlock'
 import { useNoteDraftRestoreBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRestoreBlock'
 import NoteDraftBannerBlock from '@/components/lego_blocks/integrations/NoteDraftBannerBlock'
 
-export function useOpenNoteDraftsBlock({ path, offers, phone, content, text, busy, canSave, saveFailed, ownDraftId, saveAll, onRestored, onStopped }: {
+export function useOpenNoteDraftsBlock({ path, offers, phone, content, text, readText, showText, busy, canSave, saveFailed, ownDraftId, saveAll, onRestored, onStopped }: {
   path: string
   /** This is a note on a page of its own, not a drawing, a web page or a preview. */
   offers: boolean
@@ -17,6 +17,10 @@ export function useOpenNoteDraftsBlock({ path, offers, phone, content, text, bus
   content: string | null
   /** What is on screen: the text being edited, or the file's. */
   text: string
+  /** The same, as it is this moment: typing reaches `text` only when it pauses. */
+  readText: () => string
+  /** Brings `text` up to `readText`. */
+  showText: () => void
   busy: boolean
   canSave: boolean
   saveFailed: boolean
@@ -31,8 +35,9 @@ export function useOpenNoteDraftsBlock({ path, offers, phone, content, text, bus
   useEffect(() => { recheck() }, [content, recheck])
 
   const [savingFirst, setSavingFirst] = useState(false)
-  const textRef = useRef(text)
-  textRef.current = text
+  const readRef = useRef(readText)
+  readRef.current = readText
+  const textRef = useMemo(() => ({ get current() { return readRef.current() } }), [])
   const fileRef = useRef(content ?? '')
   fileRef.current = content ?? ''
   const restore = useNoteDraftRestoreBlock({
@@ -70,7 +75,7 @@ export function useOpenNoteDraftsBlock({ path, offers, phone, content, text, bus
   const line = (
     <NoteDraftBannerBlock
       drafts={recoverableDrafts} besideFile={besideFile} phone={phone}
-      onRestore={restore} onDiscard={(id) => { void discardDraft(id) }}
+      onRestore={(entry) => { showText(); restore(entry) }} onDiscard={(id) => { void discardDraft(id) }}
     />
   )
   // The line lies on the page it is on. Here it gets room of its own, so that it covers no text.

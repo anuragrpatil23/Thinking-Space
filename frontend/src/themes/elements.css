@@ -1,0 +1,13 @@
+/* What the page's plain elements are before any class says otherwise. It comes first, and each rule
+   names only an element, so every class wins over it. */
+
+/* A button lays its parts in a row from its top, where the browser would centre them: a day in a
+   calendar has its number at the top. Words cut short need a plain box, or they end without the "…". */
+button { display: inline-flex; }
+button:where(.truncate) { display: inline-block; }
+
+/* A picture, a page or a film has the small corner; `rounded-none` or any other radius takes it off. */
+img, iframe, video { border-radius: theme(borderRadius.sm); }
+
+/* In the Mac app a round corner is drawn as the Mac draws its own. Other browsers skip the line. */
+button, select, img, iframe, video { -electron-corner-smoothing: system-ui; }

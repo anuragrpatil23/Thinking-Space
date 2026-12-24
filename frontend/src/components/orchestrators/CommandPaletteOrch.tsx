@@ -1,6 +1,7 @@
 // ⌘K: jump to a page, a file, or something a personal tab holds (`find` in its tab.tsx). App owns whether it is open and the list of
 // pages; everything typed, ranked and shown lives here, so a keystroke draws
 // this and not the whole shell.
+import { startAtContentBlock } from '@/components/lego_blocks/units/windowPartsBlock'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
@@ -174,6 +175,8 @@ export default memo(function CommandPaletteOrch({
     onClose()
     setQuery('')
     navigate(resolveRoute(item.to))
+    // Once the search has given the focus back
+    requestAnimationFrame(() => startAtContentBlock())
   }, [query, navigate, onClose, resolveRoute])
 
   useEffect(() => {

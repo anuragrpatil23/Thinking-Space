@@ -1,5 +1,5 @@
 import type { DebugHostSnapshotBlock } from '@/services/lego_blocks/units/debugHostSnapshotTypesBlock'
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { memo, useState, useRef, useEffect, useCallback } from 'react'
 import { X, ChevronDown, ChevronRight, Info, Bug, Cpu } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
@@ -582,7 +582,8 @@ function PerformanceTab() {
   )
 }
 
-export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: DebugPanelBlockProps) {
+/** Memoised: it stays mounted while closed, and would be drawn at every switch of place (switching-places.md). */
+export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear }: DebugPanelBlockProps) {
   const [activeTab, setActiveTab] = useState<TabFilter>('all')
   const [copiedAll, setCopiedAll] = useState(false)
   const listRef = useRef<HTMLDivElement | null>(null)
@@ -645,7 +646,7 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
       {/* Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-[88] bg-black/20 backdrop-blur-[1px]"
+          className="fixed inset-0 z-[88] ltm-scrim"
           onClick={onClose}
           aria-hidden
         />
@@ -661,8 +662,8 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
         aria-label="Debug console"
         aria-hidden={!isOpen}
         data-ltm-sheet={isOpen ? '' : undefined} style={{ width: `min(96vw, ${sheet.width}px)` }}
-        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background/95 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isOpen ? 'translate-x-0 shadow-2xl backdrop-blur-xl' : 'translate-x-full'
+        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background/95 ${
+          isOpen ? 'animate-slide-in shadow-2xl backdrop-blur-xl' : 'translate-x-full'
         }`}
       >
         {/* Header */}
@@ -742,4 +743,4 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
       <KeptSheetFocusBlock isOpen={isOpen} sheet={panelRef} layer={89} onClose={onClose} />
     </>
   )
-}
+})

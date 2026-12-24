@@ -18,6 +18,11 @@
   outline-offset: 2px;
 }
 
+/* A page that has just opened has the focus itself (windowPartsBlock.ts): nothing to see. */
+[data-focus-start]:focus {
+  outline: none;
+}
+
 /* Controls are not text. A double-click on a button, a tab or a menu row
    selected its words in blue, and a long press on iOS offered to copy them;
    a drag on an icon lifted a ghost picture of it. A Mac app does neither.

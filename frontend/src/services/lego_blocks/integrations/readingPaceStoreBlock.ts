@@ -1,4 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { readingDayKeyBlock } from '@/services/lego_blocks/integrations/thinkingspaceReadingBlock'
 import { getReadingInstallIdBlock } from '@/services/lego_blocks/units/storageKeyBlock'
 
@@ -39,7 +40,7 @@ export function appendReadingPaceBlock(record: ReadingPaceRecordBlock): Promise<
       if (!(await fs.exists(prefix))) await fs.mkdir(prefix).catch(() => undefined)
     }
     const path = `${READING_PACE_DIR}/${readingDayKeyBlock(record.startMs)}.${getReadingInstallIdBlock()}.jsonl`
-    const before = (await fs.exists(path)) ? await fs.read(path) : ''
+    const before = await readIfThereBlock(fs, path) ?? ''
     const lines = before.split('\n').filter(line => line.trim())
     if (lines.some(line => line.includes(`"key":${JSON.stringify(record.key)}`))) return
     await fs.write(path, [...lines, JSON.stringify(record)].join('\n') + '\n')

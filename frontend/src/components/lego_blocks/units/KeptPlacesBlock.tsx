@@ -1,5 +1,5 @@
-import { Suspense, useContext, useMemo, useRef, type ReactNode } from 'react'
-import { UNSAFE_LocationContext as LocationContext, UNSAFE_NavigationContext as NavigationContext, useLocation, useNavigationType, type Location } from 'react-router-dom'
+import { Suspense, memo, useContext, useMemo, useRef, type ReactNode } from 'react'
+import { UNSAFE_LocationContext as LocationContext, UNSAFE_NavigationContext as NavigationContext, useLocation, useNavigationType, type Location, type NavigationType } from 'react-router-dom'
 import { KeptLayerBlock } from '@/components/lego_blocks/units/KeptLayerBlock'
 import { keptPlaceKeyBlock, visitKeptPlaceBlock, type KeptPlaceBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
 import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
@@ -53,7 +53,7 @@ export default function KeptPlacesBlock({
       {/* Sorted by key, not by visit: a keyed child that changes position is moved in the DOM,
           which reloads frames and loses scroll. */}
       {[...keptRef.current].sort((a, b) => a.key.localeCompare(b.key)).map(place => (
-        <KeptPlaceSurfaceBlock key={place.key} place={place} active={place.key === activeKey} routes={routes} />
+        <KeptPlaceSurfaceBlock key={place.key} place={place} active={place.key === activeKey} routes={routes} navigationType={navigationType} />
       ))}
     </>
   )
@@ -61,8 +61,8 @@ export default function KeptPlacesBlock({
 
 const OPENING = <LoadingStateBlock shape="pane" label="Opening the page" />
 
-function KeptPlaceSurfaceBlock({ place, active, routes }: { place: KeptPlaceBlock; active: boolean; routes: ReactNode }) {
-  const { navigationType } = useContext(LocationContext)
+/** Memoised, and given the navigation type instead of reading the router: a switch draws the place left and the place shown, not all that are kept. */
+const KeptPlaceSurfaceBlock = memo(function KeptPlaceSurfaceBlock({ place, active, routes, navigationType }: { place: KeptPlaceBlock; active: boolean; routes: ReactNode; navigationType: NavigationType }) {
   const navigationTypeRef = useRef(navigationType)
   const value = useMemo(() => ({ location: place.location as Location, navigationType: navigationTypeRef.current }), [place.location])
   return (
@@ -74,7 +74,7 @@ function KeptPlaceSurfaceBlock({ place, active, routes }: { place: KeptPlaceBloc
       </InactiveNavigationGuardBlock>
     </LocationContext.Provider>
   )
-}
+})
 
 /** Navigation from inside a hidden place is dropped. The navigator object is stable and checks
  *  at call time, because a frozen tree keeps the callbacks it made while shown. */

@@ -253,7 +253,7 @@ export function parseNativeAiSession(env: ParseEnvelope): ParsedSession[] {
 /**
  * The same parse, fed a line at a time, so a transcript never has to be held whole: `line` takes each
  * line of the file in order (as `text.split('\n')` gives them), `finish` returns what `parseNativeAiSession`
- * would for the whole text. Fed the same lines, it gives the same answer.
+ * would for the text so far, and more lines may follow it. Fed the same lines, it gives the same answer.
  */
 export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>): { line: (raw: string) => void; finish: () => ParsedSession[] } {
 
@@ -312,7 +312,7 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
   let copiedEvents = 0
   let copyOpen = false
 
-  const convEvents: ConvEvent[] = []
+  const heard: ConvEvent[] = []
   const recordConv = (
     tsStr: string,
     isUser: boolean,
@@ -324,7 +324,7 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
     if (!tsStr) return
     const ms = Date.parse(tsStr)
     if (!Number.isFinite(ms)) return
-    convEvents.push({ ts: ms, isUser, body, uid, stream, flags })
+    heard.push({ ts: ms, isUser, body, uid, stream, flags })
   }
 
   const line = (raw: string): void => {
@@ -367,7 +367,7 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
           ...(typeof evt.turnOrigin === 'string' ? { turnOrigin: evt.turnOrigin } : {}),
           ...(evt.isCompactSummary === true ? { isCompactSummary: true } : {}),
         })
-        if (copyOpen && !body.trim()) copiedEvents = convEvents.length
+        if (copyOpen && !body.trim()) copiedEvents = heard.length
         else copyOpen = false
         const decision = evt.permissionDecision as Record<string, unknown> | undefined
         if (decision && typeof decision.source === 'string' && decision.source.startsWith('user')) {
@@ -437,7 +437,7 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
         }
         recordConv(ts, false, '', typeof evt.uuid === 'string' ? evt.uuid : undefined)
         copyOpen = copied
-        if (copied) copiedEvents = convEvents.length
+        if (copied) copiedEvents = heard.length
       }
     }
 
@@ -568,7 +568,7 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
   }
 
   const finish = (): ParsedSession[] => {
-
+    const convEvents = heard.map(event => ({ ...event })) // copies: what follows sorts and marks them, and more lines may come
     // Fall back to filename-derived sessionId if the file didn't yield one.
     if (!sessionId) {
       const base = env.relPath.split('/').pop() ?? ''

@@ -9,6 +9,8 @@ import {
 import type { NoteFindQuery } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
 import { createPortal } from 'react-dom'
 import CodeMirror from '@uiw/react-codemirror'
+import { editorBasicSetupBlock } from '@/components/lego_blocks/units/editorBasicSetupBlock'
+import { useEditorTextBlock } from '@/components/lego_blocks/hooks/shared/useEditorTextBlock'
 import { redo, undo } from '@codemirror/commands'
 import { EditorState, Prec, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType, keymap, placeholder as cmPlaceholder } from '@codemirror/view'
@@ -86,19 +88,23 @@ import {
   type InlineTextDiffRenderedHunkBlock,
   type InlineTextDiffSessionBlock,
 } from '@/services/lego_blocks/units/inlineTextDiffBlock'
-import { buildWordDiffOpsBlock, type WordDiffOpBlock } from '@/services/lego_blocks/units/lineDiffBlock'
+import { appendInlineDiffWordPreviewBlock } from '@/components/lego_blocks/units/inlineDiffWordPreviewBlock'
+import { buildWordDiffOpsBlock } from '@/services/lego_blocks/units/lineDiffBlock'
 import { BannerBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { openSlashQueryBlock, pastedPictureBlock, slashCommandQueryBlock, wikilinkQueryBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
 import { keepPlaceOnNewValueBlock } from '@/components/lego_blocks/units/keepPlaceOnNewValueBlock'
 import { smallestChangeBlock } from '@/components/lego_blocks/units/smallestChangeBlock'
-import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 import { cachedEditorThemeBlock } from '@/components/lego_blocks/units/editorThemeCacheBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 
 interface MarkdownRichEditorBlockProps {
   value: string
-  onChange: (next: string) => void
+  onChange: (next: string, before?: () => string) => void // `before`: what the editor showed until now, which may be behind `value`
+  /** Give this when `onChange` does not come back as `value` at every key. The editor then keeps its own
+   *  text, and takes `value` in only when this number changes; in between `value` may lag behind the typing.
+   *  Without it, `value` is the text, always. */
+  valueTurn?: number
   /** Find-in-note: what to light up (undefined = this editor has no find —
    *  scratch editors and side panels keep CodeMirror's own). The note that
    *  owns the find bar passes the query, hears the matches back through
@@ -188,6 +194,8 @@ interface MarkdownRichEditorBlockProps {
    *  editor root, never as part of the CM6 extension set — see
    *  `FOCUS_KEYBOARD_INSET_VAR_BLOCK`. */
   focusKeyboardInsetPx?: number
+  /** The editor is there and can take the focus: its code comes later than the page. */
+  onReady?: () => void
 }
 
 export interface MarkdownRichEditorBlockHandle {
@@ -195,7 +203,8 @@ export interface MarkdownRichEditorBlockHandle {
   stepFind: (direction: 1 | -1) => void
   undo: () => void
   redo: () => void
-  focus: () => void
+  /** `atEnd`: after the text, unless the caret has been put somewhere already. */
+  focus: (atEnd?: boolean) => void
 }
 
 /** The slash menu's keyboard surface, reached from the CM6 keymap through a
@@ -213,32 +222,6 @@ interface InlineDiffWidgetActionsBlock {
   onReject: (hunkId: string) => void
   onReset: (hunkId: string) => void
   onUpdateAfterLines: (hunkId: string, nextAfterLines: string[]) => void
-}
-
-function appendInlineDiffWordPreviewBlock(
-  container: HTMLElement,
-  ops: WordDiffOpBlock[],
-  side: 'before' | 'after',
-): void {
-  const visible = ops.filter((op) => (
-    op.kind === 'equal'
-    || (side === 'before' && op.kind === 'removed')
-    || (side === 'after' && op.kind === 'added')
-  ))
-  if (visible.length === 0) {
-    container.textContent = '\u00a0'
-    return
-  }
-  for (const op of visible) {
-    const span = document.createElement('span')
-    span.textContent = op.text
-    if (side === 'before' && op.kind === 'removed') {
-      span.className = 'ts-ai-inline-diff-word-removed'
-    } else if (side === 'after' && op.kind === 'added') {
-      span.className = 'ts-ai-inline-diff-word-added'
-    }
-    container.append(span)
-  }
 }
 
 function hunkLabelBlock(hunk: InlineTextDiffRenderedHunkBlock): string {
@@ -375,6 +358,7 @@ class InlineDiffWidgetBlock extends WidgetType {
 const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, MarkdownRichEditorBlockProps>(function MarkdownRichEditorBlock({
   value: fileText,
   onChange: onFileTextChange,
+  valueTurn,
   findQuery,
   onFindMatches,
   onFindRequest,
@@ -412,15 +396,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   onRelatedThoughtOpenPathInNewTab,
   typographyProfile = 'default',
   focusKeyboardInsetPx = 0,
+  onReady,
 }, ref) {
-  // The editor has `\n` line ends only; the file keeps its own (lineEndingsBlock.ts)
-  const value = useMemo(() => editorLineEndingsBlock(fileText), [fileText])
-  const fileTextRef = useRef(fileText)
-  fileTextRef.current = fileText
-  const onChange = useCallback((next: string) => {
-    fileTextRef.current = restoreLineEndingsBlock(fileTextRef.current, next)
-    onFileTextChange(fileTextRef.current)
-  }, [onFileTextChange])
   const { layout } = useUILayoutBlock()
   const { resolvedColorMode } = useUIThemeBlock()
   const editorCanvasClassName = resolvedColorMode === 'dark' ? 'bg-background' : 'bg-white'
@@ -539,6 +516,10 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   })
 
   const aiPanelOpen = controlledAiPanelOpen ?? internalAiPanelOpen
+  const { value, codeMirrorValue, onChange, takeTyped, onEditorMade } = useEditorTextBlock({
+    fileText, valueTurn, onFileTextChange, editorViewRef,
+    followsTyping: aiPanelOpen || mindmapPanelOpen || inlineDiffSession !== null,
+  })
   const showToolbar = enableFormattingToolbar && (toolbarAlwaysVisible || toolbarOpen)
   const stewardFilePath = (aiStewardFilePath ?? currentPath ?? '').trim()
   const relatedSourceFilePath = (relatedThoughtsSourceFilePath ?? stewardFilePath).trim()
@@ -709,7 +690,11 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     },
     undo: undoEditor,
     redo: redoEditor,
-    focus: () => editorViewRef.current?.focus(),
+    focus: (atEnd) => {
+      const view = editorViewRef.current
+      if (atEnd && view?.state.selection.main.head === 0) view.dispatch({ selection: { anchor: view.state.doc.length }, scrollIntoView: true })
+      view?.focus()
+    },
   }))
 
   const applyWikilinkSuggestion = useCallback((suggestion: WikilinkSuggestionBlock) => {
@@ -1358,10 +1343,10 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     view.focus()
   }, [])
 
-  const handleEditorChange = useCallback((next: string) => {
-    onChange(next)
+  const handleEditorChange = useCallback((next: string, update: { startState: EditorState }) => {
+    takeTyped(next, () => update.startState.doc.toString())
     if (assistSuggestion || assistError) clearAssistState()
-  }, [assistError, assistSuggestion, clearAssistState, onChange])
+  }, [assistError, assistSuggestion, clearAssistState, takeTyped])
 
   const pasteClipboardAsMarkdownTable = useCallback(async () => {
     const view = editorViewRef.current
@@ -1395,6 +1380,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
       void pasteClipboardAsMarkdownTable()
     })
   }, [pasteClipboardAsMarkdownTable])
+
+  const basicSetup = useMemo(() => editorBasicSetupBlock({ isIphoneRuntime, proseEditing }), [isIphoneRuntime, proseEditing])
 
   // Header controls (AI / Mindmap / formatting toggle). Rendered in place by
   // default; portalled into the host's own bar when `headerControlsContainer`
@@ -1634,34 +1621,15 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
 
       <div className={cn('ltm-markdown-rich-editor-surface flex min-h-0 flex-1 flex-col overflow-hidden', editorCanvasClassName, editorClassName)}>
         <CodeMirror
-          value={value}
+          value={codeMirrorValue}
           height="100%"
           theme={resolvedColorMode === 'dark' ? 'dark' : 'light'}
           className={cn('h-full', editorCanvasClassName)}
-          basicSetup={{
-            lineNumbers: !isIphoneRuntime && !proseEditing,
-            highlightActiveLine: false,
-            highlightActiveLineGutter: false,
-            foldGutter: !isIphoneRuntime && !proseEditing,
-            dropCursor: false,
-            // iPhone keeps the *native* selection. `drawSelection` replaces it
-            // with CM6's own div layer and makes `::selection` transparent, and
-            // iOS hangs its grabbers off the real selection — so with it on you
-            // get a highlight you cannot adjust, no handles, no loupe, and
-            // rectangles that overhang the text (2026-08-01). Desktop keeps it:
-            // it is what draws multiple ranges and the styled caret.
-            drawSelection: !isIphoneRuntime,
-            allowMultipleSelections: true,
-            indentOnInput: true,
-            bracketMatching: true,
-            closeBrackets: true,
-            autocompletion: false,
-            // Replaced by `createSelectionMatchLayerBlock()` in `extensions`.
-            highlightSelectionMatches: false,
-          }}
+          basicSetup={basicSetup}
           extensions={extensions}
           onCreateEditor={(view) => {
             editorViewRef.current = view
+            onEditorMade(view)
             // Edit pressed with the keyboard: the button is gone, and typing goes to the note
             if (document.activeElement === document.body && document.documentElement.hasAttribute('data-keyboard-nav')) view.focus()
             const hint = initialCursorHint
@@ -1690,6 +1658,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
               }
             }
             setCurrentCursorLine(view.state.doc.lineAt(view.state.selection.main.head).number)
+            onReady?.()
           }}
           onChange={handleEditorChange}
         />

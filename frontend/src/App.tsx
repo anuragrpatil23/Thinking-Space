@@ -29,6 +29,7 @@ import { useWorkspaceTabHistoryBlock } from './components/lego_blocks/hooks/useW
 import { useAmbientSyncActivityBlock } from './components/lego_blocks/hooks/useAmbientSyncActivityBlock'
 import { startStallDetector } from './services/lego_blocks/units/mainThreadStallBlock'
 import ClosedUnexpectedlyBlock from './components/lego_blocks/units/ClosedUnexpectedlyBlock'
+import VaultUnreadableBannerBlock from './components/lego_blocks/integrations/VaultUnreadableBannerBlock'
 import DebugToastBlock from './components/lego_blocks/units/DebugToastBlock'
 import CommandPaletteOrch, { type CommandItem } from './components/orchestrators/CommandPaletteOrch'
 import { useUILayoutBlock } from './components/lego_blocks/hooks/shared/useUILayoutBlock'
@@ -95,6 +96,7 @@ import { useVaultUiPreferencesBlock } from '@/components/lego_blocks/hooks/share
 import { useDrawerGesturesBlock } from '@/components/lego_blocks/hooks/shared/useDrawerGesturesBlock'
 import { useSchedulerBlock } from '@/components/lego_blocks/hooks/shared/useSchedulerBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
+import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { type NavItem, sameRuntimeErrorReport, VAULT_GRAPH_NAV_ITEM, railLabelOfBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
 
 // Not in the startup bundle: read from disk the first time the menu opens (STARTUP-PERFORMANCE.md).
@@ -187,8 +189,8 @@ function App() {
   // Modifier glyph for rail tooltip shortcut hints (⌘N on mac, Ctrl+N elsewhere).
   const isMacPlatform = typeof navigator !== 'undefined'
     && /(Mac|iPhone|iPad|iPod)/i.test(navigator.platform || navigator.userAgent || '')
-  const shortcutHint = (digit: number) => (isMacPlatform ? ` (⌘${digit})` : ` (Ctrl+${digit})`)
-  const { navRailPrefs, railMenu, setRailMenu, railEditMode, setRailEditMode, railDraggedIdRef, suppressRailExitClickRef, startRailLongPress, cancelRailLongPress, allowHomeRailDrop, dropHomeRailAt, clearRailDraggedId, renderHomeRailItem } = useNavRailEditBlock({ location, shortcutHint })
+  const shortcutHint = useCallback((digit: number) => (isMacPlatform ? ` (⌘${digit})` : ` (Ctrl+${digit})`), [isMacPlatform])
+  const { navRailPrefs, railMenu, setRailMenu, railEditMode, setRailEditMode, railDraggedIdRef, suppressRailExitClickRef, startRailLongPress, cancelRailLongPress, allowHomeRailDrop, dropHomeRailAt, clearRailDraggedId } = useNavRailEditBlock()
   // Keep the explorer collapse button in the same left-cluster position as every
   // other surface's chrome button (was previously right-aligned off Electron
   // desktop, which made it jump position on web/PWA). Capacitor still uses its
@@ -298,7 +300,8 @@ function App() {
   }, [currentRoute])
 
   // A tab that stays loaded is come back to where it was left, not at its first page
-  const resolveWorkspaceNavigationRoute = useCallback((route: string) => keptTabRoutes[route] ?? route, [keptTabRoutes])
+  // (Reading opens on its textbooks where this build has them: led there straight, not by way of a redirect)
+  const resolveWorkspaceNavigationRoute = useCallback((route: string) => keptTabRoutes[route] ?? (route === '/reading' && PrivateTextbooksBlock ? '/textbooks' : route), [keptTabRoutes])
 
   // A phone shows one tab at a time, so its pill names the place on screen (getPlaceLabelBlock).
   // Each place by its rail name, the hidden ones too (a place the rail hides can still be open).
@@ -433,6 +436,11 @@ function App() {
     setCommandPaletteOpen(false)
   }, [])
 
+
+  // The closed panels stay mounted, so they get the same functions every time (memo: a switch of place skips them)
+  const closeDebugPanel = useCallback(() => setDebugPanelOpen(false), [setDebugPanelOpen])
+  const clearDebugLog = useCallback(() => { setDebugLogEntries([]); setDebugUnreadCount(0) }, [setDebugLogEntries, setDebugUnreadCount])
+  const closeAiRuns = useCallback(() => setAiRunsOpen(false), [])
 
   const handleRequestVaultSwitch = useCallback(() => {
     setDrawerOpen(false)
@@ -739,13 +747,11 @@ function App() {
               clearRailDraggedId={clearRailDraggedId}
               compactNav={compactNav}
               dropHomeRailAt={dropHomeRailAt}
-              location={location}
               navRailPrefs={navRailPrefs}
               primaryNavItems={primaryNavItems}
               railDraggedIdRef={railDraggedIdRef}
               railEditMode={railEditMode}
               railMenu={railMenu}
-              renderHomeRailItem={renderHomeRailItem}
               resolveWorkspaceNavigationRoute={resolveWorkspaceNavigationRoute}
               setRailEditMode={setRailEditMode}
               setRailMenu={setRailMenu}
@@ -897,6 +903,9 @@ function App() {
       <>
         {appContent}
         <BackgroundActivityBannerBlock />
+        {lastSyncSummary?.error && !needsVaultSetup && (
+          <VaultUnreadableBannerBlock error={lastSyncSummary.error} onRetry={handleNativeSync} />
+        )}
         <ClosedUnexpectedlyBlock />
         <RuntimeErrorSurfaceBlock
           reports={runtimeErrorReports}
@@ -909,10 +918,10 @@ function App() {
         <DebugPanelBlock
           entries={debugLogEntries}
           isOpen={debugPanelOpen}
-          onClose={() => setDebugPanelOpen(false)}
-          onClear={() => { setDebugLogEntries([]); setDebugUnreadCount(0) }}
+          onClose={closeDebugPanel}
+          onClear={clearDebugLog}
         />
-        <AiRunsPanelBlock isOpen={aiRunsOpen} onClose={() => setAiRunsOpen(false)} />
+        <AiRunsPanelBlock isOpen={aiRunsOpen} onClose={closeAiRuns} />
         {debugToast && (
           <div
             className="pointer-events-none fixed right-4 z-[100]"

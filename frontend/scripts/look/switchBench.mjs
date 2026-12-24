@@ -1,18 +1,21 @@
-// Times every switch between the rail's places on the made-up vault: `npm run look -- switch`.
+// Times every switch between the rail's places on the made-up vault: `npm run look -- switch [--throttle 4]`.
 // Each place is visited twice round (first visit, then return visit). For each switch it reports
 // the time from the click to the first frame the browser could draw, the time until the screen
 // stopped changing (settled), the longest task that blocked the page, and the work done: files
 // read, folders listed, React commits and code chunks fetched. The counts are what to compare
 // between runs; times on a busy machine move about.
+// `-- switch "tab/x@Label@Label"` also times each step inside that place, on the visit and on the return.
 
 /* global window, document, performance, requestAnimationFrame, PerformanceObserver, MutationObserver, FileSystemFileHandle, FileSystemDirectoryHandle, PopStateEvent */
+
+import { routeSteps, takeStep } from './steps.mjs'
 
 const QUIET_MS = 1500
 const LIMIT_MS = 20000
 
 /** Counters installed in the page before any app code runs. */
 export function installSwitchProbe() {
-  const probe = { rendered: 0, byName: {}, byRegion: {}, hiddenNames: {}, roots: {}, why: [], reads: 0, lists: 0, commits: 0, longTasks: [], lastMutation: 0, chunks: 0 }
+  const probe = { rendered: 0, byName: {}, byRegion: {}, hiddenNames: {}, regionNames: {}, roots: {}, why: [], reads: 0, lists: 0, commits: 0, longTasks: [], lastMutation: 0, chunks: 0 }
   window.__switchProbe = probe
   const getFile = FileSystemFileHandle.prototype.getFile
   FileSystemFileHandle.prototype.getFile = function (...args) { probe.reads++; return getFile.apply(this, args) }
@@ -50,6 +53,7 @@ export function installSwitchProbe() {
           const t = f.type
           const name = (t && (t.displayName || t.name || (t.render && (t.render.displayName || t.render.name)))) || 'anon'
           probe.byName[name] = (probe.byName[name] || 0) + 1
+          probe.regionNames[`${region}/${name}`] = (probe.regionNames[`${region}/${name}`] || 0) + 1
           if (region === 'hidden' && prev !== null) probe.hiddenNames[name] = (probe.hiddenNames[name] || 0) + 1
           // Where a redraw started: a component that ran under one that did not.
           if (!parentRan && prev !== null) {
@@ -79,19 +83,23 @@ export function installSwitchProbe() {
   if (document.documentElement) watch()
 }
 
-/** Click a rail link and wait until the screen is quiet; returns what the switch cost. */
-async function timeSwitch(page, href) {
-  await page.evaluate((h) => {
+/** Click a rail link, or take one step inside the place, and wait until the screen is quiet; returns what it cost. */
+async function timeSwitch(page, href, step) {
+  await page.evaluate(({ h, step }) => {
     const p = window.__switchProbe
-    p.byName = {}; p.byRegion = {}; p.hiddenNames = {}; p.roots = {}; p.why = []; p.mark = { rendered: p.rendered, reads: p.reads, lists: p.lists, commits: p.commits, chunks: p.chunks, tasks: p.longTasks.length }
-    const link = document.querySelector(`[data-ltm-nav-region="rail"] a[href="${h}"]`)
-    p.clickAt = performance.now()
+    p.byName = {}; p.byRegion = {}; p.hiddenNames = {}; p.regionNames = {}; p.roots = {}; p.why = []; p.mark = { rendered: p.rendered, reads: p.reads, lists: p.lists, commits: p.commits, chunks: p.chunks, tasks: p.longTasks.length }
+    // The link of a tab that stays loaded leads to where it was left: its address and a `?…`.
+    const rail = '[data-ltm-nav-region="rail"] a'
+    const link = document.querySelector(`${rail}[href="${h}"]`) ?? document.querySelector(`${rail}[href^="${h}?"]`)
     p.firstFrame = null
-    requestAnimationFrame(() => { requestAnimationFrame(() => { p.firstFrame = performance.now() }) })
+    const start = () => { p.clickAt = performance.now(); requestAnimationFrame(() => { requestAnimationFrame(() => { p.firstFrame = performance.now() }) }) }
+    if (step) return window.addEventListener(step.startsWith('type:') ? 'keydown' : 'click', start, { capture: true, once: true }) // the runner looks for the label first: not the app's time
+    start()
     // At phone size there is no rail: go by address, as the drawer's links do.
     if (link) link.click()
     else { window.history.pushState({}, '', h); window.dispatchEvent(new PopStateEvent('popstate')) }
-  }, href)
+  }, { h: href, step })
+  if (step) await takeStep(page, step)
   const started = Date.now()
   for (;;) {
     await page.waitForTimeout(100)
@@ -117,6 +125,8 @@ async function timeSwitch(page, href) {
       where: Object.entries(p.byRegion).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n}:${c}`).join(' '),
       why: p.why.join(' | '),
       roots: Object.entries(p.roots).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([n, c]) => `${n}:${c}`).join(' '),
+      // What was drawn outside the page itself, which a switch should leave alone (switching-places.md).
+      around: Object.entries(p.regionNames).filter(([n]) => n.startsWith('rail/') || n.startsWith('shell/')).sort((a, b) => b[1] - a[1]).slice(0, 80).map(([n, c]) => `${n}:${c}`).join(' '),
       hiddenTop: Object.entries(p.hiddenNames).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([n, c]) => `${n}:${c}`).join(' '),
       top: Object.entries(p.byName).sort((a, b) => b[1] - a[1]).slice(0, 60).map(([n, c]) => `${n}:${c}`).join(' '),
       reads: p.reads - p.mark.reads,
@@ -140,9 +150,12 @@ export async function benchSwitches(opts, { openSession }) {
     const railHrefs = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-ltm-nav-region="rail"] a[href]')].map((a) => a.getAttribute('href')))])
     const root = new URL(base).pathname
     const hrefs = railHrefs.length ? railHrefs : ['thinking-space', 'webull', 'thinking-organizer', 'reading', 'si-research', 'vault-graph', 'settings', ''].map((p) => `${root}/${p}`)
-    const wanted = opts.pages.filter((p) => p !== '' && p !== 'thinking-space' && p !== 'settings')
+    const asked = opts.pages.map(routeSteps)
+    const wanted = asked.map((p) => p.path).filter((p) => p !== '' && p !== 'thinking-space' && p !== 'settings')
     const places = wanted.length ? hrefs.filter((h) => wanted.some((w) => h.includes(w))) : hrefs
     console.log(`places: ${places.join(' ')}`)
+    const slow = await page.context().newCDPSession(page)
+    if (opts.throttle) await slow.send('Emulation.setCPUThrottlingRate', { rate: opts.throttle })
     const rows = []
     for (const round of ['first', 'return']) {
       for (const href of places) {
@@ -160,6 +173,10 @@ export async function benchSwitches(opts, { openSession }) {
         }
         rows.push({ round, href, ...r })
         if (opts.shots) await page.screenshot({ path: `${opts.shots}/${round}${href.replace(/[^a-z0-9]+/gi, '_')}.png` })
+        for (const step of asked.find((p) => p.steps.length && href.includes(p.path))?.steps ?? []) {
+          rows.push({ round, href: `  ${step}`, ...await timeSwitch(page, href, step) })
+          if (opts.shots) await page.screenshot({ path: `${opts.shots}/${round}${`${href}_${step}`.replace(/[^a-z0-9]+/gi, '_')}.png` })
+        }
       }
     }
     const cols = ['firstFrame', 'settled', 'longest', 'blocked', 'rendered', 'reads', 'lists', 'commits', 'chunks']

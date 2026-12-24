@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
@@ -18,7 +18,7 @@ interface AppTabsBlockProps {
   className?: string
 }
 
-export default function AppTabsBlock({
+export default memo(function AppTabsBlock({
   tabs,
   activeTabId,
   onSelectTab,
@@ -60,10 +60,8 @@ export default function AppTabsBlock({
       }
     }
 
-    measure()
-    const observer = new ResizeObserver(() => {
-      measure()
-    })
+    // The observer measures first too, once the page is laid out anyway; asked here, the layout is done twice
+    const observer = new ResizeObserver(measure)
     observer.observe(shell)
     observer.observe(inner)
     observer.observe(createButton)
@@ -222,4 +220,4 @@ export default function AppTabsBlock({
       </div>
     </div>
   )
-}
+})

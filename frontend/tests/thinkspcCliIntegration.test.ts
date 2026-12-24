@@ -1,10 +1,27 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { execFile } from 'node:child_process'
 
 const TEMP_ROOTS: string[] = []
+
+// A repository of its own: this checkout's `thinkspc`, and a runner built from this checkout's code
+// (0.3 s). Without it the script takes the installed app's runner, and a fault made here would pass.
+// Its own home too: the runner keeps a cache there. Node stands in for the app, which only lends its
+// Node, so the app need not be installed.
+let builtRepo = ''
+const home = () => path.join(builtRepo, 'home')
+beforeAll(async () => {
+  builtRepo = await fs.mkdtemp(path.join(os.tmpdir(), 'thinkspc-built-'))
+  const repo = path.resolve(process.cwd(), '..')
+  await fs.copyFile(path.join(repo, 'thinkspc'), path.join(builtRepo, 'thinkspc'))
+  await fs.writeFile(path.join(builtRepo, '.env'), `THINKSPC_VAULT_ROOT=${path.join(builtRepo, 'not-this-vault')}\n`)
+  await fs.mkdir(path.join(home(), '.thinking-space'), { recursive: true })
+  await fs.writeFile(path.join(home(), '.thinking-space/config.json'), JSON.stringify({ electronBinary: process.execPath }))
+  await execFileAsync(process.execPath, [path.join(repo, 'frontend/scripts/bundle-cli.mjs'), '--out', path.join(builtRepo, 'frontend/electron/resources/cli/thinkspc-runner.mjs')], { cwd: repo, env: process.env })
+})
+afterAll(() => fs.rm(builtRepo, { recursive: true, force: true }))
 
 afterEach(async () => {
   await Promise.all(TEMP_ROOTS.splice(0).map(root => fs.rm(root, { recursive: true, force: true })))
@@ -237,7 +254,7 @@ async function createCliWorkspace(): Promise<{
   await fs.mkdir(callerCwd, { recursive: true })
   await fs.mkdir(vaultRoot, { recursive: true })
   return {
-    repoRoot: path.resolve(process.cwd(), '..'),
+    repoRoot: builtRepo,
     callerCwd,
     tempRoot,
     vaultRoot,
@@ -256,6 +273,7 @@ async function runThinkspc(
     cwd: callerCwd,
     env: {
       ...process.env,
+      HOME: home(),
       THINKSPC_VAULT_ROOT: vaultRoot,
       LTM_VAULT_ROOT: vaultRoot,
       LTM_OUTPUT_FORMAT: 'json',

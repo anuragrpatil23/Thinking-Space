@@ -71,7 +71,7 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
         error: message,
       })
       setLastSyncAttemptAt(Date.now())
-      console.error('Vault sync action failed', error)
+      console.warn('Vault sync action failed', error) // the banner says it (App.tsx)
     } finally {
       dispatchGlobalSyncRefreshBlock({
         source: options?.source ?? 'topbar',
@@ -89,6 +89,7 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
       onSynced: () => {
         setLastSyncedAt(getLastSyncTimestamp())
         setLastSyncAttemptAt(Date.now())
+        setLastSyncSummary(last => (last?.error ? null : last)) // it can be read again
       },
     })
   }, [needsVaultSetup, isBackgroundAuthority])
@@ -112,7 +113,7 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
           finishedAt: Date.now(),
           error: err instanceof Error ? err.message : 'Sync failed.',
         })
-        console.error('Failed to sync vault to IndexedDB cache', err)
+        console.warn('Failed to sync vault to IndexedDB cache', err) // the banner says it (App.tsx)
       })
   }, [needsVaultSetup, isBackgroundAuthority])
 

@@ -10,6 +10,12 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
   }),
 }))
 
+// What the real old list holds is not said anywhere (its fingerprint is), so this one stands in for it.
+vi.mock('@/services/lego_blocks/units/readingMarkBlock', async (original) => ({
+  ...(await original<object>()),
+  hashReadingMarkTextBlock: (text: string) => (text.includes('Old default') ? '1b18606a38277d' : text),
+}))
+
 import { readVaultUiPreferencesOrch, setExplorerIconStylePreferenceOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
 
 const PATH = '.thinking-space/preferences/ui.json'
@@ -21,5 +27,11 @@ describe('the preferences file shared by devices on different versions', () => {
     await readVaultUiPreferencesOrch()
     await setExplorerIconStylePreferenceOrch('filled')
     expect(JSON.parse(files.get(PATH)!)).toMatchObject({ explorerIconStyle: 'filled', someTabSwitch: true, fromLater: { a: 1 } })
+  })
+
+  it('does not bring back the old colour rules nobody chose', async () => {
+    files.set(PATH, JSON.stringify({ explorerFolderColorRules: [{ id: 'old', folderPath: 'Old default', color: '#112233' }] }))
+    await setExplorerIconStylePreferenceOrch('filled')
+    expect(JSON.parse(files.get(PATH)!).explorerFolderColorRules).toEqual([])
   })
 })

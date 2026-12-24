@@ -33,6 +33,7 @@
  * speaking a third vocabulary is how it ended up with three identities.
  */
 
+import { keepUnknownBlock } from './keepUnknownBlock'
 import {
   normalizeProjectKindBlock,
   type ProjectKindBlock,
@@ -129,8 +130,7 @@ export function isValidProjectBlock(value: unknown): boolean {
   const candidate = value as Partial<ProjectBlock>
   return (
     readProjectUuidBlock(value).length > 0 &&
-    typeof candidate.name === 'string' &&
-    typeof candidate.mission === 'string'
+    typeof candidate.name === 'string'
   )
 }
 
@@ -268,7 +268,7 @@ function upgradeProjectBlock(value: unknown): ProjectBlock {
     uuid: readProjectUuidBlock(value),
     key,
     name: candidate.name ?? '',
-    mission: candidate.mission ?? '',
+    mission: typeof candidate.mission === 'string' ? candidate.mission : '',
     description: typeof candidate.description === 'string' ? candidate.description : '',
     roots,
     group: typeof candidate.group === 'string' ? candidate.group.trim() : '',
@@ -289,6 +289,23 @@ export function normalizeProjectsFileBlock(value: unknown): ProjectsFileBlock | 
   if (!Array.isArray(candidate.projects)) return null
   const projects = candidate.projects.filter(isValidProjectBlock).map(upgradeProjectBlock)
   return { version: PROJECTS_SCHEMA_VERSION_BLOCK, projects }
+}
+
+/** A record as this version writes it: what an earlier one called by another name is moved, the rest stays. */
+function withoutFormerFieldsBlock(value: unknown): unknown {
+  if (!isValidProjectBlock(value)) return value
+  const { id, slug, vaultPath, organizerEnabled, ...rest } = value as Record<string, unknown>
+  return [id, slug, vaultPath, organizerEnabled].every(field => field === undefined) ? value : { ...rest, ...upgradeProjectBlock(value) }
+}
+
+/** The file to write for `projects`. `found` is the one there now (null: none): what this version does not understand in it stays. */
+export function projectsFileToWriteBlock(found: unknown, projects: ProjectBlock[]): unknown {
+  const next: ProjectsFileBlock = { version: PROJECTS_SCHEMA_VERSION_BLOCK, projects }
+  if (found === null) return next
+  const known = normalizeProjectsFileBlock(found)
+  if (!known) throw new Error('projects.json holds something this version does not understand, so nothing was changed.')
+  const raw = { ...(found as object), version: known.version, projects: (found as { projects: unknown[] }).projects.map(withoutFormerFieldsBlock) }
+  return keepUnknownBlock(raw, known, next)
 }
 
 /**

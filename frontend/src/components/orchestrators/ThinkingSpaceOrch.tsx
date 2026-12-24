@@ -6,6 +6,7 @@ import { InlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEdito
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { PanelLeftClose, FileText } from 'lucide-react'
 import VaultExplorerBlock, { type VaultExplorerHandle } from '@/components/lego_blocks/integrations/VaultExplorerBlock'
+import { SIDEBAR_AWAY_CLASS_BLOCK, SIDEBAR_COMES_IN_CLASS_BLOCK } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
 import MarkdownDocumentBlock, { type MarkdownViewerMode } from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
@@ -763,10 +764,6 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
     }
   }, [layout.keyboardVisible])
 
-  useEffect(() => {
-    setStorageItem(STORAGE_KEYS.thinkingSpaceExplorerCollapsed, explorerCollapsed ? '1' : '0')
-  }, [explorerCollapsed])
-
   /* Collapsing the nav is a reading posture: the document header goes with it,
      and comes back with the nav. The eye toggle still overrides either way, but
      only until the nav is toggled again — the nav sets the default afresh rather
@@ -1036,13 +1033,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
               // instead of collapsing it to 0px. A scroller squeezed to zero
               // width has its scrollTop clamped to 0 by the engine, so the
               // explorer lost its position on every open. Off-screen keeps the layout — and the offset.
-              phoneListMode ? 'flex-1' : (phoneDetailMode ? 'absolute inset-y-0 left-0 w-full -translate-x-full' : 'ltm-window-part shrink-0'),
-              (isExplorerResizing || useInstantExplorerToggle || isIPhoneIosSurface)
-                ? 'transition-none'
-                : 'transition-[width,opacity] duration-200 ease-out',
-              phoneListMode
-                ? 'opacity-100'
-                : (phoneDetailMode ? 'opacity-0' : (showCollapsedInlineExplorer ? 'opacity-100' : 'opacity-0')),
+              phoneListMode ? 'flex-1' : (phoneDetailMode ? 'absolute inset-y-0 left-0 w-full -translate-x-full opacity-0' : 'ltm-window-part shrink-0'),
             )}
             style={
               phoneListMode || phoneDetailMode
@@ -1054,6 +1045,8 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
             <div
               className={cn(
                 'flex h-full min-h-0 flex-col',
+                !isIPhoneIosSurface && !useInstantExplorerToggle && SIDEBAR_COMES_IN_CLASS_BLOCK,
+                !phoneListMode && !phoneDetailMode && !showCollapsedInlineExplorer && SIDEBAR_AWAY_CLASS_BLOCK,
                 (phoneDetailMode || (!phoneListMode && !showCollapsedInlineExplorer)) && 'pointer-events-none',
               )}
               aria-hidden={phoneDetailMode || (!phoneListMode && !showCollapsedInlineExplorer)}
@@ -1147,7 +1140,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
       {!showInlineSidebar && mobileExplorerOpen && (
         <>
           <div
-            className="ltm-shell-motion-overlay fixed inset-0 z-40 bg-background/70 backdrop-blur-sm"
+            className="ltm-scrim fixed inset-0 z-40"
             onClick={() => setMobileExplorerOpen(false)}
           />
           <aside

@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { SelectFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { ErrorStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
-import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsAddRowBlock, SettingsOpenRowBlock, SettingsPageLinkBlock, SettingsSubheadingBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { groupPathLabelBlock, orderGroupsBlock } from '@/services/lego_blocks/units/groupTreeBlock'
-import { addRssFeedOrch, addRssFeedGroupOrch, readRssFeedPreferencesOrch, removeRssFeedOrch, removeRssFeedGroupOrch, updateRssFeedOrch, updateRssFeedGroupOrch, updateRssPresetTagsOrch } from '@/services/orchestrators/rssFeedOrch'
+import { addRssFeedOrch, addRssFeedGroupOrch, prefsToChangeOrch, readRssFeedPreferencesOrch, removeRssFeedOrch, removeRssFeedGroupOrch, updateRssFeedOrch, updateRssFeedGroupOrch, updateRssPresetTagsOrch } from '@/services/orchestrators/rssFeedOrch'
 import { getRssRetentionDaysBlock, setRssRetentionDaysBlock } from '@/services/lego_blocks/units/rssRetentionBlock'
 import { type RssFeedPreferencesBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { splitTagInputBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
@@ -32,7 +33,11 @@ export function SettingsRssSectionBlock() {
   const [tagDraft, setTagDraft] = useState('')
   const [retentionDays, setRetentionDays] = useState<number>(() => getRssRetentionDaysBlock())
 
-  useEffect(() => { void readRssFeedPreferencesOrch().then(setPrefs) }, [])
+  const [unreadable, setUnreadable] = useState<string | null>(null)
+  const load = () => {
+    prefsToChangeOrch().then(read => { setPrefs(read); setUnreadable(null) }, (error: unknown) => setUnreadable(error instanceof Error ? error.message : String(error)))
+  }
+  useEffect(load, [])
 
   const groups = orderGroupsBlock(prefs?.groups ?? [])
   const groupIds = new Set(groups.map(entry => entry.id))
@@ -92,6 +97,7 @@ export function SettingsRssSectionBlock() {
   const feedRow = (entry: RssFeedPreferencesBlock['feeds'][number]) => (
     <SettingsOpenRowBlock key={entry.id} label={entry.title || hostOf(entry.url)} description={hostOf(entry.url)} onOpen={() => setFeed({ id: entry.id, url: entry.url, title: entry.title, groupId: entry.groupId && groupIds.has(entry.groupId) ? entry.groupId : NO_GROUP })} />
   )
+  if (unreadable) return <div className={SETTINGS_PANE_WIDTH_BLOCK}><ErrorStateBlock title="Your feeds could not be read" description={unreadable} onRetry={load} /></div>
   return (
     <>
       <SettingsGroupBlock heading="What you follow">
@@ -99,6 +105,7 @@ export function SettingsRssSectionBlock() {
           <SettingsTextInputBlock value={newUrl} onChange={setNewUrl} onCommit={() => { void follow() }} placeholder="Paste a feed’s address" ariaLabel="Feed address" inputMode="url" className="min-w-0 flex-1" />
           <Button type="button" variant="outline" onClick={() => { void follow() }} disabled={!adding && !newUrl.trim()} busy={adding}>Follow</Button>
         </div>
+        {!prefs && <StateLineBlock kind="waiting">Reading your feeds</StateLineBlock>}
         {loose.map(feedRow)}
         {groups.map(entry => (
           <div key={entry.id} className="divide-y divide-border/60">

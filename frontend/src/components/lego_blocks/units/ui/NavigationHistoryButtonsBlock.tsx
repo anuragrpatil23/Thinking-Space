@@ -2,6 +2,7 @@
 // (useWorkspaceTabHistoryBlock). A disabled arrow stays visible so the pair never
 // shifts the chrome around as history fills in.
 
+import { memo } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 
@@ -18,7 +19,7 @@ export interface NavigationHistoryButtonsBlockProps {
 // chrome reads as one row of controls. A disabled arrow fades; the pill stays.
 const PILL_CLASS = 'ltm-sidebar-chrome-toggle inline-flex h-8 shrink-0 items-center rounded-full border border-border/60 bg-background/85 px-0.5'
 
-export default function NavigationHistoryButtonsBlock({
+export default memo(function NavigationHistoryButtonsBlock({
   canGoBack,
   canGoForward,
   onBack,
@@ -55,4 +56,4 @@ export default function NavigationHistoryButtonsBlock({
       </Button>
     </div>
   )
-}
+})

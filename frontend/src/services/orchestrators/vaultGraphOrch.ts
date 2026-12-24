@@ -34,7 +34,7 @@ import {
   resolveCanonicalProjectBlock,
 } from '@/services/lego_blocks/units/aiActivityMappingBlock'
 
-export type { VaultGraphData, VaultGraphNode, VaultGraphLink } from '@/services/lego_blocks/integrations/vaultGraphBlock'
+export type { VaultGraphData, VaultGraphNode } from '@/services/lego_blocks/integrations/vaultGraphBlock'
 
 const SNAPSHOT_TTL_MS = 5 * 60_000
 
@@ -80,7 +80,7 @@ async function listGraphFiles(fs: VaultFS, force: boolean): Promise<VaultEntry[]
   const notes = force ? null : await listSyncedNotesOrch().catch(() => null)
   if (notes) return [...notes, ...await fs.walkVault(CODE_GRAPH_NODE_EXTENSIONS)]
   const excluded = getSyncExcludedPathPrefixes()
-  // A note in a folder kept out of the index has no links there and is not in the list above either.
+  // Data a tab's syncs write is no note, here and in the list above.
   return (await fs.walkVault(['.md', ...CODE_GRAPH_NODE_EXTENSIONS]))
     .filter(entry => !entry.path.endsWith('.md') || !isPathSyncExcluded(entry.path, excluded))
 }

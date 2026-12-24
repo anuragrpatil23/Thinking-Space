@@ -18,47 +18,6 @@ export interface WebSiteGroupTreeNodeBlock {
   children: WebSiteGroupTreeNodeBlock[]
 }
 
-export function buildWebSiteGroupTreeBlock(
-  groups: WebSiteGroupBlock[],
-  bookmarks: WebSiteBlock[],
-): WebSiteGroupTreeNodeBlock[] {
-  const groupMap = new Map<string, WebSiteGroupBlock>(groups.map(g => [g.id, g]))
-
-  const childGroupsByParent = new Map<string | null, WebSiteGroupBlock[]>()
-  for (const group of groups) {
-    const parentId = group.parentGroupId ?? null
-    const list = childGroupsByParent.get(parentId) ?? []
-    list.push(group)
-    childGroupsByParent.set(parentId, list)
-  }
-
-  const bookmarksByGroup = new Map<string | null, WebSiteBlock[]>()
-  for (const b of bookmarks) {
-    const gid = b.groupId && groupMap.has(b.groupId) ? b.groupId : null
-    const list = bookmarksByGroup.get(gid) ?? []
-    list.push(b)
-    bookmarksByGroup.set(gid, list)
-  }
-
-  function buildNode(group: WebSiteGroupBlock | null): WebSiteGroupTreeNodeBlock {
-    const gid = group?.id ?? null
-    return {
-      group,
-      bookmarks: bookmarksByGroup.get(gid) ?? [],
-      children: (childGroupsByParent.get(gid) ?? []).map(child => buildNode(child)),
-    }
-  }
-
-  const rootBookmarks = bookmarksByGroup.get(null) ?? []
-  const rootGroups = childGroupsByParent.get(null) ?? []
-  const rootChildren = rootGroups.map(g => buildNode(g))
-
-  if (rootBookmarks.length > 0 || rootChildren.length > 0) {
-    return [{ group: null, bookmarks: rootBookmarks, children: rootChildren }]
-  }
-  return []
-}
-
 export interface WebSitePreferencesBlock {
   bookmarks: WebSiteBlock[]
   groups: WebSiteGroupBlock[]

@@ -2,6 +2,7 @@ import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { appendLinesSyncBlock } from './appendLinesBlock';
 
 import { AI_USAGE_LOG_DIR_BLOCK } from './aiUsagePathsBlock';
 import { resolveChildCwdBlock } from './childProcessCwdBlock';
@@ -202,8 +203,7 @@ export function appendClaudeUsageCommandSampleBlock(
     };
     const month = new Date(reading.asOfMs).toISOString().slice(0, 7);
     const dir = path.join(logDir, 'claude');
-    fs.mkdirSync(dir, { recursive: true });
-    fs.appendFileSync(path.join(dir, `${month}.jsonl`), `${JSON.stringify(row)}\n`);
+    appendLinesSyncBlock(path.join(dir, `${month}.jsonl`), [JSON.stringify(row)]);
     return null;
   } catch (error) {
     return `claude usage sample failed: ${error instanceof Error ? error.message : String(error)}`;

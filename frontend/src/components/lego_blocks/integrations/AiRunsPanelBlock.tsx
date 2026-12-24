@@ -3,7 +3,7 @@
 // menu. It used to be a tab in the Debug Console, which said "debugging" about
 // what is really day-to-day work — is my digest coming, and why not.
 
-import { lazy, Suspense, useRef } from 'react'
+import { memo, lazy, Suspense, useRef } from 'react'
 import { Sparkles, X } from 'lucide-react'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import KeptSheetFocusBlock from '@/components/lego_blocks/units/KeptSheetFocusBlock'
@@ -19,7 +19,8 @@ interface AiRunsPanelBlockProps {
   onClose: () => void
 }
 
-export default function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBlockProps) {
+/** Memoised: it stays mounted while closed, and would be drawn at every switch of place (switching-places.md). */
+export default memo(function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBlockProps) {
   const panelRef = useRef<HTMLDivElement | null>(null)
   const sheet = useResizableSheetBlock('ai-runs', 520)
 
@@ -27,7 +28,7 @@ export default function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBlockPr
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-[88] bg-black/20 backdrop-blur-[1px]"
+          className="fixed inset-0 z-[88] ltm-scrim"
           onClick={onClose}
           aria-hidden
         />
@@ -42,8 +43,8 @@ export default function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBlockPr
         aria-label="AI engine and runs"
         aria-hidden={!isOpen}
         data-ltm-sheet={isOpen ? '' : undefined} style={{ width: `min(96vw, ${sheet.width}px)` }}
-        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background/95 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isOpen ? 'translate-x-0 shadow-2xl backdrop-blur-xl' : 'translate-x-full'
+        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background/95 ${
+          isOpen ? 'animate-slide-in shadow-2xl backdrop-blur-xl' : 'translate-x-full'
         }`}
       >
         <div className="flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-3">
@@ -60,4 +61,4 @@ export default function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBlockPr
       <KeptSheetFocusBlock isOpen={isOpen} sheet={panelRef} layer={89} onClose={onClose} />
     </>
   )
-}
+})

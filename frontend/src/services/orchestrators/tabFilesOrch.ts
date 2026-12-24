@@ -1,4 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { insideTabDataFoldersBlock, tabDataFoldersBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 
 // Any file in a tab's data folders, whatever its kind: list it, fingerprint
@@ -136,7 +137,8 @@ export async function saveTabFilesOrch(tab: string, folder: string, files: Array
       let path = `${target}/${name}`
       let n = 1
       let outcome: TabSavedFileBlock['outcome'] = 'saved'
-      while (await fs.exists(path)) {
+      // "Not there" only when that is certain: a file that cannot be read now keeps its name
+      while (!(await isCertainlyMissingBlock(fs, path))) {
         if (await sha256Hex(await fs.readBytes(path)).catch(() => null) === hash) {
           outcome = 'already-there'
           break

@@ -106,3 +106,13 @@ describe('fileSystemOrch listFiles', () => {
     expect(files).not.toContain('notes/diagram.excalidraw.md')
   })
 })
+
+describe('fileSystemOrch listFolderEntries', () => {
+  it('says the vault itself could not be read, and answers empty for a folder inside it', async () => {
+    const { listFolderEntries } = await import('@/services/orchestrators/fileSystemOrch')
+    const list = vi.spyOn(fakeFs, 'list').mockRejectedValue(new Error('ENOENT'))
+    await expect(listFolderEntries('')).rejects.toThrow('ENOENT')
+    expect(await listFolderEntries('Areas')).toEqual({ folders: [], files: [] })
+    list.mockRestore()
+  })
+})

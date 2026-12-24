@@ -381,6 +381,8 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
       >
         {activity.loading ? (
           <LoadingStateBlock bare rows={3} label="Reading the sessions" />
+        ) : activity.error && totalSummary.chains === 0 ? (
+          <StateLineBlock inline kind="failed" action={{ label: 'Try again', onClick: activity.refresh }}>{activity.error}</StateLineBlock>
         ) : totalSummary.chains === 0 ? (
           <StateLineBlock inline kind="empty">{setMode ? 'No AI activity in this set or the previous one.' : 'No AI activity yet this week.'}</StateLineBlock>
         ) : (

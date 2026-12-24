@@ -230,7 +230,7 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
             minHeight={1}
             initialDimension={{ width: 1, height: 1 }}
           >
-            <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -22 }}>
+            <AreaChart data={data} aria-label={`${spec.label} by day. The arrow keys move along it.`} margin={{ top: 4, right: 4, bottom: 0, left: -22 }}>
               <defs>
                 <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={rgbaBlock(accent.colour, 0.55)} />

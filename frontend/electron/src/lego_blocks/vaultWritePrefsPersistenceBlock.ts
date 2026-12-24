@@ -63,8 +63,13 @@ export function resolveWriteAiRawEnabledBlock(vaultRoot: string): boolean {
     fs.existsSync(path.join(vaultRoot, 'ai-activity', 'raw-sessions'))
     || fs.existsSync(path.join(vaultRoot, 'ai-raw'))
     || fs.existsSync(path.join(vaultRoot, 'ai_raw'));
-  const migrated = writeVaultWritePrefForVaultBlock(vaultRoot, { writeAiRaw: existed });
-  return migrated.writeAiRaw === true;
+  try {
+    return writeVaultWritePrefForVaultBlock(vaultRoot, { writeAiRaw: existed }).writeAiRaw === true;
+  } catch (error) {
+    // The choice may be in a file that cannot be read now. Nothing is written until it is known.
+    console.warn('[vault-write-prefs] not known just now:', error instanceof Error ? error.message : error);
+    return false;
+  }
 }
 
 // Effective `writeAiActivity` for this vault. Strictly opt-in — no migration

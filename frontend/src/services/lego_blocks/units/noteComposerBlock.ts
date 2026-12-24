@@ -10,6 +10,8 @@
 // headless composer is the precondition for ever rendering this surface with
 // something other than React (a native iOS view, for instance).
 
+import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
+
 export interface DestinationShortcutBlock {
   id: string
   label: string
@@ -555,8 +557,15 @@ export function noteEditorBodyBlock(
   content: string,
   parseCanvas: (value: string) => { bodyWithoutCanvas: string },
 ): string {
-  const { body } = splitNoteContentExactBlock(content)
-  return parseCanvas(body).bodyWithoutCanvas
+  const { frontmatter, body } = splitNoteContentExactBlock(content)
+  const shown = parseCanvas(body).bodyWithoutCanvas
+  return shown.slice(blankAfterFrontmatter(frontmatter, shown).length)
+}
+
+/** The blank line every writer here puts between the frontmatter and the text. It belongs to the
+ *  frontmatter: shown, it pushed a new note's words down a line at its first save. */
+function blankAfterFrontmatter(frontmatter: string, body: string): string {
+  return frontmatter ? /^\r?\n/.exec(body)?.[0] ?? '' : ''
 }
 
 /** On-disk content for a `nextBody` the editor produced, preserving whatever
@@ -575,9 +584,29 @@ export function applyEditorBodyBlock(
   // is normalised (the fence moves to the end), so without this short-circuit
   // a note whose fence sits mid-document would be rewritten just by being
   // opened and touched — and the composer touches it on every keystroke.
-  if (nextBody === parsed.bodyWithoutCanvas) return content
-  const nextWithCanvas = parsed.fence === null ? nextBody : canvas.append(nextBody, parsed.fence)
+  const blank = blankAfterFrontmatter(frontmatter, parsed.bodyWithoutCanvas)
+  if (nextBody === parsed.bodyWithoutCanvas.slice(blank.length)) return content
+  // A file without that line, and an empty line typed at the top: with one more, the typed one is still shown.
+  const lead = blank || (frontmatter && /^\r?\n/.test(nextBody) ? '\n' : '')
+  const nextWithCanvas = parsed.fence === null ? lead + nextBody : canvas.append(lead + nextBody, parsed.fence)
   return frontmatter + nextWithCanvas
+}
+
+/** `applyEditorBodyBlock` for a key typed while the editor may be behind the page. The editor takes
+ *  over a changed text only once typing rests, so after the file has been read, or another writer's
+ *  change was joined in, the next key still comes with the old text around it. `before` is what the
+ *  editor showed before that key: when it is not the page's text, the key is replayed onto the page's. */
+export function typeOntoContentBlock(
+  content: string,
+  nextBody: string,
+  before: string | undefined,
+  canvas: Parameters<typeof applyEditorBodyBlock>[2],
+): string {
+  const body = noteEditorBodyBlock(content, canvas.parse)
+  const onPage = editorLineEndingsBlock(body)
+  if (before === undefined || before === onPage) return applyEditorBodyBlock(content, nextBody, canvas)
+  const joined = rebaseBufferOntoWriteBlock({ submitted: before, onDisk: onPage, current: editorLineEndingsBlock(nextBody) })
+  return applyEditorBodyBlock(content, restoreLineEndingsBlock(body, joined), canvas)
 }
 
 // ---------------------------------------------------------------------------
@@ -761,6 +790,8 @@ export function rebaseBufferOntoWriteBlock(options: {
   const { submitted, onDisk, current } = options
   if (current === submitted) return onDisk
   if (onDisk === submitted || onDisk === current) return current
+  // Only something put before it. Said outright: a comparison takes letters the two share for unchanged ones.
+  if (onDisk.endsWith(submitted)) return onDisk.slice(0, onDisk.length - submitted.length) + current
   const disk = changedSpan(submitted, onDisk)
   const user = changedSpan(submitted, current)
   if (disk.end <= user.start) {

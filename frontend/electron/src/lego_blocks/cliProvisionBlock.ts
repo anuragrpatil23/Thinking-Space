@@ -13,6 +13,7 @@
 import { app } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
 import { readPersistedVaultRootBlock } from './vaultRootPersistenceBlock';
 
 const CLI_RELATIVE_PATH = path.join('cli', 'thinkspc-runner.mjs');
@@ -51,9 +52,7 @@ function copyIfChanged(src: string, dst: string, mode: number): { changed: boole
   let dstContent: string | null = null;
   try { dstContent = fs.readFileSync(dst, 'utf-8'); } catch { /* missing */ }
   if (dstContent === srcContent) return { changed: false };
-  const tmp = `${dst}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, srcContent, { encoding: 'utf-8', mode });
-  fs.renameSync(tmp, dst);
+  atomicWriteFileSyncBlock(dst, srcContent, mode);
   return { changed: true };
 }
 
@@ -85,9 +84,7 @@ function writeShimIfChanged(content: string): { changed: boolean; path: string }
     try { fs.chmodSync(dst, 0o755); } catch { /* ignore */ }
     return { changed: false, path: dst };
   }
-  const tmp = `${dst}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, content, { encoding: 'utf-8', mode: 0o755 });
-  fs.renameSync(tmp, dst);
+  atomicWriteFileSyncBlock(dst, content, 0o755);
   return { changed: true, path: dst };
 }
 
@@ -111,9 +108,7 @@ function writeConfigIfChanged(payload: ConfigPayload): { changed: boolean } {
     delete a.updatedAt; delete b.updatedAt;
     if (JSON.stringify(a) === JSON.stringify(b)) return { changed: false };
   } catch { /* missing or unreadable; fall through to write */ }
-  const tmp = `${dst}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, content, { encoding: 'utf-8', mode: 0o600 });
-  fs.renameSync(tmp, dst);
+  atomicWriteFileSyncBlock(dst, content, 0o600);
   return { changed: true };
 }
 

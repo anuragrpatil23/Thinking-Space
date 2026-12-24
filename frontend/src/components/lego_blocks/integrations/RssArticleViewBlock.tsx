@@ -27,7 +27,7 @@ import type {
 import CascadingFolderPicker, {
   type CascadingFolderPickerChange,
 } from './CascadingFolderPickerBlock'
-import UrlDocumentBlock, { type UrlDocumentScrollerBlock } from './UrlDocumentBlock'
+import UrlDocumentBlock, { type UrlDocumentScrollerBlock, type UrlOpenPageBlock } from './UrlDocumentBlock'
 import { RssReadingArticleBarBlock, RssReadingArticleHeadBlock } from './RssReadingArticleBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { cn } from '@/lib/utils'
@@ -155,7 +155,7 @@ export default function RssArticleViewBlock({
   const [tagMenuOpen, setTagMenuOpen] = useState(false)
   const tagButtonRef = useRef<HTMLButtonElement | null>(null)
   // Reading: the page's buttons are drawn in the bar over the story, not in a bar of their own
-  const [pageControlsHost, setPageControlsHost] = useState<HTMLElement | null>(null)
+  const [openPage, setOpenPage] = useState<UrlOpenPageBlock | null>(null)
   const { layout } = useUILayoutBlock()
   const isIos = layout.surface === 'capacitor-ios'
   const [tags, setTags] = useState<string[]>(item.tags ?? [])
@@ -345,8 +345,7 @@ export default function RssArticleViewBlock({
           onToggleKeep={toggleKeep}
           onToggleImportant={toggleImportant}
           onToggleTag={toggleTag}
-          pageControlsRef={setPageControlsHost}
-          textUrl={textShown || preparing ? item.link || null : null}
+          page={textShown || preparing ? (item.link ? { url: item.link } : null) : openPage}
           onMove={() => { setShowMoveDialog(true); setMoveError(null) }}
           onClose={onClose}
         />
@@ -555,7 +554,7 @@ export default function RssArticleViewBlock({
           showCloseButton={!isIos}
           hideHeader={hideUrlBar}
           roomy={reading}
-          controlsHost={reading ? pageControlsHost : undefined}
+          onPage={reading ? setOpenPage : undefined}
           suspended={suspended}
           scrollerRef={articleScrollerRef}
           onCheckUnfinished={onCheckUnfinished}

@@ -1,10 +1,11 @@
+import { writeKeepingUnknownBlock } from '@/services/lego_blocks/integrations/writeKeepingUnknownBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { getVaultFS } from '@/services/orchestrators/runtimeOrch'
 import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
 import {
   USER_PROFILE_DIR_PATH_BLOCK,
   USER_PROFILE_FILE_PATH_BLOCK,
   applyUserProfilePatchBlock,
-  getDefaultUserProfileBlock,
   isDefaultUserProfileBlock,
   readCachedUserProfileBlock,
   sanitizeUserProfileBlock,
@@ -20,10 +21,8 @@ function hasActiveVaultRootBlock(): boolean {
 }
 
 async function readVaultUserProfileBlock(): Promise<UserProfileBlock | null> {
-  const fs = getVaultFS()
-  const exists = await fs.exists(USER_PROFILE_FILE_PATH_BLOCK)
-  if (!exists) return null
-  const raw = await fs.read(USER_PROFILE_FILE_PATH_BLOCK)
+  const raw = await readIfThereBlock(getVaultFS(), USER_PROFILE_FILE_PATH_BLOCK)
+  if (raw === null) return null
   const parsed = JSON.parse(raw) as Partial<UserProfileBlock>
   return sanitizeUserProfileBlock(parsed)
 }
@@ -33,7 +32,7 @@ async function writeVaultUserProfileBlock(profile: UserProfileBlock): Promise<vo
   if (!(await fs.exists(USER_PROFILE_DIR_PATH_BLOCK))) {
     await fs.mkdir(USER_PROFILE_DIR_PATH_BLOCK)
   }
-  await fs.write(USER_PROFILE_FILE_PATH_BLOCK, `${JSON.stringify(profile, null, 2)}\n`)
+  await writeKeepingUnknownBlock(fs, USER_PROFILE_FILE_PATH_BLOCK, raw => sanitizeUserProfileBlock(raw as Partial<UserProfileBlock>), profile)
 }
 
 export async function readUserProfileOrch(): Promise<UserProfileBlock> {
@@ -104,12 +103,4 @@ export async function updateUserProfileOrch(patch: UserProfilePatchBlock): Promi
   const next = applyUserProfilePatchBlock(current ?? readCachedUserProfileBlock(), patch)
   await writeVaultUserProfileBlock(next)
   return writeCachedUserProfileBlock(next)
-}
-
-export async function resetUserProfileOrch(): Promise<UserProfileBlock> {
-  const defaults = getDefaultUserProfileBlock()
-  if (hasActiveVaultRootBlock()) {
-    await writeVaultUserProfileBlock(defaults)
-  }
-  return writeCachedUserProfileBlock(defaults)
 }

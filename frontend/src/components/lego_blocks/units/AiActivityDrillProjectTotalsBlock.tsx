@@ -1,3 +1,4 @@
+import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { useMemo } from 'react'
 import { cn } from '@/lib/utils'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
@@ -54,7 +55,7 @@ export default function AiActivityDrillProjectTotalsBlock({
   return (
     // gap-x-2.5, not 4: at the wider gap a typical seven-project day ran a few
     // pixels over one line and left the last project orphaned on a second.
-    <div ref={hostRef} className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+    <div ref={hostRef} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 [@media(pointer:coarse)]:gap-y-0">
       {totals.map(({ project, ms, sessions }) => {
         const color = getProjectColor(project, isDark)
         const label = projectLabelBlock(project)
@@ -67,13 +68,13 @@ export default function AiActivityDrillProjectTotalsBlock({
             onClick={onSelectProject ? () => onSelectProject(active ? null : project) : undefined}
             className={cn(
               'inline-flex items-center gap-1.5 px-1 py-0.5 text-caption transition-opacity',
-              onSelectProject && '',
+              onSelectProject && '[@media(pointer:coarse)]:min-h-11',
               dimmed && 'opacity-45',
             )}
             title={`${label} · ${sessions} session${sessions === 1 ? '' : 's'} · ${fmtDurationMsBlock(ms)}`}
           >
             <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: color.stroke }} />
-            <span className={cn('max-w-[12rem] truncate', active && 'font-semibold')} style={{ color: color.stroke }}>{label}</span>
+            <ProjectColorNameBlock project={project} className={cn('max-w-[12rem] truncate', active && 'font-semibold')}>{label}</ProjectColorNameBlock>
             <span className="tabular-nums text-foreground/70">{fmtDurationMsBlock(ms)}</span>
           </button>
         )
