@@ -549,7 +549,7 @@ public class FolderPickerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
                 "accessing": accessing,
             ])
         } catch {
-            call.reject("Failed to restore bookmark: \(error.localizedDescription)")
+            call.reject("Failed to restore bookmark: \(error.localizedDescription)", "NO_FOLDER")
         }
     }
 

@@ -467,7 +467,7 @@ function App() {
     <AppErrorFrameBlock currentRoute={currentRoute} errors={runtimeErrors} aiRunsOpen={aiRunsOpen} onCloseAiRuns={closeAiRuns}>
       {appContent}
       <BackgroundActivityBannerBlock />
-        {!needsVaultSetup && <VaultAwayBannerBlock syncError={lastSyncSummary?.error} onRetry={handleNativeSync} onBack={startSyncAgain} />}
+        {!needsVaultSetup && <VaultAwayBannerBlock syncError={lastSyncSummary?.error} onRetry={handleNativeSync} onBack={startSyncAgain} onChoose={() => navigate('/settings?tab=folder')} />}
         <ClosedUnexpectedlyBlock />
     </AppErrorFrameBlock>
   )
