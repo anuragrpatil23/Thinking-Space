@@ -10,6 +10,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  type BarShapeProps,
 } from 'recharts'
 import {
   formatPlanUsagePctBlock,
@@ -72,8 +73,24 @@ function weekSpansBlock(days: PlanUsageDayBlock[], weeks: readonly PlanUsageWeek
   }))
 }
 
-/** Dataset key for usage no known session accounts for. Not a project name. */
-const UNATTRIBUTED_KEY = '__unattributed'
+/** One colour in a day's bar. `project` is null for usage no known session accounts for. */
+interface UsagePartBlock {
+  project: string | null
+  agent: boolean
+  pct: number
+}
+
+/** One day as Recharts gets it: a single bar of `total`, whose colours are `parts`, lowest first. */
+interface UsageDayRowBlock {
+  date: string
+  total: number
+  parts: UsagePartBlock[]
+}
+
+/** Four decimals, as Recharts writes its own shapes. */
+const px = (n: number) => Number(n.toFixed(4))
+
+const partKeyBlock = (part: UsagePartBlock) => `${part.project === null ? 'rest' : `project:${part.project}`}${part.agent ? ':agent' : ''}`
 
 // The axis asks for every tick's label on every frame of the bars' animation; a label is made once.
 const TICK_DATE = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -100,15 +117,12 @@ function formatTooltipDate(iso: string): string {
  * so the two read as one pair: Trend is the time spent, this is what that time
  * cost against the plan.
  */
-/** Data-key suffix for a project's agent part. A NUL can't occur in a name. */
-const AGENT_SUFFIX = '\u0000agent'
-
 function AiPlanUsageChartBlock({
   days,
   filterProject = null,
   weeks = [],
 }: AiPlanUsageChartBlockProps) {
-  // Hidden behind another place: a redraw from fresh data does not play the bars' animation.
+  // Hidden behind another place, the bars do not play their animation.
   const animate = useRouteActivityListenerBlock(() => {})
   // Largest total first, so the stack order is stable across days and the
   // project that used the most sits on the baseline.
@@ -137,36 +151,60 @@ function AiPlanUsageChartBlock({
 
   const data = useMemo(
     () =>
-      days.map(day => {
-        const row: Record<string, number | string> = { date: day.date }
-        // Each project is two stacked parts of one total: the person's (solid)
-        // and the agents' (hatched). They share one limit, so both always show.
-        for (const name of projects) {
-          const agent = day.agentByProject?.[name] ?? 0
-          row[name] = Math.max(0, (day.byProject[name] ?? 0) - agent)
-          if (agent > 0) row[`${name}${AGENT_SUFFIX}`] = agent
+      days.map((day): UsageDayRowBlock => {
+        const parts: UsagePartBlock[] = []
+        // Each project is two stacked parts of one total: the person's (solid) and the agents'
+        // (hatched), right on top. They share one limit, so both always show.
+        for (const project of projects) {
+          const agent = day.agentByProject?.[project] ?? 0
+          parts.push(
+            { project, agent: false, pct: Math.max(0, (day.byProject[project] ?? 0) - agent) },
+            { project, agent: true, pct: agent },
+          )
         }
-        if (showUnattributed) row[UNATTRIBUTED_KEY] = day.unattributed
-        return row
+        if (showUnattributed) parts.push({ project: null, agent: false, pct: day.unattributed })
+        const drawn = parts.filter(part => part.pct > 0)
+        return { date: day.date, total: drawn.reduce((sum, part) => sum + part.pct, 0), parts: drawn }
       }),
     [days, projects, showUnattributed],
   )
 
-  const yMax = useMemo(() => {
-    let max = 0
-    for (const row of data) {
-      let sum = 0
-      for (const [key, value] of Object.entries(row)) {
-        if (key !== 'date') sum += value as number
-      }
-      if (sum > max) max = sum
-    }
-    return Math.max(4, Math.ceil(max * 1.15))
-  }, [data])
+  const yMax = useMemo(
+    () => Math.max(4, Math.ceil(Math.max(0, ...data.map(row => row.total)) * 1.15)),
+    [data],
+  )
 
+  // The bars grow when other days or another project come on screen, not when a refresh moves a
+  // figure. CSS grows them all at once: Recharts' own animation draws every bar again each frame.
+  const shown = `${days[0]?.date} ${days.length} ${filterProject ?? ''}`
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- asked once for each `shown`
+  const grows = useMemo(() => animate.current, [shown])
 
   const { hostRef, isDark } = useDarkModeClassBlock()
   const chart = chartPartsBlock(isDark)
+  const partColor = (part: UsagePartBlock) =>
+    part.project === null ? { fill: chart.rest, stroke: chart.rest } : getProjectColor(part.project, isDark)
+  /** A day's whole stack in one shape: a Bar per project costs five components for every colour of every day. */
+  const drawDay = ({ x, y, width: wide, height, payload }: BarShapeProps) => {
+    const { total, parts } = payload as UsageDayRowBlock
+    if (parts.length === 0) return <></>
+    let top = y + height
+    return (
+      <g>
+        {parts.map(part => {
+          const tall = (part.pct / total) * height
+          top -= tall
+          return (
+            <path
+              key={partKeyBlock(part)}
+              d={`M ${px(x)},${px(top)} h ${px(wide)} v ${px(tall)} h ${px(-wide)} Z`}
+              fill={part.agent ? `url(#plan-agent-hatch-${projects.indexOf(part.project ?? '')})` : partColor(part).fill}
+            />
+          )
+        })}
+      </g>
+    )
+  }
   /** The chart's width, 0 until it has a place to be drawn in. */
   const [width, setWidth] = useState(0)
   const spans = useMemo(() => weekSpansBlock(days, weeks, width - 2 * CHART_GUTTER_PX), [days, weeks, width])
@@ -221,11 +259,8 @@ function AiPlanUsageChartBlock({
               cursor={{ fill: chart.hover }}
               content={({ active, payload, label }) => {
                 if (!active || !payload || payload.length === 0) return null
-                const rows = payload
-                  .filter(p => typeof p.value === 'number' && (p.value as number) > 0)
-                  .reverse()
-                if (rows.length === 0) return null
-                const total = rows.reduce((n, r) => n + (r.value as number), 0)
+                const { total, parts } = payload[0].payload as UsageDayRowBlock
+                if (parts.length === 0) return null
                 return (
                   <div className="rounded-lg border border-border/60 bg-background px-3 py-2 text-label leading-4 shadow-lg">
                     <div className="flex items-baseline gap-3 text-foreground/70">
@@ -235,27 +270,22 @@ function AiPlanUsageChartBlock({
                       </span>
                     </div>
                     <div className="mt-1 space-y-0.5">
-                      {rows.map(row => {
-                        const rawKey = String(row.dataKey)
-                        const unattributed = rawKey === UNATTRIBUTED_KEY
-                        const isAgent = rawKey.endsWith(AGENT_SUFFIX)
-                        const key = isAgent ? rawKey.slice(0, -AGENT_SUFFIX.length) : rawKey
-                        const stroke = unattributed
-                          ? chart.rest
-                          : getProjectColor(key, isDark).stroke
+                      {[...parts].reverse().map(part => {
+                        const { project, agent } = part
+                        const { stroke } = partColor(part)
                         return (
-                          <div key={rawKey} className="flex items-baseline gap-2">
+                          <div key={partKeyBlock(part)} className="flex items-baseline gap-2">
                             <span
                               className="h-2 w-2 rounded-full"
-                              style={isAgent ? { boxShadow: `inset 0 0 0 1px ${stroke}` } : { background: stroke }}
+                              style={agent ? { boxShadow: `inset 0 0 0 1px ${stroke}` } : { background: stroke }}
                             />
                             <span className="text-foreground/80">
-                              {unattributed ? 'Not from a session here' : projectLabelBlock(key)}
-                              {isAgent && <span className="text-muted-foreground/70"> · agents</span>}
+                              {project === null ? 'Not from a session here' : projectLabelBlock(project)}
+                              {agent && <span className="text-muted-foreground/70"> · agents</span>}
                             </span>
-                            {unattributed
-                              ? <span className="ml-auto tabular-nums">{formatPlanUsagePctBlock(row.value as number)}</span>
-                              : <ProjectColorNameBlock project={key} className="ml-auto tabular-nums">{formatPlanUsagePctBlock(row.value as number)}</ProjectColorNameBlock>}
+                            {project === null
+                              ? <span className="ml-auto tabular-nums">{formatPlanUsagePctBlock(part.pct)}</span>
+                              : <ProjectColorNameBlock project={project} className="ml-auto tabular-nums">{formatPlanUsagePctBlock(part.pct)}</ProjectColorNameBlock>}
                           </div>
                         )
                       })}
@@ -286,39 +316,13 @@ function AiPlanUsageChartBlock({
                 </pattern>
               ))}
             </defs>
-            {projects.flatMap((name, i) => [
-              <Bar
-                key={name}
-                dataKey={name}
-                stackId="1"
-                fill={getProjectColor(name, isDark).fill}
-                fillOpacity={1}
-                isAnimationActive={animate.current}
-                animationDuration={550}
-                animationEasing="ease-out"
-              />,
-              // The agents' part sits right on top of the same project's
-              // solid part, hatched — the mark agent time has everywhere.
-              <Bar
-                key={`${name}${AGENT_SUFFIX}`}
-                dataKey={`${name}${AGENT_SUFFIX}`}
-                stackId="1"
-                fill={`url(#plan-agent-hatch-${i})`}
-                isAnimationActive={animate.current}
-                animationDuration={550}
-                animationEasing="ease-out"
-              />,
-            ])}
-            {showUnattributed && (
-              <Bar
-                dataKey={UNATTRIBUTED_KEY}
-                stackId="1"
-                fill={chart.rest}
-                isAnimationActive={animate.current}
-                animationDuration={550}
-                animationEasing="ease-out"
-              />
-            )}
+            <Bar
+              dataKey="total"
+              key={shown}
+              shape={drawDay}
+              isAnimationActive={false}
+              className={grows ? 'ltm-chart-grow' : undefined}
+            />
           </ComposedChart>
         </ResponsiveContainer>
       )}
