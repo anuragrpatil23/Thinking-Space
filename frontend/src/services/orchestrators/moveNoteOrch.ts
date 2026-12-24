@@ -6,7 +6,7 @@
 
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
-import type { CapabilityActor } from '@/services/lego_blocks/integrations/capabilityRegistryBlock'
+import type { CapabilityActor } from '@/services/lego_blocks/units/capabilityAreaBlock'
 import {
   originCleanupActionBlock,
   splitNoteFrontmatterBlock,

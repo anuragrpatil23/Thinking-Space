@@ -10,7 +10,7 @@ import type { NoteDestinationBlock } from '@/components/lego_blocks/hooks/shared
 import type { NoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
 import type { NoteJournalsBlock } from '@/components/lego_blocks/hooks/shared/useNoteJournalsBlock'
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
-import type { CapabilityActor } from '@/services/lego_blocks/integrations/capabilityRegistryBlock'
+import type { CapabilityActor } from '@/services/lego_blocks/units/capabilityAreaBlock'
 import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import {
