@@ -1,12 +1,12 @@
 import { lazy, Suspense, useState, type ComponentType, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
+import type { ChartColorBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 const ChartCanvasBlock = lazy(() => import('@/components/lego_blocks/units/ui/ChartCanvasBlock'))
 const DonutCanvasBlock = lazy(() => import('@/components/lego_blocks/units/ui/DonutCanvasBlock'))
 
-/** A colour, or one for each mode. Leave a series' colour out and it takes the next of the kit's six. */
-export type ChartColorBlock = string | { light: string; dark: string }
+export type { ChartColorBlock }
 
 export interface ChartSeriesBlock<T extends object = ChartRowBlock> {
   /** The property of each data row this series reads. */
