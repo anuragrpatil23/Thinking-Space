@@ -28,6 +28,14 @@ export function parseDiskUseBlock(text: string): Map<string, number> {
   }));
 }
 
+/** How much each folder holds; one that is not there is left out. Empty where `du` cannot run. */
+export function folderSizesBlock(folders: string[]): Promise<Map<string, number>> {
+  if (folders.length === 0 || process.platform === 'win32') return Promise.resolve(new Map());
+  return new Promise((resolve) => {
+    execFile('/usr/bin/du', ['-sk', ...folders], { cwd: resolveChildCwdBlock(), timeout: 60_000, maxBuffer: 4 * 1024 * 1024 }, (_error, stdout) => resolve(parseDiskUseBlock(String(stdout ?? ''))));
+  });
+}
+
 /** The folders under their groups, the largest first; what is empty is left out. */
 export function groupDiskUseBlock(folders: Array<{ group: DiskGroupIdBlock; name: string; bytes: number }>): DiskGroupBlock[] {
   const groups = new Map<DiskGroupIdBlock, DiskGroupBlock>();
@@ -45,7 +53,6 @@ export function groupDiskUseBlock(folders: Array<{ group: DiskGroupIdBlock; name
 const inside = (folder: string): string[] => { try { return fs.readdirSync(folder).filter((name) => name !== '.DS_Store'); } catch { return []; } };
 
 async function count(): Promise<AppDiskUseBlock | null> {
-  if (process.platform === 'win32') return null;
   const data = app.getPath('userData');
   const vault = readPersistedVaultRootBlock();
   const places: Array<{ group: DiskGroupIdBlock; name: string; at: string }> = [
@@ -54,10 +61,7 @@ async function count(): Promise<AppDiskUseBlock | null> {
     ...(vault ? inside(path.join(vault, '.thinking-space')).map((name) => ({ group: 'vault' as const, name, at: path.join(vault, '.thinking-space', name) })) : []),
   ];
   if (places.length === 0) return null;
-  const text = await new Promise<string>((resolve) => {
-    execFile('/usr/bin/du', ['-sk', ...places.map(({ at }) => at)], { cwd: resolveChildCwdBlock(), timeout: 60_000, maxBuffer: 4 * 1024 * 1024 }, (_error, stdout) => resolve(String(stdout ?? '')));
-  });
-  const sizes = parseDiskUseBlock(text);
+  const sizes = await folderSizesBlock(places.map(({ at }) => at));
   if (sizes.size === 0) return null;
   return { readAt: Date.now(), groups: groupDiskUseBlock(places.map(({ group, name, at }) => ({ group, name, bytes: sizes.get(at) ?? 0 }))) };
 }
