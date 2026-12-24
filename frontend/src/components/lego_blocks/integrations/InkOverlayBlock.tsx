@@ -74,6 +74,14 @@ interface LiveStroke {
   width: number
 }
 
+interface ActivePointer { id: number; isTouch: boolean }
+
+/** One stroke at a time. A palm that comes down while the Pencil writes leaves the stroke alone;
+ *  a Pencil that comes down after the palm takes over from it. */
+function isInTheWay(active: ActivePointer | null, event: React.PointerEvent): boolean {
+  return active !== null && active.id !== event.pointerId && !(active.isTouch && event.pointerType === 'pen')
+}
+
 export default function InkOverlayBlock({
   enabled,
   renderableStrokes,
@@ -91,8 +99,7 @@ export default function InkOverlayBlock({
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const liveStrokeRef = useRef<LiveStroke | null>(null)
-  const activePointerIdRef = useRef<number | null>(null)
-  const activeIsTouchRef = useRef(false)
+  const activePointerRef = useRef<ActivePointer | null>(null)
   const eraserCursorRef = useRef<{ x: number; y: number } | null>(null)
   const erasedIdsRef = useRef<Set<string>>(new Set())
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -215,11 +222,7 @@ export default function InkOverlayBlock({
   }, [renderableStrokes, eraserRadius])
 
   const handlePointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (!enabled || (penOnly && event.pointerType === 'touch')) return
-    /* One stroke at a time. A palm that comes down while the Pencil writes leaves the
-       stroke alone; a Pencil that comes down after the palm takes over from it. */
-    const active = activePointerIdRef.current
-    if (active !== null && active !== event.pointerId && !(activeIsTouchRef.current && event.pointerType === 'pen')) return
+    if (!enabled || (penOnly && event.pointerType === 'touch') || isInTheWay(activePointerRef.current, event)) return
     /* Accept pen, mouse, and touch when annotation mode is on — palm
        rejection (`pointerType === 'pen'` only) costs us the ability to
        test on laptop/finger, more painful than the occasional palm
@@ -228,8 +231,7 @@ export default function InkOverlayBlock({
     if (!container) return
     event.preventDefault()
     container.setPointerCapture(event.pointerId)
-    activePointerIdRef.current = event.pointerId
-    activeIsTouchRef.current = event.pointerType === 'touch'
+    activePointerRef.current = { id: event.pointerId, isTouch: event.pointerType === 'touch' }
     const rect = container.getBoundingClientRect()
     const x = event.clientX - rect.left
     const y = event.clientY - rect.top
@@ -251,7 +253,7 @@ export default function InkOverlayBlock({
   }, [enabled, penOnly, mode, penColor, penWidth, redraw, eraseAt])
 
   const handlePointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (activePointerIdRef.current !== event.pointerId) return
+    if (activePointerRef.current?.id !== event.pointerId) return
     const container = containerRef.current
     if (!container) return
     event.preventDefault()
@@ -286,7 +288,7 @@ export default function InkOverlayBlock({
   }, [mode, redraw, eraseAt])
 
   const finishStroke = useCallback(() => {
-    activePointerIdRef.current = null
+    activePointerRef.current = null
 
     if (mode === 'eraser') {
       const ids = Array.from(erasedIdsRef.current)
@@ -332,7 +334,7 @@ export default function InkOverlayBlock({
   }, [mode, hitTestBlock, onStrokeCommit, onStrokesErase, redraw, pressureSensitive])
 
   const handlePointerUp = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (activePointerIdRef.current !== event.pointerId) return
+    if (activePointerRef.current?.id !== event.pointerId) return
     event.preventDefault()
     finishStroke()
   }, [finishStroke])
