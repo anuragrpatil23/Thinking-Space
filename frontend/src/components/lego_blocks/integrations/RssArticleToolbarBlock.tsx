@@ -123,7 +123,7 @@ export default function RssArticleToolbarBlock({ item, marks, presetTags, tagCol
       <Button
         type="button"
         onClick={onMove}
-        title="Move to vault folder"
+        title="Move to a folder"
         size="sm" square
       >
         <FolderInput />

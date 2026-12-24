@@ -4,6 +4,7 @@ import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/Co
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
+import { OPEN_IN_FILES_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 
 /** A book's or PDF's name and menu, and on the iPhone and iPad the bar that holds them when it is opened to be read. */
 export function useReaderPageMenuBlock({ path, filename, entries, onIos, isPhone, canClose, onClose, inSheet, countsAsReading }: {
@@ -23,7 +24,7 @@ export function useReaderPageMenuBlock({ path, filename, entries, onIos, isPhone
     ? [
         ...entries,
         { key: 'phone-close-sep', kind: 'separator' },
-        ...(inSheet && !isLinkedDocumentPathBlock(path) && !isExternalDocumentPathBlock(path) ? [{ key: 'phone-explorer', label: 'Open in Explorer', onClick: () => explorerRef.current?.querySelector('button')?.click() }] : []),
+        ...(inSheet && !isLinkedDocumentPathBlock(path) && !isExternalDocumentPathBlock(path) ? [{ key: 'phone-explorer', label: OPEN_IN_FILES_BLOCK, onClick: () => explorerRef.current?.querySelector('button')?.click() }] : []),
         { key: 'phone-close', label: 'Close', onClick: onClose },
       ]
     : entries

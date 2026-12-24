@@ -42,7 +42,7 @@ export default function ExplorerToolbarBlock({
         />
         <IconButtonBlock side="bottom"
           icon={FilePlus}
-          label="New file"
+          label="New note"
           disabled={!onCreateFile}
           onClick={() => { void runContextAction(onCreateFile ? () => onCreateFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) }}
         />
@@ -67,8 +67,8 @@ export default function ExplorerToolbarBlock({
               value={viewMode}
               onChange={event => setViewMode(event.target.value as ExplorerViewModeBlock)}
               className="ltm-select-pill h-8 rounded-md bg-background/80 pl-2 text-label leading-4 text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
-              title="Explorer view"
-              aria-label="Explorer view"
+              title="List view"
+              aria-label="List view"
             >
               <option value="tree">Tree</option>
               <option value="compact">Outline</option>

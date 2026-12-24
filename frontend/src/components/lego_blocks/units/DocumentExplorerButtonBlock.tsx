@@ -5,6 +5,7 @@ import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentI
 import { useOpenVaultFileBlock } from '@/components/lego_blocks/hooks/useOpenVaultFileBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
+import { OPEN_IN_FILES_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 
 interface DocumentExplorerButtonBlockProps {
   path: string | undefined
@@ -28,5 +29,5 @@ function GoToExplorerBlock({ path, onClose, saveFirst, className }: DocumentExpl
     onClose()
     openInExplorer(path)
   }
-  return <IconButtonBlock icon={APP_ICONS.explorer} label="Open in Explorer" size="sm" className={className} onClick={() => { void go() }} />
+  return <IconButtonBlock icon={APP_ICONS.explorer} label={OPEN_IN_FILES_BLOCK} size="sm" className={className} onClick={() => { void go() }} />
 }

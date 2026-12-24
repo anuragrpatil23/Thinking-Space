@@ -19,7 +19,7 @@ export default function RssMoveToVaultBlock({ item, move, onMove }: {
       <div className="flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-3">
         <FolderInput className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate text-reading leading-5 font-medium">
-          Move to Vault Folder
+          Move to a folder
         </span>
         <IconButtonBlock icon={X} label="Close" onClick={move.close} />
       </div>

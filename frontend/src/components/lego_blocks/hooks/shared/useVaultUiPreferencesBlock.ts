@@ -48,7 +48,7 @@ export function useVaultUiPreferencesBlock({
   const handleExplorerIconStyleChange = useCallback((nextStyle: ExplorerIconStyleBlock) => {
     setExplorerIconStyle(nextStyle)
     void setExplorerIconStylePreferenceOrch(nextStyle).catch((error) => {
-      tellFailureBlock('The explorer icon style could not be saved. It may be back to the old choice after a restart.', error, 'Settings')
+      tellFailureBlock('The icon style of your files could not be saved. It may be back to the old choice after a restart.', error, 'Settings')
     })
   }, [])
 
@@ -56,7 +56,7 @@ export function useVaultUiPreferencesBlock({
     const normalized = nextColor.trim() || DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK
     setExplorerSelectedColor(normalized)
     void setExplorerSelectedColorPreferenceOrch(normalized).catch((error) => {
-      tellFailureBlock('The explorer color could not be saved. It may be back to the old choice after a restart.', error, 'Settings')
+      tellFailureBlock('The selection colour could not be saved. It may be back to the old choice after a restart.', error, 'Settings')
     })
   }, [])
 

@@ -277,7 +277,7 @@ function scheduleAiActivityPrefsPushOrch(changed: RoamingPrefOrch): void {
         if (JSON.stringify(now[name]) === JSON.stringify(pushed[name])) changedHereOrch.delete(name)
       }
     }).catch((error: unknown) => {
-      tellFailureBlock('Your AI activity settings are kept on this device only: they could not be saved in the vault for the others.', error, 'Settings')
+      tellFailureBlock('Your AI activity settings are kept on this device only: they could not be saved in your folder for the others.', error, 'Settings')
     })
   }, 1500)
 }
@@ -368,7 +368,7 @@ function scheduleGithubSourceReposPushOrch(): void {
   githubReposPushTimerOrch = setTimeout(() => {
     githubReposPushTimerOrch = null
     void updateVaultUiPreferencesOrch({ githubSourceRepos: readLocalGithubSourceReposOrch() }).catch((error: unknown) => {
-      tellFailureBlock('Your list of GitHub repositories is kept on this device only: it could not be saved in the vault for the others.', error, 'Settings')
+      tellFailureBlock('Your list of GitHub repositories is kept on this device only: it could not be saved in your folder for the others.', error, 'Settings')
     })
   }, 1500)
 }

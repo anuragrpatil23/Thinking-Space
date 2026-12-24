@@ -91,11 +91,11 @@ describe('leaving a note that is being typed in', () => {
     const write = vault.fs.write
     vault.fs.write = async () => { throw new Error('disk full') }
     type('first and the last words')
-    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Open in Explorer' })) })
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Open in Thinking Space' })) })
     await pass(200)
     expect(onClose).not.toHaveBeenCalled()
     vault.fs.write = write
-    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Open in Explorer' })) })
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Open in Thinking Space' })) })
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(vault.files.get(PATH)).toBe('first and the last words')
   })

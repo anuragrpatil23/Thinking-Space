@@ -11,7 +11,7 @@ export default function ExplorerResizeEdgeBlock({ handlers, resizing, gripAlways
   return (
     <div
       role="separator"
-      aria-label="Resize explorer"
+      aria-label="Resize sidebar"
       aria-orientation="vertical"
       tabIndex={0}
       {...handlers}

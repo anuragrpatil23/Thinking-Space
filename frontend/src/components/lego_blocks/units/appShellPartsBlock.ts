@@ -85,7 +85,7 @@ const personalNavItem = (tab: PersonalTabManifestBlock): NavItem => {
 }
 
 export const PRIMARY_NAV_ITEMS: NavItem[] = [
-  { to: '/thinking-space', label: FILES_PLACE_NAME_BLOCK, railLabel: 'Space', icon: APP_ICONS.explorer },
+  { to: '/thinking-space', label: FILES_PLACE_NAME_BLOCK, icon: APP_ICONS.explorer },
   { to: '/new-thought', label: 'New note', icon: APP_ICONS.newNote },
   ...PERSONAL_TABS_BLOCK.filter(isFrontTabBlock).map(personalNavItem),
   // Reading holds the highlights and their review; AI Textbooks is one of its
@@ -118,8 +118,7 @@ export const NATIVE_OPTIONAL_NAV_ITEM_IDS = PRIMARY_NAV_ITEMS
 // A place you explore: on the rail in a group of its own, under the tabs.
 export const VAULT_GRAPH_NAV_ITEM: NavItem = {
   to: '/vault-graph',
-  label: 'Thinking Space Graph',
-  railLabel: 'Graph',
+  label: 'Graph',
   icon: APP_ICONS.graph,
   railIconClassName: 'h-[18px] w-[18px]',
 }

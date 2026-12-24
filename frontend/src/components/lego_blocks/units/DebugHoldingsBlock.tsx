@@ -93,7 +93,7 @@ function DiskGroup({ group, sites }: { group: DebugDiskGroupBlock; sites: Readon
 export function DebugDiskBlock({ disk, sites }: { disk: DebugHostSnapshotBlock['disk']; sites: ReadonlyMap<string, string> }) {
   const total = disk?.groups.reduce((sum, { bytes }) => sum + bytes, 0) ?? 0
   return (
-    <Holdings title="Kept on disk" total={disk ? debugBytesBlock(total) : '…'} note={disk ? 'What the app keeps on this computer, and what it adds to your vault. Counted every five minutes.' : 'Counting. It takes a few seconds.'}>
+    <Holdings title="Kept on disk" total={disk ? debugBytesBlock(total) : '…'} note={disk ? 'What the app keeps on this computer, and what it adds to your folder. Counted every five minutes.' : 'Counting. It takes a few seconds.'}>
       {disk && <ul className="mt-1.5 divide-y divide-border/40">{disk.groups.map(group => <DiskGroup key={group.id} group={group} sites={sites} />)}</ul>}
     </Holdings>
   )

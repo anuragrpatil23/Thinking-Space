@@ -102,7 +102,7 @@ export default function SessionGraphSlideOverBlock({ chain, onClose }: SessionGr
 
   const filesLabel = litCount > 0
     ? `${litCount} file${litCount === 1 ? '' : 's'} touched`
-    : (selection?.approximate ? 'no vault files matched' : 'worked outside the vault')
+    : (selection?.approximate ? 'none of your files matched' : 'worked outside your folder')
 
   return (
     <OverlaySurfaceBlock layer={100} onClose={onClose}>

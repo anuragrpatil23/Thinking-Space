@@ -277,7 +277,7 @@ function PeriodRow({ row, withTokens, isCurrent, isExpanded, barShare, barColor,
         withTokens={withTokens}
         isPartial={isPartial}
         timeTitle={isPartial
-          ? `Only ${row.chainsWithDuration} of ${row.chains} chains have time data — the rest exist only as vault markdown (no timestamps or tokens), so this period undercounts.`
+          ? `Only ${row.chainsWithDuration} of ${row.chains} chains have time data — the rest exist only as notes in your folder (no timestamps or tokens), so this period undercounts.`
           : undefined}
       />
     </tr>

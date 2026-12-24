@@ -159,7 +159,7 @@ function LogSessionButton({ canWrite, onPress }: { canWrite: boolean; onPress: (
       )}
       title={canWrite
         ? 'Log a session by hand (e.g. "painting 4h") — it shows on the timeline and totals.'
-        : 'Enable vault-backed AI Activity in Settings → AI to log sessions by hand.'}
+        : 'To log sessions by hand, turn on “Saved in your folder” in Settings → Activity.'}
     >
       <Plus className="h-3 w-3" />
       Log session
