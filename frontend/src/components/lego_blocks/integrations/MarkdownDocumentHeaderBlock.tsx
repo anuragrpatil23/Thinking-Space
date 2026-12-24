@@ -2,7 +2,8 @@ import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { isMovingByKeyboardBlock } from '@/services/lego_blocks/units/keyboardNavBlock'
 import { isFocusNowhereBlock } from '@/components/lego_blocks/units/windowPartsBlock'
 import { useContext, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { X, FileText, BookOpenText } from 'lucide-react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { X, FileText, BookOpenText, Minimize2 } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import { type SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
@@ -86,8 +87,13 @@ export default function MarkdownDocumentHeaderBlock({
   startEditing,
   startHeaderRename,
   headerHeight,
+  isFullScreen,
+  toggleFullScreen,
 }: {
   headerHeight: number
+  /** Reading with the whole window, as the PDF and book readers have it. */
+  isFullScreen: boolean
+  toggleFullScreen: () => void
   besideSidebar: boolean
   breadcrumb: string
   canRenameInHeader: boolean
@@ -329,6 +335,10 @@ export default function MarkdownDocumentHeaderBlock({
               </TooltipTrigger>
               <TooltipContent side="bottom">Notebook view</TooltipContent>
             </Tooltip>
+          )}
+
+          {(isReadingNote || isFullScreen) && !isIosPhone && (
+            <IconButtonBlock size="sm" side="bottom" icon={isFullScreen ? Minimize2 : APP_ICONS.expand} label={isFullScreen ? 'Leave full screen (Esc)' : 'Full screen'} onClick={toggleFullScreen} disabled={loading || !!error} />
           )}
 
           {isReadingNote && !isIosPhone && <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />}

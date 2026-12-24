@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { PAGE_BAR_HEIGHT_BLOCK, PageBarContext, scrollerOfBlock, watchPassedBlock, type PageBarPlaces } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
+import { PAGE_BAR_HEIGHT_BLOCK, PageBarContext, headingWordsBlock, scrollerOfBlock, watchPassedBlock, type PageBarPlaces } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { cn } from '@/lib/utils'
 import '@/themes/page-bar.css'
@@ -24,10 +24,12 @@ export function PageBarRowBlock({ children }: { children: ReactNode }) {
  * `HeadingBlock level="page"` and the sections are `level="section"`; a heading of another kind takes
  * `usePageBarHeadingBlock`. The bar lies over the page and takes no room in it.
  */
-export function PageBarBlock({ title, ground = 'bg-ground', children }: {
+export function PageBarBlock({ title, ground = 'bg-ground', className, children }: {
   title: string
   /** The page's own ground, which the bar is drawn on. */
   ground?: 'bg-ground' | 'bg-background' | 'bg-paper'
+  /** How the page's content is laid out. */
+  className?: string
   children: ReactNode
 }) {
   const { isPhone } = useTabLayoutBlock()
@@ -53,7 +55,7 @@ export function PageBarBlock({ title, ground = 'bg-ground', children }: {
     if (titleGone) setNeeded(true)
     const last = gone.filter(element => kinds.current.get(element) === 'section')
       .reduce<Element | null>((at, element) => !at || at.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING ? element : at, null)
-    setSection(last?.textContent?.trim() || null)
+    setSection(last ? headingWordsBlock(last) || null : null)
   }, [])
 
   const watch = useCallback((element: Element) => {
@@ -116,6 +118,8 @@ export function PageBarBlock({ title, ground = 'bg-ground', children }: {
   const toTop = () => scroller.current?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   return (
     <PageBarContext.Provider value={places}>
+      {/* A box of its own, as tall as all it holds: the bar stays only as long as the box it is in, and a page's own can be one window tall. */}
+      <div className={className}>
       <div ref={holder} className="ltm-page-bar-holder">
         <div ref={bar} className={cn('ltm-page-bar', ground)} data-shown={shown ? '' : undefined} data-centred={isPhone ? '' : undefined}>
           {needed && <button type="button" onClick={toTop} title="To the top" className="ltm-page-bar-title text-section font-semibold text-foreground">
@@ -125,6 +129,7 @@ export function PageBarBlock({ title, ground = 'bg-ground', children }: {
         </div>
       </div>
       <PageBarRowContext.Provider value={row}>{children}</PageBarRowContext.Provider>
+      </div>
     </PageBarContext.Provider>
   )
 }

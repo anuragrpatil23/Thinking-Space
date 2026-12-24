@@ -36,7 +36,7 @@ describe("the top bar's menu", () => {
   it('is a list of things to do, each of which does it and closes the menu', () => {
     const acts = draw()
     const rows = screen.getAllByRole('menuitem')
-    expect(rows.map(row => row.dataset.label)).toEqual(['New tab', 'Search', 'Sync now', 'Git commit…', 'Git push', 'Sync status…', 'AI engine and runs', 'Settings', 'Debug console'])
+    expect(rows.map(row => row.dataset.label)).toEqual(['New tab', 'Search', 'Sync now', 'Git commit…', 'Git push', 'Sync status…', 'AI engine and runs', 'Debug console', 'Settings'])
     rows.filter(row => row.dataset.label !== 'Sync status…').forEach(row => fireEvent.click(row))
     const { setSyncPanelOpen, ...rest } = acts
     for (const [name, act] of Object.entries(rest)) expect(act, name).toHaveBeenCalledTimes(1)

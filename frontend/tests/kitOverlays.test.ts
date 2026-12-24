@@ -32,6 +32,7 @@ const ALLOWED: Record<string, string> = {
   'src/components/lego_blocks/integrations/DestinationPickerSheetBlock.tsx': 'the phone sheet pushed over New Note settings',
   'src/components/lego_blocks/integrations/ExcalidrawImmersiveEditBlock.tsx': 'a whole-window editor, not something over a page',
   'src/components/lego_blocks/integrations/EpubDocumentBlock.tsx': 'the reader filling the window (focus mode)',
+  'src/components/lego_blocks/integrations/MarkdownDocumentBlock.tsx': 'the note filling the window (full screen)',
   'src/components/lego_blocks/integrations/PdfDocumentBlock.tsx': 'the reader filling the window (focus mode)',
   'src/components/orchestrators/FreeformCanvasOrch.tsx': 'the board filling the window',
   'src/components/orchestrators/ThinkingSpaceOrch.tsx': 'the phone explorer drawer, moved by the finger',

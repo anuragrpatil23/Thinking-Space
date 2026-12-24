@@ -58,8 +58,8 @@ export default function AppSyncPanelBlock({
     { key: 'ai-line', kind: 'note', ...aiEngineLineBlock(aiEngineStatus) },
     // The whole app's, not the AI's: their own group, last. People look for Settings here too.
     { key: 'line-3', kind: 'separator' },
-    { key: 'settings', label: 'Settings', detail: `${mod},`, onClick: onSettings },
     { key: 'debug', label: 'Debug console', detail: debugUnreadCount > 0 ? `${debugUnreadCount > 99 ? '99+' : debugUnreadCount} new` : undefined, onClick: openDebugPanel },
+    { key: 'settings', label: 'Settings', detail: `${mod},`, onClick: onSettings },
   ]
   if (statusOpen) return <AppSyncStatusDialogBlock {...status} onRebuild={() => { void runSyncAction('rebuild') }} onClose={close} />
   return <ContextMenuBlock entries={entries} position={menuButtonRef} align="end" maxShare={0.6} onClose={() => { if (!toStatus.current) close() }} />

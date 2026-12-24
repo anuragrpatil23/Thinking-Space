@@ -516,6 +516,24 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
+  it('the flat selection shows by day on its ground, and all in it reads', () => {
+    if (dark) return
+    const share = (value: string) => Number(/ (\d+)%/.exec(value)![1]) / 100
+    const low: string[] = []
+    const isDarkWindow = DARK_WINDOW_THEMES_BLOCK.has(theme as UIThemeId)
+    const mix = share(isDarkWindow ? declared([":root[data-ltm-window='dark']"]).find(([name]) => name === '--selected-flat')![1] : declared([':root']).find(([name]) => name === '--selected-flat')![1])
+    const [over, under] = [rgb(page, isDarkWindow ? '--tile' : '--tile-foreground'), rgb(page, '--sidebar')]
+    const fill = over.map((part, i) => part * mix + under[i] * (1 - mix)) as Rgb
+    const inside = new Map([...page, ...declared([":root[data-selection='flat'] .ltm-tile", ":root[data-selection='flat']:not(.dark) .ltm-tile"]).filter(([name]) => !name.startsWith('--shadow'))])
+    for (const name of ['--tile-foreground', '--muted-foreground', '--destructive', '--success', '--warning', '--info', '--tone-orange', '--tone-teal', '--tone-lime']) {
+      const ratio = contrast(rgb(inside, name), fill)
+      if (ratio < 4.5) low.push(`${name}: ${ratio.toFixed(2)}`)
+    }
+    const shows = contrast(fill, under)
+    if (shows < 1.12) low.push(`on its ground: ${shows.toFixed(2)}`)
+    expect(low).toEqual([])
+  })
+
   it("the open file's number and icon read in any accent, and keep its colour", () => {
     const low: string[] = []
     const tile = rgb(page, '--tile')

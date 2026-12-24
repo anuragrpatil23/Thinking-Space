@@ -75,8 +75,7 @@ export function TabPageBlock({
     </header>
   )
   const page = (
-    <div className={cn('mx-auto flex w-full flex-col gap-4 text-body text-foreground', !wide && (lead || aside ? 'max-w-[1480px]' : 'max-w-[1080px]'), isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
-      <PageBarBlock title={title} ground={onSheet ? 'bg-paper' : isPhone ? 'bg-background' : 'bg-ground'}>
+    <PageBarBlock title={title} ground={onSheet ? 'bg-paper' : isPhone ? 'bg-background' : 'bg-ground'} className={cn('mx-auto flex w-full flex-col gap-4 text-body text-foreground', !wide && (lead || aside ? 'max-w-[1480px]' : 'max-w-[1080px]'), isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
       {lead ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(290px,340px)]">
           <div className="flex min-w-0 flex-col gap-4">{header}{lead}</div>
@@ -92,8 +91,7 @@ export function TabPageBlock({
       ) : (
         <div className="flex min-w-0 flex-col gap-4">{children}</div>
       )}
-      </PageBarBlock>
-    </div>
+    </PageBarBlock>
   )
   return onSheet ? <WorkspacePaneFillBlock className="block overflow-y-auto px-8 py-5">{page}</WorkspacePaneFillBlock> : page
 }

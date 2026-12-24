@@ -24,7 +24,7 @@ it('a page is clipped round unless the frame knows that it comes out round witho
 
 it('the pages with a caret mark the paper in their corners, and the rules hang on those marks alone', () => {
   const viewer = read('components/lego_blocks/integrations/MarkdownDocumentBlock.tsx')
-  expect(viewer).toMatch(/data-ltm-corner-paper=\{htmlRunsToEdges \? undefined : 'note'/)
+  expect(viewer).toMatch(/data-ltm-corner-paper=\{htmlRunsToEdges \|\| fullScreen\.focusMode \? undefined : 'note'/)
   const newNote = read('components/orchestrators/NewNoteOrch.tsx')
   for (const mark of ['bar', 'editor']) expect(newNote).toContain(`data-ltm-corner-paper="${mark}"`)
   expect([...new Set([...css.matchAll(/data-ltm-corner-paper='(\w+)'/g)].map(found => found[1]))].sort()).toEqual(['bar', 'editor', 'note'])

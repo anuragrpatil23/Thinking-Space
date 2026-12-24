@@ -60,9 +60,10 @@ A highlight that the arrow keys move in a menu or a pick dialog is a hover (`bg-
 
 A tile carries `ltm-tile`, and `themes/selection.css` paints it in the style picked in Settings >
 Appearance (`selectionStyleBlock.ts`, an attribute on the page): Automatic, white by day and the theme's
-`raised` grey at night; White, also at night; Colour, the selection colour at one fixed lightness, which
-also fills a picked item. By day a grey tile was tried and is worse than the white one: dull in Classic,
-dirty in Kraft and Moon. In a white tile every colour name has its light value, at night too
+`raised` grey at night; White, also at night; Flat, a grey without a shadow made of the ground it
+lies on; Colour, the selection colour at one fixed lightness, which
+also fills a picked item. By day one grey for all was tried as the default and is worse than the white tile: dull in
+Classic, dirty in Kraft and Moon. In a white tile every colour name has its light value, at night too
 (`themes/tones.css`); on grey and on colour a tone takes its strong step. So a count, a dot or an icon in
 a selected row reads without a rule of its own. Do not put a `dark:` colour in one.
 
