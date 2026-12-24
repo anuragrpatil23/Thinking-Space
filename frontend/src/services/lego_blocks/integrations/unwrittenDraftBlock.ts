@@ -4,6 +4,7 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { readAllDraftsBlock } from '@/services/lego_blocks/integrations/noteDraftJournalStoreBlock'
 import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { listMarkBlock } from '@/services/lego_blocks/units/contentHashBlock'
 import { LEFT_PLACE_LASTS_MS_BLOCK } from '@/services/lego_blocks/units/leftPlaceBlock'
 import { isDraftCoveredByDiskBlock, sortDraftsByRecencyBlock, type NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
 import { STORAGE_KEYS, getStorageItem, setStorageItem } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -20,7 +21,8 @@ export async function unwrittenDraftBlock(now = Date.now()): Promise<UnwrittenDr
     (kind ?? 'note') === 'note' && now - Date.parse(updatedAt) < LEFT_PLACE_LASTS_MS_BLOCK && !isDraftCoveredByDiskBlock(content, null)
   )))
   if (!newest?.targetPath || !(await isCertainlyMissingBlock(getVaultFS(), newest.targetPath))) return null
-  const words = `${newest.targetPath}\n${newest.content}`
+  // A short mark, not the words: they can be longer than what local storage takes
+  const words = listMarkBlock([`${newest.targetPath}\n${newest.content}`])
   if (getStorageItem(STORAGE_KEYS.draftBroughtBack) === words) return null
   setStorageItem(STORAGE_KEYS.draftBroughtBack, words)
   return { ...newest, targetPath: newest.targetPath }

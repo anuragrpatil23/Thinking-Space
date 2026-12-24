@@ -85,6 +85,14 @@ it('a note that was never a file comes back in front with its words, and lands i
   await waitFor(async () => expect(await vault.fs.read(DRAFT.targetPath)).toContain('The words of the last moment'), { timeout: 4000 })
 })
 
+it('a long note is remembered by a short mark, not by its words', async () => {
+  vault = createMemoryVaultFsBlock({})
+  writeHotDraftBlock({ ...DRAFT, content: 'word '.repeat(50_000), updatedAt: new Date().toISOString() })
+  expect(await unwrittenDraftBlock()).toMatchObject({ id: 'd1' })
+  expect(localStorage.getItem('ltm-draft-brought-back')!.length).toBeLessThan(60)
+  expect(await unwrittenDraftBlock()).toBeNull()
+})
+
 it('words the app ended on twice are offered from Home, not opened again', async () => {
   vault = createMemoryVaultFsBlock({})
   writeHotDraftBlock({ ...DRAFT, updatedAt: new Date().toISOString() })
