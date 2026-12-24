@@ -59,6 +59,7 @@ import {
   splitFrontmatter,
 } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
+import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { useNoteFindBarBlock } from '@/components/lego_blocks/hooks/shared/useNoteFindBarBlock'
 import { useSessionTelemetryBlock } from '@/components/lego_blocks/hooks/units/useSessionTelemetryBlock'
 import { isTableDocumentPathBlock } from '@/services/lego_blocks/units/tableDocumentPathBlock'
@@ -337,6 +338,7 @@ function MarkdownTextDocumentRuntimeBlock({
     && /\.md$/i.test(path)
     && !/\.excalidraw\.md$/i.test(path)
   const hideTopBarInView = !isEditing && topBarHidden
+  const fullScreen = useReaderFocusModeBlock({ escapeIsTaken: isEditing })
   const headerPeek = useHeaderPeekBlock(hideTopBarInView)
   const { chromeContainerRef, headerHeight, isHeaderHidden, setIsHeaderHidden, hideHeaderOnScroll } = useDocumentHeaderHidingBlock({
     hideTopBarInView, showMeta, isEditing, isIosPhone,
@@ -498,7 +500,8 @@ function MarkdownTextDocumentRuntimeBlock({
       className={cn(
         // ts-md-viewer-root: a stable hook for surface-level padding
         // overrides from index.css.
-        'ts-md-viewer-root flex h-full min-h-0 flex-col bg-paper',
+        'ts-md-viewer-root flex min-h-0 flex-col bg-paper',
+        fullScreen.focusMode ? 'fixed inset-0 z-[70]' : 'h-full',
         // An HTML page has its own background, so the gutter that is
         // invisible around a white note frames it in white. The page runs to
         // the pane's edges instead (the pane clips its rounded corners) and
@@ -507,8 +510,10 @@ function MarkdownTextDocumentRuntimeBlock({
         className,
       )}
       data-prevent-sheet-escape={isEditing ? 'true' : undefined}
-      data-ltm-corner-paper={htmlRunsToEdges ? undefined : 'note' /* themes/page-corners.css */}
+      data-ltm-corner-paper={htmlRunsToEdges || fullScreen.focusMode ? undefined : 'note' /* themes/page-corners.css */}
     >
+      {/* Room for the window's own buttons, and a handle to move it by. */}
+      {fullScreen.focusMode && <div aria-hidden="true" className={cn('shrink-0', isElectronSurface ? 'h-7 [-webkit-app-region:drag]' : 'h-[var(--ltm-safe-top,0px)]')} />}
       <div className="relative min-h-0 flex-1">
         {hideTopBarInView && !headerPeek.peeking && (
           <div aria-hidden="true" className="absolute inset-x-0 top-0 z-50 h-2" {...headerPeek.zoneProps} />
@@ -546,6 +551,7 @@ function MarkdownTextDocumentRuntimeBlock({
         >
           <MarkdownDocumentHeaderBlock
             headerHeight={headerHeight} pacerScrollRef={contentScrollRef}
+            isFullScreen={fullScreen.focusMode} toggleFullScreen={fullScreen.toggleFocusMode}
             besideSidebar={besideSidebar}
             breadcrumb={breadcrumb}
             canRenameInHeader={canRenameInHeader}
