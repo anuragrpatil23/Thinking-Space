@@ -18,7 +18,7 @@ import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/us
 import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { type AppWorkspaceTab } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
-import { type WorkspaceTabsPersistentMounts } from '@/components/orchestrators/useWorkspaceTabsOrch'
+import { type WorkspaceTabsPersistentMounts } from '@/components/lego_blocks/units/workspaceTabsStateBlock'
 import { FeedPage as FeedPageBlock, ThinkingSpace, NewThought, Settings, Schedules, ReadingPage, VaultGraph as VaultGraphBlock, HomeSection as HomeSectionBlock } from '@/pages/appPagesBlock'
 
 // Pages a kept place shows (KeptPlacesBlock), memoised: shown again with the same props, the page

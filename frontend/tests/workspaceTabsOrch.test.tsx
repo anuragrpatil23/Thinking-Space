@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+import { act, cleanup, renderHook } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { useWorkspaceTabsOrch } from '@/components/orchestrators/useWorkspaceTabsOrch'
+import { readScopedAppShellActiveTabIdBlock, readScopedAppShellTabsBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { getWindowContextBlock } from '@/services/lego_blocks/units/windowContextBlock'
+
+// The tab strip of a window: what opens, closes and follows the address, and what is there after a restart.
+
+const windowContext = getWindowContextBlock()
+const LABELS = new Map([['/', 'Home'], ['/settings', 'Settings'], ['/feed', 'Feed']])
+
+function useTabsAtTheAddress() {
+  const location = useLocation()
+  return { path: location.pathname, tabs: useWorkspaceTabsOrch({ windowContext, location, currentRoute: location.pathname + location.search, routeLabelByPath: LABELS }) }
+}
+const open = (at = '/') => renderHook(useTabsAtTheAddress, { wrapper: ({ children }) => <MemoryRouter initialEntries={[at]}>{children}</MemoryRouter> }).result
+const routes = (result: ReturnType<typeof open>) => result.current.tabs.workspaceTabs.map(tab => tab.route)
+const openInNewTab = (route: string) => act(() => { window.dispatchEvent(new CustomEvent('ltm:workspace-open-route-in-new-tab', { detail: route })) })
+const saved = () => ({ routes: readScopedAppShellTabsBlock(windowContext).map(tab => tab.route), active: readScopedAppShellActiveTabIdBlock(windowContext) })
+
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); vi.useFakeTimers() })
+afterEach(() => { cleanup(); vi.useRealTimers() })
+
+it('a route opened in a new tab comes to the front, and each tab goes back to its own place', () => {
+  const result = open('/settings')
+  openInNewTab('/feed')
+  expect([result.current.path, routes(result), result.current.tabs.activeWorkspaceTabLabel]).toEqual(['/feed', ['/settings', '/feed'], 'Feed'])
+  act(() => result.current.tabs.handleSelectWorkspaceTab(result.current.tabs.workspaceTabs[0].id))
+  expect([result.current.path, routes(result), result.current.tabs.activeWorkspaceTabLabel]).toEqual(['/settings', ['/settings', '/feed'], 'Settings'])
+  expect(result.current.tabs.pendingWorkspaceTabNavigationRef.current).toBeNull()
+})
+
+it('closing the front tab shows the one before it; closing another leaves you where you are; the last one stays', () => {
+  const result = open('/settings')
+  openInNewTab('/feed')
+  act(() => result.current.tabs.handleCreateWorkspaceTab())
+  expect([result.current.path, routes(result)]).toEqual(['/', ['/settings', '/feed', '/']])
+  act(() => result.current.tabs.handleCloseWorkspaceTab(result.current.tabs.workspaceTabs[2].id))
+  expect([result.current.path, routes(result)]).toEqual(['/feed', ['/settings', '/feed']])
+  act(() => result.current.tabs.handleCloseWorkspaceTab(result.current.tabs.workspaceTabs[0].id))
+  expect([result.current.path, routes(result)]).toEqual(['/feed', ['/feed']])
+  act(() => result.current.tabs.handleCloseWorkspaceTab(result.current.tabs.workspaceTabs[0].id))
+  expect(routes(result)).toEqual(['/feed'])
+})
+
+it('the tabs and the one in front are saved after a moment', () => {
+  const result = open('/settings')
+  openInNewTab('/feed')
+  expect(saved().routes).not.toContain('/feed')
+  act(() => { vi.advanceTimersByTime(500) })
+  expect(saved()).toEqual({ routes: ['/settings', '/feed'], active: result.current.tabs.workspaceTabs[1].id })
+  cleanup()
+  const again = open('/feed')
+  expect([routes(again), again.current.tabs.activeWorkspaceTab?.route]).toEqual([['/settings', '/feed'], '/feed'])
+})
+
+it('a window that goes away saves at once', () => {
+  const result = open('/settings')
+  openInNewTab('/feed')
+  act(() => { window.dispatchEvent(new Event('pagehide')) })
+  expect(saved()).toEqual({ routes: ['/settings', '/feed'], active: result.current.tabs.workspaceTabs[1].id })
+})
+
+it('a page may name its tab, while it is the page in front', () => {
+  const result = open('/feed')
+  act(() => result.current.tabs.syncActiveWorkspaceTabLabel('/settings', 'Not here'))
+  expect(result.current.tabs.workspaceTabs[0].label).toBe('Feed')
+  act(() => result.current.tabs.syncActiveWorkspaceTabLabel('/feed', 'Moon news'))
+  expect(result.current.tabs.workspaceTabs[0].label).toBe('Moon news')
+})

@@ -1,0 +1,215 @@
+// The state of the app shell's tab strip and of what each tab keeps loaded, and every change to it.
+//
+// One reducer owns every slice that participates in coupled transitions
+// (close-tab must reposition activeId AND prune persistent slices).
+import {
+  type AppWorkspaceTab,
+  appendPersistentSurfaceTabId,
+  applyPersistentSurfaceBudget,
+  createWorkspaceTabId,
+  normalizeTabRoute,
+  parseTabRoute,
+  readScopedAppShellActiveTabIdBlock,
+  readScopedAppShellTabsBlock,
+  sameTabIdSequence,
+} from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import type { WindowContextBlock } from '@/services/lego_blocks/units/windowContextBlock'
+import { currentAddressBlock } from '@/services/lego_blocks/units/movedAddressesBlock'
+import { personalTabRouteBlock } from './personalTabManifestBlock'
+import { PERSONAL_TABS_BLOCK } from './personalTabsBlock'
+
+const MAX_HIDDEN_PERSISTENT_THINKING_SPACE_SURFACES = 2
+
+export interface WorkspaceTabsPersistentMounts {
+  newThought: boolean
+  thinkingSpace: boolean
+}
+
+export interface WorkspaceTabsState {
+  workspaceTabs: AppWorkspaceTab[]
+  activeWorkspaceTabId: string
+  persistentThinkingSpaceTabIds: string[]
+  /** Where each app tab last was in each personal tab that stays loaded: `{ [app tab id]: { '/tab/f9': '/tab/f9?…' } }`. */
+  keptRouteByTabId: Record<string, Record<string, string>>
+  persistentRouteMounts: WorkspaceTabsPersistentMounts
+}
+
+export type WorkspaceTabsAction =
+  | { type: 'setTabs'; tabs: AppWorkspaceTab[] }
+  | { type: 'appendTab'; tab: AppWorkspaceTab }
+  | { type: 'removeTab'; tabId: string }
+  | { type: 'setActiveTab'; tabId: string }
+  | {
+      type: 'syncActiveTabRoute'
+      tabId: string
+      normalizedCurrentRoute: string
+      derivedLabel: string
+      pendingTabId: string | null
+      pendingRoute: string | null
+    }
+  | { type: 'setTabLabel'; tabId: string; label: string }
+  | {
+      type: 'recordThinkingSpaceSurface'
+      tabId: string
+      activeThinkingSpaceTabId: string | null
+    }
+  | { type: 'recordKeptRoute'; tabId: string; address: string; route: string }
+  | {
+      type: 'pruneToTabs'
+      tabIds: Set<string>
+      activeThinkingSpaceTabId: string | null
+    }
+  | { type: 'mergeMounts'; flags: Partial<WorkspaceTabsPersistentMounts> }
+
+export function reduceWorkspaceTabsBlock(state: WorkspaceTabsState, action: WorkspaceTabsAction): WorkspaceTabsState {
+  switch (action.type) {
+    case 'setTabs':
+      return state.workspaceTabs === action.tabs ? state : { ...state, workspaceTabs: action.tabs }
+    case 'appendTab':
+      return {
+        ...state,
+        workspaceTabs: [...state.workspaceTabs, action.tab],
+        activeWorkspaceTabId: action.tab.id,
+      }
+    case 'removeTab': {
+      if (state.workspaceTabs.length <= 1) return state
+      const closeIndex = state.workspaceTabs.findIndex(t => t.id === action.tabId)
+      if (closeIndex === -1) return state
+      const nextTabs = state.workspaceTabs.filter(t => t.id !== action.tabId)
+      if (action.tabId !== state.activeWorkspaceTabId) {
+        return { ...state, workspaceTabs: nextTabs }
+      }
+      const nextActive = nextTabs[Math.max(0, closeIndex - 1)] ?? nextTabs[0]
+      if (!nextActive) return { ...state, workspaceTabs: nextTabs }
+      return {
+        ...state,
+        workspaceTabs: nextTabs,
+        activeWorkspaceTabId: nextActive.id,
+      }
+    }
+    case 'setActiveTab':
+      return state.activeWorkspaceTabId === action.tabId
+        ? state
+        : { ...state, activeWorkspaceTabId: action.tabId }
+    case 'syncActiveTabRoute': {
+      const index = state.workspaceTabs.findIndex(t => t.id === action.tabId)
+      if (index === -1) return state
+      if (action.pendingTabId !== null) {
+        if (action.tabId !== action.pendingTabId) return state
+        if (action.normalizedCurrentRoute !== action.pendingRoute) return state
+      }
+      const current = state.workspaceTabs[index]
+      const nextLabel = action.derivedLabel
+      if (current.route === action.normalizedCurrentRoute && current.label === nextLabel) return state
+      const nextTabs = state.workspaceTabs.slice()
+      nextTabs[index] = { ...current, route: action.normalizedCurrentRoute, label: nextLabel }
+      return { ...state, workspaceTabs: nextTabs }
+    }
+    case 'setTabLabel': {
+      const index = state.workspaceTabs.findIndex(t => t.id === action.tabId)
+      if (index === -1) return state
+      if (state.workspaceTabs[index].label === action.label) return state
+      const nextTabs = state.workspaceTabs.slice()
+      nextTabs[index] = { ...nextTabs[index], label: action.label }
+      return { ...state, workspaceTabs: nextTabs }
+    }
+    case 'recordThinkingSpaceSurface': {
+      const next = appendPersistentSurfaceTabId(
+        state.persistentThinkingSpaceTabIds,
+        action.tabId,
+        MAX_HIDDEN_PERSISTENT_THINKING_SPACE_SURFACES,
+        action.activeThinkingSpaceTabId,
+      )
+      return sameTabIdSequence(next, state.persistentThinkingSpaceTabIds)
+        ? state
+        : { ...state, persistentThinkingSpaceTabIds: next }
+    }
+    case 'recordKeptRoute': {
+      const prev = state.keptRouteByTabId
+      if (prev[action.tabId]?.[action.address] === action.route) return state
+      return {
+        ...state,
+        keptRouteByTabId: { ...prev, [action.tabId]: { ...prev[action.tabId], [action.address]: action.route } },
+      }
+    }
+    case 'pruneToTabs': {
+      const { tabIds, activeThinkingSpaceTabId } = action
+      const prunedTs = applyPersistentSurfaceBudget(
+        state.persistentThinkingSpaceTabIds.filter(id => tabIds.has(id)),
+        MAX_HIDDEN_PERSISTENT_THINKING_SPACE_SURFACES,
+        activeThinkingSpaceTabId,
+      )
+      const keptEntries = Object.entries(state.keptRouteByTabId).filter(([id]) => tabIds.has(id))
+      const tsChanged = !sameTabIdSequence(prunedTs, state.persistentThinkingSpaceTabIds)
+      const keptChanged = keptEntries.length !== Object.keys(state.keptRouteByTabId).length
+      if (!tsChanged && !keptChanged) return state
+      return {
+        ...state,
+        persistentThinkingSpaceTabIds: tsChanged ? prunedTs : state.persistentThinkingSpaceTabIds,
+        keptRouteByTabId: keptChanged ? Object.fromEntries(keptEntries) : state.keptRouteByTabId,
+      }
+    }
+    case 'mergeMounts': {
+      const cur = state.persistentRouteMounts
+      const next: WorkspaceTabsPersistentMounts = {
+        newThought: cur.newThought || Boolean(action.flags.newThought),
+        thinkingSpace: cur.thinkingSpace || Boolean(action.flags.thinkingSpace),
+      }
+      if (
+        next.newThought === cur.newThought
+        && next.thinkingSpace === cur.thinkingSpace
+      ) return state
+      return { ...state, persistentRouteMounts: next }
+    }
+    default:
+      return state
+  }
+}
+
+// Tabs kept once opened (`keepMounted`, F9): a workspace tab reopens one where it was left.
+const KEPT_TAB_ADDRESSES = new Set(PERSONAL_TABS_BLOCK.filter(tab => tab.keepMounted).map(tab => personalTabRouteBlock(tab.id)))
+export const keptTabAddressBlock = (pathname: string): string | null => (KEPT_TAB_ADDRESSES.has(pathname) ? pathname : null)
+
+/** The tabs a window opens with: the saved ones, or one at the address it opened on. */
+export function openWorkspaceTabsBlock(
+  windowContext: WindowContextBlock,
+  initialRoute: string,
+  initialPathname: string,
+): WorkspaceTabsState {
+  const savedTabs = readScopedAppShellTabsBlock(windowContext)
+    .filter(c => (
+      !!c
+      && typeof c.id === 'string'
+      && typeof c.route === 'string'
+      && c.id.trim().length > 0
+      && c.route.trim().length > 0
+    ))
+    .slice(0, 24)
+    .map(c => ({
+      id: c.id.trim(),
+      route: normalizeTabRoute(currentAddressBlock(c.route)),
+      label: typeof c.label === 'string' && c.label.trim().length > 0 ? c.label.trim() : undefined,
+    }))
+  const workspaceTabs = savedTabs.length > 0
+    ? savedTabs
+    : [{ id: createWorkspaceTabId(), route: normalizeTabRoute(initialRoute) }]
+  const activeWorkspaceTabId = readScopedAppShellActiveTabIdBlock(windowContext)
+  return {
+    workspaceTabs,
+    activeWorkspaceTabId,
+    persistentThinkingSpaceTabIds: applyPersistentSurfaceBudget(
+      workspaceTabs.filter(t => parseTabRoute(t.route).pathname === '/thinking-space').map(t => t.id),
+      MAX_HIDDEN_PERSISTENT_THINKING_SPACE_SURFACES,
+    ),
+    keptRouteByTabId: Object.fromEntries(
+      workspaceTabs.flatMap(t => {
+        const address = keptTabAddressBlock(parseTabRoute(t.route).pathname)
+        return address ? [[t.id, { [address]: normalizeTabRoute(t.route) }] as const] : []
+      }),
+    ),
+    persistentRouteMounts: {
+      newThought: initialPathname === '/new-thought',
+      thinkingSpace: initialPathname === '/thinking-space',
+    },
+  }
+}

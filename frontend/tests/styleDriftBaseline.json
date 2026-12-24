@@ -78,7 +78,7 @@
  "components/lego_blocks/units/ModelInputDetailBlock.tsx": {
   "handMadeButton": 1
  },
- "components/lego_blocks/units/MoonSceneBlock.tsx": {
+ "components/lego_blocks/units/MoonDayQuoteBlock.tsx": {
   "capitals": 1
  },
  "components/lego_blocks/units/PdfMarkSettingsBlock.tsx": {

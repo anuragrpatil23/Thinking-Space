@@ -44,15 +44,24 @@
  "components/lego_blocks/units/IntelligenceRunsTabBlock.tsx": {
   "motion without an end": 1
  },
+ "components/lego_blocks/units/MoonAstronautBlock.tsx": {
+  "motion without an end": 13
+ },
  "components/lego_blocks/units/MoonClawdBlock.tsx": {
   "motion without an end": 13
+ },
+ "components/lego_blocks/units/MoonDayQuoteBlock.tsx": {
+  "motion without an end": 1
+ },
+ "components/lego_blocks/units/MoonDjDeckBlock.tsx": {
+  "motion without an end": 5
  },
  "components/lego_blocks/units/MoonMessageOverlaysBlock.tsx": {
   "motion without an end": 3
  },
  "components/lego_blocks/units/MoonSceneBlock.tsx": {
   "a layer that may stay for good": 1,
-  "motion without an end": 20
+  "motion without an end": 1
  },
  "components/lego_blocks/units/PassQueueListBlock.tsx": {
   "motion without an end": 1

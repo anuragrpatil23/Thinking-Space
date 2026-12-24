@@ -32,7 +32,8 @@ Part of the [key blocks reference](README.md). **Open when:** touching the nav r
 - Moon characters are shared: sprites and pixel data
   (`moonSpritesBlock.ts`), renderer (`MoonPixelSpriteBlock`, SVG paths per
   colour with crisp edges — per-pixel box-shadows seamed at fractional zoom),
-  Clawd (`MoonClawdBlock`), props (`MoonMessageOverlaysBlock`), keyframes
+  Clawd (`MoonClawdBlock`), astronaut (`MoonAstronautBlock`), the night's deck
+  (`MoonDjDeckBlock`), the day's line (`MoonDayQuoteBlock`), props (`MoonMessageOverlaysBlock`), keyframes
   (`MoonSceneKeyframesBlock`). Home draws through the same components; the
   explorer scales Clawd as a whole (`ExplorerClawdBlock`) so every Home
   animation works unchanged. With idle life off, Clawd's eyelids are hidden
