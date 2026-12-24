@@ -16,6 +16,8 @@
 
 import { fitGraphToIdsBlock } from '@/components/lego_blocks/units/vaultGraphFitBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
+import { rectsOverlap, wrapLabelLines, type LabelRect } from '@/components/lego_blocks/units/canvasLabelBlock'
+import { restingGraphBlock } from '@/components/lego_blocks/units/restingGraphBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
@@ -161,44 +163,6 @@ function endpointId(end: LinkEndpoint): string {
   return typeof end === 'object' && end !== null ? end.id : String(end ?? '')
 }
 
-interface LabelRect {
-  x0: number
-  y0: number
-  x1: number
-  y1: number
-}
-
-function rectsOverlap(a: LabelRect, b: LabelRect): boolean {
-  return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
-}
-
-/** Region labels widen out of hand ("F9 / THOUGHTS, PREDICTIONS, LAUNCHES AND
- *  POSTMORTEM") and smear across neighbors. Greedy word-wrap to a max width
- *  (caller passes it in world units); a single over-long word stays on its own
- *  line rather than getting chopped. Assumes ctx.font / letterSpacing are set. */
-function wrapLabelLines(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-): { lines: string[]; width: number } {
-  const words = text.split(' ').filter(Boolean)
-  const lines: string[] = []
-  let current = ''
-  for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word
-    if (current && ctx.measureText(candidate).width > maxWidth) {
-      lines.push(current)
-      current = word
-    } else {
-      current = candidate
-    }
-  }
-  if (current) lines.push(current)
-  let width = 0
-  for (const line of lines) width = Math.max(width, ctx.measureText(line).width)
-  return { lines: lines.length ? lines : [text], width }
-}
-
 /** Longest a region label line may run before wrapping, in screen px (converted
  *  to world units per-frame so wrapping is stable across zoom). */
 const REGION_LABEL_MAX_WIDTH_PX = 200
@@ -252,10 +216,13 @@ export default function VaultGraphCanvasBlock({
   // force-graph instance — untyped ref because the lib loads dynamically.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const graphRef = useRef<any>(null)
-  // Kept mounted behind other places: force-graph's frame loop stops while hidden (ENERGY.md).
+  const restRef = useRef<ReturnType<typeof restingGraphBlock> | null>(null)
+  const layoutRef = useRef<{ stop: () => void; hold: (hold: boolean) => void } | null>(null)
+  // Kept mounted behind other places: nothing is laid out or drawn while hidden (ENERGY.md).
   const routeActiveRef = useRouteActivityListenerBlock(active => {
-    if (active) graphRef.current?.resumeAnimation()
-    else graphRef.current?.pauseAnimation()
+    layoutRef.current?.hold(!active)
+    if (active) restRef.current?.wake()
+    else restRef.current?.sleep()
   })
   // Where each note settled, so a rebuild (fresh data while the graph stays mounted) keeps them.
   const placedRef = useRef(new Map<string, { x: number; y: number }>())
@@ -337,8 +304,6 @@ export default function VaultGraphCanvasBlock({
     let dimRaf = 0
     let wheelHandler: ((e: WheelEvent) => void) | null = null
 
-    let stopLayout: (() => void) | null = null
-
     // In the graph route chunk, never the startup bundle.
     void Promise.all([import('force-graph'), import('@/services/lego_blocks/integrations/vaultGraphLayoutBlock')]).then(
       ([{ default: ForceGraph }, { layoutVaultGraphBlock }]) => {
@@ -360,6 +325,7 @@ export default function VaultGraphCanvasBlock({
       function pokeRedraw() {
         // Re-setting an accessor marks the scene dirty without touching data.
         graph.nodeVisibility(graph.nodeVisibility())
+        restRef.current?.wake()
       }
 
       // Ease the focus dim toward `target` (0 idle / 1 focused), redrawing
@@ -814,6 +780,7 @@ export default function VaultGraphCanvasBlock({
         // A person's first notes: capped, or one dot fills the page.
         else if (graph.graphData().nodes.length < 10) fitGraphToIdsBlock(graph, container, new Set(graph.graphData().nodes.map(node => String(node.id))), ms)
         else graph.zoomToFit(ms, 48)
+        restRef.current?.wake()
       }
 
       // ── Interaction model: match the rest of the app's canvases ──
@@ -859,7 +826,7 @@ export default function VaultGraphCanvasBlock({
         setTimeout(() => { if (!disposed) frame(0) }, 0)
       } else {
         let shown = false
-        stopLayout = layoutVaultGraphBlock(data.nodes, data.links, (places, settled) => {
+        layoutRef.current = layoutVaultGraphBlock(data.nodes, data.links, (places, settled) => {
           data.nodes.forEach((node, i) => {
             node.x = places[i * 2]
             node.y = places[i * 2 + 1]
@@ -878,20 +845,25 @@ export default function VaultGraphCanvasBlock({
       }
 
       graphRef.current = graph
-      if (!routeActiveRef.current) graph.pauseAnimation()
+      restRef.current = restingGraphBlock(graph, container, () => routeActiveRef.current)
+      if (!routeActiveRef.current) layoutRef.current?.hold(true)
     })
 
     const resizeObserver = new ResizeObserver(() => {
       const el = containerRef.current
       if (el && graphRef.current) {
         graphRef.current.width(el.clientWidth).height(el.clientHeight)
+        restRef.current?.wake()
       }
     })
     resizeObserver.observe(container)
 
     return () => {
       disposed = true
-      stopLayout?.()
+      layoutRef.current?.stop()
+      layoutRef.current = null
+      restRef.current?.end()
+      restRef.current = null
       cancelAnimationFrame(dimRaf)
       resizeObserver.disconnect()
       if (wheelHandler) container.removeEventListener('wheel', wheelHandler)
@@ -908,6 +880,7 @@ export default function VaultGraphCanvasBlock({
   useEffect(() => {
     const graph = graphRef.current
     if (graph) graph.nodeVisibility(graph.nodeVisibility())
+    restRef.current?.wake()
   }, [scrubMs, hiddenProjects, projectColors, playing, emphasis, isDark])
 
   // Session-lens zoom: fit the camera to the selected node subset. Keyed on the
@@ -919,6 +892,7 @@ export default function VaultGraphCanvasBlock({
     const el = containerRef.current
     if (!graph || !el) return
     fitGraphToIdsBlock(graph, el, zoomTo.ids, 600)
+    restRef.current?.wake()
   }, [zoomTo])
 
   // Frontmatter summary for the corner card (hovered or selected note) — read

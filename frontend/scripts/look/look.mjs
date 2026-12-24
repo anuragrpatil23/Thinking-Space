@@ -6,11 +6,11 @@
 //   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--empty] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
-//   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
+//   npm run look -- explorer [--url URL] [--throttle N]   (times the file list on folders of 500, 2,000 and 5,000)
 //   npm run look -- typing [--url URL] [--profile short|long]   (times each key in a short note and in one of 5,000 lines: scripts/look/typingBench.mjs)
 //   npm run look -- activity --add-files FIXTURE.json [--shots DIR] [--out FILE]   (the AI activity page on long ranges: scripts/look/aiActivityBench.mjs)
 //   npm run look -- swap FROM TO [--home-canvas] [--phone]   (is a switch an instant swap? every frame looked at: scripts/look/swapCheck.mjs)
-//   npm run look -- switch [--url URL] [--out FILE] [--add-files FILE] [--phone]   (times every switch between the rail's places, and counts the work; "tab/x@Label" also times a step inside one)
+//   npm run look -- switch [--url URL] [--throttle N] [--out FILE] [--add-files FILE] [--phone]   (times every switch between the rail's places, and counts the work; "tab/x@Label" also times a step inside one)
 //
 // --mac gives the shell the Mac app's colours (its frame and panels). The system's blur behind the
 // frame does not exist in a browser, so a flat grey stands in for it: judge the wash, not the blur.
