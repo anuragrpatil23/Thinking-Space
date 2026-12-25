@@ -92,7 +92,7 @@ export default function ReadingMarkCardBlock({ mark, inkWith, size = 'row', clas
         {mark.quote && (
           <p className={cn(
             'whitespace-pre-wrap font-serif text-foreground',
-            large ? 'text-xl leading-relaxed sm:text-2xl sm:leading-relaxed' : 'text-title leading-relaxed',
+            large ? 'text-[length:calc(1.25rem*var(--grow-text,1))] leading-relaxed sm:text-[length:calc(1.5rem*var(--grow-text,1))] sm:leading-relaxed' : 'text-title leading-relaxed',
             mark.kind === 'ink' && 'mt-2 text-muted-foreground',
           )}>
             {mark.quote}

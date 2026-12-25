@@ -6,6 +6,7 @@ import { insideBlock, placeNamesBlock, rectsOverlap, wrapLabelLines, type LabelR
 import { projectNamesBlock, spotOfRegionBlock, type ClusterRegionFrame } from '@/components/lego_blocks/units/vaultGraphRegionsBlock'
 import { nodeShownBlock, vaultGraphEmphasisMatch, type VaultGraphViewBlock } from '@/components/lego_blocks/units/vaultGraphViewBlock'
 import { graphColoursBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { readTextGrowthBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 import { nodeRadiusBlock, regionGroupOf } from '@/services/lego_blocks/units/vaultGraphForcesBlock'
 import type { VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
 
@@ -63,7 +64,7 @@ function writeBlock({ ctx, view, scale }: GraphLabelFrameBlock, lines: string[],
 /** `isFocus`: the note under the pointer, whose name is drawn whatever is there. */
 function placeNodeLabel(frame: GraphLabelFrameBlock, placed: LabelRect[], node: VaultGraphNode, alpha: number, isFocus = false): void {
   const { ctx, view, scale, from, to } = frame
-  const fontSize = isFocus ? 12.5 : 11
+  const fontSize = (isFocus ? 12.5 : 11) * readTextGrowthBlock().small
   ctx.font = `${isFocus ? '600 ' : ''}${fontSize}px ui-sans-serif, system-ui, sans-serif`
   const text = truncateTitle(node.title)
   const width = ctx.measureText(text).width / scale
@@ -95,11 +96,12 @@ function drawRegionNames(frame: GraphLabelFrameBlock, placed: LabelRect[], regio
   const trackedCtx = ctx as CanvasRenderingContext2D & { letterSpacing?: string }
   const canTrack = 'letterSpacing' in trackedCtx
   if (canTrack) trackedCtx.letterSpacing = '1.5px'
-  const fontSize = 11.5
+  const grown = readTextGrowthBlock().small
+  const fontSize = 11.5 * grown
   const lineHeight = fontSize * 1.18
   ctx.font = `600 ${fontSize}px ui-sans-serif, system-ui, sans-serif`
   const measure = (text: string) => {
-    const { lines, width } = wrapLabelLines(ctx, text.toUpperCase(), REGION_LABEL_MAX_WIDTH_PX)
+    const { lines, width } = wrapLabelLines(ctx, text.toUpperCase(), REGION_LABEL_MAX_WIDTH_PX * grown)
     return { lines, width: width / scale }
   }
   const seen = regions.filter(({ cx, top, bottom }) => cx > from.x && cx < to.x && bottom > from.y && top < to.y)

@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest'
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { useActivityChartLookBlock } from '@/components/lego_blocks/hooks/shared/useActivityChartLookBlock'
+import { CHART_GUTTER_PX } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { buildEpubReaderCssBlock, DEFAULT_EPUB_READER_PREFS_BLOCK } from '@/services/lego_blocks/units/epubReaderBlock'
-import { easedLineHeightBlock, isShortValueBlock, textGrowthBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
+import { easedLineHeightBlock, isShortValueBlock, setTextGrowthBlock, textGrowthBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 
 describe('textGrowthBlock', () => {
   it('changes nothing at the usual size', () => {
@@ -38,5 +43,21 @@ describe('isShortValueBlock', () => {
   it('knows a count or a per cent from words', () => {
     expect([7, '85%', '68'].every(isShortValueBlock)).toBe(true)
     expect(['Automatic', undefined, null].some(isShortValueBlock)).toBe(false)
+  })
+})
+
+describe('what the style sheet cannot reach', () => {
+  afterEach(() => setTextGrowthBlock(textGrowthBlock(17)))
+  it("a chart's words and the room beside its plot grow together, while it is on the screen", () => {
+    const { result } = renderHook(() => useActivityChartLookBlock())
+    expect(result.current).toMatchObject({ grown: 1, gutter: CHART_GUTTER_PX })
+    act(() => setTextGrowthBlock(textGrowthBlock(53)))
+    expect(result.current).toMatchObject({ grown: 1.35, gutter: CHART_GUTTER_PX * 1.35 })
+  })
+})
+
+describe('themes/text-size.css', () => {
+  it('names no size class in a nested rule, which would stop every @apply of it', () => {
+    expect(readFileSync('src/themes/text-size.css', 'utf8')).not.toMatch(/\.text-(xs|sm|base|lg|\d?xl)\b/)
   })
 })

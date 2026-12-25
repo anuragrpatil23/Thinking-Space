@@ -34,9 +34,18 @@ html:is([data-ltm-text='large'], [data-ltm-text='largest']) {
   }
 
   /* What stands on a control grows as a label does. */
-  .rounded-press {
+  .rounded-press, [data-on-control], :is(input, select).bg-control {
     --type-body: calc(13px * var(--grow-small));
+    --type-title: calc(15px * var(--grow-small));
+    --type-lead: calc(16px * var(--grow-small));
+    --type-section: calc(17px * var(--grow-small));
   }
+  /* The sizes over the named ones: a page's large title on the phone, a figure on a card. By attribute: @apply
+     (the headings of a note) refuses a class that stands in a nested rule. */
+  [class~='text-xl']:not([class*=':text-']) { font-size: calc(1.25rem * var(--grow-title)); }
+  [class~='text-2xl']:not([class*=':text-']) { font-size: calc(1.5rem * var(--grow-title)); }
+  [class~='text-3xl']:not([class*=':text-']) { font-size: calc(1.875rem * var(--grow-title)); }
+  [class~='text-4xl']:not([class*=':text-']) { font-size: calc(2.25rem * (0.5 + 0.5 * var(--grow-title))); }
   /* A row or a control of a fixed height is at least that high. */
   :is(button, a, [role='row']) {
     &:is(.h-7) { height: auto; min-height: 1.75rem; }

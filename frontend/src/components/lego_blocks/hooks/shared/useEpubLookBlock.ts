@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { useTextGrowthBlock } from '@/components/lego_blocks/hooks/shared/useTextGrowthBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { useReaderPaperBlock } from '@/components/lego_blocks/hooks/shared/useReaderChoicesBlock'
 import {
@@ -6,7 +7,7 @@ import {
   writeEpubReaderPrefsBlock,
   type EpubReaderPrefsBlock,
 } from '@/services/lego_blocks/units/epubReaderBlock'
-import { easedLineHeightBlock, readTextGrowthBlock, subscribeTextGrowthBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
+import { easedLineHeightBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 import type { PdfPaperThemeBlock } from '@/services/lego_blocks/units/pdfPaperThemeBlock'
 
 /** How a book is set and on which paper. */
@@ -24,7 +25,7 @@ export function useEpubLookBlock() {
   const { hostRef: themeScopeRef, isDark } = useDarkModeClassBlock<HTMLDivElement>()
   const look: PdfPaperThemeBlock = isDark && paperTheme === 'original' ? 'night' : paperTheme
   // The system's text size on top of the reader's own choice: drawn with, never stored.
-  const growth = useSyncExternalStore(subscribeTextGrowthBlock, readTextGrowthBlock)
+  const growth = useTextGrowthBlock()
   const drawnPrefs = useMemo(() => ({ ...prefs, fontScale: prefs.fontScale * growth.read, lineHeight: easedLineHeightBlock(prefs.lineHeight, growth.ease) }), [prefs, growth])
   return { prefs, drawnPrefs, ease: growth.ease, applyPrefs, paperTheme, setPaperTheme, look, isDark, themeScopeRef }
 }

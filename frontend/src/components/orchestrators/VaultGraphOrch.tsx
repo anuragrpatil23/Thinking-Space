@@ -227,7 +227,7 @@ export default function VaultGraphOrch() {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2">
         <h1 className="text-reading leading-5 font-semibold">{VAULT_GRAPH_NAV_ITEM.label}</h1>
         {data && !empty && <GraphCount data={data} lit={emphasisCount} born={bornCount} shown={visibleBirths.length} />}
-        {!empty && <div className="ml-auto flex min-w-0 flex-wrap items-center gap-1.5">
+        {!empty && <div className="ml-auto flex min-w-0 flex-wrap items-center gap-1.5 large-text:gap-y-4">
           {cardSelection && (
             <ChipBlock
               on

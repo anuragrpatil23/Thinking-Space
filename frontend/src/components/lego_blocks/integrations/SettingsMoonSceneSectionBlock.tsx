@@ -99,7 +99,7 @@ export default function SettingsMoonSceneSectionBlock() {
           )}
         >
           <TextFieldBlock label="Words" value={open.text} autoFocus placeholder="Time to wrap up and rest" onChange={text => moon.onUpdateMoonSceneMessage(open.id, { text: text.slice(0, MESSAGE_MAX_LENGTH) })} />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 largest-text:grid-cols-1">
             <FieldBlock label="From" htmlFor="ltm-moon-from">
               <InputBlock id="ltm-moon-from" type="time" step={60} controlSize="lg" className="w-full" value={open.startTime} onChange={event => moon.onUpdateMoonSceneMessage(open.id, { startTime: event.target.value })} />
             </FieldBlock>

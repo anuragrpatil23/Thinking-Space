@@ -83,11 +83,11 @@ export function NoteSettingsPanelBlock(props: NoteSettingsPanelBlockProps) {
     )
 }
 
-function RowBlock({ label, touch, children }: { label: string; touch?: boolean; children: ReactNode }) {
+function RowBlock({ label, touch, wraps, children }: { label: string; touch?: boolean; /** What it holds has a width of its own: with larger text it goes under the label. */ wraps?: boolean; children: ReactNode }) {
   return (
-    <div className={cn('flex items-center gap-4 rounded-lg px-3', touch ? 'min-h-14' : 'min-h-12')}>
-      <span className={cn('w-16 shrink-0 text-muted-foreground', touch ? 'text-lead leading-6' : 'text-reading leading-5')}>{label}</span>
-      <div className="flex min-w-0 flex-1 items-center">{children}</div>
+    <div className={cn('flex items-center gap-4 rounded-lg px-3', touch ? 'min-h-14' : 'min-h-12', wraps && 'large-text:flex-wrap large-text:gap-y-2 large-text:py-2')}>
+      <span className={cn('w-[calc(4rem*var(--grow-text,1))] shrink-0 text-muted-foreground', touch ? 'text-lead leading-6' : 'text-reading leading-5')}>{label}</span>
+      <div className={cn('flex min-w-0 flex-1 items-center', wraps && 'large-text:min-w-fit')}>{children}</div>
     </div>
   )
 }
@@ -140,7 +140,7 @@ function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () =
           props.touch ? 'min-h-14' : 'min-h-12',
         )}
       >
-        <span className={cn('w-16 shrink-0 text-muted-foreground', textSize)}>Folder</span>
+        <span className={cn('w-[calc(4rem*var(--grow-text,1))] shrink-0 text-muted-foreground', textSize)}>Folder</span>
         <span className="flex min-w-0 flex-1 items-center gap-2.5">
           <span className="ltm-explorer-folder-row contents" data-path={props.folder}>
             <Folder className="ltm-explorer-glyph ltm-explorer-folder-icon h-4 w-4 shrink-0 text-tone-blue-vivid" />
@@ -157,7 +157,7 @@ function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () =
         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
       </button>
 
-      <RowBlock label="Type" touch={props.touch}>
+      <RowBlock label="Type" touch={props.touch} wraps>
         {/* The app's own segmented control, at row scale — a bespoke one here
             was the only switch in the app shaped like it (2026-10-29). */}
         <WorkspaceSegmentedBlock
