@@ -146,3 +146,26 @@ describe('what an answer says', () => {
     expect((await vault.ask(['--text', '--brief', 'organizer.node.get', '--uuid', 'b'])).stdout).toBe('There is no such node.\n')
   })
 })
+
+describe('something put down quickly', () => {
+  it('a thought is a note, with a key of its own', async () => {
+    const vault = await thinkspc.vault({})
+    for (const folder of ['one', 'two']) await vault.ask(['thoughts.create', '--folder_path', folder, '--filename', 'rain', '--content', 'It rained'])
+    expect(await vault.read('one/rain.md')).toContain('key: rain\n')
+    expect(await vault.read('two/rain.md')).toContain('key: rain-2\n')
+  })
+
+  it('the day\'s insights go on in the note they are in', async () => {
+    const vault = await thinkspc.vault({})
+    const [first, second] = [await vault.ask(['daily.log_insight', '--insights', '["One"]']), await vault.ask(['daily.log_insight', '--insights', '["Two"]'])]
+    expect(second.json.data).toMatchObject({ output_path: first.json.data.output_path, was_created: false })
+  })
+
+  it('a todo goes into a day', async () => {
+    const vault = await thinkspc.vault({})
+    expect((await vault.ask(['todos.create', '--folderPath', 'todos', '--date', 'tomorrow', '--items', 'Sow'])).json.error.message).toContain('YYYY-MM-DD')
+    expect((await vault.ask(['todos.create', '--folderPath', 'todos', '--date', '2026-12-25', '--items', '["Sow, then water","Rake"]'])).json.data.items_added).toBe(2)
+    expect(await vault.read('todos/2026-12-25.md')).toContain('- [ ] Sow, then water\n- [ ] Rake')
+    expect((await vault.ask(['todos.toggle', '--filePath', 'todos/2026-12-25.md', '--lineNumber', '400'])).code).toBe(1)
+  })
+})

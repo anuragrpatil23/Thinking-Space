@@ -95,8 +95,7 @@ file run in the order they were asked for (`inOrderBlock`). A new note whose wri
 
 ### Several programs, one note
 
-Comparing with `expected` and putting the new file in place are two steps: the app and each `thinkspc` take turns at
-them (`fileTurnBlock.ts`, 2026-12-25), or two agents both compare before either writes. Test: `fileTurnBlock.test.ts`.
+The app and each `thinkspc` take turns at comparing with `expected` and replacing (`fileTurnBlock.ts`).
 
 ### Two devices, one note
 

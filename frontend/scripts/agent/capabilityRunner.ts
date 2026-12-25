@@ -155,8 +155,8 @@ export async function runCapabilityRunnerCommand(
   }
   // A folder that is not there was an empty vault: "no notes", and a new one made on writing
   if (!statSync(payload.vaultRoot, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`There is no vault at ${payload.vaultRoot}. Which one is meant is said by THINKSPC_VAULT_ROOT, else by the app.`)
-  // Only the hierarchy asks the notes index. A note, a thought, a todo and So Far are files of their own
-  if (!(payload.request.capability in INDEX_CAPABILITIES)) return invokeCapabilityOrch(payload.request, { fs })
+  // Not for who asks the notes index nothing: a note, a todo and So Far are read from their files
+  if (!asksIndex(payload.request.capability)) return invokeCapabilityOrch(payload.request, { fs })
   // The index is kept on disk between two runs, with each
   // note's time and size, so only the notes that changed since are read; without one the whole vault is, once.
   // Never only the project asked for: a parent in another one was not found, and nothing could be kept.
@@ -183,7 +183,10 @@ const INDEX_CAPABILITIES: Record<string, { readOnly: boolean; destructive?: true
 
 /** Whether it writes to the nodes the index holds, so that what is kept of the index has to be kept anew. Not for a
  *  delete: the note stays, and the next command has it again, as the app does. */
-const changesNodes = (capability: string): boolean => !INDEX_CAPABILITIES[capability].readOnly && !INDEX_CAPABILITIES[capability].destructive
+const changesNodes = (capability: string): boolean => INDEX_CAPABILITIES[capability]?.readOnly === false && !INDEX_CAPABILITIES[capability].destructive
+
+/** The hierarchy, and what makes a note whose key nobody else may have or looks for the one of the day. */
+const asksIndex = (capability: string): boolean => capability in INDEX_CAPABILITIES || capability === 'thoughts.create' || capability === 'daily.log_insight'
 
 async function parseInvokePayload(): Promise<InvokePayload> {
   const stdin = await readStdin()

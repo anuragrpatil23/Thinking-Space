@@ -88,7 +88,8 @@ export const CAPTURE_CAPABILITIES: CapabilityAreaBlock<CaptureCapabilityInputs, 
       assertNonEmptyString(input.folder_path, 'folder_path')
       assertNonEmptyString(input.filename, 'filename')
       assertNonEmptyString(input.content, 'content')
-      return await createThought(input)
+      // Without its ending the file was no note: the app and every list pass it over
+      return await createThought({ ...input, filename: /\.md$/i.test(input.filename) ? input.filename : `${input.filename}.md` })
     },
   },
   'daily.log_insight': {
@@ -132,6 +133,7 @@ export const CAPTURE_CAPABILITIES: CapabilityAreaBlock<CaptureCapabilityInputs, 
     run: async input => {
       assertNonEmptyString(input.folderPath, 'folderPath')
       assertNonEmptyString(input.date, 'date')
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new Error(`date is written YYYY-MM-DD, not ${input.date}`)
       return await createTodos(input.folderPath, input.date, input.items)
     },
   },
