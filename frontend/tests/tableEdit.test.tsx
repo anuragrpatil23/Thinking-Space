@@ -51,8 +51,9 @@ const pick = (line: number, column: number) => { fireEvent.pointerDown(cell(line
 const paste = (text: string) => fireEvent.paste(box(), { clipboardData: { getData: () => text } })
 const undo = (extra = {}) => act(async () => { fireEvent.keyDown(box(), { key: 'z', metaKey: true, ...extra }) })
 const said = () => [...document.querySelectorAll('[role="status"]')].map(one => one.textContent).join('')
+const editor = () => document.querySelector<HTMLInputElement>('.ltm-table-editor')!
 const type = (words: string, key = 'Enter') => {
-  const field = document.querySelector<HTMLInputElement>('.ltm-table-editor')!
+  const field = editor()
   fireEvent.change(field, { target: { value: words } })
   fireEvent.keyDown(field, { key })
 }
@@ -197,6 +198,24 @@ describe('pasting and taking back', () => {
     expect(cell(0, 3).textContent).toBe('4.5 kg')
     await undo()
     expect(said()).toContain('Nothing to undo')
+  })
+
+  it('keeps what was typed when the page goes away under it', () => {
+    const { unmount } = render(<Garden />)
+    fireEvent.doubleClick(cell(0, 3))
+    fireEvent.change(editor(), { target: { value: '7' } })
+    unmount()
+    expect(saved).toHaveBeenLastCalledWith([{ row: PLANTS[0], values: { kg: 7 } }])
+  })
+
+  it('goes with its row when a row comes in above it meanwhile', () => {
+    render(<Garden />)
+    fireEvent.doubleClick(cell(1, 3))
+    fireEvent.change(editor(), { target: { value: '7' } })
+    act(() => change(rows => [{ id: 'n', name: 'New', bed: 'north', sown: null, kg: 1, note: '' }, ...rows]))
+    expect(editor().value).toBe('7')
+    fireEvent.keyDown(editor(), { key: 'Enter' })
+    expect(saved).toHaveBeenLastCalledWith([{ row: PLANTS[1], values: { kg: 7 } }])
   })
 
   it('keeps the selection on its row when the change moves it', () => {
