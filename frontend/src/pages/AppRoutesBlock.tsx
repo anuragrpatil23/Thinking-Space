@@ -2,7 +2,7 @@ import { startAtPageBlock } from '@/components/lego_blocks/units/windowPartsBloc
 import { Suspense, memo, useEffect, useMemo, type CSSProperties, type MutableRefObject } from 'react'
 import KeptPlacesBlock from '@/components/lego_blocks/units/KeptPlacesBlock'
 import { KEPT_PLACES_BUDGET_BLOCK, keptPlaceKeyBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
-import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 import { UnknownAddressBlock } from '@/components/lego_blocks/units/UnknownAddressBlock'
@@ -173,7 +173,7 @@ export default function AppRoutesBlock({
           )
         })}
         <KeptPlacesBlock
-          budget={isCapacitorNative() ? KEPT_PLACES_BUDGET_BLOCK.ios : KEPT_PLACES_BUDGET_BLOCK.desktop}
+          budget={isCapacitorNative() ? KEPT_PLACES_BUDGET_BLOCK.ios : isElectron() ? KEPT_PLACES_BUDGET_BLOCK.mac : KEPT_PLACES_BUDGET_BLOCK.browser}
           alwaysKept={ALWAYS_KEPT_TABS}
           homeIsCanvas={homeIsCanvas}
           showRoutes={!usesPersistentRouteSurface}

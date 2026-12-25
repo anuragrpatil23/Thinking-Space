@@ -6,7 +6,7 @@
 // The iPhone has no such reading (memory, battery, and files iCloud would have to fetch):
 // there a note is put right when it changes, or with "Rebuild the search index" in Settings.
 
-import { getPlatformName, getVaultFS, type VaultEntry, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCapacitorNative, getVaultFS, type VaultEntry, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   applyFileIndexChanges,
   bulkDeleteNodesByPaths,
@@ -38,8 +38,7 @@ const wait = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, 
 
 /** Begin once the visit's first sync has ended. Answers with what stops it. */
 export function startReadingNotesOnceOrch(): () => void {
-  // By name: the Mac app runs on Capacitor too, and isCapacitorNative() is true there.
-  if (['ios', 'android'].includes(getPlatformName()) || getNotesReadUpTo() === null) return () => undefined
+  if (isCapacitorNative() || getNotesReadUpTo() === null) return () => undefined
   const { startAfterMs, restMs } = pace()
   let stopped = false
   const timer = setTimeout(() => {

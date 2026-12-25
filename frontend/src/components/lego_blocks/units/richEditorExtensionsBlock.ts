@@ -13,7 +13,7 @@ import { createMarkdownInlineImageExtensionBlock } from '@/components/lego_block
 import { createMarkdownSyntaxHidingExtensionBlock } from '@/components/lego_blocks/units/markdownSyntaxHidingExtensionBlock'
 import { createMarkdownTaskCheckboxExtensionBlock } from '@/components/lego_blocks/units/markdownTaskCheckboxExtensionBlock'
 import { pastePictureBlock } from '@/components/lego_blocks/units/pastePictureBlock'
-import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { readMarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
 
 /** For Markdown only. The settings are read at each pass, so changing one shows at once. */
@@ -70,9 +70,9 @@ export function editorPointerAndPasteBlock({ currentPathRef, onOpenWikilinkRef, 
       void pastePictureBlock(picture, view, currentPathRef.current ?? '')
       return true
     },
-    // On the iPad, from another app beside this one. The Mac's note does not take files yet.
+    // From another app beside this one, or the Finder. The web app takes text only
     drop(event, view) {
-      const files = isCapacitorNative() ? droppedFilesBlock(event.dataTransfer) : []
+      const files = isCapacitorNative() || isElectron() ? droppedFilesBlock(event.dataTransfer) : []
       if (files.length === 0) return false
       event.preventDefault()
       const at = view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? view.state.selection.main.head
