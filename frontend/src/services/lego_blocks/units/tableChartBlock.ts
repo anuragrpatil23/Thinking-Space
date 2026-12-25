@@ -5,7 +5,8 @@ import { isTableMoneyBlock, tableDecimalsBlock, tidyTableSumBlock } from '@/serv
 // be added up, and the sums themselves. One pass over the rows per change, so
 // 100,000 rows are summed as fast as they can be read (DataTableChartBlock).
 
-export type TableChartKindBlock = 'stack' | 'side' | 'share' | 'line' | 'area'
+/** `many`: the lines of the split, each in its own small chart. `dots` and `spread` draw the rows themselves, not their sums. */
+export type TableChartKindBlock = 'stack' | 'side' | 'share' | 'line' | 'area' | 'many' | 'dots' | 'spread'
 
 /** A column that divides the rows: a bed, a status, the month of a day. */
 export interface TableChartFieldBlock<T> {
@@ -242,20 +243,28 @@ export function isInTableChartBarBlock<T>(row: T, bar: TableChartBarBlock, x: Ar
   return !off.has(series.some(one => one.key === value) ? value : OTHERS)
 }
 
+/** Fewer values than this have no shape. */
+const FEW_ROWS = 12
+/** More dots than this are a smear, and slow. */
+const MOST_DOTS = 2000
+
 /** Why a way of drawing makes no sense with the other choices, in words; `null` when it does. */
-export function whyNotTableChartBlock(kind: TableChartKindBlock, { choice, isTime, hasNegative }: { choice: TableChartChoiceBlock; isTime: boolean; hasNegative: boolean }): string | null {
-  if ((kind === 'line' || kind === 'area') && !isTime) return 'Choose only a date for the X axis'
-  if ((kind === 'share' || kind === 'side') && !choice.split) return 'Choose a colour split first'
-  if (choice.how === 'average' && choice.split && kind !== 'side' && kind !== 'line') return 'Averages do not add up'
+export function whyNotTableChartBlock(kind: TableChartKindBlock, { choice, isTime, hasNegative, rows = FEW_ROWS }: { choice: TableChartChoiceBlock; isTime: boolean; hasNegative: boolean; /** How many there are to draw. */ rows?: number }): string | null {
+  const isAmounts = !choice.y.includes(TABLE_CHART_COUNT_BLOCK)
+  if (kind === 'dots') return choice.y.length !== 2 || !isAmounts ? 'Choose two amounts for the Y axis' : rows < 3 ? 'Needs three rows or more' : rows > MOST_DOTS ? `Too many rows for dots: filter to ${MOST_DOTS.toLocaleString('en-US')} or fewer` : null
+  if (kind === 'spread') return choice.y.length !== 1 || !isAmounts ? 'Choose one amount for the Y axis' : rows < FEW_ROWS ? `Needs ${FEW_ROWS} rows or more` : null
+  if ((kind === 'line' || kind === 'area' || kind === 'many') && !isTime) return 'Choose only a date for the X axis'
+  if ((kind === 'share' || kind === 'side' || kind === 'many') && !choice.split) return 'Choose a colour split first'
+  if (choice.how === 'average' && choice.split && kind !== 'side' && kind !== 'line' && kind !== 'many') return 'Averages do not add up'
   if ((kind === 'share' || kind === 'area') && hasNegative) return 'Some amounts are below zero'
   return null
 }
 
 /** The choices with a way of drawing that fits them: the one chosen, else the nearest. */
-export function settledTableChartBlock(choice: TableChartChoiceBlock, isTime: boolean, hasNegative: boolean): TableChartChoiceBlock {
-  const fits = (kind: TableChartKindBlock) => whyNotTableChartBlock(kind, { choice, isTime, hasNegative }) === null
+export function settledTableChartBlock(choice: TableChartChoiceBlock, isTime: boolean, hasNegative: boolean, rows?: number): TableChartChoiceBlock {
+  const fits = (kind: TableChartKindBlock) => whyNotTableChartBlock(kind, { choice, isTime, hasNegative, rows }) === null
   if (fits(choice.kind)) return choice
-  return { ...choice, kind: (choice.kind === 'area' && fits('line') ? 'line' : (['stack', 'side'] as const).find(fits)) ?? 'stack' }
+  return { ...choice, kind: ((choice.kind === 'area' || choice.kind === 'many') && fits('line') ? 'line' : (['stack', 'side'] as const).find(fits)) ?? 'stack' }
 }
 
 /** Longer than this on average, a column's values are sentences, not kinds of something. */

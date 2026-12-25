@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { ScienceChartBlock } from '@/components/lego_blocks/units/ui/ScienceChartBlock'
+import { TableChartRowPlotsBlock } from '@/components/lego_blocks/units/ui/TableChartRowPlotsBlock'
 import type { ScienceTimeLineBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartPieceLineBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import { chartFineDecimalsBlock } from '@/services/lego_blocks/units/chartScaleBlock'
@@ -19,6 +20,9 @@ import {
 
 /** All a table's chart is drawn from. */
 export interface TableChartDrawnBlock<T> {
+  rows: readonly T[]
+  /** The column that names a row. */
+  name?: TableChartFieldBlock<T>
   x: Array<TableChartFieldBlock<T>>
   y: Array<TableChartMeasureBlock<T>>
   split: TableChartFieldBlock<T> | null
@@ -34,6 +38,8 @@ export interface TableChartDrawnBlock<T> {
   spare: number
   labelOf: (bar: TableChartBarBlock) => string
   showRows: (bar: TableChartBarBlock) => void
+  showRow: (row: T, label: string) => void
+  axisWords: (value: number) => string
   rowWord: string
   /** The bar of the others was pressed: all of them. */
   showAll: () => void
@@ -62,7 +68,7 @@ function BarFacts<T>({ chart, bar, measure, at }: { chart: TableChartDrawnBlock<
   )
 }
 
-const axisWords = (value: number) => value.toLocaleString(undefined, { notation: Math.abs(value) >= 10_000 ? 'compact' : 'standard', maximumFractionDigits: chartFineDecimalsBlock(value, Math.abs(value) < 100 ? 2 : 1) })
+export const tableChartAxisWordsBlock = (value: number) => value.toLocaleString(undefined, { notation: Math.abs(value) >= 10_000 ? 'compact' : 'standard', maximumFractionDigits: chartFineDecimalsBlock(value, Math.abs(value) < 100 ? 2 : 1) })
 
 const monthAt = (month: string) => Date.parse(`${month}-01T12:00:00Z`)
 const monthOf = (at: number) => new Date(at).toISOString().slice(0, 7)
@@ -104,7 +110,7 @@ function TimePlot<T>({ chart, measure, at, tall }: { chart: TableChartDrawnBlock
         kind="time"
         className={at > 0 ? 'mt-5' : 'mt-3'}
         title={measure.name}
-        y={{ name: y.length > 1 ? measure.name : '', range: ends, format: axisWords }}
+        y={{ name: y.length > 1 ? measure.name : '', range: ends, format: tableChartAxisWordsBlock }}
         lines={lines}
         tall={tall}
         lit={lit}
@@ -138,7 +144,7 @@ function BarsPlot<T>({ chart, measure, at, tall }: { chart: TableChartDrawnBlock
       bare
       kind="bars"
       className={at > 0 ? 'mt-5' : 'mt-3'}
-      measure={{ name: measure.name, format: axisWords, isWhole: isWhole[at] }}
+      measure={{ name: measure.name, format: tableChartAxisWordsBlock, isWhole: isWhole[at] }}
       say={measure.say}
       series={colours}
       rows={rows}
@@ -156,6 +162,7 @@ function BarsPlot<T>({ chart, measure, at, tall }: { chart: TableChartDrawnBlock
 /** The plots, one for each amount. */
 export function TableChartPlotsBlock<T>({ chart }: { chart: TableChartDrawnBlock<T> }) {
   const { y, choice, isNarrow, spare } = chart
+  if (choice.kind === 'many' || choice.kind === 'dots' || choice.kind === 'spread') return <TableChartRowPlotsBlock chart={chart} />
   const isBars = choice.kind !== 'line' && choice.kind !== 'area'
   const plotHeight = (y.length === 1 ? (isNarrow ? 260 : 400) : y.length === 2 ? (isNarrow ? 180 : 220) : 150) + Math.floor(spare / y.length)
   return <>{y.map((measure, at) => (isBars ? <BarsPlot key={measure.key} chart={chart} measure={measure} at={at} tall={Math.max(110, plotHeight - 80)} /> : <TimePlot key={measure.key} chart={chart} measure={measure} at={at} tall={plotHeight} />))}</>
