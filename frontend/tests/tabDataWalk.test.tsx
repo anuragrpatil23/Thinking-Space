@@ -141,9 +141,21 @@ async function walk(seed: number) {
     if (isRough) await new Promise(done => setTimeout(done, Math.floor(chance() ** 3 * 400)))
   }
   const failing = (what: string, often: number) => { if (isRough && chance() < often) throw new Error(`the disk is busy (${what})`) }
+  // Every seventh walk: a write is in the file, and reading it back fails, once or for a while.
+  const isHardToCheck = seed % 7 === 0
+  const unchecked = new Map<string, number>()
+  let isLeftUnread = false
+  const later = randomOf(seed + 0.75)
   const { read, write, list, stat, exists, listFileStats } = fs
+  const failBack = (path: string) => {
+    const left = unchecked.get(path) ?? 0
+    if (left === 0 || !isRough) return
+    unchecked.set(path, left - 1)
+    isLeftUnread = true
+    throw new Error('the disk is busy (read back)')
+  }
   const badRead = isAlone ? 0 : 0.04
-  fs.read = async (path) => { await rough(); failing('read', badRead); const text = await read(path); await rough(); return text }
+  fs.read = async (path) => { await rough(); failing('read', badRead); failBack(path); const text = await read(path); await rough(); return text }
   fs.list = async (path) => { await rough(); failing('list', badRead); const all = await list(path); await rough(); return all }
   fs.stat = async (path) => { await rough(); failing('stat', badRead); return stat(path) }
   fs.exists = async (path) => { await rough(); return exists(path) }
@@ -155,6 +167,7 @@ async function walk(seed: number) {
     if (typeof options?.expected === 'string' && before !== options.expected) throw new VaultFileChangedError(path, before === undefined)
     await write(path, text, options)
     lookAt(path, before, text)
+    if (isHardToCheck && later() < 0.3) unchecked.set(path, later() < 0.6 ? 1 : 5)
     await rough()
   }
   const { delete: remove } = fs
@@ -179,7 +192,11 @@ async function walk(seed: number) {
   const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
   await pass(3000)
 
-  const saved = (isSaved: boolean, places: string[]) => { if (isSaved) for (const place of places) if (!landed.has(place)) wrong(`"saved" was said of ${place}, which never came into the file`) }
+  const saved = (isSaved: boolean, places: string[]) => {
+    // Alone nobody else can have been in the way
+    if (!isSaved && isAlone) for (const place of places) if (landed.has(place)) wrong(`"not saved" was said of ${place}, which is in the file`)
+    if (isSaved) for (const place of places) if (!landed.has(place)) wrong(`"saved" was said of ${place}, which never came into the file`)
+  }
   let words = 0
   const word = () => `w${words += 1}`
   /** Every added tag that was said to be saved. Alone nobody else writes, so none may go. */
@@ -212,6 +229,9 @@ async function walk(seed: number) {
     })
     return `${item.id} ${JSON.stringify(patch)}`
   }
+  // With a row of the phone's in it by then, the file read back is another one: that stays an error.
+  let phoned = 0
+  const saidNot = (value: string, before: number) => { if (phoned === before && [...files].some(([path, text]) => !path.includes('/_removed/') && new RegExp(`\\b${value}\\b`).test(text))) wrong(`"could not add" was said of ${value}, which is there: adding it again makes two`) }
   const lastUndo = (page: ReturnType<typeof open>) => { const notice = getTabNoticesBlock().filter(({ action }) => action?.label === 'Undo').slice(-1)[0]; if (notice) page.undos.push(notice.action!.run) }
 
   const take = (step: typeof STEPS[number], page: ReturnType<typeof open>): string => {
@@ -252,12 +272,13 @@ async function walk(seed: number) {
       case 'add record': case 'add row': case 'add entry': {
         const value = word()
         added.add(value)
+        const before = phoned
         if (step === 'add entry') {
           const place = ask(diary.path, 'text', `${value}.`, page.page)
           void now.journal.append(`${value}.`).then(isSaved => saved(isSaved, [place]))
         } else if (step === 'add row') {
-          void now.log.append({ note: value }).then((row) => { if (row && !files.get(water.path)!.includes(value) && !removals.has(`${water.path}#${row.id}`)) wrong(`the added row ${value} is not in the file`) })
-        } else void now.records.add({ title: `Bed ${value}`, note: value }).then((record) => { if (record && !files.has(record.path) && !removals.has(record.path)) wrong(`the added record ${value} is not in the file`) })
+          void now.log.append({ note: value }).then((row) => { if (row && !files.get(water.path)!.includes(value) && !removals.has(`${water.path}#${row.id}`)) wrong(`the added row ${value} is not in the file`); if (!row) saidNot(value, before) })
+        } else void now.records.add({ title: `Bed ${value}`, note: value }).then((record) => { if (record && !files.has(record.path) && !removals.has(record.path)) wrong(`the added record ${value} is not in the file`); if (!record) saidNot(value, before) })
         return value
       }
       case 'remove record': case 'remove row': {
@@ -284,6 +305,7 @@ async function walk(seed: number) {
         else { next = /^phone: .*$/m.test(text) ? text.replace(/^phone: .*$/m, `phone: ${value}`) : text.replace('---\n', `---\nphone: ${value}\n`); ask(path, 'phone', JSON.stringify(value), -1) }
         // The phone's own value may never come back once a newer one is there, nor be taken out.
         void write(path, next)
+        phoned += 1
         return `${path} ${value}`
       }
       case 'behind': page.show(false); return ''
@@ -320,7 +342,7 @@ async function walk(seed: number) {
       await act(async () => { void page.result.current[kind as 'records' | 'things'].update(id, {}); await vi.advanceTimersByTimeAsync(100) })
     }
     if (page.typed !== null) await act(async () => { page.result.current.draft[1](page.result.current.draft[0]); await vi.advanceTimersByTimeAsync(1000) })
-    if (!isAlone) await act(async () => { page.show(true); window.dispatchEvent(new Event('focus')); await vi.advanceTimersByTimeAsync(1000) })
+    if (!isAlone || isLeftUnread) await act(async () => { page.show(true); window.dispatchEvent(new Event('focus')); await vi.advanceTimersByTimeAsync(1000) })
   }
   await pass(1000)
   const isIn = <T,>(value: Promise<T>) => act(async () => { let done!: T; void value.then((it) => { done = it }); await vi.advanceTimersByTimeAsync(1000); return done })
@@ -366,8 +388,8 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); resetVaul
 
 const { TAB_WALK_SEED: one, TAB_WALK_SEEDS: many } = process.env
 // Those that caught what is mended by now: a record or a row put back by an older read, an older change over a newer one,
-// a draft that saved nothing more. And a few that caught nothing.
-const CAUGHT = [27, 111, 180, 354, 408, 449, 465, 474, 1, 2, 3, 4]
+// a draft that saved nothing more, "not saved" of what was in the file. And a few that caught nothing.
+const CAUGHT = [27, 111, 180, 354, 408, 449, 465, 474, 42, 420, 2, 3]
 const seeds = one ? [Number(one)] : many ? Array.from({ length: Number(many) }, (_, at) => at + 1) : CAUGHT
 
 it('is all there after any walk', async () => {

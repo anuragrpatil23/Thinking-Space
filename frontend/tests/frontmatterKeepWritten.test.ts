@@ -45,3 +45,18 @@ it.each([
   expect(kept).toContain(holds)
   expect(kept).toMatch(/\n---\n\nBody\n$/)
 })
+
+it('a note from Windows keeps its line ends, and a comment stays beside a value that changed', async () => {
+  const plants = defineTabCollectionOrch({ tab: 'garden', name: 'plants', fields: { note: tabField.text(), count: tabField.number(), tags: tabField.list() } })
+  const path = `${plants.folder}/one.md`
+  const vault = createMemoryVaultFsBlock({ [path]: '---\n# mine\ntitle: One # its first name\nnote: "a # b"   # said by a friend\ncount: 1 # in the bed\ntags: [a] # all\n---\n\nWords\nmore\n'.replace(/\n/g, '\r\n') })
+  resetTabDataCachesOrch()
+  setVaultFSInstance(vault.fs)
+  const saved = await updateTabRecordOrch(plants, 'one', { note: 'c', count: 2, tags: ['a', 'b'] })
+  const text = vault.files.get(path)!
+  expect(text.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/)
+  for (const line of ['# mine', 'title: One # its first name', 'note: c   # said by a friend', 'count: 2 # in the bed', 'tags: # all', '  - b', 'Words', 'more']) expect(text.split('\r\n')).toContain(line)
+  expect([saved.note, saved.count, saved.tags]).toEqual(['c', 2, ['a', 'b']])
+  // And it is read as it was saved
+  expect((await updateTabRecordOrch(plants, 'one', {})).tags).toEqual(['a', 'b'])
+})

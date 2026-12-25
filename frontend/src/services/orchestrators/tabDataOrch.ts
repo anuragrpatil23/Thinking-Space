@@ -20,6 +20,7 @@ import {
   type TabRecordBlock,
   type TabValuesBlock,
 } from '@/services/lego_blocks/units/tabRecordCodecBlock'
+import { writeCheckedBlock } from '@/services/lego_blocks/integrations/writeCheckedBlock'
 import { keepWrittenFrontmatterBlock } from '@/services/lego_blocks/units/frontmatterKeepWrittenBlock'
 import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { announceTabWriteBlock, inTurnBlock, onTabWriteBlock, resetTabWriteTurnsBlock } from '@/services/lego_blocks/units/tabWritesBlock'
@@ -94,13 +95,6 @@ async function ensureFolder(path: string): Promise<void> {
   madeFolders.add(path)
 }
 
-/** `was`: the text the new one was made from, null for a new file. Over anything else nothing is written, and it throws a VaultFileChangedError. */
-async function writeVerified(path: string, text: string, was: string | null): Promise<void> {
-  const fs = getVaultFS()
-  await fs.write(path, text, { expected: was })
-  if ((await fs.read(path)) !== text) throw new Error(`"${path}" did not save correctly.`)
-}
-
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 const unreadError = (what: string, error: unknown) => new Error(`The ${what} cannot be read, so nothing was changed (${reasonOf(error)}).`)
 
@@ -114,7 +108,7 @@ async function rewriteFile(what: string, path: string, change: (now: string | nu
     await ensureFolder(path.split('/').slice(0, -1).join('/'))
     await untilWritten(path, async () => {
       const now = await readIfThereBlock(getVaultFS(), path).catch((error: unknown) => { throw unreadError(what, error) })
-      await writeVerified(path, change(now), now)
+      await writeCheckedBlock(path, change(now), now)
     })
   })
 }
@@ -270,7 +264,7 @@ export async function addTabRecordOrch<F extends TabFieldsBlock>(
   const path = recordPath(collection, id)
   if (collection.layout === 'folder') await ensureFolder(`${collection.folder}/${id}`)
   const record = { ...fieldValues, id, title, body: values.body ?? '', path, created: now, updated: now, setAside: false, extra: {} } as TabRecordBlock<F>
-  await inTurnBlock(path, () => writeVerified(path, encodeTabRecordBlock({ fields: collection.fields, marker: markerOf(collection), record }), null))
+  await inTurnBlock(path, () => writeCheckedBlock(path, encodeTabRecordBlock({ fields: collection.fields, marker: markerOf(collection), record }), null))
   recordFileCache.delete(path)
   announceTabWriteBlock(collection.tab)
   return record
@@ -315,7 +309,7 @@ export async function updateTabRecordOrch<F extends TabFieldsBlock>(
     merged.updated = new Date().toISOString()
     if (!merged.created) merged.created = merged.updated
     const record = merged as TabRecordBlock<F>
-    await writeVerified(path, keepWrittenFrontmatterBlock(was, encodeTabRecordBlock({
+    await writeCheckedBlock(path, keepWrittenFrontmatterBlock(was, encodeTabRecordBlock({
       fields: collection.fields,
       marker: markerOf(collection),
       record,
@@ -334,14 +328,20 @@ export interface TabRemovalBlock<T> {
   restore: () => Promise<T>
 }
 
-async function moveFile(from: string, to: string): Promise<void> {
+/** `keepsBoth`: with a copy that could not be checked the original is only left where it is. Else that is an error. */
+async function moveFile(from: string, to: string, keepsBoth = false): Promise<void> {
   const fs = getVaultFS()
   // One left there by a move that was cut off is written over
-  await untilWritten(to, async () => {
+  const isChecked = await untilWritten(to, async () => {
     const text = await fs.read(from)
-    await writeVerified(to, text, await readIfThereBlock(fs, to))
-    if (await fs.read(from) !== text) throw new VaultFileChangedError(from)
+    const isRight = await writeCheckedBlock(to, text, await readIfThereBlock(fs, to))
+    if (isRight && await fs.read(from) !== text) throw new VaultFileChangedError(from)
+    return isRight
   })
+  if (!isChecked) {
+    if (keepsBoth) return
+    throw new Error('Its copy could not be read back, so it was left where it is.')
+  }
   await fs.delete(from)
 }
 
@@ -364,7 +364,7 @@ export async function removeTabRecordOrch<F extends TabFieldsBlock>(
   announceTabWriteBlock(collection.tab)
   return {
     restore: async () => {
-      await inTurnBlock(path, () => moveFile(removedPath, path))
+      await inTurnBlock(path, () => moveFile(removedPath, path, true))
       recordFileCache.delete(path)
       announceTabWriteBlock(collection.tab)
       const fs = getVaultFS()
@@ -646,7 +646,7 @@ export async function setTabThingAsideOrch<F extends TabFieldsBlock>(things: Tab
     }
     const record = { ...decoded.record, setAside: aside, updated: new Date().toISOString() }
     const { set_aside: _dropped, ...kept } = decoded.frontmatter
-    await writeVerified(path, keepWrittenFrontmatterBlock(was, encodeTabRecordBlock({ fields: things.fields, marker: markerOf(things), record, previousFrontmatter: kept })), was)
+    await writeCheckedBlock(path, keepWrittenFrontmatterBlock(was, encodeTabRecordBlock({ fields: things.fields, marker: markerOf(things), record, previousFrontmatter: kept })), was)
     return record
   }))
   announceTabWriteBlock(things.tab)
