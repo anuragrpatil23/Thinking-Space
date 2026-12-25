@@ -13,6 +13,7 @@ import {
   fieldNameProblemBlock,
   isTabNameBlock,
   isTabRecordIdBlock,
+  slugifyTabTitleBlock,
   type TabFieldNamesBlock,
   type TabFieldsBlock,
   type TabRecordBlock,
@@ -189,6 +190,11 @@ export async function loadTabRecordsOrch<F extends TabFieldsBlock>(collection: T
       } catch (error) {
         unreadable.push({ path, reason: reasonOf(error) })
       }
+    }))
+    // One named by hand has its note all the same: said, or it would seem never to have been written.
+    await Promise.all(listed.folders.filter(name => !isTabRecordIdBlock(name) && !name.startsWith('_') && !name.startsWith('.')).map(async (name) => {
+      const path = `${collection.folder}/${name}/${name}.md`
+      if (await fs.exists(path).catch(() => false)) unreadable.push({ path, reason: `Its folder and its note need a name of lowercase letters, digits and dashes, such as "${slugifyTabTitleBlock(name)}".` })
     }))
     records.sort((a, b) => a.title.localeCompare(b.title))
     unreadable.sort((a, b) => a.path.localeCompare(b.path))

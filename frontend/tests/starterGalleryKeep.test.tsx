@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { toTabDayBlock } from '@/kit/UIKit'
 import { act, cleanup, configure, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
@@ -40,8 +41,9 @@ it('keeps what arrives, tells two that say the same, and files one away whole', 
   expect(await screen.findByText('Ferry, 12.50')).toBeTruthy()
 
   await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'File' })[0]) })
-  expect(await screen.findByText('1 file filed.')).toBeTruthy()
-  expect(await vault.fs.exists(`${FOLDER}/filed/a-ferry.txt`)).toBe(true)
+  const month = toTabDayBlock().slice(0, 7)
+  expect(await screen.findByText(`Filed, by month: ${month}.`)).toBeTruthy()
+  expect(await vault.fs.exists(`${FOLDER}/filed/${month}/a-ferry.txt`)).toBe(true)
   expect(await vault.fs.exists(`${FOLDER}/inbox/a-ferry.txt`)).toBe(false)
 })
 

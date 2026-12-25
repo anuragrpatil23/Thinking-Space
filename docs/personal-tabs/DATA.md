@@ -2,11 +2,11 @@
 
 A tab keeps what the person gives it as **plain files in their vault**. Never in browser storage, never in the tab's code folder.
 
-Why: the files sync to every device, outlive the tab, open in Obsidian, show up in search, and can be read and written by the person's agents. The tab is one way of looking at the files, not their owner.
+Why: the files sync to every device, outlive the tab, open in Obsidian, are found by search, and agents read and write them. The tab is one way of looking at them.
 
 ## Two ways that work, and when each helps
 
-The structure is the real decision; the code follows from it. Two tabs built before the kit do it in two ways, both right.
+The structure is the real decision. Two tabs built before the kit do it in two ways, both right.
 
 ### A folder per thing
 
@@ -240,7 +240,7 @@ export default definePersonalTabBlock({
 
 ## Bringing existing data in
 
-When the person has the data somewhere else (a spreadsheet, an export, an artifact), write the files directly in the shapes above, into their vault, rather than building an import screen. For records, one `.md` per item with at least `title:` in its frontmatter; the tab fills in `id`, `created` and `updated` the first time it saves each one. For a thing, a folder holding a note of the same name. For a log, a CSV whose first column is `id` with a unique value per row. Show the person first what you will write, and where.
+When the person has the data somewhere else (a spreadsheet, an export, an artifact), write the files directly in the shapes above, into their vault, rather than building an import screen. For records, one `.md` per item with at least `title:` in its frontmatter; the tab fills in `id`, `created` and `updated` the first time it saves each one. For a thing, a folder holding a note of the same name, in lowercase letters, digits and dashes (`boston-fern/boston-fern.md`). For a log, a CSV whose first column is `id` with a unique value per row. Show the person first what you will write, and where.
 
 When you cannot reach their vault (you work on another computer, or were told to leave it alone), the tab takes the file in itself, once: a `FileDropBlock` in the empty state of the page the things belong to, whose `onSaved` reads the file (`readTabVaultTextOrch`, `readTabSheetOrch`) and adds what is not there yet. In the hand-over, say which file to drop, and where. Never write their data into the tab's code.
 

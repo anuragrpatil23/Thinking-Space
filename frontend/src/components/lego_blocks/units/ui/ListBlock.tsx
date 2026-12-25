@@ -49,6 +49,7 @@ export function ListRowBlock({
   expanded,
   selected,
   done,
+  ticks = false,
   className,
 }: {
   leading?: ReactNode
@@ -64,6 +65,8 @@ export function ListRowBlock({
   selected?: boolean
   /** Struck through and dimmed, for a finished item. */
   done?: boolean
+  /** A press ticks it off, as its CheckboxBlock does, and leads nowhere: no chevron. */
+  ticks?: boolean
   className?: string
 }) {
   const body = (
@@ -89,7 +92,7 @@ export function ListRowBlock({
         >
           {expanded !== undefined && <ChevronRight className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-90')} />}
           {body}
-          {!trailing && expanded === undefined && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" />}
+          {!trailing && !ticks && expanded === undefined && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" />}
         </button>
       ) : body}
       {trailing && <div className="flex shrink-0 items-center gap-1.5">{trailing}</div>}

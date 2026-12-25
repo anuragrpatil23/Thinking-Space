@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Columns2, ListChecks, Trophy } from 'lucide-react'
 import { InitialMarkBlock, TabWorkspaceBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock } from '@/kit/UIKit'
-import { useTabSettingsBlock, useTabThingsBlock } from '@/kit/DataKit'
+import { changedValuesBlock, useTabSettingsBlock, useTabThingsBlock } from '@/kit/DataKit'
 import AsideDialogBlock from './AsideDialogBlock'
 import BestPageBlock from './BestPageBlock'
 import ComparePageBlock from './ComparePageBlock'
@@ -104,7 +104,7 @@ export default function LaptopsTabOrch() {
           onClose={() => setEditing(null)}
           onSave={async (values) => {
             if (editing !== 'new') {
-              await shop.update(editing.id, values)
+              await shop.update(editing.id, changedValuesBlock(editing, values))
               setEditing(null)
               return
             }

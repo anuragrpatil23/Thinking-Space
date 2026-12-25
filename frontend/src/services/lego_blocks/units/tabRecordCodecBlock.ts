@@ -143,8 +143,9 @@ export function coerceTabFieldBlock<T>(field: TabFieldBlock<T>, raw: unknown): T
     }
     case 'boolean':
       if (typeof raw === 'boolean') return raw as unknown as T
-      if (raw === 'true' || raw === 'yes') return true as unknown as T
-      if (raw === 'false' || raw === 'no') return false as unknown as T
+      // Excel and Numbers write TRUE.
+      if (typeof raw === 'string' && /^(true|yes)$/i.test(raw)) return true as unknown as T
+      if (typeof raw === 'string' && /^(false|no)$/i.test(raw)) return false as unknown as T
       return fallback()
     case 'date':
       if (raw === null) return null as unknown as T
