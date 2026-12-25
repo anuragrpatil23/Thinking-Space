@@ -4,10 +4,10 @@
 // walk is in `lostWords` and `otherOnScreen`. More of them: WALKS=300 npx vitest run tests/savingWalk.test.tsx (FROM=1000 starts there).
 // A failure prints its seed and the fewest steps that still fail. The index (a real IndexedDB, on the real clock) is not
 // under the seed: a failure in a rename may need the walks before it (the same FROM), or more than one try.
-// Known and left (2026-12-25), each once in some 2,000 walks, with the page drawn late:
-// - a word typed in the moment a refresh fails on a note that is being renamed is lost (seed 6612, from 5001);
-// - what another writes as New Note is renamed shows only at the next save, which joins the two (seed 5077);
-// - Edit on a table just after a Save that clashed hides the choice until the next Save, which offers it (seed 21071).
+// Each walk of FOUND once lost a word or hid one (2026-12-25), with the page drawn late: a failed refresh took the text away
+// under a word just typed (6612); another's write was not shown when it came during a rename (5077), a save or a read
+// (22430, 40278, 41481) or while New Note opened (61444); Save pressed twice made a clash
+// over nothing (21071); a read after a change joined one from before it (80808, 81495).
 //
 // See docs/contracts/DURABILITY.md.
 
@@ -283,9 +283,11 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks() })
 
 const FROM = Number(process.env.FROM ?? 1)
 const WALKS = Number(process.env.WALKS ?? 9)
+const FOUND = [5077, 6612, 21071, 22430, 40278, 41481, 61444, 80808, 81495]
 it(`${WALKS} random walks lose no word and tell no untruth`, async () => {
   const failed: string[] = []
-  for (let seed = FROM; seed < FROM + WALKS && failed.length < 6; seed += 1) {
+  for (const seed of [...process.env.WALKS ? [] : FOUND, ...Array.from({ length: WALKS }, (_, at) => FROM + at)]) {
+    if (failed.length === 6) break
     const { surface, steps } = planOf(seed)
     if (!await walk(surface, steps, seed)) continue
     const least = await shrink(surface, steps, seed)

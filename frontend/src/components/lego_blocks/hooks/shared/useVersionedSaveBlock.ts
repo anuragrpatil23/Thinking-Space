@@ -8,12 +8,14 @@ export interface FileVersionBlock { mtime: number; hash: string | null }
 /** Writes an open document (a table, a Google file) to its file, and what came of it. One save at a time: closing
  *  the page while Save ran made a second one from the same version, which clashed with the first and was kept as a
  *  draft that said the document could not be saved. */
-export function useVersionedSaveBlock<Doc, Saved extends { mtime: number; hash: string }, Clash extends Error>({ path, draftRef, baseRef, write, clashes, onLanded }: {
+export function useVersionedSaveBlock<Doc, Saved extends { mtime: number; hash: string }, Clash extends Error>({ path, draftRef, baseRef, isEditingRef, write, clashes, onLanded }: {
   path: string
   /** The copy being edited, as it is now. */
   draftRef: MutableRefObject<Doc | null>
   /** The version of the file it was made from, as it is now: `onLanded` sets the one a save has just made. */
   baseRef: MutableRefObject<FileVersionBlock | null>
+  /** Whether it is being edited, as it is now: `onLanded` ends that. */
+  isEditingRef: MutableRefObject<boolean>
   write: (path: string, document: Doc, version: FileVersionBlock) => Promise<Saved>
   /** What `write` throws when the file is another version by now. */
   clashes: new (...args: never[]) => Clash
@@ -45,14 +47,18 @@ export function useVersionedSaveBlock<Doc, Saved extends { mtime: number; hash: 
     setSaveError(other.message)
   }, [setConflict])
 
-  /** It is being saved, or the person has two versions to choose from. */
-  const isBusy = () => running.current !== null || conflictNow.current !== null
+  const isSaving = () => running.current !== null
+  /** The person has two versions to choose from. */
+  const isChoosing = () => conflictNow.current !== null
 
   const save = useCallback(async (): Promise<boolean> => {
     while (running.current) {
       const isSaved = await running.current
       if (isSaved && writtenRef.current === draftRef.current) return true
     }
+    // Save pressed again before the page is drawn without it: there is nothing to save, and someone else's write
+    // meanwhile made it a clash over nothing, a choice that Edit then put away with the old text on the page.
+    if (!isEditingRef.current) return true
     const version = baseRef.current
     const draft = draftRef.current
     if (!draft || !version) return false
@@ -76,7 +82,7 @@ export function useVersionedSaveBlock<Doc, Saved extends { mtime: number; hash: 
     }
     running.current = land()
     return running.current
-  }, [baseRef, clash, draftRef, forgetOutcome, place])
+  }, [baseRef, clash, draftRef, forgetOutcome, isEditingRef, place])
 
-  return { save, isBusy, writtenRef, saving, saveError, saved, conflict, clash, forgetOutcome, typedOn }
+  return { save, isSaving, isChoosing, writtenRef, saving, saveError, saved, conflict, clash, forgetOutcome, typedOn }
 }

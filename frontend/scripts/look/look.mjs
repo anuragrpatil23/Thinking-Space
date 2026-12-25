@@ -47,6 +47,7 @@ import { soak } from './soak.mjs'
 import { benchSwitches } from './switchBench.mjs'
 import { benchTyping } from './typingBench.mjs'
 import { checkStill } from './stillCheck.mjs'
+import { walkTyping } from './typingWalk.mjs'
 import { benchSearch } from './searchBench.mjs'
 import { benchAiActivity } from './aiActivityBench.mjs'
 import { checkSwap } from './swapCheck.mjs'
@@ -103,6 +104,8 @@ function parseArgs(argv) {
     else if (a === '--out') opts.out = resolve(argv[++i])
     else if (a === '--wait') opts.wait = Number(argv[++i])
     else if (a === '--minutes') opts.minutes = Number(argv[++i])
+    else if (a === '--walks') opts.walks = Number(argv[++i])
+    else if (a === '--from') opts.from = Number(argv[++i])
     else if (a === '--census') opts.census = true
     else if (a === '--shots') opts.shots = resolve(argv[++i])
     else if (a === '--extra') opts.addFiles = resolve(argv[++i]) // the switch bench's older name for --add-files
@@ -453,6 +456,7 @@ try {
   else if (argv[0] === 'swap') await checkSwap(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'switch') await benchSwitches(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'search') await benchSearch(parseArgs(argv.slice(1)), { openSession })
+  else if (argv[0] === 'walk') await walkTyping(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'still') await checkStill(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'typing') await benchTyping(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'activity') await benchAiActivity(parseArgs(argv.slice(1)), { openSession })

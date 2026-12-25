@@ -9,19 +9,30 @@ const SETTLES_MS = 300
 
 /** Something else (an agent, Obsidian, iCloud, another window, another page of this one) wrote the file at `path`.
  *  Also called after this page's own save: compare with what is known of the file.
+ *  Answers `false` when it cannot look now (a save is running, the file is being renamed): it is asked again until it
+ *  can. A change that came just then was never shown.
  *  `onReturn`, for files small enough to read each time: only the desktop hears of changes, so elsewhere it is also
  *  called when the app comes back to the front. */
-export function useFileChangedElsewhereBlock(path: string, onChanged: () => void, { onReturn = false }: { onReturn?: boolean } = {}): void {
+export function useFileChangedElsewhereBlock(path: string, onChanged: () => unknown, { onReturn = false }: { onReturn?: boolean } = {}): void {
   const latest = useRef(onChanged)
   latest.current = onChanged
+  // Not the path's: the file can be renamed while its writer settles, and what was written then never showed
+  const timer = useRef<number | undefined>(undefined)
+  const isHere = useRef(true)
   useEffect(() => {
-    let timer: number | undefined
+    isHere.current = true
+    return () => { isHere.current = false; window.clearTimeout(timer.current) }
+  }, [])
+  useEffect(() => {
     const samePath = (candidate: string) => candidate.replace(/\\/g, '/').replace(/^\.?\//, '')
     const target = samePath(path)
+    const askSoon = () => {
+      window.clearTimeout(timer.current)
+      if (isHere.current) timer.current = window.setTimeout(async () => { if (await latest.current() === false) askSoon() }, SETTLES_MS)
+    }
     const wasWritten = (written: string) => {
       if (samePath(written) !== target) return
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => latest.current(), SETTLES_MS)
+      askSoon()
     }
     const unsubscribe = subscribeExternalVaultChangesBlock(change => {
       if (change.kind !== 'change' && change.kind !== 'add') return
@@ -34,7 +45,6 @@ export function useFileChangedElsewhereBlock(path: string, onChanged: () => void
       unsubscribe()
       unsubscribeHere()
       document.removeEventListener('visibilitychange', back)
-      window.clearTimeout(timer)
     }
   }, [onReturn, path])
 }
