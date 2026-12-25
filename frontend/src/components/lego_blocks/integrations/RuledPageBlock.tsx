@@ -1,18 +1,15 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import ReactMarkdown, { type Components, type Options } from 'react-markdown'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { useFormulaPluginsBlock } from '@/components/lego_blocks/hooks/shared/useFormulaPluginsBlock'
 import type { NotebookPageInkBlock } from '@/components/lego_blocks/hooks/shared/useNotebookInkBlock'
 import InkOverlayBlock, { type RenderableInkStroke } from '@/components/lego_blocks/integrations/InkOverlayBlock'
 import TikzDiagramBlock from '@/components/lego_blocks/units/TikzDiagramBlock'
 import { cn } from '@/lib/utils'
-import {
-  markdownMathRehypePluginsBlock,
-  markdownMathRemarkPluginsBlock,
-} from '@/services/lego_blocks/integrations/markdownMathPluginsBlock'
+import { markdownMathRemarkPluginsBlock } from '@/services/lego_blocks/integrations/markdownMathOnDemandBlock'
 import { ruledNotebookSideBlock, type RuledNotebookBlock, type RuledNotebookPageBlock } from '@/services/lego_blocks/units/ruledNotebookPaginationBlock'
 
 const REMARK_PLUGINS = [remarkGfm, ...markdownMathRemarkPluginsBlock]
-const REHYPE_PLUGINS = markdownMathRehypePluginsBlock as Options['rehypePlugins']
 
 const MARKDOWN_COMPONENTS: Components = {
   code: ({ className, children, ...props }) => {
@@ -26,7 +23,8 @@ const MARKDOWN_COMPONENTS: Components = {
 }
 
 function NotebookTextBlock({ source }: { source: string }) {
-  return <ReactMarkdown remarkPlugins={REMARK_PLUGINS} rehypePlugins={REHYPE_PLUGINS} components={MARKDOWN_COMPONENTS}>{source}</ReactMarkdown>
+  const formulaPlugins = useFormulaPluginsBlock(source)
+  return <ReactMarkdown remarkPlugins={REMARK_PLUGINS} rehypePlugins={formulaPlugins} components={MARKDOWN_COMPONENTS}>{source}</ReactMarkdown>
 }
 
 interface RuledPageBlockProps {

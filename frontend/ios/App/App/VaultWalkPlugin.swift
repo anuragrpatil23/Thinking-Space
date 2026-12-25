@@ -34,10 +34,11 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Reads for a vault sync. Reading a file iCloud has not downloaded blocks its
     /// thread until the file has come. Capacitor calls every plugin on one serial
     /// queue, so such a read must not run there; a queue of its own, with a cap,
-    /// also keeps it from using up the threads `walk` runs on.
+    /// also keeps it from using up the threads `walk` runs on. Twice what a sync asks for at
+    /// once: files that never come keep their place here after the page gave up on them.
     private let readQueue: OperationQueue = {
         let queue = OperationQueue()
-        queue.maxConcurrentOperationCount = 16
+        queue.maxConcurrentOperationCount = 32
         queue.qualityOfService = .userInitiated
         return queue
     }()
@@ -58,8 +59,11 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         (call.getBool("forSync") ?? false ? readQueue : openQueue).addOperation {
+            var place: (url: URL, root: URL)?
             do {
-                let url = try VaultFolder.place(path, in: VaultFolder.root(root))
+                let folder = try VaultFolder.root(root)
+                let url = try VaultFolder.place(path, in: folder)
+                place = (url, folder)
                 if call.getBool("bytes") ?? false {
                     call.resolve(["data": try Data(contentsOf: url).base64EncodedString()])
                     return
@@ -68,7 +72,9 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             } catch let refused as VaultFolder.Refused {
                 call.reject(refused.says, refused.code)
             } catch {
-                call.reject("Cannot read \(path): \(error.localizedDescription)", VaultFolder.isNotThere(error as NSError) ? VaultFolder.notThereCode : nil)
+                // As certain as `isThere`, so the page need not ask that too.
+                let isMissing = VaultFolder.isNotThere(error as NSError) && place.map { (try? VaultFolder.isThere($0.url, in: $0.root)) == false } == true
+                call.reject("Cannot read \(path): \(error.localizedDescription)", isMissing ? VaultFolder.notThereCode : nil)
             }
         }
     }

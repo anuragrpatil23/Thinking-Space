@@ -29,13 +29,13 @@ function resolveLocal(from: string, spec: string): string | null {
   return [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`].find((p) => /\.tsx?$/.test(p) && existsSync(p)) ?? null
 }
 
-it('a plain note loads no canvas, PDF, spreadsheet or editor library', () => {
-  const start = resolve(SRC, 'components/lego_blocks/integrations/MarkdownDocumentBlock.tsx')
-  const cameFrom = new Map<string, string | null>([[start, null]])
+/** What a file reaches through static imports, and the chains to what it should not. */
+function reaches(entry: string, heavy: RegExp): { size: number; found: string[] } {
+  const cameFrom = new Map<string, string | null>([[resolve(SRC, entry), null]])
   const found: string[] = []
   for (const file of cameFrom.keys()) {
     for (const spec of staticImports(file)) {
-      if (HEAVY.test(spec)) {
+      if (heavy.test(spec)) {
         const chain = [spec]
         for (let at: string | null = file; at; at = cameFrom.get(at) ?? null) chain.unshift(at.slice(SRC.length + 1))
         found.push(chain.join(' -> '))
@@ -45,6 +45,18 @@ it('a plain note loads no canvas, PDF, spreadsheet or editor library', () => {
       }
     }
   }
-  expect(cameFrom.size).toBeGreaterThan(50)
+  return { size: cameFrom.size, found }
+}
+
+it('a plain note loads no canvas, PDF, spreadsheet or editor library', () => {
+  const { size, found } = reaches('components/lego_blocks/integrations/MarkdownDocumentBlock.tsx', HEAVY)
+  expect(size).toBeGreaterThan(50)
+  expect(found).toEqual([])
+})
+
+// Home stood behind 340 KB of it, for a transcript nobody had opened (2026-12-25).
+it('the app starts without the markdown reader', () => {
+  const { size, found } = reaches('main.tsx', /^(react-markdown|remark-|rehype-|unified|micromark|mdast-)/)
+  expect(size).toBeGreaterThan(300)
   expect(found).toEqual([])
 })

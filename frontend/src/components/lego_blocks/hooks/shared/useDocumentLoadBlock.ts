@@ -8,6 +8,7 @@ import { useFileChangedElsewhereBlock } from '@/components/lego_blocks/hooks/sha
 import { useJoinVersionsBlock } from '@/components/lego_blocks/hooks/shared/useJoinVersionsBlock'
 import type { OpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
 import { lastWordsAreInBlock } from '@/services/lego_blocks/units/openFilesBlock'
+import { formulasReadyBlock } from '@/services/lego_blocks/integrations/markdownMathOnDemandBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import {
   documentErrorWordsBlock,
@@ -19,6 +20,13 @@ const CHANGED_ON_DISK = 'This file changed on disk while you were editing.'
 const changedOnDiskBlock = ({ mtime, hash, content }: { mtime: number; hash: string; content: string }) => (
   new MarkdownDocumentConflictError(CHANGED_ON_DISK, { currentMtime: mtime, currentHash: hash, currentContent: content })
 )
+
+/** The file, once its formulas can be set with it. */
+async function readToShowBlock(path: string) {
+  const data = await readMarkdownDocument(path, { includeHash: false })
+  await formulasReadyBlock(data.content)
+  return data
+}
 
 export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, hasChanges, isExcalidrawDoc, file, onLoad }: {
   path: string
@@ -56,7 +64,7 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
     onLoadRef.current()
     try {
       await lastWordsAreInBlock(path)
-      const data = await readMarkdownDocument(path, { includeHash: false })
+      const data = await readToShowBlock(path)
       setContent(data.content)
       // Also when it is only shown: the editor's text is the file's unless someone typed
       setDraft(isExcalidrawDoc ? '' : data.content)
