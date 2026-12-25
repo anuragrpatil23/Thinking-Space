@@ -69,8 +69,8 @@ function Bar({ placed: { row, at }, panel, scale, look, isWords = false }: { pla
       {pieces.map((piece) => {
         const [from, to] = [scale(piece.from), past(piece.to) ? end : scale(piece.to)]
         if (past(piece.from)) return null
-        // A hair of the card between two pieces of one pile.
-        const gap = !piece.isEnd && Math.abs(to - from) > 3 ? Math.sign(to - from) : 0
+        // A hair of the card between two pieces of one pile. Not in a thin bar: there it would cut the colours to crumbs.
+        const gap = thick >= 8 && !piece.isEnd && Math.abs(to - from) > 3 ? Math.sign(to - from) : 0
         return <path key={piece.series} className="science-bar" d={barPath(isLying, from, to - gap, start + piece.lane * thick, lanes > 1 ? thick - 1.5 : thick, piece.isEnd && !isPast)} style={{ fill: row.isExpected ? `url(#${hatch}-${keyId(row.key)})` : fillOf(piece.series), stroke: row.isExpected ? colorOf(piece.series) : undefined, strokeWidth: 1, opacity: faded[piece.series] ? 0.22 : 1 }} />
       })}
       {isPast && <path d={isLying ? `M${end - 13} ${start - 3}l-5 ${thick * lanes + 6}m9 0l5 ${-thick * lanes - 6}` : `M${start - 3} ${end + 13}l${thick * lanes + 6} -5m0 9l${-thick * lanes - 6} 5`} style={{ stroke: 'var(--science-ground)', strokeWidth: 3, fill: 'none' }} />}
