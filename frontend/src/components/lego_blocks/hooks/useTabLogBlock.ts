@@ -37,7 +37,7 @@ export function useTabLogBlock<F extends TabFieldsBlock>(log: TabLogBlock<F>): U
     const { rows, unreadable } = await loadTabLogOrch(log)
     return { value: rows, unreadable }
   }, log.path, 'log')
-  const { setValue, reload } = loaded
+  const { setValue, showWhile, reload } = loaded
 
   const append = useCallback<UseTabLogBlock<F>['append']>(async (values) => {
     try {
@@ -49,16 +49,15 @@ export function useTabLogBlock<F extends TabFieldsBlock>(log: TabLogBlock<F>): U
   }, [log])
 
   const update = useCallback<UseTabLogBlock<F>['update']>(async (id, patch) => {
-    setValue(current => current.map(row => (row.id === id ? { ...row, ...patch } : row)))
     try {
-      await updateTabLogRowOrch(log, id, patch)
+      await showWhile(current => current.map(row => (row.id === id ? { ...row, ...patch } : row)), () => updateTabLogRowOrch(log, id, patch))
       return true
     } catch (error) {
       showTabErrorNoticeBlock('Could not save', error)
       await reload()
       return false
     }
-  }, [log, reload, setValue])
+  }, [log, reload, showWhile])
 
   const remove = useCallback<UseTabLogBlock<F>['remove']>(async (id) => {
     setValue(current => current.filter(row => row.id !== id))

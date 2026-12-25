@@ -26,15 +26,17 @@ export function useTabSettingsBlock<S extends object>(
     const { settings, unreadable } = await loadTabSettingsOrch(tab, defaultsRef.current)
     return { value: settings, unreadable }
   }, '', 'settings')
-  const { setValue, reload } = loaded
+  const { setValue, showWhile, reload } = loaded
 
   const setSettings = useCallback((patch: TabSettingsPatchBlock<S>) => {
-    setValue(current => ({ ...current, ...(typeof patch === 'function' ? patch({ ...defaultsRef.current, ...current }) : patch) }))
-    void saveTabSettingsOrch<S>(tab, patch, defaultsRef.current).catch(async (error) => {
+    const write = () => saveTabSettingsOrch<S>(tab, patch, defaultsRef.current)
+    // A function may add to what is there, so it is shown once; the file asks it for itself.
+    if (typeof patch === 'function') setValue(current => ({ ...current, ...patch({ ...defaultsRef.current, ...current }) }))
+    void (typeof patch === 'function' ? write() : showWhile(current => ({ ...current, ...patch }), write)).catch(async (error) => {
       showTabErrorNoticeBlock('Could not save the setting', error)
       await reload()
     })
-  }, [reload, setValue, tab])
+  }, [reload, setValue, showWhile, tab])
 
   // A kept answer may be from before a setting was added: the defaults fill the gaps.
   const settings = useMemo(() => ({ ...defaultsRef.current, ...loaded.value }), [loaded.value])
