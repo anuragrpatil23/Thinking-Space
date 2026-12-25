@@ -13,6 +13,7 @@ import {
   type NoteKindBlock,
 } from '@/services/lego_blocks/units/noteComposerBlock'
 import { invokeCapabilityOrThrow } from '@/services/orchestrators/capabilityRouterOrch'
+import { syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 import { getThoughtForEdit } from '@/services/orchestrators/thoughtsOrch'
 
 const ACTOR: CapabilityActor = { kind: 'human', id: 'ui.new-note' }
@@ -26,6 +27,13 @@ export interface NoteOriginOrch {
   sessionStart: string
   /** Did the page bring the file into existence? */
   createdHere: boolean
+}
+
+/** Whether the first file will go. A note that stays there too keeps its id, so the new one gets its own. */
+async function willOriginGo(origin: NoteOriginOrch): Promise<boolean> {
+  if (!origin.path) return false
+  const onDisk = await getVaultFS().read(origin.path).catch(() => null)
+  return originCleanupActionBlock({ ...origin, onDisk }) === 'delete'
 }
 
 /** What is left to say of the origin, or '' when it is as it should be. */
@@ -58,7 +66,7 @@ export async function moveNoteOrch({ content, folder, filename, kind, emotions, 
 }) {
   const chosen = await findFreeNoteFilenameBlock(folder, filename)
   if (!chosen) throw new Error(`Could not find a free file name in ${folder}.`)
-  // The capability writes a frontmatter of its own; of the old one only what a person put there travels.
+  // The capability writes a frontmatter of its own; of the old one what a person put there travels, and all of it with the note itself.
   const { frontmatter, body } = splitNoteFrontmatterBlock(content)
   const { output_path: path } = await invokeCapabilityOrThrow({
     capability: 'thoughts.create',
@@ -67,6 +75,7 @@ export async function moveNoteOrch({ content, folder, filename, kind, emotions, 
       filename: chosen,
       content: body,
       header_before: frontmatter,
+      same_note: await willOriginGo(origin),
       title: null,
       date_header: false,
       emotions,
@@ -76,5 +85,8 @@ export async function moveNoteOrch({ content, folder, filename, kind, emotions, 
     actor: ACTOR,
   })
   const file = await getThoughtForEdit(path)
-  return { path, file, filename: chosen, originNote: await cleanUpOrigin(origin) }
+  const originNote = await cleanUpOrigin(origin)
+  // While the first file was there the index took this one for its copy.
+  await syncSingleFile(path)
+  return { path, file, filename: chosen, originNote }
 }

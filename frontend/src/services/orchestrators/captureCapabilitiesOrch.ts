@@ -23,6 +23,8 @@ export interface CaptureCapabilityInputs {
     note_kind?: 'thought' | 'meeting' | 'none'
     /** The header of the note this one takes the place of, for what a person wrote there. */
     header_before?: string
+    /** It is that very note at another place, and keeps its id and title. */
+    same_note?: boolean
   }
   'daily.log_insight': {
     insights: string[]
