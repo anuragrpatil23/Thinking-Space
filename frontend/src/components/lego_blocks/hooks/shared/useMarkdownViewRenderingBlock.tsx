@@ -4,7 +4,7 @@ import { markdownMathRehypePluginsBlock, markdownMathRemarkPluginsBlock } from '
 import { markdownCodeHighlightRehypePluginsBlock } from '@/services/lego_blocks/integrations/markdownCodeHighlightPluginBlock'
 import TikzDiagramBlock from '@/components/lego_blocks/units/TikzDiagramBlock'
 import { markdownFenceRendererBlock, markdownFenceRenderersVersionBlock, subscribeMarkdownFenceRenderersBlock } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
-import { resolveWikilinkAssetTargetOrch, remarkObsidianWikilinksOrch, resolveWikilinkTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
+import { resolveMarkdownLinkFileOrch, resolveWikilinkAssetTargetOrch, remarkObsidianWikilinksOrch, resolveWikilinkTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
 import { isThinkingSpaceWikilinkHrefBlock, parseThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 import { openFileInNewTabOrch, openExternalUrlOrch, openFileInNewWindowOrch } from '@/services/orchestrators/fileSystemOrch'
 import { cn } from '@/lib/utils'
@@ -69,7 +69,7 @@ export function useMarkdownViewRenderingBlock({
     }
     const linkTarget = classifyMarkdownLinkTargetBlock(href)
     if (linkTarget.kind !== 'vault') return null
-    const resolvedPath = await resolveWikilinkAssetTargetOrch({ currentPath: path, target: linkTarget.path })
+    const resolvedPath = await resolveMarkdownLinkFileOrch({ currentPath: path, path: linkTarget.path })
       ?? (await resolveWikilinkTargetOrch({ currentPath: path, target: linkTarget.path })).path
     return resolvedPath && resolvedPath !== path ? resolvedPath : null
   }, [path])
@@ -111,9 +111,9 @@ export function useMarkdownViewRenderingBlock({
             const openPlace = linkOpenPlaceBlock(event)
             void (async () => {
               try {
-                const resolvedPath = await resolveWikilinkAssetTargetOrch({
+                const resolvedPath = await resolveMarkdownLinkFileOrch({
                   currentPath: path,
-                  target: linkTarget.path,
+                  path: linkTarget.path,
                 }) ?? (await resolveWikilinkTargetOrch({
                   currentPath: path,
                   target: linkTarget.path,

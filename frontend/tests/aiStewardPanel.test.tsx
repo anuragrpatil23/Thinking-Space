@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 // AI Steward: a proposal is asked for, edited, then accepted or rejected.
@@ -56,4 +56,26 @@ it('is not offered for a file that is not there', async () => {
   steward.exists = false
   render(<AiStewardPanelBlock filePath="gone.md" />)
   await screen.findByText(/hidden for raw content/)
+})
+
+it('a proposal that comes after another note was opened is not shown on that note', async () => {
+  let answer: (value: unknown) => void = () => undefined
+  steward.generate.mockReturnValueOnce(new Promise(resolve => { answer = resolve }))
+  const { rerender } = render(<AiStewardPanelBlock filePath="garden/roses.md" />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Purpose for This File' }))
+  rerender(<AiStewardPanelBlock filePath="taxes.md" />)
+  await screen.findByRole('button', { name: 'Purpose for This File' })
+  await act(async () => answer(suggestion))
+  expect(screen.queryByText('Purpose proposal')).toBeNull()
+  // The note that is open now is asked about as usual
+  steward.generate.mockResolvedValueOnce({ ...suggestion, summary: 'About taxes' })
+  await propose()
+  expect(screen.getByText('About taxes')).toBeTruthy()
+})
+
+it('says that it is a guess, and why, when the AI could not be used', async () => {
+  steward.generate.mockResolvedValue({ ...suggestion, aiProblem: '401 invalid x-api-key' })
+  render(<AiStewardPanelBlock filePath="garden/roses.md" />)
+  await propose()
+  expect(screen.getByText(/guess from the file.*401 invalid x-api-key/)).toBeTruthy()
 })

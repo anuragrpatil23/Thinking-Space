@@ -29,7 +29,8 @@ export default function SettingsWritingSectionBlock() {
   const [settings, setSettings] = useState<MarkdownEditorSettingsBlock>(readMarkdownEditorSettingsBlock)
   const [keepAwake, setKeepAwake] = useState(getReadingKeepScreenAwake)
   const update = (patch: Partial<MarkdownEditorSettingsBlock>) => {
-    const next = { ...settings, ...patch }
+    // On top of what is kept now, not of what this window last showed: another window may have changed the rest.
+    const next = { ...readMarkdownEditorSettingsBlock(), ...patch }
     setSettings(next)
     writeMarkdownEditorSettingsBlock(next)
   }

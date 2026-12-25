@@ -101,7 +101,7 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | say something that stays | `BannerBlock` |
 | show progress toward something | `ProgressBarBlock` |
 | do something slow from a button, and show that it is being done | `useTabTaskBlock`, its `busy` on the `Button` |
-| show that something is being done to one tile or row (stored, moved, opened), also when it was picked from a menu | `useTabTaskBlock` with `on`, and a `StateLineBlock` (`waiting`, `inline`) on the thing |
+| show that something is being done to one tile or row, also from a menu | `useTabTaskBlock` with `on`, and a `StateLineBlock` (`waiting`, `inline`) on the thing |
 
 ### UIKit: numbers and days in words: [open its page](kit/uikit-words.md)
 
@@ -120,7 +120,7 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | show rows under other rows | `childrenOf` on `DataTableBlock`, first cell a `TableNameCellBlock` |
 | show a value with a quieter line under it, in a table | `TableCellBlock` |
 | show a small grid of figures, nothing to sort or open | `NumberGridBlock` |
-| show two or three things next to each other, with photos, lists or buttons | `NumberGridBlock`, a thing a column |
+| show two or three things side by side, with photos, lists or buttons | `NumberGridBlock`, a thing a column |
 | show names with one detail | `ListGroupBlock` + `ListRowBlock` |
 | tick several of a list (songs to play), or give each one an answer (coming, can't, no answer) | `ListRowBlock`s with a `CheckboxBlock` in `leading`, or a `WorkspaceSegmentedBlock` in `trailing` |
 | show things by sight | `CardGridBlock` + `InfoCardBlock` |
@@ -134,7 +134,7 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | put the answer in a few numbers | `SummaryPanelBlock` in the page's `aside` |
 | show facts about one thing | `SummaryPanelBlock`; one: `WorkspaceFactRowBlock` |
 | show one important number | a `StatCellBlock`; with facts under it, `SummaryPanelBlock` and its `value` |
-| show 2 to 4 figures across a page | `StatCellBlock`s in a `StatStripBlock` |
+| show figures across a page | 2 to 4: `StatCellBlock`s in a `StatStripBlock`; more: `SummaryPanelBlock` with `across` |
 | show a number over time | `ChartBlock` |
 | show bars against a line, a target range, "today", gains and losses | `ChartBlock`: a series' `draw`, `colorOf`, `valueLabel`; `marks`, `edge`, `strip` |
 | show results: runs, intervals, a baseline, a fit, a log scale | `ScienceChartBlock` ([its page](kit/uikit-results.md)) |
@@ -168,8 +168,9 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | keep something slow to work out (totals over every record, a chart's series) so the tab opens with it | `useTabCachedBlock` |
 | read a file or a download once for many rows, or keep a download between visits | `defineTabReadCacheBlock` |
 | let the person add a photo of a thing; any other file | `TabPhotoDialogBlock`; `FileDropBlock` |
-| keep original files (PDFs, statements, receipts): take them in, list, fingerprint, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
+| keep original files (PDFs, statements): take them in, list, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `moveTabFileOrch` |
 | read, list or change any text file in the vault (notes, another program's CSV) | `readTabVaultNoteOrch`, `readTabVaultTextOrch`, `listTabVaultFilesOrch`, `writeTabVaultTextOrch`, `changeTabVaultTextOrch` |
+| open a file in its own program | `openTabFileOrch` |
 | let the person delete files they ticked (to the Trash, after the app asks them) | `trashTabFilesOrch` |
 | let the person ask the tab's tables in SQL (an Access-like query page) | `useTabSqlBlock` + `SqlQueryFieldBlock`, the answer in a `DataTableBlock` (UIKit) |
 | find or open the person's notes | `searchTabVaultOrch`; from DocumentKit `useReadVaultFileBlock` (over your page), `useOpenVaultFileBlock` (goes to it) |
@@ -187,7 +188,7 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | bring in files the person already has (statements, receipts, exports) | copy `starter-statements` ([STARTERS.md](STARTERS.md)) |
 | read a PDF's text with positions, a spreadsheet's cells, a zip's files (protected ones too) | `readTabPdfTextOrch`, `readTabSheetOrch`, `readTabZipOrch` + `useTabDocumentPasswordsBlock` |
 | show a PDF's real pages in the tab (protected ones too) | `TabPdfViewBlock` |
-| give the person an Excel workbook (several sheets, dates and numbers formatted, header frozen) | `saveTabWorkbookOrch` |
+| give the person an Excel workbook (several sheets, formats, frozen header, print layout) | `saveTabWorkbookOrch` |
 
 ### ServiceKit: the web, keys, mail, and data that fetches itself: [open its page](kit/servicekit.md)
 

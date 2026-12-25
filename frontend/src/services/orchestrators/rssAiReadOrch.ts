@@ -14,6 +14,7 @@
 
 import { setPassItemBlock, type PassItemBlock, type PassItemStateBlock } from '@/services/lego_blocks/units/passQueueBlock'
 import { runContract } from '@/services/orchestrators/intelligenceOrch'
+import { isAiAwayBlock } from '@/services/lego_blocks/units/intelligence/intelligenceErrorsBlock'
 import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem } from '@/services/lego_blocks/units/storageKeyBlock'
 import { setRssItemAiSummaryOrch } from '@/services/orchestrators/rssFeedOrch'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
@@ -160,14 +161,14 @@ function runFeedAiReadPassOrch(
         mark(item.id, 'fetched', `${points} ${points === 1 ? 'point' : 'points'}`)
       } else {
         pass.failed += 1
-        failedThisSession.add(item.id)
         pass.error = result.ok ? 'The model gave no usable summary.' : result.error.message
         mark(item.id, 'failed', pass.error ?? undefined)
-        // A provider that is off or missing fails every article the same way
-        if (!result.ok && /not configured|no model|unavailable|ECONNREFUSED|fetch failed/i.test(result.error.message)) {
+        // An AI that is away fails every article the same way: this one is asked for again too
+        if (!result.ok && isAiAwayBlock(result.error)) {
           pass.providerDown = true
           break
         }
+        failedThisSession.add(item.id)
       }
     }
     pass.items = items

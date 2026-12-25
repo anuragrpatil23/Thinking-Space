@@ -52,6 +52,12 @@ export async function listTabFilesOrch(tab: string, folder: string): Promise<Tab
   return files.sort((a, b) => a.name.localeCompare(b.name))
 }
 
+/** The names of the folders directly in a folder, in order. Hidden ones are left out. An absent folder has none; one that cannot be reached throws. */
+export async function listTabFoldersOrch(tab: string, folder: string): Promise<string[]> {
+  const { folders } = await listIfThereBlock(getVaultFS(), inside(tab, folder, 'Folder'))
+  return folders.filter(name => !name.startsWith('.')).sort((a, b) => a.localeCompare(b))
+}
+
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>)
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')

@@ -47,7 +47,8 @@ export { useTabLoadBlock, type TabLoadBlock, type TabLoadOptionsBlock } from '@/
 export type { TabDataFolderBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 export { FileDropBlock } from '@/components/lego_blocks/units/ui/FileDropBlock'
 export { TabPhotoDialogBlock } from '@/components/lego_blocks/units/ui/TabPhotoDialogBlock'
-export { saveTabFilesOrch, listTabFilesOrch, hashTabFileOrch, moveTabFileOrch, type TabFileBlock, type TabSavedFileBlock } from '@/services/orchestrators/tabFilesOrch'
+export { saveTabFilesOrch, listTabFilesOrch, listTabFoldersOrch, hashTabFileOrch, moveTabFileOrch, type TabFileBlock, type TabSavedFileBlock } from '@/services/orchestrators/tabFilesOrch'
+export { openTabFileOrch } from '@/services/orchestrators/tabFileOpenOrch'
 export { trashTabFilesOrch, type TabTrashResultBlock } from '@/services/orchestrators/tabFileTrashOrch'
 
 // ── Any text file in the vault ──

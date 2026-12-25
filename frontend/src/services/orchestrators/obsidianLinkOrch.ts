@@ -164,8 +164,15 @@ export async function resolveWikilinkAssetTargetOrch(input: {
   currentPath: string
   target: string
 }): Promise<string | null> {
-  const parsed = parseWikilinkTargetBlock(input.target)
-  const rawPath = parsed.path.trim()
+  return resolveMarkdownLinkFileOrch({ currentPath: input.currentPath, path: parseWikilinkTargetBlock(input.target).path })
+}
+
+/** The same for a plain markdown link or picture, whose path is decoded already: a # in it belongs to the name. */
+export async function resolveMarkdownLinkFileOrch(input: {
+  currentPath: string
+  path: string
+}): Promise<string | null> {
+  const rawPath = input.path.trim()
   if (!rawPath) return null
   const normalizedRawPath = rawPath.replace(/\\/g, '/')
   const currentDir = dirnameLinkPathBlock(input.currentPath)
@@ -185,7 +192,7 @@ export async function resolveWikilinkAssetTargetOrch(input: {
   }
 
   if (normalizedRawPath.includes('/')) return null
-  const { path } = resolveWikilinkPathBlock({ ...input, candidatePaths: await keptAssetPaths().catch(() => []) })
+  const { path } = resolveWikilinkPathBlock({ currentPath: input.currentPath, target: normalizedRawPath, candidatePaths: await keptAssetPaths().catch(() => []) })
   return path && await fs.exists(path) ? path : null
 }
 

@@ -13,12 +13,14 @@ import { RENAMED } from '../scripts/personal-tabs-check.mjs'
 // existing.
 
 const SRC = join(__dirname, '../src')
-const kitText = (kit: string) => readFileSync(join(SRC, `kit/${kit}.ts`), 'utf-8')
+/** With the line endings of a Mac, also in a Windows checkout. */
+const textIn = (path: string) => readFileSync(path, 'utf-8').replace(/\r\n/g, '\n')
+const kitText = (kit: string) => textIn(join(SRC, `kit/${kit}.ts`))
 /** Each piece and the one kit that has it; reading it fails when two do. */
 const kitOf = kitOfNames() as Map<string, string>
 const DOCS = join(__dirname, '../../docs/personal-tabs')
-const map = readFileSync(join(DOCS, 'KIT.md'), 'utf-8')
-const pages = readdirSync(join(DOCS, 'kit')).filter(name => name.endsWith('.md')).map(name => ({ name: `kit/${name}`, text: readFileSync(join(DOCS, 'kit', name), 'utf-8') }))
+const map = textIn(join(DOCS, 'KIT.md'))
+const pages = readdirSync(join(DOCS, 'kit')).filter(name => name.endsWith('.md')).map(name => ({ name: `kit/${name}`, text: textIn(join(DOCS, 'kit', name)) }))
 
 // Every word written in code type anywhere in a page: `DataTableColumnBlock[]` counts.
 // A pattern such as `…TabOrch` is a naming rule, not a piece, and is skipped.
@@ -48,7 +50,7 @@ function takenIn(folders: string[], leftOut = /^$/): Set<string> {
   const names = new Set<string>()
   const read = (file: string) => {
     if (!/\.tsx?$/.test(file) || /(?:^|\/)tests\/|\.test\./.test(file) || leftOut.test(relative(SRC, file))) return
-    for (const [, single, list] of readFileSync(file, 'utf-8').matchAll(/^import\s+(?:(\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*from/gm)) {
+    for (const [, single, list] of textIn(file).matchAll(/^import\s+(?:(\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*from/gm)) {
       if (single) names.add(single)
       for (const part of (list ?? '').split(',')) names.add(part.trim().split(/\s+as\s+/)[0])
     }
@@ -99,7 +101,7 @@ describe('kit catalogue', () => {
   })
 
   it('is what the tab check sends people to: every piece it names is in the kit', () => {
-    const script = readFileSync(join(__dirname, '../scripts/personal-tabs-check.mjs'), 'utf-8')
+    const script = textIn(join(__dirname, '../scripts/personal-tabs-check.mjs'))
     // The advice only: what follows "function listFiles" is the checking itself.
     const named = script.slice(script.indexOf('const HAND_BUILT'), script.indexOf('function listFiles')).match(/\b[A-Za-z]\w+(?:Block|Orch)\b/g) ?? []
     expect(named.length).toBeGreaterThan(20)
@@ -137,7 +139,7 @@ describe('kit catalogue', () => {
     expect(files('components/kit')).toEqual(files('kit'))
     for (const file of files('components/kit')) {
       const address = file === 'index.ts' ? '@/kit' : `@/kit/${file.replace('.ts', '')}`
-      const [said, handsOn, ...rest] = readFileSync(join(SRC, 'components/kit', file), 'utf-8').trim().split('\n')
+      const [said, handsOn, ...rest] = textIn(join(SRC, 'components/kit', file)).trim().split('\n')
       expect(said).toMatch(/^\/\/ /)
       expect([handsOn, ...rest]).toEqual([`export * from '${address}'`])
     }
@@ -146,7 +148,7 @@ describe('kit catalogue', () => {
   it('gives the same pieces at both addresses', async () => {
     // `export *` hands on every name, and the very same thing, but for a default export: so the kit has none.
     // Read, not run: loading the whole kit takes as long as the machine is busy.
-    for (const file of readdirSync(join(SRC, 'kit'))) expect(readFileSync(join(SRC, 'kit', file), 'utf-8'), file).not.toMatch(/export default|\bas default\b|\bdefault\s*[,}]/)
+    for (const file of readdirSync(join(SRC, 'kit'))) expect(textIn(join(SRC, 'kit', file)), file).not.toMatch(/export default|\bas default\b|\bdefault\s*[,}]/)
     // The lightest one, run.
     const now = await import('@/kit/command') as Record<string, unknown>
     const first = await import('../src/components/kit/command') as Record<string, unknown>
@@ -159,7 +161,7 @@ describe('kit catalogue', () => {
     const files = readdirSync(SRC, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile() && /\.tsx?$/.test(entry.name)).map(entry => join(entry.parentPath, entry.name))
     const app = files.filter(file => !/^(?:personal_extension|kit|components\/kit)\//.test(relative(SRC, file)))
     expect(app.length).toBeGreaterThan(500)
-    const importing = app.filter(file => /^(?!\s*(?:\/\/|\*)).*(?:from|import\()\s*['"](?:@|[^'"]*\/components|\.[^'"]*)\/kit(?:['"/])/m.test(readFileSync(file, 'utf-8')))
+    const importing = app.filter(file => /^(?!\s*(?:\/\/|\*)).*(?:from|import\()\s*['"](?:@|[^'"]*\/components|\.[^'"]*)\/kit(?:['"/])/m.test(textIn(file)))
     expect(importing.map(file => relative(SRC, file))).toEqual([])
     expect((KITS as string[]).filter(kit => /^export .*from '(?:\.|@\/(?:components\/)?kit)/m.test(kitText(kit)))).toEqual([])
   })

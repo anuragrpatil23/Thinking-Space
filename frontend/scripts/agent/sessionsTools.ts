@@ -405,7 +405,9 @@ export function createSessionsTools(deps: SessionsToolsDeps): SessionsToolsBlock
       // The sessions of a window just closed are still writing themselves down.
       if (Date.now() - stat.mtimeMs < 5000) await pause(6000)
       const [rows, closings] = await Promise.all([readLines<Ended>('ended.jsonl'), readLines<{ at: number; session: string }>('closed.jsonl')])
-      const cutOff = rows.filter(row => row.in_iterm && !MEANT.has(row.why ?? '') && row.at > Date.now() / 1000 - minutes * 60).sort((a, b) => b.at - a.at)
+      /** Left out before they are put together: one closed after a crash would stand for the last cut, and the crash would not be found. */
+      const isOnPurpose = ({ session }: Ended) => { const asked = lastOf(closings, session); return asked > 0 && lastOf(rows, session) - asked < closeWait + 60 }
+      const cutOff = rows.filter(row => row.in_iterm && !isOnPurpose(row) && !MEANT.has(row.why ?? '') && row.at > Date.now() / 1000 - minutes * 60).sort((a, b) => b.at - a.at)
       const apart = cutOff.findIndex((row, index) => index > 0 && cutOff[index - 1].at - row.at > TOGETHER_S)
       const group = cutOff.slice(0, apart < 0 ? undefined : apart).reverse()
       const seen = new Set((await openClaudeRecordsBlock({ sessionsDir, isAlive })).map(({ id }) => id))
@@ -418,9 +420,6 @@ export function createSessionsTools(deps: SessionsToolsDeps): SessionsToolsBlock
       if (listed.length === 0) throw new Error(`nothing was cut off ${given ? `in the last ${given} minutes` : ''}`)
       let together: string | null = null
       for (const { session, name, model, mode, cwd } of listed) {
-        const asked = lastOf(closings, session)
-        // Closed on purpose.
-        if (asked && lastOf(rows, session) - asked < closeWait + 60) continue
         const words = ['claude', '--resume', session, ...[['-n', name], ['--model', model], ['--permission-mode', mode]].flatMap(([flag, value]) => (value ? [flag!, quotedBlock(value)] : []))]
         const line = `cd ${quotedBlock(cwd)} && ${isWorker(name) ? COMPACT_AT : ''}${words.join(' ')}`
         if (isWorker(name)) await openAside(line, { title: `${await projectOf(cwd, name!)} workers` })

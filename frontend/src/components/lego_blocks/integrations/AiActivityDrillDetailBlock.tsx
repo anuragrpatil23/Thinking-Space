@@ -114,6 +114,7 @@ export default function AiActivityDrillDetailBlock({ activity, drill, withTimeli
               : undefined
           }
           chains={chains}
+          anchorDateIso={date}
           loading={activity.loading}
           summary={summary}
           highlightProject={activeProject}

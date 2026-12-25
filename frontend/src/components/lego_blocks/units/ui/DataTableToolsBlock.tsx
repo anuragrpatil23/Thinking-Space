@@ -23,13 +23,13 @@ export interface TableLookChoiceBlock { key: string; label: string; icon: Lucide
 
 /**
  * What stands over the shared table's card: two tabs that are part of it. The
- * left one says which rows: the page's one action, its views and those the person kept. The right one
+ * left one says which rows: the page's one action, its own controls, its views and those the person kept. The right one
  * is how to see them: how many rows (or what the selected cells come to) and
  * how many columns, always together, then Filter, Group, Find, the looks (table, the page's
  * own, chart) and a menu; of all these only what the table has. Where it is
  * narrow, useTableBarRoomBlock says what gives way.
  */
-export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding, columns, onColumns, isColumnsOpen, filters, onFilter, isFilterOpen, group, onGroup, isGroupOpen, looks, look, onLook, isBare, views, kept, counts, action, menu }: {
+export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding, columns, onColumns, isColumnsOpen, filters, onFilter, isFilterOpen, group, onGroup, isGroupOpen, looks, look, onLook, isBare, views, kept, counts, action, start, menu }: {
   count: ReactNode
   find: string
   onFind?: (words: string) => void
@@ -57,10 +57,12 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
   kept: TableKeptViewsBlock
   counts: TableCountsBlock
   action?: DataTableActionBlock
+  /** The page's own controls. */
+  start?: ReactNode
   menu?: ContextMenuEntryBlock[]
 }) {
   const hasTab = Boolean(onFind || onColumns || onFilter || onGroup || looks || menu)
-  const hasLeft = Boolean(views || kept.kept.length > 0 || counts.values.length > 0 || action)
+  const hasLeft = Boolean(views || kept.kept.length > 0 || counts.values.length > 0 || action || start)
   const bar = useRef<HTMLDivElement>(null)
   useTableBarRoomBlock(bar, isFinding)
   const more = useRef<HTMLButtonElement>(null)
@@ -90,6 +92,7 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
               <span className={cn(action.icon && 'ltm-table-action-word')}>{action.label}</span>
             </Button>
           )}
+          {start && <div className="ltm-table-start flex min-w-0 flex-wrap items-center gap-1.5">{start}</div>}
           {(views || kept.kept.length > 0 || counts.values.length > 0) && <ViewChoices views={views} own={kept} counts={counts} />}
         </div>
       )}

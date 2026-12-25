@@ -197,6 +197,7 @@ export function groupSessionDigestsBlock(
     startedIso: d.startedIso,
     endedIso: d.endedIso,
     hadClear: d.hadClear,
+    standsAlone: d.source === 'manual',
     ...(d.actor === 'agent' ? { actor: 'agent' as const } : {}),
     chainSortKey: d.sessionId,
   }))

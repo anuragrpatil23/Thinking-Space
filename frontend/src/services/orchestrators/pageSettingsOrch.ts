@@ -16,16 +16,16 @@ import type { AiProvider } from '@/services/lego_blocks/integrations/aiProviderB
 import { getCapabilityFeatureFlags, setCapabilityFeatureFlag } from '@/services/lego_blocks/integrations/capabilityFeatureFlagsBlock'
 import { readDefaultProviderBlock, writeDefaultProviderBlock } from '@/services/lego_blocks/integrations/intelligence/providerRegistryBlock'
 import type { ProviderId } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
-import { readMarkdownEditorSettingsBlock, writeMarkdownEditorSettingsBlock, type MarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
+import { readMarkdownEditorSettingsBlock, tellMarkdownEditorSettingsBlock, writeMarkdownEditorSettingsBlock, type MarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
 import { readAiActivityMappingBlock, writeAiActivityMappingBlock, type AiActivityMappingSettings } from '@/services/lego_blocks/units/aiActivityMappingBlock'
 import { readVaultSessionPrefixesBlock, writeVaultSessionPrefixesBlock } from '@/services/lego_blocks/units/aiActivitySourcesBlock'
 import { readBackgroundSyncOffBlock, writeBackgroundSyncOffBlock } from '@/services/lego_blocks/units/backgroundSyncBlock'
 import { isConsoleWarningsVisible, setConsoleWarningsVisible } from '@/services/lego_blocks/units/consoleNoiseFilterBlock'
 import { shownExampleTabsBlock, writeShownExampleTabsBlock } from '@/services/lego_blocks/units/exampleTabsShownBlock'
-import { areExplorerNumbersShownBlock, setExplorerNumbersShownBlock } from '@/services/lego_blocks/units/explorerNumbersSettingBlock'
-import { readHomePageChoiceBlock, setHomePageChoiceBlock, type HomePageChoiceBlock } from '@/services/lego_blocks/integrations/homePageSettingBlock'
-import { areNavRailLabelsShownBlock, setNavRailLabelsShownBlock } from '@/services/lego_blocks/units/navRailLabelsSettingBlock'
-import { getNavRailPrefsBlock, setNavRailPrefsBlock, type NavRailHomePosition } from '@/services/lego_blocks/units/navRailPrefsBlock'
+import { EXPLORER_NUMBERS_CHANGED_EVENT_BLOCK, areExplorerNumbersShownBlock, setExplorerNumbersShownBlock } from '@/services/lego_blocks/units/explorerNumbersSettingBlock'
+import { HOME_PAGE_CHANGED_EVENT_BLOCK, readHomePageChoiceBlock, setHomePageChoiceBlock, type HomePageChoiceBlock } from '@/services/lego_blocks/integrations/homePageSettingBlock'
+import { NAV_RAIL_LABELS_CHANGED_EVENT_BLOCK, areNavRailLabelsShownBlock, setNavRailLabelsShownBlock } from '@/services/lego_blocks/units/navRailLabelsSettingBlock'
+import { NAV_RAIL_PREFS_EVENT, getNavRailPrefsBlock, setNavRailPrefsBlock, type NavRailHomePosition } from '@/services/lego_blocks/units/navRailPrefsBlock'
 import { readRegionFormatBlock, setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import {
   STORAGE_KEYS,
@@ -231,4 +231,27 @@ export function keepSettingsInStepOrch(reread: () => Promise<void>): () => void 
   // The person changed something in Settings and turned to their terminal: say it then, not at every click.
   window.addEventListener('blur', sayWhatIsSet)
   return () => { stop(); window.removeEventListener('blur', sayWhatIsSet) }
+}
+
+const allSettings = () => JSON.stringify(Object.values(PAGE_SETTING_ACCESS_ORCH).map(setting => setting.read()))
+
+/**
+ * A setting changed in another window of the app: this one shows it too, in Settings, the rail and the notes.
+ * It only tells what reads them; writing here could put back what the other window has changed since.
+ */
+export function followSettingsOfOtherWindowsOrch(): () => void {
+  let known = allSettings()
+  let waiting: number | undefined
+  const look = () => {
+    waiting = undefined
+    const now = allSettings()
+    if (now === known) return
+    known = now
+    tellMarkdownEditorSettingsBlock()
+    for (const name of [NAV_RAIL_PREFS_EVENT, NAV_RAIL_LABELS_CHANGED_EVENT_BLOCK, EXPLORER_NUMBERS_CHANGED_EVENT_BLOCK, HOME_PAGE_CHANGED_EVENT_BLOCK, SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK]) window.dispatchEvent(new CustomEvent(name))
+  }
+  // Fires for whatever another window keeps, often several at once: looked at once, a moment later.
+  const onStorage = () => { waiting ??= window.setTimeout(look, 50) }
+  window.addEventListener('storage', onStorage)
+  return () => { window.clearTimeout(waiting); window.removeEventListener('storage', onStorage) }
 }
