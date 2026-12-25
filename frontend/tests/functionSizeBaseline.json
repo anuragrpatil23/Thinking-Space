@@ -10,6 +10,7 @@
  "src/components/lego_blocks/hooks/units/usePenInkCaptureBlock.ts › usePenInkCaptureBlock": 205,
  "src/components/lego_blocks/hooks/units/useTableEditsBlock.ts › useTableEditsBlock": 190,
  "src/components/lego_blocks/hooks/useReadingPacerBlock.ts › useReadingPacerBlock": 263,
+ "src/components/lego_blocks/integrations/AiActivityDayTableBlock.tsx › AiActivityDayTableBlock": 154,
  "src/components/lego_blocks/integrations/AiActivityFilterMenusBlock.tsx › AiActivityQuickRangeMenuBlock": 178,
  "src/components/lego_blocks/integrations/AiActivityProjectMappingSettingsBlock.tsx › AiActivityProjectMappingSettingsBlock": 197,
  "src/components/lego_blocks/integrations/AppRebuildBlock.tsx › AppRebuildBlock": 165,
@@ -41,8 +42,6 @@
  "src/components/lego_blocks/units/AiActivityDayTimelineBlock.tsx › AiActivityDayTimelineBlock": 153,
  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx › AiActivityHeatmapBlock": 173,
  "src/components/lego_blocks/units/AiActivityTimeOfDayChartBlock.tsx › AiActivityTimeOfDayChartBlock": 191,
- "src/components/lego_blocks/units/AiActivityTrendChartBlock.tsx › AiActivityTrendChartBlock": 252,
- "src/components/lego_blocks/units/AiPlanUsageChartBlock.tsx › AiPlanUsageChartBlock": 215,
  "src/components/lego_blocks/units/AppTabsBlock.tsx › AppTabsBlock": 203,
  "src/components/lego_blocks/units/MoonSceneKeyframesBlock.tsx › MoonSceneKeyframesBlock": 255,
  "src/components/lego_blocks/units/PdfMarkSettingsBlock.tsx › PdfMarkSettingsBlock": 151,
@@ -50,7 +49,6 @@
  "src/components/lego_blocks/units/StarfieldBlock.tsx › Starfield": 155,
  "src/components/lego_blocks/units/ui/DataTableHeadBlock.tsx › DataTableHeadBlock": 157,
  "src/components/lego_blocks/units/ui/InlineEditorSurfaceBlock.tsx › InlineEditorSurfaceBlock": 172,
- "src/components/lego_blocks/units/ui/NumberGridBlock.tsx › NumberGridBlock": 167,
  "src/components/lego_blocks/units/ui/SelectMenuBlock.tsx › SelectMenuBlock": 161,
  "src/components/lego_blocks/units/ui/WorkspaceSidebarBlock.tsx › WorkspaceSidebarBlock": 151,
  "src/components/orchestrators/CanvasSurfaceOrch.tsx › CanvasSurfaceOrch": 233,
@@ -71,6 +69,7 @@
  "src/services/lego_blocks/units/lzStringBlock.ts › lzDecompress": 174,
  "src/services/lego_blocks/units/parseTranscriptEventsBlock.ts › parseTranscriptEventsBlock": 171,
  "src/services/orchestrators/aiActivitySessionDigestOrch.ts › ensureSessionDigestOrch": 189,
+ "src/services/orchestrators/drawingToolsBlock.ts › createDrawingToolsBlock": 158,
  "electron/src/lego_blocks/aiKeysCoreBlock.ts › createAiKeysBlock": 219,
  "electron/src/lego_blocks/claudeSessionTabsBlock.ts › createClaudeSessionTabsBlock": 232,
  "electron/src/lego_blocks/githubRepoSourceCoreBlock.ts › createGithubRepoSourceBlock": 272,
@@ -79,7 +78,5 @@
  "electron/src/lego_blocks/vaultFilesIpcBlock.ts › registerVaultFilesIpcBlock": 157,
  "scripts/agent/bootstrapAgentWorkspace.ts › main": 170,
  "scripts/agent/sessionsTools.ts › createSessionsTools": 239,
- "scripts/look-app/weigh.mjs › weigh": 230,
- "src/components/lego_blocks/integrations/AiActivityDayTableBlock.tsx › AiActivityDayTableBlock": 154,
- "src/services/orchestrators/drawingToolsBlock.ts › createDrawingToolsBlock": 158
+ "scripts/look-app/weigh.mjs › weigh": 230
 }

@@ -261,6 +261,8 @@ const Behind = memo(function Behind({ plan, bottom, isDark, props: { picked, gui
   const { slot, top } = plan
   const at = new Map(plan.rows.map(placed => [placed.row.key, placed.at]))
   const chosen = picked ? at.get(picked) : undefined
+  // Around its bar, not over half the picture where there are few.
+  const band = Math.min(slot, plan.thick * plan.lanes + 64)
   return (
     <g pointerEvents="none">
       {spans.map((span) => {
@@ -273,7 +275,7 @@ const Behind = memo(function Behind({ plan, bottom, isDark, props: { picked, gui
           </g>
         )
       })}
-      {chosen !== undefined && <rect x={chosen - slot / 2} y={top - 24} width={slot} height={bottom - top + 24} rx={Math.min(6, slot / 4)} style={{ fill: 'color-mix(in srgb, hsl(var(--info)) 11%, transparent)' }} />}
+      {chosen !== undefined && <rect x={chosen - band / 2} y={top - 24} width={band} height={bottom - top + 24} rx={Math.min(6, slot / 4)} style={{ fill: 'color-mix(in srgb, hsl(var(--info)) 11%, transparent)' }} />}
       {guides.map(guide => at.has(guide.row) && <path key={`${guide.row}${guide.isDashed ? '-' : ''}`} d={`M${at.get(guide.row)} ${top - 6}V${bottom}`} style={{ stroke: chartColorBlock(guide.color, isDark), strokeWidth: 1, strokeDasharray: guide.isDashed ? '3 3' : undefined }} />)}
     </g>
   )

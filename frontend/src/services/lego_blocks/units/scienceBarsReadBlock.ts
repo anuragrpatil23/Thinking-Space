@@ -98,7 +98,8 @@ function standingPlan({ rows, series, layout, isTime, tall, width, isNarrow, say
   const bottom = panels[panels.length - 1].range[0]
   const widest = Math.max(...rows.map(row => chartWordsWidthBlock(row.name, SIZE)), 1)
   // Time may leave names out, and starts from the latest: that one is always written.
-  const step = isTime ? Math.max(1, Math.ceil((widest + 14) / slot)) : 1
+  // The latest moves in from the edge, so the one before it must be that much further away.
+  const step = isTime ? Math.max(1, Math.ceil((widest + 14 + Math.max(0, (widest - slot) / 2)) / slot)) : 1
   const heads = headsOf(rows).map(run => ({ name: run.name, at: left + slot * ((run.from + run.to + 1) / 2), from: left + slot * run.from, to: left + slot * (run.to + 1) }))
   // All of the amounts or none: a few would read as the ones that matter
   const hasTotals = layout === 'stack'

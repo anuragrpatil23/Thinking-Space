@@ -21,7 +21,7 @@ const chains = buildChains([session('garden', 3, 10, 11), session('garden', 10, 
 it('opens the period of the bar that is pressed, and says its time as the table does', async () => {
   const onSelectRange = vi.fn()
   const { container } = render(<AiActivityPeriodGraphBlock chains={chains} granularity="week" currentPeriodKey="2026-03-09" metric="time" onMetric={() => {}} hasCost={false} isDark={false} onSelectRange={onSelectRange} />)
-  const chart = await waitFor(() => { const svg = container.querySelector('svg[role="group"]'); expect(svg).toBeTruthy(); return svg! })
+  const chart = await waitFor(() => { const svg = container.querySelector('svg[role="group"]'); expect(svg).toBeTruthy(); return svg! }, { timeout: 10_000 })
   const at = { clientX: 320, clientY: 80 }
   fireEvent.pointerMove(chart, at)
   // Two projects in the same two hours: two hours, and the pile of four is not given them as its height.

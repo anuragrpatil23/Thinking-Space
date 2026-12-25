@@ -19,7 +19,7 @@ import {
 // Time of day can also colour by kind of work (thinking / building / …) instead
 // of by project, once the user has set kinds in Settings ▸ Projects.
 //
-// The bar chart pulls in recharts, so it stays lazy; this whole block is itself
+// The bar chart is only drawn when asked for, so it stays lazy; this whole block is itself
 // lazy-imported by the panel, which is reachable from the startup entry.
 
 const AiActivityTrendChartBlock = lazy(() => import('@/components/lego_blocks/units/AiActivityTrendChartBlock'))
