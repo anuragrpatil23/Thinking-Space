@@ -280,6 +280,8 @@ export interface ScienceTimeLineBlock {
   readsNearest?: boolean
   /** Faint behind the others and never read: a line as it was before it was smoothed. */
   isBehind?: boolean
+  /** From where to where it goes round the line: the lowest and highest of several. Faint, in the line's colour. */
+  band?: ReadonlyArray<{ at: number; low: number; high: number }>
   /** Held against a level: what lies between the two, very faint, in one colour over it and in another under it. */
   against?: { value: number; over: ChartColorBlock; under: ChartColorBlock }
   width?: number

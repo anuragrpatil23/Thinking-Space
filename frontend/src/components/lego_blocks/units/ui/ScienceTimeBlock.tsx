@@ -21,7 +21,7 @@ const DASH = { dashed: '6 4', dotted: '1.5 4' } as const
 /** From the lowest to the highest that is drawn, with a little air; from zero where the amounts are near it. A log scale has no zero, so it takes its own ends; so does a stretch zoomed into, from what is in it. */
 export function scienceTimeRangeBlock({ y, lines, pieces = [], bands = [], dots = [], edge = [] }: Props, from: number, to: number, isLog: boolean, isPart: boolean): [number, number] {
   if (y.range && !isLog && !isPart) return [y.range[0], y.range[1]]
-  const all = [...lines.flatMap(line => line.points.flatMap(point => (point.value === null || point.at < from || point.at > to ? [] : [point.value]))), ...pieces.filter(piece => piece.to > from && piece.from < to).flatMap(piece => [piece.low, piece.high]), ...(isPart ? [] : bands).flatMap(band => [band.low, band.high]), ...dots.filter(dot => dot.at >= from && dot.at <= to).flatMap(dot => [dot.value, dot.low ?? dot.value, dot.high ?? dot.value]), ...(isLog && !isPart ? edge.map(one => one.value) : [])].filter(value => !isLog || value > 0)
+  const all = [...lines.flatMap(line => (line.band ?? []).flatMap(one => (one.at < from || one.at > to ? [] : [one.low, one.high]))), ...lines.flatMap(line => line.points.flatMap(point => (point.value === null || point.at < from || point.at > to ? [] : [point.value]))), ...pieces.filter(piece => piece.to > from && piece.from < to).flatMap(piece => [piece.low, piece.high]), ...(isPart ? [] : bands).flatMap(band => [band.low, band.high]), ...dots.filter(dot => dot.at >= from && dot.at <= to).flatMap(dot => [dot.value, dot.low ?? dot.value, dot.high ?? dot.value]), ...(isLog && !isPart ? edge.map(one => one.value) : [])].filter(value => !isLog || value > 0)
   if (all.length === 0) return [0, 1]
   const [low, high] = [Math.min(...all), Math.max(...all)]
   if (isLog) { const air = (high / low || 2) ** 0.05; return [low / air, high * air] }
@@ -181,6 +181,7 @@ const Line = memo(function Line({ line, next, at, plot, color, isFaded, isNear }
               <path clipPath={`url(#${id}-${part.key}${at})`} d={`${path}V${y(line.against!.value)}H${x(known[0].at)}Z`} style={{ fill: paint(part.color), opacity: 0.1 }} />
             </g>
           ))}
+          {line.band && line.band.length > 1 && <path d={`M${line.band.map(one => `${x(one.at)} ${y(one.high)}`).join('L')}L${[...line.band].reverse().map(one => `${x(one.at)} ${y(one.low)}`).join('L')}Z`} style={{ fill: color, opacity: 0.16 }} />}
           {isArea && <path d={`${path}${under ?? `V${Math.min(bottom, y(0))}H${x(known[0].at)}`}Z`} style={{ fill: color }} />}
           {line.hasFill && known.length > 1 && (
             <>
