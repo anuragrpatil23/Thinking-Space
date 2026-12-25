@@ -13,6 +13,7 @@
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { listIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { readOnceBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import {
   READING_MARKS_DIR_BLOCK,
   parseReadingMarkFileBlock,
@@ -57,6 +58,20 @@ export async function readReadingMarkFilesBlock(
     else unread.push(meta)
   }))
   return { files, unread }
+}
+
+/** `file` is null for one that is there and is no such file (half-synced, corrupt). */
+const looked = readOnceBlock<{ install: string; kind: ReadingMarkFileKindBlock; file: ReadingMarkFileBlock | null }>((text, path) => {
+  const named = parseReadingMarkFileNameBlock(path.slice(path.lastIndexOf('/') + 1))
+  return named && { install: named.install, kind: named.kind, file: parseReadingMarkFileBlock(text) }
+})
+
+/** As readReadingMarkFilesBlock, for looking over every document at once: only what changed since the last look is
+ *  read again. The files are shared between looks: nobody changes them in place, and nothing is written from them. */
+export async function lookAtReadingMarkFilesBlock(fs: VaultFS, sourceId: string): Promise<{ files: StoredReadingMarkFileBlock[]; unread: number }> {
+  const { values, unread } = await looked.folder(fs, sourceDirBlock(sourceId), '.json')
+  const files = values.flatMap(({ file, ...meta }) => (file ? [{ ...meta, file }] : []))
+  return { files, unread: unread.length + values.length - files.length }
 }
 
 /** Change one of this install's files as it is now, after every change before it in

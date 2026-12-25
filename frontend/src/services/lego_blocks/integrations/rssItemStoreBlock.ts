@@ -70,7 +70,7 @@ async function readStoredFiles(
   for (let offset = 0; offset < toRead.length; offset += 8) {
     await Promise.all(toRead.slice(offset, offset + 8).map(async filename => {
       try {
-        const content = await fs.read(`${dir}/${filename}`)
+        const content = await (fs.readAside ? fs.readAside(`${dir}/${filename}`) : fs.read(`${dir}/${filename}`))
         const item = parseRssItemFileBlock(content)
         if (!item?.id) return
         const st = stats?.get(filename)

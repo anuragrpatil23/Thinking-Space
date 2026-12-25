@@ -4,8 +4,9 @@
 // This reads the mark files directly. docs/contracts/HIGHLIGHTS.md says views
 // like this one should read a rebuildable IndexedDB table instead; that table
 // is not built yet (TP-DA-T-189), and until it is, loading costs one folder
-// listing and two or three small reads per annotated document. That is fine
-// for tens of documents and is the first thing to replace when it is not.
+// listing per annotated document, and a read of each file that changed since
+// the last look. That is fine for tens of documents and is the first thing to
+// replace when it is not.
 
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { createThought } from '@/services/orchestrators/thoughtsOrch'
@@ -18,7 +19,7 @@ import {
 import { getReadingInstallIdBlock } from '@/services/lego_blocks/units/storageKeyBlock'
 import {
   listReadingMarkSourceIdsBlock,
-  readReadingMarkFilesBlock,
+  lookAtReadingMarkFilesBlock,
 } from '@/services/lego_blocks/integrations/readingMarkStoreBlock'
 import {
   appendReadingReviewEventBlock,
@@ -68,8 +69,8 @@ export async function loadReadingLibraryOrch(): Promise<ReadingLibraryOrch> {
      and a few dozen at once is a spike nobody asked for. */
   for (let start = 0; start < ids.length; start += READ_BATCH_ORCH) {
     const batch = await Promise.all(ids.slice(start, start + READ_BATCH_ORCH).map(async (id) => {
-      const { files, unread: missed } = await readReadingMarkFilesBlock(fs, id).catch(() => ({ files: [], unread: [id] }))
-      if (missed.length > 0) unread += 1
+      const { files, unread: missed } = await lookAtReadingMarkFilesBlock(fs, id)
+      if (missed > 0) unread += 1
       if (files.length === 0) return null
       const marks = liveReadingMarksBlock(mergeReadingMarkFilesBlock(files))
       if (marks.length === 0) return null
