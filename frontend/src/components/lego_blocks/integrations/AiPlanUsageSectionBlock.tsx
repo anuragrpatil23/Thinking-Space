@@ -16,7 +16,7 @@ import {
 } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 
-// Lazy for the same reason as the Trend chart: recharts must not be statically
+// Lazy for the same reason as the Trend chart: a chart must not be statically
 // reachable from the entry (STARTUP-PERFORMANCE.md).
 /** One empty list, so a filtered chart's props stay the same between redraws. */
 const NO_WEEKS: never[] = []
@@ -159,7 +159,7 @@ export default function AiPlanUsageSectionBlock({
             </p>
           </div>
           {hasBars ? (
-            <Suspense fallback={<div className="h-44" />}>
+            <Suspense fallback={<div className="h-60" />}>
               <AiPlanUsageChartBlock
                 days={days}
                 weeks={filterProject ? NO_WEEKS : weeks}

@@ -48,6 +48,30 @@ describe('ScienceChartBlock', () => {
     expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Copy the numbers' }).disabled).toBe(false)
   })
 
+  it('stands bars before the row that is picked, marked days and weeks, and stripes a series', async () => {
+    const grey = { light: '#888888', dark: '#999999' }
+    const container = await show({
+      kind: 'bars', layout: 'stack', isTime: true, bare: true, title: 'Hours', measure: { name: 'Hours' },
+      series: [{ key: 'own', name: 'Own' }, { key: 'agents', name: 'Agents', isHatched: true }],
+      rows: ['Mon', 'Tue', 'Wed'].map(day => ({ key: day, name: day, values: [2, 1] })),
+      picked: 'Tue', guides: [{ row: 'Wed', color: grey, isDashed: true }], spans: [{ from: 'Mon', to: 'Tue', label: 'Week 1', isShaded: true }],
+    })
+    expect(screen.getByText('Week 1')).toBeTruthy()
+    expect(container.querySelectorAll('path[stroke-dasharray], path[style*="dasharray"]')).toHaveLength(1)
+    expect(container.querySelectorAll('.science-bar[style*="-series-1"]')).toHaveLength(3)
+    expect(container.querySelectorAll('rect[style*="--info"]')).toHaveLength(1)
+    expect([...container.querySelectorAll('.science-value')].map(one => one.textContent)).toEqual(['3', '3', '3'])
+  })
+
+  it('writes no total over a bar that stands at another amount', async () => {
+    const container = await show({
+      kind: 'bars', layout: 'stack', isTime: true, bare: true, title: 'Hours', measure: { name: 'Hours' },
+      series: [{ key: 'a', name: 'A' }, { key: 'b', name: 'B' }],
+      rows: [{ key: 'Mon', name: 'Mon', values: [2, 2], total: 2 }, { key: 'Tue', name: 'Tue', values: [1, 1] }],
+    })
+    expect(container.querySelectorAll('.science-value')).toHaveLength(0)
+  })
+
   it('leaves the title to a card whose tab says it', async () => {
     const container = await show({ ...LINES, bare: 'tabbed', choices: <button type="button">1Y</button> })
     expect(container.querySelector('h3')).toBeNull()

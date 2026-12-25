@@ -35,6 +35,12 @@ const [SIZE, AXIS] = [12.5, 62]
 const sum = (values: ReadonlyArray<number | null>) => values.reduce((all: number, value) => all + (value ?? 0), 0)
 export const scienceBarTotalBlock = (row: ScienceBarRowBlock): number | null => (row.total !== undefined ? row.total : row.values.every(value => value === null) ? null : sum(row.values))
 
+/** Whether a row's total is what its pieces come to. Where it is not (two projects in the same hour), the end of the bar is another amount: only the box says the total. */
+export const scienceBarAddsUpBlock = (row: ScienceBarRowBlock): boolean => {
+  const [total, whole] = [scienceBarTotalBlock(row), sum(row.values)]
+  return total === null || Math.abs(total - whole) <= Math.abs(whole) * 0.005 + 1e-9
+}
+
 /** The pieces of one row, for the series one panel shows. */
 export function scienceBarPiecesBlock(row: ScienceBarRowBlock, series: readonly number[], layout: ScienceBarsBlock['layout']): ScienceBarPieceBlock[] {
   if (layout === 'side') return series.flatMap((one, lane) => (row.values[one] ? [{ series: one, from: 0, to: row.values[one]!, isEnd: true, lane }] : []))
@@ -92,11 +98,12 @@ function standingPlan({ rows, series, layout, isTime, tall, width, isNarrow, say
   const bottom = panels[panels.length - 1].range[0]
   const widest = Math.max(...rows.map(row => chartWordsWidthBlock(row.name, SIZE)), 1)
   // Time may leave names out, and starts from the latest: that one is always written.
-  const step = isTime ? Math.max(1, Math.ceil((widest + 14) / slot)) : 1
+  // The latest moves in from the edge, so the one before it must be that much further away.
+  const step = isTime ? Math.max(1, Math.ceil((widest + 14 + Math.max(0, (widest - slot) / 2)) / slot)) : 1
   const heads = headsOf(rows).map(run => ({ name: run.name, at: left + slot * ((run.from + run.to + 1) / 2), from: left + slot * run.from, to: left + slot * (run.to + 1) }))
   // All of the amounts or none: a few would read as the ones that matter
   const hasTotals = layout === 'stack'
-    ? rows.every(row => chartWordsWidthBlock(say(scienceBarTotalBlock(row) ?? 0), SIZE) <= slot - 4)
+    ? rows.every(row => scienceBarAddsUpBlock(row) && chartWordsWidthBlock(say(scienceBarTotalBlock(row) ?? 0), SIZE) <= slot - 4)
     : lanes > 1 && rows.every(row => row.values.every(value => value === null || chartWordsWidthBlock(say(value), SIZE) <= thick - 2))
   const [low, high] = domainOf(rows, all, layout)
   // A loss's amount stands under its bar: with room for it over the names
@@ -105,7 +112,7 @@ function standingPlan({ rows, series, layout, isTime, tall, width, isNarrow, say
     isLying: false, isOver: false, notes: 0, left, top, slot, thick, lanes, panels, heads,
     length: slot * rows.length,
     // The names of days or years stand lower, under their marks: a group's line and name lower still
-    height: bottom + (heads.length ? (isTime ? 100 : 86) : 66),
+    height: bottom + (heads.length ? (isTime ? 100 : 86) : isTime ? 44 : 66),
     domain,
     rows: rows.map((row, at) => ({ row, at: left + slot * (at + 0.5), name: row.name, isShort: false, hasName: (rows.length - 1 - at) % step === 0 })),
     hasTotals,
