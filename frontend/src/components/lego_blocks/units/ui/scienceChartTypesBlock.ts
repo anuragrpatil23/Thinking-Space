@@ -244,8 +244,8 @@ export interface ScienceTimeLineBlock {
   points: ReadonlyArray<{ at: number; value: number | null }>
   /** By what it means: `chartLineBlock(hue)`. Left out: the charts' colours in their order. */
   color?: ChartColorBlock
-  /** `points`: marks that are not joined. */
-  look?: 'line' | 'dashed' | 'dotted' | 'steps' | 'points'
+  /** `points`: marks that are not joined. `area`: filled down to the bottom; for parts on one another add them up beforehand and give the largest first. */
+  look?: 'line' | 'dashed' | 'dotted' | 'steps' | 'points' | 'area'
   /** A mark at every point: for the few days something was known. */
   mark?: 'dot' | 'square' | 'diamond'
   /** Its colour fades away under it. */
@@ -310,12 +310,17 @@ export interface ScienceTimeBlock extends Common {
   to?: number
   pieces?: readonly ScienceTimePieceBlock[]
   bands?: readonly ScienceTimeBandBlock[]
-  dots?: ReadonlyArray<{ key: string; at: number; value: number; color: ChartColorBlock; isHollow?: boolean }>
+  /** Single amounts; with `low` and `high` an upright line shows how far they go. */
+  dots?: ReadonlyArray<{ key: string; at: number; value: number; color: ChartColorBlock; isHollow?: boolean; low?: number | null; high?: number | null; mark?: 'dot' | 'diamond' }>
   edge?: readonly ScienceTimeEdgeBlock[]
   /** Marks in a row under the days: what happened when. */
   strip?: { label: string; items: readonly ScienceTimeStripItemBlock[] }
   /** A dotted line through one day. */
   today?: { at: number; label: string }
+  /** The line that is looked at in a legend of the page: the others step back. */
+  lit?: string | null
+  /** A press on a day. */
+  onPick?: (at: number) => void
   /** The page's own words for a day, in place of the lines' amounts. */
   tip?: (at: number) => ReactNode
   /** How high the picture is; `fill` takes the height its parent has. */
