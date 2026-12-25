@@ -2,6 +2,7 @@
 // week/month/year period rollups over chains. Pure functions over
 // already-parsed data — no IO, cheap enough to run in render memos.
 
+import { countSittingsBlock } from '@/services/lego_blocks/units/aiActivitySittingCountBlock'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { estimateSessionCostUsd } from '@/services/lego_blocks/units/aiPriceTableBlock'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
@@ -32,7 +33,7 @@ export interface AggregatePeriodRow {
   startIso: string
   endIso: string
   chains: number
-  sessions: number
+  sittings: number
   msgs: number
   durationMs: number
   /** Fresh input tokens (cache reads/writes excluded — those are in `cachedTokens`). */
@@ -292,7 +293,7 @@ export function aggregateChainsByPeriodBlock(
         startIso: p.startIso,
         endIso: p.endIso,
         chains: 0,
-        sessions: 0,
+        sittings: 0,
         msgs: 0,
         durationMs: 0,
         inputTokens: 0,
@@ -307,7 +308,7 @@ export function aggregateChainsByPeriodBlock(
       map.set(p.key, row)
     }
     row.chains += 1
-    row.sessions += c.sessions.length
+    row.sittings += countSittingsBlock(c.sessions)
     row.msgs += c.msgCount
     const cStart = Date.parse(c.startedIso)
     const cEnd = Date.parse(c.endedIso ?? c.startedIso)

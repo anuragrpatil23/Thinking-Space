@@ -183,3 +183,8 @@ export function sessionIdOf(session: ParsedSession): string {
   if (short) return short[1].toLowerCase()
   return session.path
 }
+
+/** A sitting's own id is `<session>` or `<session>::<anchor>`: this is the session's. */
+export function baseSessionIdBlock(session: ParsedSession): string {
+  return sessionIdOf(session).split('::', 1)[0].toLowerCase()
+}

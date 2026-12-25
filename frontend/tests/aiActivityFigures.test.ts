@@ -41,7 +41,7 @@ describe("the AI activity card's figures", () => {
 
   it('puts the project with the most time first', () => {
     const projects = activityProjectsBlock({ ...RANGE, sessions: [session(10)], chains: [chain(10), chain(11, { project: '[telegram]', endedIso: at(11, 15) })] })
-    expect(projects.map(p => [p.name, p.totalMs, p.totalSessions, p.sparkline, p.isNoise])).toEqual([
+    expect(projects.map(p => [p.name, p.totalMs, p.totalSittings, p.sparkline, p.isNoise])).toEqual([
       ['[telegram]', 5 * 3_600_000, 0, [0, 5, 0], true], ['Garden', 2 * 3_600_000, 1, [5, 0, 0], false],
     ])
   })

@@ -6,7 +6,7 @@ import { costLineBlock, limitUseBlock } from '@/components/lego_blocks/units/aiA
 import type { ActivityChain, ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 
 /** Under the title of AI activity: what the days on show cost. */
-export default function AiActivityCostLineBlock({ label, chains, allSessions, dates, project, source, isBoth }: {
+export default function AiActivityCostLineBlock({ label, chains, allSessions, dates, project, source }: {
   /** The days, in words. */
   label: string
   chains: ActivityChain[]
@@ -16,17 +16,19 @@ export default function AiActivityCostLineBlock({ label, chains, allSessions, da
   dates: readonly string[]
   project: string | null
   source: AiSourceFilter
-  isBoth: boolean
 }) {
   const moves = usePlanUsageMovesBlock(chains)
   const { projectByBaseSid, actorOfMove } = usePlanUsageOwnersBlock(allSessions)
   const limits = useMemo(() => limitUseBlock({ moves, projectByBaseSid, actorOfMove, dates, project, source }), [moves, projectByBaseSid, actorOfMove, dates, project, source])
-  const parts = useMemo(() => costLineBlock({ chains, limits, dayCount: dates.length, isBoth }), [chains, limits, dates, isBoth])
-  if (parts.length === 0) return null
+  const lines = useMemo(() => costLineBlock({ label, chains, limits, dayCount: dates.length }), [label, chains, limits, dates])
+  if (lines.length === 0) return null
   return (
-    <p className="mt-2 text-body tabular-nums text-foreground/85">
-      <span className="text-muted-foreground">{label}: </span>
-      {parts.map(({ text, title }, index) => <span key={text} title={title}>{index > 0 && ' · '}{text}</span>)}
-    </p>
+    <div className="mt-2 text-body tabular-nums">
+      {lines.map((parts, index) => (
+        <p key={parts[0].text} className={index === 0 && chains.length > 0 ? 'text-foreground/85' : 'text-muted-foreground'}>
+          {parts.map(({ text, title }) => <span key={text} title={title}>{text}</span>)}
+        </p>
+      ))}
+    </div>
   )
 }

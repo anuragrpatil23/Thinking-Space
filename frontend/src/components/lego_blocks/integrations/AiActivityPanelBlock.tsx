@@ -386,7 +386,7 @@ export default function AiActivityPanelBlock({
         )}
         {!nothingYet && <PanelFilters activity={activity} drill={drill} phonePage={phonePage} />}
       </div>
-      <AiActivityCostLineBlock label={rangeWords(activity)} chains={counted} allSessions={activity.allSessions} dates={dates} project={activeProject} source={activity.sourceFilter} isBoth={activity.actorView === 'both'} />
+      <AiActivityCostLineBlock label={rangeWords(activity)} chains={counted} allSessions={activity.allSessions} dates={dates} project={activeProject} source={activity.sourceFilter} />
 
       {/* One vertical step down the top of the card: title → project list →
           date heading → day row are each ~52px apart, measured from the bottom

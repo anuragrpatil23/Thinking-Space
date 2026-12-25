@@ -23,6 +23,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import { useAiActivityBlock } from '@/components/lego_blocks/hooks/shared/useAiActivityBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { addProjectBlock } from '@/services/lego_blocks/integrations/projectsStorageBlock'
 import { loadProjectRegistryBlock } from '@/services/lego_blocks/integrations/projectRegistryLoaderBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
@@ -228,7 +229,7 @@ export default function AiActivityProjectMappingSettingsBlock() {
                 label={projectLabelBlock(p.name)}
                 description={failed
                   ? <span className="text-destructive">{failed}</span>
-                  : <span className="block break-all">{`${p.totalChains} ${p.totalChains === 1 ? 'session' : 'sessions'}${dirs[0] ? ` in ${dirs[0]}` : ''}`}</span>}
+                  : <span className="block break-all">{`${formatTabCountBlock(p.totalChains, 'piece of work', 'pieces of work')}${dirs[0] ? ` in ${dirs[0]}` : ''}`}</span>}
                 control={<Button type="button" variant="outline" disabled={busy !== null} onClick={() => { void adopt(p.name, dirs) }}>{busy === p.name ? 'Adding…' : 'Add'}</Button>}
               />
             )
@@ -250,7 +251,7 @@ export default function AiActivityProjectMappingSettingsBlock() {
               <ProjectRow
                 key={p.name}
                 canonical={p.name}
-                meta={`${p.totalChains} session${p.totalChains === 1 ? '' : 's'} · ${p.totalMsgs} message${p.totalMsgs === 1 ? '' : 's'}${p.isNoise ? ' · noise' : p.isUnknown ? ' · unknown' : ''}`}
+                meta={`${formatTabCountBlock(p.totalChains, 'piece of work', 'pieces of work')} · ${p.totalMsgs} message${p.totalMsgs === 1 ? '' : 's'}${p.isNoise ? ' · noise' : p.isUnknown ? ' · unknown' : ''}`}
                 details={detailsByProject.get(p.name) ?? null}
                 // Compared trimmed: a stored key never carries padding (the
                 // reader empties one that does), so an untidy detected name would

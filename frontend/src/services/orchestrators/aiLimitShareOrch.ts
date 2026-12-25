@@ -1,7 +1,7 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { loadAiActivity } from '@/services/lego_blocks/integrations/aiActivityCacheBlock'
 import { readClaudeUsageLogTextBlock } from '@/services/lego_blocks/integrations/aiUsageLogBlock'
-import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
+import { baseSessionIdBlock, sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
   buildLimitLedgerBlock,
@@ -31,11 +31,7 @@ import type { PlanUsageMoveBlock } from '@/services/lego_blocks/units/aiPlanUsag
  * filter (DERIVATION.md — canonical derivation belongs in services).
  */
 
-/** A window's own id is `<session>` or `<session>::<anchor>`; limits are
- *  reported under the session. */
-export function baseSessionIdBlock(session: ParsedSession): string {
-  return sessionIdOf(session).split('::', 1)[0].toLowerCase()
-}
+export { baseSessionIdBlock }
 
 interface LimitDerivationBlock {
   shares: Map<string, SessionLimitShareBlock>

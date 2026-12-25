@@ -1,3 +1,4 @@
+import { sittingWordsBlock } from '@/services/lego_blocks/units/aiActivitySittingCountBlock'
 import { formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react'
@@ -15,7 +16,6 @@ import type { TranscriptFileOpenerBlock } from '@/components/lego_blocks/units/T
 import ChainFilesSummaryBlock from '@/components/lego_blocks/units/ChainFilesSummaryBlock'
 import { useMarkdownViewer } from '@/components/lego_blocks/hooks/useMarkdownViewer'
 import { isTalkBlock } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import TranscriptRailBlock from '@/components/lego_blocks/units/TranscriptRailBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
@@ -140,7 +140,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
           <div className="min-w-0">
             <div className="flex items-center gap-2 truncate text-reading leading-5 font-semibold text-foreground">
               <span className="truncate">
-                {chain.project} · {formatTabCountBlock(chain.sessions.filter(isTalkBlock).length, 'session')}
+                {chain.project} · {sittingWordsBlock(chain.sessions.filter(isTalkBlock))}
               </span>
               {/* The count that would have made a deleted session obvious on
                   the day it happened, rather than ten days later. */}

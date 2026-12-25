@@ -38,13 +38,13 @@ export function useAiActivityHeatmapMenuBlock({ activity, drill }: {
     drill.range?.startIso === rangeStart &&
     drill.range?.endIso === rangeEnd
   const label = activity.customRange?.label ?? activity.preset
-  const sessionCount = drill.chains.reduce((n, c) => n + c.sessions.length, 0)
+  const sittingCount = drill.chains.reduce((n, c) => n + c.sessions.length, 0)
   return [
-    sessionCount > 0 && {
+    sittingCount > 0 && {
       key: 'regenerate-digests',
       label: regenState
         ? `Regenerating ${regenState.done}/${regenState.total}…`
-        : `Regenerate ${sessionCount} session digest${sessionCount === 1 ? '' : 's'} for ${drill.title}`,
+        : `Regenerate ${sittingCount} sitting digest${sittingCount === 1 ? '' : 's'} for ${drill.title}`,
       disabled: Boolean(regenState),
       onClick: () => { void regenerateDigestsForSelection() },
     },

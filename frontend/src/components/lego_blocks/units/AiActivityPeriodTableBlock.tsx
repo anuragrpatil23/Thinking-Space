@@ -1,3 +1,4 @@
+import { SITTING_TITLE_BLOCK } from '@/services/lego_blocks/units/aiActivitySittingCountBlock'
 import { PRESS_BY_KEYS_BLOCK } from '@/services/lego_blocks/units/keyPressBlock'
 import { HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import { Fragment, useMemo, useState } from 'react'
@@ -37,12 +38,12 @@ function fmtCostCell(costUsd: number, unpricedSessions: number, hasTokens: boole
 }
 
 /** Tooltip for anything showing a dollar figure. It is not an amount charged. */
-const COST_CELL_TITLE = `${AT_LIST_PRICES_TITLE_BLOCK} A "+" means some sessions had no published rate and are missing from the figure.`
+const COST_CELL_TITLE = `${AT_LIST_PRICES_TITLE_BLOCK} A "+" means some sittings had no published rate and are missing from the figure.`
 
 /** The periods as a Markdown table, with the columns on screen: tokens and cost only when one of them has any. */
 function periodsMarkdown(rows: AggregatePeriodRow[]): string {
   const withTokens = rows.some(r => r.hasTokens)
-  const header = ['Period', 'Pieces of work', 'Sessions', 'Messages', 'Time']
+  const header = ['Period', 'Pieces of work', 'Sittings', 'Messages', 'Time']
   if (withTokens) header.push('Tok in', 'Tok out', 'At list prices')
   const lines = [
     `| ${header.join(' | ')} |`,
@@ -52,7 +53,7 @@ function periodsMarkdown(rows: AggregatePeriodRow[]): string {
     const cells = [
       r.label,
       String(r.chains),
-      String(r.sessions),
+      String(r.sittings),
       String(r.msgs),
       fmtDurationMsBlock(r.durationMs),
     ]
@@ -69,14 +70,14 @@ function periodsMarkdown(rows: AggregatePeriodRow[]): string {
 }
 
 type PeriodFigures = Pick<AggregatePeriodRow,
-  'chains' | 'sessions' | 'msgs' | 'durationMs' | 'inputTokens' | 'outputTokens' | 'costUsd' | 'unpricedSessions' | 'hasTokens'>
+  'chains' | 'sittings' | 'msgs' | 'durationMs' | 'inputTokens' | 'outputTokens' | 'costUsd' | 'unpricedSessions' | 'hasTokens'>
 
 /** Every period together. Time is merged over all the chains and not added up by period: two at once, or one over the edge of a period, count once. */
 function totalOf(rows: AggregatePeriodRow[], chains: ActivityChain[]): PeriodFigures {
   const sum = (key: Exclude<keyof PeriodFigures, 'hasTokens'>) => rows.reduce((total, row) => total + row[key], 0)
   return {
     chains: sum('chains'),
-    sessions: sum('sessions'),
+    sittings: sum('sittings'),
     msgs: sum('msgs'),
     durationMs: mergedDurationMsBlock(chains),
     inputTokens: sum('inputTokens'),
@@ -217,8 +218,8 @@ function PeriodHead({ withTokens }: { withTokens: boolean }) {
       <tr className="border-b border-border/30 text-left text-caption text-muted-foreground">
         <th className="px-3 py-1.5 font-medium">Period</th>
         <th className="px-2 py-1.5 font-medium" aria-label="Relative volume" />
-        <th className={number} title="Sessions that went on from one another count as one piece of work">Pieces of work</th>
-        <th className={number}>Sessions</th>
+        <th className={number} title="Sittings that went on from one another count as one piece of work">Pieces of work</th>
+        <th className={number} title={SITTING_TITLE_BLOCK}>Sittings</th>
         <th className={number}>Messages</th>
         <th className={number}>Time</th>
         {withTokens && (
@@ -299,7 +300,7 @@ function Figures({ of, withTokens, isTotal = false, isPartial = false, timeTitle
   return (
     <>
       <td className={quiet}>{of.chains}</td>
-      <td className={quiet}>{of.sessions}</td>
+      <td className={quiet}>{of.sittings}</td>
       <td className={main}>{of.msgs.toLocaleString()}</td>
       <td className={main} title={timeTitle}>
         {fmtDurationMsBlock(of.durationMs)}

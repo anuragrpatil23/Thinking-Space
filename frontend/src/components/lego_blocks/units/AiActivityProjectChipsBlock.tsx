@@ -79,7 +79,7 @@ export default function AiActivityProjectChipsBlock({
               line && 'min-h-9 shrink-0 rounded-full border-border/60 bg-card px-3',
             )}
             style={{ background: active ? color.chipBg : undefined }}
-            title={`${projectLabelBlock(p.name)} · ${fmtDurationMsBlock(p.totalMs)} · ${formatTabCountBlock(p.totalSessions, 'session')} · ${formatTabCountBlock(p.totalMsgs, 'message')}`}
+            title={`${projectLabelBlock(p.name)} · ${fmtDurationMsBlock(p.totalMs)} · ${formatTabCountBlock(p.totalSittings, 'sitting')} · ${formatTabCountBlock(p.totalMsgs, 'message')}`}
           >
             <span
               className="h-1.5 w-1.5 shrink-0 rounded-full"
