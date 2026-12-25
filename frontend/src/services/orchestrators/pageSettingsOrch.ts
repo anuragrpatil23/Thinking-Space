@@ -26,6 +26,7 @@ import { EXPLORER_NUMBERS_CHANGED_EVENT_BLOCK, areExplorerNumbersShownBlock, set
 import { HOME_PAGE_CHANGED_EVENT_BLOCK, readHomePageChoiceBlock, setHomePageChoiceBlock, type HomePageChoiceBlock } from '@/services/lego_blocks/integrations/homePageSettingBlock'
 import { NAV_RAIL_LABELS_CHANGED_EVENT_BLOCK, areNavRailLabelsShownBlock, setNavRailLabelsShownBlock } from '@/services/lego_blocks/units/navRailLabelsSettingBlock'
 import { NAV_RAIL_PREFS_EVENT, getNavRailPrefsBlock, setNavRailPrefsBlock, type NavRailHomePosition } from '@/services/lego_blocks/units/navRailPrefsBlock'
+import { isPinchMagnifyOnBlock, setPinchMagnifyBlock } from '@/services/lego_blocks/units/pinchMagnifyBlock'
 import { readRegionFormatBlock, setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import {
   STORAGE_KEYS,
@@ -110,6 +111,7 @@ export const PAGE_SETTING_ACCESS_ORCH: Record<string, PageSettingAccess> = {
   'appearance.mode': access<UIColorModeId>(getStoredUIColorModeOrch, setStoredUIColorModeOrch),
   'appearance.theme': access<UIThemeId>(getStoredUIThemeOrch, setStoredUIThemeOrch),
   'appearance.region': access(readRegionFormatBlock, setRegionFormatBlock),
+  'appearance.pinchMagnify': access(isPinchMagnifyOnBlock, setPinchMagnifyBlock),
   'writing.font': writing('documentFontFamily'),
   'writing.textSize': writing('documentFontSizePx'),
   'writing.noteInMiddle': writing('noteInMiddle'),

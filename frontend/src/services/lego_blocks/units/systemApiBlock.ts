@@ -10,6 +10,8 @@ export interface SystemApiBlock extends SettingsQueueApiBlock, LocalModelControl
   appZoomGet?(): number
   /** Kept within bounds by the desktop's side too. */
   appZoomSet?(level: number): void
+  /** Whether two fingers may magnify this window; false also brings it back to normal size at once. */
+  appPinchZoomSet?(on: boolean): void
   systemSelectionColorGet?(): Promise<string | null>
   onSystemSelectionColorChanged?(handler: (color: string) => void): () => void
 }

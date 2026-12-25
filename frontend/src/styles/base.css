@@ -91,6 +91,11 @@
     overflow: hidden;
     overscroll-behavior: none;
   }
+  /* A window magnified by two fingers slides on where a scroller ends, or nothing beside the view could be reached. */
+  html[data-magnified],
+  html[data-magnified] * {
+    overscroll-behavior: auto !important;
+  }
   html {
     background-color: hsl(var(--background));
     width: 100%;

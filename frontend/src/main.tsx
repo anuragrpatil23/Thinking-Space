@@ -6,6 +6,7 @@ import { enforceIPhoneViewportNoZoomBlock } from './services/lego_blocks/units/i
 import { requestPersistentStorageBlock } from './services/lego_blocks/units/persistentStorageBlock'
 import { installKeyboardNavBlock } from './services/lego_blocks/units/keyboardNavBlock'
 import { startTickHapticsBlock } from './services/lego_blocks/units/hapticBlock'
+import { startPinchMagnifyBlock } from './services/lego_blocks/units/pinchMagnifyBlock'
 import { startHoverNamesBlock } from './components/lego_blocks/units/hoverNamesBlock'
 import { installReadingTraceConsoleBlock } from './services/lego_blocks/units/readingTraceBlock'
 import { drainReadingJournalOrch } from './services/orchestrators/readingJournalDrainOrch'
@@ -17,6 +18,7 @@ installKeyboardNavBlock()
 startHoverNamesBlock()
 startTickHapticsBlock()
 enforceIPhoneViewportNoZoomBlock()
+startPinchMagnifyBlock()
 requestPersistentStorageBlock()
 installReadingTraceConsoleBlock()
 // Recover any sitting the app died holding. Fire-and-forget: it must not delay
