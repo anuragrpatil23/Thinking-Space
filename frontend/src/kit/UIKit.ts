@@ -223,7 +223,8 @@ export {
   type DonutSliceBlock,
 } from '@/components/lego_blocks/units/ui/ChartBlock'
 export { ScienceChartBlock } from '@/components/lego_blocks/units/ui/ScienceChartBlock'
-export type { ScienceChartPropsBlock, ScienceLineBlock, ScienceRowBlock, ScienceDotBlock, ScienceAxisBlock, SciencePartBlock, ScienceWholeBlock, ScienceShareBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
+export { CHART_HUES_BLOCK, chartSurfaceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+export type { ScienceChartPropsBlock, ScienceBarsBlock, ScienceBarRowBlock, ScienceBarSeriesBlock, ScienceLineBlock, ScienceRowBlock, ScienceDotBlock, ScienceAxisBlock, SciencePartBlock, ScienceWholeBlock, ScienceShareBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 
 // ═════ boards (docs/personal-tabs/kit/uikit-boards.md) ═════
 

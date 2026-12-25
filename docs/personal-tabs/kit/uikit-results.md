@@ -4,13 +4,14 @@ Two charts, for two uses. `ChartBlock` ([tables, lists, days and charts](uikit-t
 
 | Piece | Use it when | Not for |
 |---|---|---|
-| `ScienceChartBlock` | Experiments, measurements, runs of a model, survey answers: anything with an interval, with several runs of the same thing, or with a baseline. One piece, six kinds (below). It stands on a card of its own, with its title, what its marks mean in words, its numbers as a table and copying. | A trend in a summary, on Home or beside a number: `ChartBlock`, `SparklineBlock`. |
+| `ScienceChartBlock` | Experiments, measurements, runs of a model, survey answers: anything with an interval, with several runs of the same thing, or with a baseline. One piece, seven kinds (below). It stands on a card of its own, with its title, what its marks mean in words, its numbers as a table and copying. | A trend in a summary, on Home or beside a number: `ChartBlock`, `SparklineBlock`. |
 
 ## Pick the kind by the question
 
 | The question is… | `kind` | Give it |
 |---|---|---|
 | how does it change along something (steps, dose, time)? | `lines` | `x`, `y` (`ScienceAxisBlock`), `lines` (`ScienceLineBlock[]`: `name`, `points`, `isBaseline`) |
+| how much is it for each of these, few or hundreds, or by month? | `bars` | `measure`, `series` (`ScienceBarSeriesBlock[]`: `key, name`), `rows` (`ScienceBarRowBlock[]`: `key, name, values`, one value for each series), `layout`: `stack`, `side` or `share` |
 | which of these is better, and can one tell? | `compare` | `measure`, `rows` (`ScienceRowBlock[]`: `key, name`, an amount, `group`, `isBaseline`) |
 | what is each number made of, and what was left out? | `parts` | `measure`, `parts` (`SciencePartBlock[]`: `key, name, group`), `wholes` (`ScienceWholeBlock[]`: `key, name, whole, parts`), `rest` |
 | does one amount go with another? | `relation` | `x`, `y`, `dots` (`ScienceDotBlock[]`: `key, name, x, y, group`) |
@@ -45,6 +46,17 @@ Two charts, for two uses. `ChartBlock` ([tables, lists, days and charts](uikit-t
 | nothing | `value: null`, on a row `none: 'not run'` | the words |
 
 **A baseline** (`isBaseline`) is grey, and everything is compared with it: a row is in colour only when the 95% interval of its difference leaves out zero. Rows with a `group` are compared within it. When the runs of two rows belong together (the same seeds, the same people), say `isPaired`: differences are then taken run by run, which finds smaller ones. The differences are not corrected for how many there are; the note under the chart says how many.
+
+## Bars for few or for hundreds
+
+`ScienceBarsBlock` is what it takes. Give the rows in the order they are to stand, largest first unless they have an order of their own. The chart decides the rest: bars stand while every name fits level under its own, and lie down when one does not, one line each, growing downwards; a name that is still too long loses its middle, never so that two look alike. On a phone the name stands over its bar. Colours too thin beside each other become a small chart each.
+
+- **Months** (`isTime`) always stand; names are left out where there is no room.
+- **Too many**: give the first ones and one last row with `isRest` ("275 others") that `onPick` opens. It runs off the end when it is longer than the scale, so that it presses nothing flat. The shared table's chart does all this by itself.
+- **Quiet words** after a name (`more`: "3 packets"), rows under one heading (`group`), a total that is not the sum (`total`, for averages).
+- **Whole things** (`measure.isWhole`): no half a packet on the axis.
+- **Colours** come by themselves, seven of them; `isQuiet` is the grey of the rest. For a colour with a meaning: `color: chartSurfaceBlock(CHART_HUES_BLOCK.emerald)`: one meaning, one colour, in every chart of a page.
+- **Your own words** under the pointer: `tip`. Another place that lights a colour up: `lit`.
 
 ## Parts of a whole
 

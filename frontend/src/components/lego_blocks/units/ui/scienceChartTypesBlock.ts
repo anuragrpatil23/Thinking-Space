@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { ChartColorBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 // What ScienceChartBlock is given, by kind. The words are the ones a person
 // would use of their own data; what is worked out from them (means, intervals,
@@ -12,6 +13,8 @@ export interface ScienceAxisBlock {
   unit?: string
   /** Starts as a log scale. Where every amount is above zero the person can change it by pressing the axis. */
   log?: boolean
+  /** It counts whole things: no mark and no figure between two of them. */
+  isWhole?: boolean
   /** Fixed ends, such as `[0, 1]` for a share. Left out, it fits what is drawn. */
   range?: readonly [number, number]
   /** How an amount is written. Left out, with as many decimals as it takes. */
@@ -168,5 +171,56 @@ export interface SciencePartsBlock extends Common {
   onPick?: (whole: ScienceWholeBlock) => void
 }
 
-export type ScienceChartPropsBlock = ScienceLinesBlock | ScienceCompareBlock | ScienceRelationBlock | ScienceSpreadBlock | ScienceManyBlock | SciencePartsBlock
+/** What one colour of a chart of bars stands for. */
+export interface ScienceBarSeriesBlock {
+  key: string
+  name: string
+  /** Given by what it means, from chartPaletteBlock (`chartSurfaceBlock`). Left out: the charts' colours in their order. */
+  color?: ChartColorBlock
+  /** All the rest together: grey. */
+  isQuiet?: boolean
+}
+
+export interface ScienceBarRowBlock {
+  key: string
+  name: string
+  /** Quietly after the name: "3 positions". */
+  more?: string
+  /** Rows with the same words stand together under them. */
+  group?: string
+  /** One for each series, in their order. `null`: there is none, which is not 0. */
+  values: ReadonlyArray<number | null>
+  /** Left out: the values added up. Give it where they do not add up, such as averages. */
+  total?: number | null
+  /** All that were left out, together: the last bar, grey. It runs off the end when it is longer than the scale. */
+  isRest?: boolean
+}
+
+export interface ScienceBarsBlock extends Common {
+  kind: 'bars'
+  /** What is measured. `format` writes the axis. */
+  measure: ScienceAxisBlock
+  /** How the amount of one bar is written; the axis' way when left out. */
+  say?: (value: number) => string
+  series: readonly ScienceBarSeriesBlock[]
+  /** In the order they are drawn. */
+  rows: readonly ScienceBarRowBlock[]
+  /** On top of each other, beside each other, or each row as shares of its whole. */
+  layout: 'stack' | 'side' | 'share'
+  /** The rows follow each other in time: they always stand, and names are left out where there is no room. Else bars lie down when a name does not fit under its own. */
+  isTime?: boolean
+  /** What a row is: "Business". */
+  rowWord?: string
+  /** How high upright bars may be. */
+  tall?: number
+  /** `false` where the page has its own list of the colours. */
+  legend?: boolean
+  /** The series that is pointed at elsewhere: the others step back. */
+  lit?: string | null
+  /** The page's own words under the pointer, in place of the amounts by colour. */
+  tip?: (row: ScienceBarRowBlock) => { title: ReactNode; side?: string; rows: ReadonlyArray<{ key: string; color?: string; name: string; value: string; more?: string; on?: boolean }> }
+  onPick?: (row: ScienceBarRowBlock) => void
+}
+
+export type ScienceChartPropsBlock = ScienceBarsBlock | ScienceLinesBlock | ScienceCompareBlock | ScienceRelationBlock | ScienceSpreadBlock | ScienceManyBlock | SciencePartsBlock
 export type ScienceChartKindBlock = ScienceChartPropsBlock['kind']

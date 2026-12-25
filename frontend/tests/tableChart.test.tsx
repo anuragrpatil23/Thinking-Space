@@ -1,20 +1,16 @@
 // @vitest-environment jsdom
-import { cloneElement, type ReactElement } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataTableBlock, type DataTableColumnBlock } from '@/kit/UIKit'
-import { firstTableChartBlock, isInTableChartBarBlock, settledTableChartBlock, TABLE_CHART_COUNT_BLOCK, tableChartDataBlock, whyNotTableChartBlock, type TableChartChoiceBlock, type TableChartFieldBlock, type TableChartMeasureBlock } from '@/services/lego_blocks/units/tableChartBlock'
+import { firstTableChartBlock, isInTableChartBarBlock, settledTableChartBlock, tableChartBarNamesBlock, TABLE_CHART_COUNT_BLOCK, tableChartDataBlock, whyNotTableChartBlock, type TableChartChoiceBlock, type TableChartFieldBlock, type TableChartMeasureBlock } from '@/services/lego_blocks/units/tableChartBlock'
 import { untilDrawnBlock } from './helpers/untilDrawnBlock'
 // The chart's code is loaded when a chart is first opened. Here it is loaded with the test, whose waits are then for the chart alone.
 import '@/components/lego_blocks/units/ui/DataTableChartBlock'
-import '@/components/lego_blocks/units/ui/ChartCanvasBlock'
+import '@/components/lego_blocks/units/ui/ScienceChartDrawnBlock'
 
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
-// jsdom measures every box as zero, and a chart in a box of no size draws nothing.
-vi.mock('recharts', async original => ({
-  ...(await original<typeof import('recharts')>()),
-  ResponsiveContainer: ({ children }: { children: ReactElement }) => cloneElement(children as ReactElement<{ width: number; height: number }>, { width: 600, height: 400 }),
-}))
+// jsdom measures every box as zero, and nothing is drawn before the width is known.
+Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 900 })
 afterEach(() => { cleanup(); localStorage.clear() })
 
 // Made-up plants, nothing of anyone's.
@@ -57,11 +53,25 @@ describe('the sums behind the chart', () => {
     expect(bars.map(bar => [bar.id, bar.totals[0]])).toEqual([['2026-03', 5], ['2026-04', 0], ['2026-05', 3]])
   })
 
-  it('draws the 40 largest and says how many are left out; past six colours the rest are one', () => {
+  it('draws the 25 largest of many and puts the others in one bar, all of them when asked; past seven colours the smallest are one', () => {
     const many = Array.from({ length: 100 }, (_, at): Plant => ({ ...PLANTS[0], name: `Plant ${at}`, state: `State ${at % 9}`, kg: at }))
-    const { bars, left, series } = tableChartDataBlock({ rows: many, x: [field('name')], y: [kg], split: field('state'), how: 'sum' })
-    expect([bars.length, left, bars[0].id]).toEqual([40, 60, 'Plant 99'])
-    expect(series.map(one => one.label)).toEqual(['State 0', 'State 1', 'State 2', 'State 3', 'State 4', '4 others'])
+    const given = { rows: many, x: [field('name')], y: [kg], split: field('state'), how: 'sum' as const }
+    const { bars, left, series, rest } = tableChartDataBlock(given)
+    expect([bars.length, left, bars[0].id, rest?.totals[0], rest?.count]).toEqual([25, 75, 'Plant 99', (74 * 75) / 2, 75])
+    expect(series.map(one => one.label)).toEqual(['State 0', 'State 3', 'State 4', 'State 5', 'State 6', 'State 7', 'State 8', '2 others'])
+    const all = tableChartDataBlock({ ...given, hasAll: true })
+    expect([all.bars.length, all.left, all.rest]).toEqual([100, 0, null])
+    // Thirty are still read at once: no bar of others for five.
+    expect(tableChartDataBlock({ ...given, rows: many.slice(0, 30) }).bars).toHaveLength(30)
+  })
+
+  it('keeps a column\'s own order, and says in words what would look the same', () => {
+    const ranked = { ...field('state'), rank: (plant: Plant) => (plant.state === 'Growing' ? 0 : 1) }
+    expect(tableChartDataBlock({ rows: PLANTS, x: [ranked], y: [count], split: null, how: 'sum' }).bars.map(bar => bar.id)).toEqual(['Growing', 'Picked'])
+    const rows = [{ ...PLANTS[0], name: 'a1' }, { ...PLANTS[0], name: 'a2' }, { ...PLANTS[0], name: 'b' }, { ...PLANTS[0], name: 'b' }]
+    const x = [{ ...field('name'), say: (value: string) => (value.startsWith('a') ? 'Tomato' : 'Bean') }]
+    const names = tableChartBarNamesBlock(tableChartDataBlock({ rows, x, y: [count], split: null, how: 'sum' }).bars, x, 'plants')
+    expect([...names.values()]).toEqual([{ name: 'Bean', more: '2 plants' }, { name: 'Tomato', more: 'a1' }, { name: 'Tomato', more: 'a2' }])
   })
 
   it('gives a bar its rows back, without those of a hidden colour', () => {
@@ -125,23 +135,18 @@ describe('DataTableBlock: the chart on its other side', () => {
     expect(names()).toHaveLength(4)
   })
 
-  it('writes each bar\'s own total over it, also where a colour has nothing in that bar, and off the lines of the grid', async () => {
+  it('writes each bar\'s own total over it, in the middle of its bar as its name is under it', async () => {
     const { container } = render(<DataTableBlock rows={PLANTS} columns={COLUMNS} rowKey={plant => plant.id} />)
     fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Chart this column' }))
     const labels = await untilDrawnBlock(() => {
-      const found = [...container.querySelectorAll<SVGTextElement>('text.recharts-label')]
+      const found = [...container.querySelectorAll<SVGTextElement>('.ltm-science text.science-value')]
       expect(found).toHaveLength(2)
       return found
     })
     expect(labels.map(label => label.textContent)).toEqual(['7 kg', '1 kg'])
-    // Each in the middle of its own bar: the names under the bars stand there too.
-    const at = (text: Element) => Math.round(Number(text.getAttribute('x')))
-    const ticks = [...container.querySelectorAll('.recharts-xAxis-tick-labels text')]
-    expect(ticks.map(tick => tick.textContent)).toEqual(['North', 'South'])
-    expect(labels.map(at)).toEqual(ticks.map(at))
-    // On the card's ground, drawn before the figure.
-    for (const label of labels) expect([label.getAttribute('paint-order'), label.getAttribute('stroke'), label.getAttribute('stroke-width')]).toEqual(['stroke', 'hsl(var(--card))', '5'])
+    const at = (words: string) => [...container.querySelectorAll('.ltm-science text')].find(text => text.textContent === words)?.getAttribute('x')
+    expect(labels.map(label => label.getAttribute('x'))).toEqual([at('North'), at('South')])
   })
 
   it('has no chart inside something of the page\'s own, or where the page says so', () => {

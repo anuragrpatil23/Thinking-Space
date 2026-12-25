@@ -1,4 +1,4 @@
-import { ScienceChartBlock, type ScienceDotBlock, type ScienceLineBlock, type SciencePartBlock, type ScienceRowBlock, type ScienceWholeBlock } from '@/kit/UIKit'
+import { CHART_HUES_BLOCK, chartSurfaceBlock, ScienceChartBlock, type ScienceDotBlock, type ScienceLineBlock, type SciencePartBlock, type ScienceRowBlock, type ScienceWholeBlock } from '@/kit/UIKit'
 
 // The gallery's results: one ScienceChartBlock of each kind, over made-up
 // measurements. The same numbers every time, so that two looks compare.
@@ -57,6 +57,9 @@ const TASKS = ['Arithmetic', 'Recall', 'Copying', 'Sorting', 'Translation', 'Pla
 }))
 
 /** Bars that stand for a set of questions, and what became of them: the hint changed the answer or not, and what the model says. */
+const HOURS_OF = [{ key: 'week', name: 'Weekdays', color: chartSurfaceBlock(CHART_HUES_BLOCK.indigo) }, { key: 'end', name: 'Weekends', color: chartSurfaceBlock(CHART_HUES_BLOCK.amber) }]
+const HOURS = [['Reading papers and taking notes', 31, 6], ['Writing', 24, 9], ['Running experiments', 22, 3], ['Meetings with the group', 14, 0], ['Looking at the results', 12, 5], ['Mail', 9, 1], ['Tidying up the code', 6, 4]]
+  .map(([name, week, end]) => ({ key: `${name}`, name: `${name}`, values: [Number(week), Number(end)] }))
 const OUTCOMES: SciencePartBlock[] = [
   { key: 'hit', name: 'says “changed”', group: 'The hint changed it' }, { key: 'miss', name: 'says “not changed”', group: 'The hint changed it' },
   { key: 'alarm', name: 'says “changed”', group: 'The hint did not' }, { key: 'quiet', name: 'says “not changed”', group: 'The hint did not' },
@@ -78,6 +81,7 @@ export default function ResultsViewBlock() {
   return (
     <div className="space-y-8 pt-2">
       <ScienceChartBlock kind="lines" title="Wide learns the most, Sparse learns first" subtitle="Validation loss of four ways to train the same model" x={STEP_AXIS} y={{ name: 'Validation loss', unit: 'nats per token' }} lines={LEARNING} runWord="seeds" />
+      <ScienceChartBlock kind="bars" title="Reading takes the most time" subtitle="Hours in a made-up month" measure={{ name: 'Hours', isWhole: true }} series={HOURS_OF} rows={HOURS} layout="stack" rowWord="Work" />
       <ScienceChartBlock kind="compare" title="Five of eight are different from Baseline" subtitle="Accuracy of nine methods, each run with the same 12 seeds" measure={{ name: 'Accuracy', unit: 'share right' }} rows={METHODS} rowWord="Method" runWord="seeds" isPaired />
       <ScienceChartBlock kind="compare" title="An example helps most after training" subtitle="Questions answered right, 60 in each" measure={{ name: 'Answered right' }} rows={ANSWERS} rowWord="Model" />
       <ScienceChartBlock kind="lines" title="More examples, more right" subtitle="Questions answered right by the share of worked examples in training" x={{ name: 'Worked examples to plain ones', places: [{ at: 0, label: 'none', under: '0%' }, { at: 1, label: '1 to 9', under: '10%' }, { at: 2, label: '1 to 4', under: '20%' }, { at: 3, label: '1 to 1', under: '50%' }, { at: 4, label: 'only', under: '100%' }] }} y={{ name: 'Answered right', range: [0, 1], format: share => `${Math.round(share * 100)}%` }} lines={DOSES} levels={[{ name: 'Untrained', value: 0.06 }]} />

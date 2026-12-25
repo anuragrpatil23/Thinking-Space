@@ -24,6 +24,9 @@ const roundSaid = (axis: ScienceAxisBlock, values: readonly number[], isLog: boo
   return (value: number) => axis.format?.(value) ?? (isLog ? minus(value.toLocaleString('en-US', { maximumSignificantDigits: 3 })) : scienceNumberBlock(value, decimals))
 }
 
+/** No mark between two whole things. */
+const wholeOnly = <M extends { at: number }>(marks: M[], scale: ChartScaleBlock, axis: ScienceAxisBlock) => (axis.isWhole ? marks.filter((mark) => { const value = scale.back(mark.at); return Math.abs(value - Math.round(value)) < 1e-6 * Math.max(1, Math.abs(value)) }) : marks)
+
 function Name({ axis, isLog, canSwitch, ...at }: { axis: ScienceAxisBlock; isLog: boolean; canSwitch: boolean; x: number; y: number; textAnchor?: 'end' }) {
   const word = canSwitch || isLog ? (isLog ? 'log' : 'linear') : null
   return (
@@ -67,7 +70,7 @@ export function ScienceAxisXBlock({ scale, axis, place, count = chartRoomBlock(s
   const look = useScienceLookBlock()
   const [at, setAt] = useState<number | null>(null)
   const round = axis.places ? axis.places.map(one => one.at) : scale.round(count)
-  const marks = axis.places ? round.map(value => ({ at: scale(value), size: 3 as const })) : chartRulerBlock(scale, count)
+  const marks = axis.places ? round.map(value => ({ at: scale(value), size: 3 as const })) : wholeOnly(chartRulerBlock(scale, count), scale, axis)
   const say = roundSaid(axis, round, scale.isLog)
   const { bottom, top } = place
   let last = -99
@@ -126,7 +129,7 @@ export function ScienceAxisYBlock({ scale, axis, place, count = chartRoomBlock(s
   const look = useScienceLookBlock()
   const [at, setAt] = useState<{ x: number; y: number } | null>(null)
   const round = scale.round(count)
-  const marks = chartRulerBlock(scale, count)
+  const marks = wholeOnly(chartRulerBlock(scale, count), scale, axis)
   const say = roundSaid(axis, round, scale.isLog)
   const { left, right } = place
   const [low, high] = scale.range
