@@ -280,16 +280,12 @@ export const TASK_CAPABILITIES: CapabilityAreaBlock<TaskCapabilityInputs, TaskCa
       if (!source) throw new Error(`Node not found: ${input.uuid}`)
       assertWritableProjectRootBlock(source.projectRoot, 'comment.add')
 
-      const comments: YAMLCommentEntry[] = [
-        ...(source.comments ?? []),
-        {
-          text: input.text.trim(),
-          added_at: new Date().toISOString(),
-          added_by: input.addedBy?.trim() || getUserCommentAuthorBlock(),
-        },
-      ]
-
-      const node = await updateYamlNode(input.uuid, { comments }, fs)
+      const addComment: YAMLCommentEntry = {
+        text: input.text.trim(),
+        added_at: new Date().toISOString(),
+        added_by: input.addedBy?.trim() || getUserCommentAuthorBlock(),
+      }
+      const node = await updateYamlNode(input.uuid, { addComment }, fs)
       return { node }
     },
   },
@@ -311,22 +307,22 @@ async function moveTaskOn(
   if (!TASK_STATUSES.includes(status)) throw new Error(`Invalid taskStatus: ${next.taskStatus}. It is one of ${TASK_STATUSES.join(', ')}.`)
   const node = await updateYamlNode(uuid, {
     status: nodeStatusFromTaskStatus(status),
-    extraFields: {
+    extraFields: now => ({
       record_kind: 'task',
       task_status: status,
       ...(next.owner !== undefined ? { owner: next.owner.trim() } : {}),
       state_history: [
-        ...(Array.isArray(source.stateHistory) ? source.stateHistory : []),
+        ...(Array.isArray(now.state_history) ? now.state_history : []),
         {
           at: new Date().toISOString(),
-          by: next.owner ?? (source.owner || 'unknown'),
-          from: source.taskStatus ?? '',
+          by: next.owner ?? (now.owner || 'unknown'),
+          from: now.task_status ?? '',
           to: status,
           note: next.note,
         },
       ],
       schema_version: '2',
-    },
+    }),
   }, fs)
   await keepEpicStatusInStepOrch({
     changedNodes: [node],

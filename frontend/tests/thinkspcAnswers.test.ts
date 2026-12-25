@@ -71,3 +71,23 @@ describe('a command that did not do what was asked', () => {
     expect(await vault.read('a.md')).toMatch(/- a list[\s\S]*--title is a flag/)
   })
 })
+
+describe('several agents at one note at the same moment', () => {
+  it('keeps what each of them wrote', async () => {
+    const vault = await thinkspc.vault({ 'a.md': nodeText('a', 'Oats') })
+    await vault.ask(['organizer.nodes.list_all'])
+    const said = await Promise.all(['one', 'two', 'three', 'four'].map(word => vault.ask(['comment.add', '--uuid', 'a', '--text', `Comment ${word}`])))
+    const text = await vault.read('a.md')
+    for (const [at, word] of ['one', 'two', 'three', 'four'].entries()) expect(text.includes(`Comment ${word}`), word).toBe(said[at].code === 0)
+    expect(said.map(({ code }) => code)).toEqual([0, 0, 0, 0])
+    expect((await vault.read('.thinking-space/audit/capability-audit.log')).match(/comment\.add/g)).toHaveLength(4)
+  })
+
+  it('makes a new note for one, and tells the others', async () => {
+    const vault = await thinkspc.vault({})
+    const said = await Promise.all([1, 2, 3, 4].map(at => vault.ask(['write_note', '--path', 'new/plan.md', '--body', `By ${at}`])))
+    const made = said.flatMap(({ code }, at) => (code === 0 ? [at + 1] : []))
+    expect(made).toHaveLength(1)
+    expect(await vault.read('new/plan.md')).toContain(`By ${made[0]}`)
+  })
+})

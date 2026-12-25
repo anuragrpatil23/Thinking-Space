@@ -149,14 +149,15 @@ export async function writeNoteBlock(
 }> {
   const normalizedPath = normalizeVaultPathBlock(input.path)
   const exists = await fs.exists(normalizedPath)
-  if (exists && !input.overwrite) {
-    throw new Error(`File already exists: ${normalizedPath}. Pass overwrite=true to replace it.`)
-  }
-
   const body = (input.body ?? '').replace(/\r\n/g, '\n')
   const frontmatter = normalizeAiSynthesisFrontmatterBlock({ ...(input.frontmatter ?? {}) })
   const raw = stringifyMarkdownFrontmatterBlock({ frontmatter, body })
-  await fs.write(normalizedPath, raw)
+  if (input.overwrite) await fs.write(normalizedPath, raw)
+  // Somebody may have made it since it was looked for: theirs stays
+  else await changeFileBlock(normalizedPath, now => {
+    if (now !== null) throw new Error(`File already exists: ${normalizedPath}. Pass overwrite=true to replace it.`)
+    return raw
+  }, fs)
 
   return {
     path: normalizedPath,
