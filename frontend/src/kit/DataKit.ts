@@ -38,6 +38,7 @@ export { useTabThingsBlock, type UseTabThingsBlock } from '@/components/lego_blo
 export { useTabLogBlock, type UseTabLogBlock } from '@/components/lego_blocks/hooks/useTabLogBlock'
 export { useTabJournalBlock, type UseTabJournalBlock } from '@/components/lego_blocks/hooks/useTabJournalBlock'
 export { useTabSettingsBlock } from '@/components/lego_blocks/hooks/useTabSettingsBlock'
+export { changedValuesBlock } from '@/services/lego_blocks/units/changedValuesBlock'
 export { useTabDraftBlock } from '@/components/lego_blocks/hooks/useTabDraftBlock'
 
 // ── Anything else a page loads ──
