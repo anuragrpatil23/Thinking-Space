@@ -41,6 +41,34 @@ describe('a workbook a tab makes', () => {
     expect(sheet.getCell('B3').value).toBeNull()
   })
 
+  it('is a file Excel opens whatever the rows hold: no figure, a character of a PDF, half an emoji, a text without end', async () => {
+    const bytes = await buildTabWorkbookBlock([{ name: 'A', columns: [{ header: 'Share', kind: 'number' }, { header: 'What' }], rows: [[0 / 0, 'Caf\u0000é\u000b \u{1F331}'], [1 / 0, 'half \ud83c'], [2, 'x'.repeat(40_000)]] }])
+    const { members } = await readZipMembersBlock(bytes)
+    const file = (name: string) => new TextDecoder().decode(members.find(member => member.name === name)!.bytes)
+    expect(file('xl/worksheets/sheet1.xml')).not.toMatch(/NaN|Infinity/)
+    const sheet = (await read(bytes)).getWorksheet('A')!
+    expect([sheet.getCell('A2').value, sheet.getCell('A3').value, sheet.getCell('A4').value]).toEqual([null, null, 2])
+    expect([sheet.getCell('B2').value, sheet.getCell('B3').value]).toEqual(['Café \u{1F331}', 'half '])
+    expect(sheet.getCell('B4').value).toHaveLength(32_767)
+  })
+
+  it('never turns a day into another, and leaves one Excel does not know as it is written', async () => {
+    const sheet = (await read(await buildTabWorkbookBlock([{ name: 'A', columns: [{ header: 'Day', kind: 'date' }], rows: [['2026-02-31'], ['1899-05-01'], ['1900-03-01']] }]))).getWorksheet('A')!
+    expect([sheet.getCell('A2').value, sheet.getCell('A3').value]).toEqual(['2026-02-31', '1899-05-01'])
+    expect((sheet.getCell('A4').value as Date).toISOString().slice(0, 10)).toBe('1900-03-01')
+  })
+
+  it('makes a column wide enough for what it shows, and puts a long text on more lines', async () => {
+    const sheet = (await read(await buildTabWorkbookBlock([{
+      name: 'A',
+      columns: [{ header: 'Day', kind: 'date', dateFormat: 'd mmmm yyyy' }, { header: 'In', kind: 'number' }, { header: 'What' }],
+      rows: [['2026-09-28', -98765432, 'word '.repeat(30)]],
+    }]))).getWorksheet('A')!
+    expect(sheet.getColumn(1).width).toBeGreaterThanOrEqual('28 September 2026'.length)
+    expect(sheet.getColumn(2).width).toBeGreaterThanOrEqual('-98,765,432.00'.length)
+    expect(sheet.getCell('C2').alignment?.wrapText).toBe(true)
+  })
+
   it('groups in lakhs and crores when the column says so, as the format of that name does', async () => {
     const styles = async (column: TabWorkbookColumnBlock) => {
       const bytes = await buildTabWorkbookBlock([{ name: 'A', columns: [column], rows: [[1234567.5]] }])
