@@ -3,6 +3,7 @@ import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/sh
 import { getCachedSnapshot, loadAiActivity, subscribeAiActivitySnapshotBlock } from '@/services/lego_blocks/integrations/aiActivityCacheBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { loadProjectRegistryBlock } from '@/services/lego_blocks/integrations/projectRegistryLoaderBlock'
+import { PROJECTS_CHANGE_EVENT_BLOCK } from '@/services/lego_blocks/integrations/projectsStorageBlock'
 import { subscribeAiActivityMappingBlock } from '@/services/lego_blocks/units/aiActivityMappingBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
@@ -25,6 +26,12 @@ export function useAiActivitySessionsBlock(todayIso: string) {
     () => subscribeAiActivityMappingBlock(() => setMappingVersion(v => v + 1)),
     [],
   )
+  // A folder given to a project, here or on another device: its sessions are that project's from now on.
+  useEffect(() => {
+    const reread = () => { void loadProjectRegistryBlock() }
+    window.addEventListener(PROJECTS_CHANGE_EVENT_BLOCK, reread)
+    return () => window.removeEventListener(PROJECTS_CHANGE_EVENT_BLOCK, reread)
+  }, [])
   // On a cold launch the load effect below may resolve with the device-persisted
   // seed while the real vault load keeps running in the background — adopt the
   // fresh result silently when it lands (same array reference on no-op, so this
