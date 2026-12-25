@@ -5,6 +5,7 @@ import { useAiActivityHeatmapMenuBlock } from '@/components/lego_blocks/hooks/sh
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
+import AiActivityCostLineBlock from '@/components/lego_blocks/integrations/AiActivityCostLineBlock'
 import AiActivityDrillDetailBlock from '@/components/lego_blocks/integrations/AiActivityDrillDetailBlock'
 import {
   AiActivityActorMenuBlock,
@@ -154,6 +155,17 @@ function PanelFilters({ activity, drill, phonePage }: { activity: Activity; dril
   )
 }
 
+/** What the figures count: the project picked, or every one but the noise. */
+const countedChains = (chains: ActivityChain[], activeProject: string | null) =>
+  chains.filter(c => (activeProject ? c.project === activeProject : !(c.project.startsWith('[') && c.project.endsWith(']'))))
+
+/** The days on show, in words. */
+function rangeWords({ customRange, preset }: Activity): string {
+  if (customRange) return customRange.label
+  const days = AI_ACTIVITY_PRESETS.find(({ id }) => id === preset)?.days
+  return days ? `Last ${days} days` : 'All days'
+}
+
 function DateHeading({ date }: { date: string }) {
   const { day, month, year } = fmtDayMonthBlock(date)
   return (
@@ -191,8 +203,10 @@ function ProjectFilterChip({ project, chains, onClear }: { project: string; chai
 }
 
 /** The views of the days on show, one under the other; `detailOf` is what stands under the one a day was picked in. */
-function PanelViews({ activity, drill, activeProject, kindByProject, empty, stripRange, onPage, phonePage, detailOf }: {
+function PanelViews({ activity, counted, drill, activeProject, kindByProject, empty, stripRange, onPage, phonePage, detailOf }: {
   activity: Activity
+  /** The chains the totals add up, as the line under the title does. */
+  counted: ActivityChain[]
   drill: ReturnType<typeof useAiActivityDrillBlock>
   activeProject: string | null
   kindByProject: ReturnType<typeof buildProjectKindMapBlock>
@@ -211,14 +225,6 @@ function PanelViews({ activity, drill, activeProject, kindByProject, empty, stri
   // scoped to it.
   const headingDate = drill.date ?? activity.endIso
   const heatmapSectionTitle = useMemo(() => (stripRange ? <DateHeading date={headingDate} /> : 'Heatmap'), [stripRange, headingDate])
-  // Chains feeding the totals view: project filter wins; otherwise everything
-  // except noise buckets so totals agree with the totals strip + chips.
-  const aggregateChains = useMemo(() => {
-    if (activeProject) return activity.chains.filter(c => c.project === activeProject)
-    return activity.chains.filter(
-      c => !(c.project.startsWith('[') && c.project.endsWith(']')),
-    )
-  }, [activity.chains, activeProject])
 
   return (
     // All three views stacked as collapsible sections (no more toggle). Each
@@ -298,7 +304,7 @@ function PanelViews({ activity, drill, activeProject, kindByProject, empty, stri
         <Suspense fallback={null}>
           <AiActivityAggregateBlock
             todayIso={activity.todayIso}
-            chains={aggregateChains} loading={activity.loading}
+            chains={counted} loading={activity.loading}
             filterProject={activeProject}
             onSelectRange={range => drill.pickRange(range, 'totals')}
           />
@@ -340,6 +346,7 @@ export default function AiActivityPanelBlock({
   const drill = useAiActivityDrillBlock({ activity, activeProject, initialDrillToday, onSelectionChange, onSelectChain, deselectNonce })
 
   const stripRange = isStripRangeBlock(activity.startIso, activity.endIso)
+  const counted = useMemo(() => countedChains(activity.chains, activeProject), [activity.chains, activeProject])
 
   // Nothing in these days: one moment says so, in place of a strip, a grid and a table with nothing
   // in them. Plan usage has its own readings and stays when it has some.
@@ -378,6 +385,7 @@ export default function AiActivityPanelBlock({
         )}
         {!nothingYet && <PanelFilters activity={activity} drill={drill} phonePage={phonePage} />}
       </div>
+      <AiActivityCostLineBlock label={rangeWords(activity)} chains={counted} dayCount={activity.days.length} isBoth={activity.actorView === 'both'} />
 
       {/* One vertical step down the top of the card: title → project list →
           date heading → day row are each ~52px apart, measured from the bottom
@@ -432,6 +440,7 @@ export default function AiActivityPanelBlock({
 
       <PanelViews
         activity={activity}
+        counted={counted}
         drill={drill}
         activeProject={activeProject}
         kindByProject={kindByProject}

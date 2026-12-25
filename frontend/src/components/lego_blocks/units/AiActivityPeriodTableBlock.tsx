@@ -15,7 +15,7 @@ import {
   type AggregateGranularity,
   type AggregatePeriodRow,
 } from '@/services/lego_blocks/units/aiActivityStatsBlock'
-import { COST_BASIS_LABEL, formatTokens, formatUsd } from '@/services/lego_blocks/units/aiPriceTableBlock'
+import { AT_LIST_PRICES_TITLE_BLOCK, formatTokens, formatUsd } from '@/services/lego_blocks/units/aiPriceTableBlock'
 import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
@@ -37,13 +37,13 @@ function fmtCostCell(costUsd: number, unpricedSessions: number, hasTokens: boole
 }
 
 /** Tooltip for anything showing a dollar figure. It is not an amount charged. */
-const COST_CELL_TITLE = `${COST_BASIS_LABEL} — what these tokens would have cost at public API rates. Subscription plans meter against usage limits instead, so this is not an amount charged. A "+" means some sessions had no published rate and are missing from the figure.`
+const COST_CELL_TITLE = `${AT_LIST_PRICES_TITLE_BLOCK} A "+" means some sessions had no published rate and are missing from the figure.`
 
 /** The periods as a Markdown table, with the columns on screen: tokens and cost only when one of them has any. */
 function periodsMarkdown(rows: AggregatePeriodRow[]): string {
   const withTokens = rows.some(r => r.hasTokens)
   const header = ['Period', 'Chains', 'Sessions', 'Messages', 'Time']
-  if (withTokens) header.push('Tok in', 'Tok out', 'At list')
+  if (withTokens) header.push('Tok in', 'Tok out', 'At list prices')
   const lines = [
     `| ${header.join(' | ')} |`,
     `| ${header.map(() => '---').join(' | ')} |`,
@@ -223,9 +223,9 @@ function PeriodHead({ withTokens }: { withTokens: boolean }) {
         <th className={number}>Time</th>
         {withTokens && (
           <>
-            <th className={number} title="Fresh input tokens — cache reads/writes excluded">Tokens in</th>
+            <th className={number} title="New (fresh) input tokens; reused (cached) ones are left out">Tokens in</th>
             <th className={number} title="Output tokens">Tokens out</th>
-            <th className="px-3 py-1.5 text-right font-medium" title={COST_CELL_TITLE}>At list</th>
+            <th className="px-3 py-1.5 text-right font-medium" title={COST_CELL_TITLE}>At list prices</th>
           </>
         )}
       </tr>

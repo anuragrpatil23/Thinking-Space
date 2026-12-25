@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 import { heavyWorkBlockedLabelBlock } from '@/services/lego_blocks/integrations/powerStateBlock'
 import { isManualSource, isReadingSource, isTalkBlock, type ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { formatLimitShareBlock, sumLimitSharesBlock, type SessionLimitShareBlock } from '@/services/lego_blocks/units/aiLimitShareBlock'
-import { COST_BASIS_LABEL, formatTokens, formatUsd, sumTokens } from '@/services/lego_blocks/units/aiPriceTableBlock'
+import { AT_LIST_PRICES_TITLE_BLOCK, formatTokens, formatUsd, sumTokens } from '@/services/lego_blocks/units/aiPriceTableBlock'
 import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 
 /** What a press on a sitting's row opens below it: what it was about, what it used, and what can be done with it. */
@@ -150,9 +150,9 @@ function Usage({ chain, limitShares, isReconstructed }: {
         </strong>{' '}
         input
         <span className="ml-1 text-muted-foreground">
-          ({formatTokens(chainTokens.input)} fresh ·{' '}
-          {formatTokens(chainTokens.cacheRead)} cached ·{' '}
-          {formatTokens(chainTokens.cacheCreation)} writes)
+          (<span title="Fresh input tokens: read for the first time.">{formatTokens(chainTokens.input)} new</span> ·{' '}
+          <span title="Cache reads: the conversation so far, read again at a small part of the price.">{formatTokens(chainTokens.cacheRead)} reused</span> ·{' '}
+          <span title="Cache writes: kept, to be reused in the next message.">{formatTokens(chainTokens.cacheCreation)} kept</span>)
         </span>
       </span>
       <span>
@@ -162,17 +162,17 @@ function Usage({ chain, limitShares, isReconstructed }: {
         output
       </span>
       <span
-        title={`${COST_BASIS_LABEL} — what these tokens would have cost at public API rates. Subscription plans meter against usage limits instead, so this is not an amount charged.`}
+        title={AT_LIST_PRICES_TITLE_BLOCK}
       >
         {costUsd === null ? (
           <strong className="text-muted-foreground">unpriced</strong>
         ) : (
           <>
-            ~
+            about{' '}
             <strong className="tabular-nums text-foreground/80">
               {formatUsd(costUsd)}
             </strong>{' '}
-            at list
+            at list prices
           </>
         )}
       </span>
