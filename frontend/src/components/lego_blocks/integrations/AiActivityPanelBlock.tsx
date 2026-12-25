@@ -347,6 +347,7 @@ export default function AiActivityPanelBlock({
 
   const stripRange = isStripRangeBlock(activity.startIso, activity.endIso)
   const counted = useMemo(() => countedChains(activity.chains, activeProject), [activity.chains, activeProject])
+  const dates = useMemo(() => activity.days.map(({ date }) => date), [activity.days])
 
   // Nothing in these days: one moment says so, in place of a strip, a grid and a table with nothing
   // in them. Plan usage has its own readings and stays when it has some.
@@ -385,7 +386,7 @@ export default function AiActivityPanelBlock({
         )}
         {!nothingYet && <PanelFilters activity={activity} drill={drill} phonePage={phonePage} />}
       </div>
-      <AiActivityCostLineBlock label={rangeWords(activity)} chains={counted} dayCount={activity.days.length} isBoth={activity.actorView === 'both'} />
+      <AiActivityCostLineBlock label={rangeWords(activity)} chains={counted} allSessions={activity.allSessions} dates={dates} project={activeProject} source={activity.sourceFilter} isBoth={activity.actorView === 'both'} />
 
       {/* One vertical step down the top of the card: title → project list →
           date heading → day row are each ~52px apart, measured from the bottom
