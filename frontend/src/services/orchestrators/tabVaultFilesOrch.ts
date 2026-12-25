@@ -85,7 +85,11 @@ export async function listTabVaultFilesOrch(folder: string, { deep = false, exte
   const isWanted = (name: string) => !name.startsWith('.') && (!wanted || wanted.some(extension => name.toLowerCase().endsWith(extension)))
 
   const walk = async (at: string): Promise<TabFileBlock[]> => {
-    const listed = await fs.list(at).catch(async (error: unknown) => {
+    const listed = await fs.list(at).then(async (found) => {
+      // The phone lists a folder it could not reach as empty; asked outright, it throws then.
+      if (at && !found.files.length && !found.folders.length) await fs.isMissing?.(at)
+      return found
+    }).catch(async (error: unknown) => {
       if (at && await isCertainlyMissingBlock(fs, at)) return null
       throw new Error(`The folder "${at}" could not be read: ${reasonOf(error)}`)
     })

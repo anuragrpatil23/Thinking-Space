@@ -124,6 +124,14 @@ describe('listing a folder anywhere in the vault', () => {
     fs.list = path => (path === 'garden/beds' ? Promise.reject(new Error('EACCES: permission denied, scandir')) : list(path))
     await expect(listTabVaultFilesOrch('garden', { deep: true })).rejects.toThrow(/"garden\/beds" could not be read/)
   })
+
+  it('throws on the phone for a folder it could not reach, which lists as empty there', async () => {
+    fs.list = async () => ({ files: [], folders: [] })
+    fs.isMissing = () => Promise.reject(new Error('the folder did not answer'))
+    await expect(listTabVaultFilesOrch('garden')).rejects.toThrow('The folder "garden" could not be read: the folder did not answer')
+    fs.isMissing = async () => false
+    expect(await listTabVaultFilesOrch('garden')).toEqual([])
+  })
 })
 
 describe('writing a file anywhere in the vault', () => {
