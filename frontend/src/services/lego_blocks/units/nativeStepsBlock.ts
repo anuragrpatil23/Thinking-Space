@@ -1,3 +1,5 @@
+import { isPageCoveredBlock, onOverlaysChangedBlock } from '@/services/lego_blocks/units/overlayStackBlock'
+
 /**
  * The iPhone's steps back, as the pages say them. The shell holds a list of its own (PushNavigationCoordinator)
  * and only counts it; going to another place by a tab's card, the search or a link is no step, so the list then
@@ -47,9 +49,10 @@ export function setNativeFrontBlock(pathname: string): void {
   tell()
 }
 
-/** The shell's list, as it should be: the last one is the page on screen. */
+/** The shell's list, as it should be: the last one is the page on screen. A sheet over it (the search, a panel) is a
+ *  step of its own: Back closes it, also where the page beneath has nothing to go back to. */
 export function nativeStackBlock(pathname: string): string[] {
-  return [...live().flatMap(entry => Array<string>(Math.max(0, entry.count())).fill(entry.route)), pathname]
+  return [...live().flatMap(entry => Array<string>(Math.max(0, entry.count())).fill(entry.route)), ...(isPageCoveredBlock() ? [pathname] : []), pathname]
 }
 
 /** Called when a step comes or goes, or another place comes to the front. */
@@ -58,3 +61,4 @@ export function onNativeStepsBlock(listener: () => void): () => void {
   return () => { listeners.delete(listener) }
 }
 export const nativeStepsChangedBlock = tell
+onOverlaysChangedBlock(tell)
