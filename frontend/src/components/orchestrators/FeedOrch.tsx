@@ -36,7 +36,7 @@ export default function FeedOrch() {
   const navigate = useNavigate()
   const { layout } = useUILayoutBlock()
   const { openFile } = useMarkdownViewer()
-  const { feeds, preferences } = useRssFeedsBlock()
+  const { feeds, preferences, hasFeedsConfigured } = useRssFeedsBlock()
   const phone = layout.mode === 'phone'
   const [article, setArticle] = useState<OpenArticleBlock | null>(null)
   const [digest, setDigest] = useState<RssThemeDigestEntryBlock | null>(null)
@@ -139,7 +139,8 @@ export default function FeedOrch() {
           {/* An article can be a web page, which is square: it is cut here, where it stands. */}
           {(!phone || reader) && (
             <div data-ltm-corner-paper={phone ? undefined : 'page'} className={phone ? 'h-full min-h-0' : 'min-h-0 min-w-0 overflow-hidden border-l border-border'}>
-              {reader ?? <EmptyStateBlock fill icon={APP_ICONS.feed} title="Pick an article on the left" />}
+              {/* With nothing followed yet, the list's side says what to do. */}
+              {reader ?? ((hasFeedsConfigured || feeds.length > 0) && <EmptyStateBlock fill icon={APP_ICONS.feed} title="Pick an article on the left" />)}
             </div>
           )}
         </div>
