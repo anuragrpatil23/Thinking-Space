@@ -77,9 +77,11 @@ function Picture(own: PictureProps) {
   }
   if (kind === 'many') {
     const whole = places.reduce((found, place, at) => (place.part ? found : at), 0)
-    const x = { name: chart.across ?? 'Column', isWhole: true, range: [0, whole] as const, format: (at: number) => places[at]?.name ?? '' }
-    return <ScienceChartBlock kind="many" bare title={title} x={x} y={measure} charts={linesOf(own, true).filter(({ line }) => line.points.length > 0).map(({ row, line }) => { const ended = numberGridEndedBlock(row, places); // On a phone the words under the chart say it: here they would take the place of the name
-      return { name: ended && !isNarrow ? `${row.name}, to ${ended}` : row.name, lines: [line] } })} />
+    const charts = linesOf(own, true).filter(({ line }) => line.points.length > 0).map(({ row, line }) => { const ended = numberGridEndedBlock(row, places); return { name: row.name, note: ended ? `to ${ended}` : undefined, lines: [line] } })
+    // From the first year that any of them has: before it all of them would be empty
+    const first = Math.min(whole, ...charts.map(one => one.lines[0].points[0].x))
+    const x = { name: chart.across ?? 'Column', isWhole: true, range: [first, whole] as const, format: (at: number) => places[at]?.name ?? '' }
+    return <ScienceChartBlock kind="many" bare title={title} x={x} y={measure} charts={charts} />
   }
   if (kind === 'stack') {
     const pile = pileOf(section.rows)

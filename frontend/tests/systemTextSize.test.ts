@@ -2,8 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { useActivityChartLookBlock } from '@/components/lego_blocks/hooks/shared/useActivityChartLookBlock'
-import { CHART_GUTTER_PX } from '@/components/lego_blocks/units/aiActivityColorsBlock'
+import { useTextGrowthBlock } from '@/components/lego_blocks/hooks/shared/useTextGrowthBlock'
 import { buildEpubReaderCssBlock, DEFAULT_EPUB_READER_PREFS_BLOCK } from '@/services/lego_blocks/units/epubReaderBlock'
 import { easedLineHeightBlock, isShortValueBlock, setTextGrowthBlock, textGrowthBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 
@@ -48,11 +47,11 @@ describe('isShortValueBlock', () => {
 
 describe('what the style sheet cannot reach', () => {
   afterEach(() => setTextGrowthBlock(textGrowthBlock(17)))
-  it("a chart's words and the room beside its plot grow together, while it is on the screen", () => {
-    const { result } = renderHook(() => useActivityChartLookBlock())
-    expect(result.current).toMatchObject({ grown: 1, gutter: CHART_GUTTER_PX })
+  it("a chart's words grow while it is on the screen", () => {
+    const { result } = renderHook(() => useTextGrowthBlock().small)
+    expect(result.current).toBe(1)
     act(() => setTextGrowthBlock(textGrowthBlock(53)))
-    expect(result.current).toMatchObject({ grown: 1.35, gutter: CHART_GUTTER_PX * 1.35 })
+    expect(result.current).toBe(1.35)
   })
 })
 

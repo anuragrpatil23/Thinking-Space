@@ -133,7 +133,7 @@ export interface ScienceManyBlock extends Common {
   x: ScienceAxisBlock
   y: ScienceAxisBlock
   /** Each a small chart of its own with the same lines, all on one scale. */
-  charts: ReadonlyArray<{ name: string; lines: readonly ScienceLineBlock[] }>
+  charts: ReadonlyArray<{ name: string; /** Quiet, beside the amount, where there is one line: "to 2022". */ note?: string; lines: readonly ScienceLineBlock[] }>
 }
 
 /** One kind of thing inside the whole: "right", "wrong", "no usable reply". */

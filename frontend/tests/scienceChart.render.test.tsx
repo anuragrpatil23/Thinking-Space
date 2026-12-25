@@ -264,6 +264,19 @@ describe('ScienceChartBlock', () => {
     expect(Number(ends[1]) - Number(starts[1])).toBeCloseTo((Number(ends[0]) - Number(starts[0])) / 2, 0)
   })
 
+  it('small charts that begin and end elsewhere are read at the same year', async () => {
+    const chart = (name: string, years: number[], note?: string) => ({ name, note, lines: [{ name, points: years.map(x => ({ x, value: x })) }] })
+    const container = await show({ kind: 'many', x: { name: 'Year', isWhole: true, range: [2018, 2026], format: String }, y: { name: 'Sold', range: [0, 3000], format: value => `$${value}` }, charts: [chart('Late', [2023, 2024, 2026]), chart('Ended', [2018, 2022], 'to 2022')] })
+    const words = () => [...container.querySelectorAll('.ltm-science svg[role=group] text')].map(one => one.textContent)
+    expect(words()).toEqual(expect.arrayContaining(['$2026', '$2022', 'to 2022', '2018', '2026']))
+    const picture = container.querySelector('.ltm-science svg[role=group]')!
+    const wide = Number(picture.getAttribute('width'))
+    // Over the second chart, at its right end: the last year it has is 2022
+    fireEvent.pointerMove(picture, { clientX: wide - 10, clientY: 100, pointerType: 'mouse' })
+    expect(words()).toEqual(expect.arrayContaining(['–', '$2022']))
+    expect(words()).not.toContain('$2023')
+  })
+
   it('says the share of each group in a stretch that is dragged over', async () => {
     const container = await show({ kind: 'spread', measure: { name: 'Time', range: [0, 100] }, groups: [{ name: 'Fast', values: [10, 20, 30, 40] }, { name: 'Slow', values: [60, 70, 80, 90] }] })
     const chart = container.querySelector('.ltm-science svg[role=group]')!

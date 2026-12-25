@@ -14,7 +14,8 @@ const UNDER = 28
 /** Many small charts with the same lines, on one scale unless each is asked to have its own. The pointer reads all of them at the same place. */
 export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen }: { width: number; isNarrow: boolean; props: Props; isOwn: boolean; onOpen: (name: string) => void }) {
   const { charts, x: xAxis, y: yAxis } = props
-  const [at, setAt] = useState<{ chart: number; place: number } | null>(null)
+  /** What is pointed at: a value on the axis, since each chart may begin and end elsewhere. */
+  const [at, setAt] = useState<{ chart: number; value: number } | null>(null)
   const [focus, setFocus] = useState<string | null>(null)
   const cells = useMemo(() => charts.map((chart) => { const places = sciencePlacesBlock(chart.lines); return { chart, places, lines: scienceDrawnLinesBlock(chart.lines, places, 0, false), hues: scienceLineHuesBlock(chart.lines) } }), [charts])
   const columns = isNarrow ? 2 : Math.min(charts.length, width > 760 ? 4 : 3)
@@ -51,9 +52,8 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
         const chart = placed.findIndex(cell => px >= cell.left - 8 && px <= cell.left + wide + 6 && py >= cell.top - 40 && py <= cell.top + tall + 12)
         if (chart < 0) { if (at) setAt(null); return }
         const { places, x } = placed[chart]
-        let place = 0
-        places.forEach((one, index) => { if (Math.abs(x(one) - px) < Math.abs(x(places[place]) - px)) place = index })
-        if (at?.chart !== chart || at.place !== place) setAt({ chart, place })
+        const value = places.reduce((near, one) => (Math.abs(x(one) - px) < Math.abs(x(near) - px) ? one : near), places[0])
+        if (at?.chart !== chart || at.value !== value) setAt({ chart, value })
       }}
     >
       <text className="science-name" x={0} y={10}>{yAxis.name}</text>
@@ -75,17 +75,20 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
         const isLast = one + columns >= charts.length
         // Read at the foot of the column, where the amounts are.
         const isRead = at !== null && isLast && at.chart % columns === one % columns
-        const read = at ? Math.min(at.place, places.length - 1) : places.length - 1
-        const across = x.round(2)
+        // On whole places another year is another amount: a chart without this one says so. Between them the nearest is meant.
+        const read = !at ? places.length - 1 : xAxis.isWhole ? places.indexOf(at.value) : places.reduce((near, value, index) => (Math.abs(value - at.value) < Math.abs(places[near] - at.value) ? index : near), 0)
+        const readAt = at && read < 0 ? at.value : places[read]
+        const ends = scienceWholeXBlock(places, false, xAxis.range)
+        const across = xAxis.isWhole ? [...new Set(ends)] : x.round(2)
         // The first stands to the right of its mark and the last to the left: in a small chart they would meet
         const wordsWide = (at: number) => chartWordsWidthBlock(sayX(across[at]), 11.5)
         const hasPlace = (at: number) => at === 0 || x(across[at]) - x(across[0]) > wordsWide(0) + wordsWide(at) * (at === across.length - 1 ? 1 : 0.5) + 8
         const say = (value: number) => yAxis.format?.(value) ?? scienceNumberBlock(value, 2)
         // The first word begins at its mark and the last ends there: each is measured where it stands
         const isUnderPill = (place: number) => {
-          const [wide, half] = [wordsWide(place), sciencePillWidthBlock(sayX(places[read])) / 2 + 4]
+          const [wide, half] = [wordsWide(place), sciencePillWidthBlock(sayX(readAt)) / 2 + 4]
           const from = x(across[place]) - (place === 0 ? 0 : place === across.length - 1 ? wide : wide / 2)
-          return from < x(places[read]) + half && from + wide > x(places[read]) - half
+          return from < x(readAt) + half && from + wide > x(readAt) - half
         }
         return (
           <g key={chart.name} className="science-press" role="button" tabIndex={0} aria-label={`${chart.name}: open it large`} onClick={() => onOpen(chart.name)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen(chart.name) } }}>
@@ -97,6 +100,7 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
                 <text x={left + 11 + place * (isNarrow ? 46 : 52)} y={top - 7} style={{ fill: 'var(--science-ink)' }}>{line.amounts[read] ? say(line.amounts[read]!.value) : '–'}</text>
               </g>
             ))}
+            {chart.note && lines.length === 1 && <text className="science-number" x={left + 19 + chartWordsWidthBlock(lines[0].amounts[read] ? say(lines[0].amounts[read]!.value) : '–', 12)} y={top - 7}>{chart.note}</text>}
             <path className="science-hair" d={round.map(value => `M${left - 2} ${y(value).toFixed(1)}H${left + wide + 4}`).join('')} />
             {(one % columns === 0 || isOwn) && round.map(value => <text key={value} className="science-number" x={left - 9} y={y(value) + 4} textAnchor="end">{yAxis.format?.(value) ?? scienceNumberBlock(value, decimals)}</text>)}
             {across.map((value, place) => (
@@ -121,9 +125,9 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
             })}
             {at && (
               <g pointerEvents="none">
-                <ScienceNeedleBlock x={x(places[read])} top={top - 2} bottom={top + tall + 4} />
+                <ScienceNeedleBlock x={x(readAt)} top={top - 2} bottom={top + tall + 4} />
                 {lines.map((line, place) => line.amounts[read] && <ScienceDotMarkBlock key={line.line.name} x={x(places[read])} y={y(line.amounts[read]!.value)} color={own[place].color} size={3.5} isHollow={Boolean(line.points[read]?.apart)} />)}
-                {isRead && <SciencePillBlock x={x(places[read])} y={top + tall + 26} words={sayX(places[read])} />}
+                {isRead && <SciencePillBlock x={x(readAt)} y={top + tall + 26} words={sayX(readAt)} />}
               </g>
             )}
           </g>
