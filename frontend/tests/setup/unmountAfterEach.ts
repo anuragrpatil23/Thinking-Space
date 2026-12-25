@@ -4,3 +4,7 @@
 import { afterEach } from 'vitest'
 
 Object.assign(globalThis, { afterEach })
+
+// jsdom makes no address for a file. A test that looks at one says its own.
+URL.createObjectURL ??= () => 'blob:made-up'
+URL.revokeObjectURL ??= () => undefined

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { LoadedPictureBlock, OpeningPictureBlock } from '@/components/lego_blocks/units/ui/LoadedPictureBlock'
+import { smallPictureBlock } from '@/services/lego_blocks/units/smallPictureBlock'
 import { readTabPictureOrch } from '@/services/orchestrators/tabFilesOrch'
 
 // A picture kept in one of a tab's folders, shown by its path: a plant's photo, a receipt.
@@ -8,23 +9,6 @@ import { readTabPictureOrch } from '@/services/orchestrators/tabFilesOrch'
 
 /** Three dots of the picture for each of the screen's, for the sharpest screens. */
 const DOTS = 3
-
-/** A small copy, so that a list of phone photos does not hold each at its full size. The picture itself where no copy can be made (an SVG). */
-async function smallCopy(picture: Blob, size: number): Promise<Blob> {
-  try {
-    const whole = await createImageBitmap(picture)
-    const scale = (size * DOTS) / Math.min(whole.width, whole.height)
-    if (scale >= 1) { whole.close(); return picture }
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(whole.width * scale)
-    canvas.height = Math.round(whole.height * scale)
-    canvas.getContext('2d')?.drawImage(whole, 0, 0, canvas.width, canvas.height)
-    whole.close()
-    return await new Promise(done => canvas.toBlob(copy => done(copy ?? picture)))
-  } catch {
-    return picture
-  }
-}
 
 /**
  * With `size`, a small square to stand by a name. Without it the whole picture, no taller than
@@ -54,7 +38,7 @@ export function TabPictureBlock({ tab, path, title, size, maxHeight, isStill = f
   }, [])
   const read = async () => {
     const picture = await readTabPictureOrch(tab, path)
-    const address = URL.createObjectURL(size ? await smallCopy(picture, size) : picture)
+    const address = URL.createObjectURL(size ? await smallPictureBlock(picture, (width, height) => (size * DOTS) / Math.min(width, height)) : picture)
     if (isHere.current) addresses.current.push(address)
     else URL.revokeObjectURL(address)
     return address
