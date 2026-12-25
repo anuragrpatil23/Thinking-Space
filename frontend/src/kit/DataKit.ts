@@ -57,6 +57,7 @@ export { readTabVaultTextOrch, readTabVaultNoteOrch, listTabVaultFilesOrch, writ
 
 // ── Kept for a while ──
 export { useTabChoiceBlock } from '@/components/lego_blocks/hooks/useTabChoiceBlock'
+export { useKeptTextBlock } from '@/components/lego_blocks/hooks/shared/useKeptTextBlock'
 export { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useSessionStateBlock'
 export { defineTabReadCacheBlock, type TabReadCacheBlock, type TabReadCacheOptionsBlock } from '@/services/lego_blocks/integrations/tabReadCacheBlock'
 export { useTabCachedBlock, type TabCachedBlock, type TabCachedOptionsBlock, type TabCachedStatusBlock } from '@/components/lego_blocks/hooks/useTabCachedBlock'
