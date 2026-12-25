@@ -64,6 +64,19 @@ describe('spreadsheets', () => {
   })
 })
 
+describe('spreadsheets other programs made', () => {
+  it('reads the days of a workbook that counts them from 1904', () => {
+    expect(readSheetRowsBlock(file('days-from-1904.xlsx')).sheets[0].rows).toEqual([['2026-12-03', '2026-12-03T10:00:00', 12.5]])
+  })
+  it('keeps the accents of a CSV that is not UTF-8', () => {
+    const words = 'Date,Details\n2026-12-03,Caf\u00e9 M\u00fcller\n'
+    const rows = [['Date', 'Details'], ['2026-12-03', 'Caf\u00e9 M\u00fcller']]
+    const windows = Uint8Array.from(words, letter => letter.charCodeAt(0))
+    const wide = new Uint8Array(new Uint16Array([0xfeff, ...Array.from(words, letter => letter.charCodeAt(0))]).buffer)
+    for (const bytes of [windows, wide, new TextEncoder().encode(words)]) expect(readSheetRowsBlock(bytes).sheets[0].rows).toEqual(rows)
+  })
+})
+
 describe('PDFs', () => {
   it('gives every item with its position, agreeing with pdfplumber within a point', async () => {
     const read = await readPdfTextPositionsBlock(await pdfjs(), file('sample.pdf'))
