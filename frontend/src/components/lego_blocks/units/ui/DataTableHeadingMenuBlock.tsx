@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChartColumn, Columns3, EyeOff, Hash, ListRestart, Minus, Pin, PinOff, Plus, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { CheckboxBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
-import { DataTableFilterPartBlock, TABLE_MENU_ROW_CLASS_BLOCK, type TableFilterPartBlock } from '@/components/lego_blocks/units/ui/DataTableFilterPartBlock'
+import { DataTableFilterPartBlock, TABLE_FILTER_NO_SEARCH_BLOCK, TABLE_MENU_ROW_CLASS_BLOCK, type TableFilterPartBlock } from '@/components/lego_blocks/units/ui/DataTableFilterPartBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import type { TableColumnKindBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { cn } from '@/lib/utils'
@@ -16,7 +16,7 @@ export const tableSortWordsBlock = (kind: TableColumnKindBlock, direction: 'asc'
 
 const ROW = TABLE_MENU_ROW_CLASS_BLOCK
 const Part = ({ title, children }: { title?: string; children: ReactNode }) => (
-  <div className="border-b border-border/70 py-1 last:border-b-0">
+  <div className="shrink-0 border-b border-border/70 py-1 last:border-b-0">
     {title && <p className="px-2.5 pb-0.5 pt-1 text-caption font-semibold text-muted-foreground">{title}</p>}
     {children}
   </div>
@@ -94,10 +94,11 @@ export default function DataTableHeadingMenuBlock({
       onClose={onClose}
       label={`${title}: sort and filter`}
       width={272}
-      maxHeight={() => Math.min(480, window.innerHeight * 0.8)}
+      maxHeight={() => Math.min(540, window.innerHeight * 0.8)}
       scroll={false}
       asSheet={asSheet}
-      className={cn('px-1.5 py-0.5', asSheet ? 'rounded-t-panel' : 'rounded-control')}
+      // Its list of values gives way first; in a low window the menu scrolls as a whole.
+      className={cn('overflow-y-auto overscroll-contain px-1.5 py-0.5', asSheet ? 'rounded-t-panel' : 'rounded-control')}
     >
       {onSort && (
         <Part title="Sort">
@@ -107,7 +108,7 @@ export default function DataTableHeadingMenuBlock({
         </Part>
       )}
       {filter && (
-        <div className="flex min-h-0 flex-1 flex-col border-b border-border/70 py-1 last:border-b-0">
+        <div className={cn('flex flex-col border-b border-border/70 py-1 last:border-b-0', filter.choices && filter.choices.length > TABLE_FILTER_NO_SEARCH_BLOCK ? 'min-h-[220px] flex-1' : 'shrink-0')}>
           <p className="px-2.5 pb-0.5 pt-1 text-caption font-semibold text-muted-foreground">Filter</p>
           <DataTableFilterPartBlock {...filter} asSheet={asSheet} onDone={onClose} />
         </div>

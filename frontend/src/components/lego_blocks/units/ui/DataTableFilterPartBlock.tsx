@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 /** More values than this are not listed at once: the search finds the rest. */
 const LISTED = 200
 /** Up to this many values are seen at a glance and need no search. */
-const NO_SEARCH = 10
+export const TABLE_FILTER_NO_SEARCH_BLOCK = 10
 
 /** A row of the shared table's menus. */
 export const TABLE_MENU_ROW_CLASS_BLOCK = 'flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-body text-foreground hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:text-muted-foreground/70 disabled:hover:bg-transparent [@media(pointer:coarse)]:min-h-11'
@@ -84,7 +84,7 @@ export function DataTableFilterPartBlock({ choices, ticked, label, color, onTick
   return (
     <>
       {onRange && <RangeFields range={range ?? {}} isShare={isShare} onRange={onRange} />}
-      {choices && choices.length > NO_SEARCH && (
+      {choices && choices.length > TABLE_FILTER_NO_SEARCH_BLOCK && (
         <div className="px-1 pb-1"><SearchFieldBlock value={words} onChange={setWords} placeholder="Search" autoFocus={!asSheet} className="max-w-none" /></div>
       )}
       {choices && (
