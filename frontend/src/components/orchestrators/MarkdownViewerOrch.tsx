@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { cn } from '@/lib/utils'
 import { STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
+import { onFileDeletedBlock } from '@/services/lego_blocks/units/openFilesBlock'
+import { isSameOrChildPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { PageTopicContext } from '@/components/lego_blocks/units/pageTopicContextBlock'
 import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
@@ -101,6 +103,11 @@ export function MarkdownViewerProvider({ children }: { children: ReactNode }) {
     setWriting(false)
     setOnOpenTopic(undefined)
   }, [])
+
+  // Deleted from its own menu, or from elsewhere: there is nothing left to show.
+  useEffect(() => onFileDeletedBlock((path) => {
+    if (currentPath && isSameOrChildPathBlock(currentPath, path)) closeFile()
+  }), [closeFile, currentPath])
 
   useEffect(() => {
     if (!currentPath) return

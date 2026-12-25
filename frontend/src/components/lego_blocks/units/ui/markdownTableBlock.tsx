@@ -24,7 +24,8 @@ const SIZE = { caption: 'text-caption', label: 'text-label', body: 'text-body', 
 export function MarkdownTableBlock({ look = 'lines', size = 'body', className, children }: MarkdownTableLookBlock & { children?: React.ReactNode }) {
   return (
     <div className={cn('overflow-x-auto', look === 'panel' && 'rounded-control shadow-hairline', className)}>
-      <table className={cn('w-full border-collapse leading-snug tabular-nums', SIZE[size])}>{children}</table>
+      {/* In running text no wider than it needs past a column of words, so that the eye can follow a row. */}
+      <table className={cn(look === 'panel' ? 'w-full' : 'min-w-[min(100%,42.5rem)]', 'border-collapse leading-snug tabular-nums', SIZE[size])}>{children}</table>
     </div>
   )
 }

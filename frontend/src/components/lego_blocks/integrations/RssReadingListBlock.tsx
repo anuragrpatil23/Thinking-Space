@@ -4,6 +4,7 @@
 
 import { memo, useEffect, useRef, type KeyboardEvent } from 'react'
 import { Bookmark, Check, ChevronRight, Circle, Layers, Star } from 'lucide-react'
+import { useOneTabStopBlock } from '@/components/lego_blocks/hooks/units/useOneTabStopBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { RssThemeDigestEntryBlock } from './RssDayListBlock'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
@@ -27,6 +28,7 @@ export function RssReadingSourcesBlock({ sources, chosen, onChange }: {
   onChange: (feedIds: string[]) => void
 }) {
   const columnRef = useRef<HTMLDivElement>(null)
+  const oneStop = useOneTabStopBlock(columnRef)
   const only = chosen.length === 1 ? chosen[0] : null
   useEffect(() => {
     columnRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
@@ -50,10 +52,28 @@ export function RssReadingSourcesBlock({ sources, chosen, onChange }: {
     </button>
   )
   return (
-    <div ref={columnRef} role="group" aria-label="Sources" className="flex min-h-0 flex-col gap-0.5 overflow-y-auto border-r border-border bg-ground px-2 py-3 [@container(max-width:700px)]:hidden">
+    <div ref={columnRef} {...oneStop} role="group" aria-label="Sources" className="flex min-h-0 flex-col gap-0.5 overflow-y-auto border-r border-border bg-ground px-2 py-3 [@container(max-width:700px)]:hidden">
       {row('all', 'All', 'All sources', sources.reduce((n, s) => n + s.unread, 0), null, chosen.length === 0, () => onChange([]))}
       {sources.map(s => row(s.feedId, s.name, s.title, s.unread, s.error, chosen.includes(s.feedId), () => onChange(only === s.feedId ? [] : [s.feedId])))}
     </div>
+  )
+}
+
+/** A day's line over its stories, which folds them; `going` while read articles are being removed. */
+function DayHeading({ day, folded, stories, unread, going, onToggle }: { day: string; folded: boolean; stories: number; unread: number; going: number | null; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={!folded}
+      onClick={onToggle}
+      className="sticky top-0 z-10 flex h-10 w-full items-center gap-1.5 bg-paper pl-3 pr-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', !folded && 'rotate-90')} />
+      <span className="min-w-0 flex-1 truncate text-title font-bold">{rssDayLabelBlock(day)}</span>
+      <span className="shrink-0 text-label tabular-nums text-muted-foreground">
+        {going !== null ? <span className="text-destructive">{going} will go, </span> : unread > 0 && `${unread} unread, `}{countBlock(stories, 'story', 'stories')}
+      </span>
+    </button>
   )
 }
 
@@ -62,7 +82,7 @@ const countBlock = (n: number, one: string, many: string) => `${n} ${n === 1 ? o
 export function RssReadingListBlock({
   days, dayTotals, byTheme, empty, foldedDays, toggleDayFolded, foldedSources, toggleSourceFolded, onSourceFilter,
   selectedItemId, pendingDeleteIds, handleItemClick, onItemKeyDown, registerItemButton, tagColors,
-  onOpenDigest, onDigestKeyDown, activeDigestKey, scrollKey,
+  onOpenDigest, onDigestKeyDown, activeDigestKey, scrollKey, articleOpen,
 }: {
   days: RssDayInboxBlock[]
   /** The day's whole counts when Unread hides some rows */
@@ -89,18 +109,20 @@ export function RssReadingListBlock({
   activeDigestKey: string | null
   /** A change starts the list from its top: another source is another list */
   scrollKey: string
+  /** The arrow keys are the open article's: they scroll it and go to the next. Escape gives them back. */
+  articleOpen: boolean
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const oneStop = useOneTabStopBlock(scrollRef, { paused: articleOpen })
   const shownKeyRef = useRef(scrollKey)
   useEffect(() => {
     if (shownKeyRef.current === scrollKey) return
     shownKeyRef.current = scrollKey
     scrollRef.current?.scrollTo({ top: 0 })
   }, [scrollKey])
-  const now = new Date()
   const removing = pendingDeleteIds !== null
   return (
-    <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto pb-3">
+    <div ref={scrollRef} {...oneStop} role="group" aria-label="Stories by day" className="min-h-0 flex-1 overflow-y-auto pb-3">
       {days.length === 0 && <p role="status" className="mx-6 mt-14 text-balance text-center text-reading text-muted-foreground">{empty}</p>}
       {days.map(day => {
         const folded = foldedDays.has(day.day)
@@ -110,18 +132,7 @@ export function RssReadingListBlock({
         const goingToday = removing ? day.sources.reduce((n, source) => n + rssStoriesGoingBlock(source.stories, pendingDeleteIds), 0) : 0
         return (
           <section key={day.day}>
-            <button
-              type="button"
-              aria-expanded={!folded}
-              onClick={() => toggleDayFolded(day.day)}
-              className="sticky top-0 z-10 flex h-10 w-full items-center gap-1.5 bg-paper pl-3 pr-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-            >
-              <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', !folded && 'rotate-90')} />
-              <span className="min-w-0 flex-1 truncate text-title font-bold">{rssDayLabelBlock(day.day, now)}</span>
-              <span className="shrink-0 text-label tabular-nums text-muted-foreground">
-                {removing ? <span className="text-destructive">{goingToday} will go, </span> : unread > 0 && `${unread} unread, `}{countBlock(stories, 'story', 'stories')}
-              </span>
-            </button>
+            <DayHeading day={day.day} folded={folded} stories={stories} unread={unread} going={removing ? goingToday : null} onToggle={() => toggleDayFolded(day.day)} />
             {!folded && day.sources.map(source => {
               const key = `${day.day}|${source.feedId}`
               const sourceFolded = foldedSources.has(key)
@@ -208,7 +219,8 @@ export function RssReadingListBlock({
   )
 }
 
-const ROW_CLASS = 'mx-1.5 flex w-[calc(100%-0.75rem)] items-start gap-2 rounded-control px-2 pb-2.5 pt-2 text-left'
+// The day and its group stay in sight over the rows: one that is gone to comes to stand under them.
+const ROW_CLASS = 'mx-1.5 scroll-mt-[4.5rem] flex w-[calc(100%-0.75rem)] items-start gap-2 rounded-control px-2 pb-2.5 pt-2 text-left'
 
 /** What the other sources had on a theme, read last in it like one more story. */
 function DigestRowBlock({ entry, active, onOpen, onKeyDown }: {
