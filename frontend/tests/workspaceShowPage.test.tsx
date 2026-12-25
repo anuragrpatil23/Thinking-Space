@@ -78,3 +78,31 @@ describe('an address that names the page as the tab opens', () => {
     expect(env.calls).toEqual([])
   })
 })
+
+describe('a list of one row', () => {
+  const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={['/sample']}>{children}</MemoryRouter>
+  const opened = () => renderHook(({ one }: { one: boolean }) => useWorkspaceShellBlock({ route: '/sample', chrome, label: 'sample', collapsedStorageKey: 'k', collapsedStorage: 'session', phoneSkipsList: one }), { wrapper, initialProps: { one: true } })
+
+  it('is not shown on the iPhone; with a second row by something done there the page stays, and Back leads to the list', async () => {
+    const { result, rerender } = opened()
+    await settle()
+    act(() => { window.dispatchEvent(new Event('pointerdown')) })
+    expect([result.current.phoneListMode, result.current.phoneDetailMode]).toEqual([false, false])
+    rerender({ one: false })
+    await settle()
+    expect([result.current.phoneListMode, result.current.phoneDetailMode]).toEqual([false, true])
+  })
+
+  it('was only one while the files were read: the list is shown', async () => {
+    const { result, rerender } = opened()
+    await settle()
+    rerender({ one: false })
+    await settle()
+    expect(result.current.phoneListMode).toBe(true)
+  })
+
+  it('changes nothing on the Mac', () => {
+    env.surface = 'electron'
+    expect(opened().result.current.collapsed).toBe(false)
+  })
+})

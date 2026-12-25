@@ -53,7 +53,8 @@ export function useWorkspaceShellBlock({
   collapsedStorageKey,
   collapsedStorage = 'device',
   releaseChromeOnUnmount = true,
-  hasSidebar = true,
+  hasSidebar: hasList = true,
+  phoneSkipsList = false,
   active: activeProp,
   pageWhenAddressHas,
   opensOnPage = false,
@@ -72,6 +73,8 @@ export function useWorkspaceShellBlock({
   releaseChromeOnUnmount?: boolean
   /** False for a tab with nothing to put in a sidebar: no top-bar button, and the iPhone goes straight to the page. */
   hasSidebar?: boolean
+  /** The list holds one row: the iPhone goes straight to the page. When it gets a second by something done on the page, the page stays and Back leads to the list. */
+  phoneSkipsList?: boolean
   /** False while a tab that stays mounted is behind another one: it leaves the top bar's button and the iPad's swipe alone. */
   active?: boolean
   /** On the iPhone, an address that names this (F9's `subtab`) when the tab
@@ -88,7 +91,10 @@ export function useWorkspaceShellBlock({
   const isIos = layout.surface === 'capacitor-ios'
   const isIPhoneIosSurface = isIos && layout.mode === 'phone'
 
+  const skipsList = isIPhoneIosSurface && phoneSkipsList
+  const hasSidebar = hasList && !skipsList
   const [phonePickedItem, setPhonePickedItem] = useState(false)
+  useStaysOnPage(skipsList, setPhonePickedItem)
   const phoneListMode = hasSidebar && isIPhoneIosSurface && !phonePickedItem
   const phoneDetailMode = hasSidebar && isIPhoneIosSurface && phonePickedItem
   usePushedPageScrollBlock(phoneDetailMode, active)
@@ -185,6 +191,20 @@ export function useWorkspaceShellBlock({
   })
 
   return { phoneListMode, phoneDetailMode, collapsed: collapsed || !hasSidebar, toggleCollapsed, select, pages }
+}
+
+/** A list of one row that gets a second: by what was done on the page (a city added), that page stays; as the tab's files come in, its list is shown. */
+function useStaysOnPage(skipsList: boolean, setPicked: (picked: boolean) => void) {
+  useEffect(() => {
+    if (!skipsList) return
+    const pressed = () => setPicked(true)
+    window.addEventListener('pointerdown', pressed, { capture: true, once: true })
+    window.addEventListener('keydown', pressed, { capture: true, once: true })
+    return () => {
+      window.removeEventListener('pointerdown', pressed, { capture: true })
+      window.removeEventListener('keydown', pressed, { capture: true })
+    }
+  }, [skipsList, setPicked])
 }
 
 // `device` is the form every tab used first ('1' / '0' in localStorage);
