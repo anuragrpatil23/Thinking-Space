@@ -1,7 +1,7 @@
 /* Home on the iPhone, driven by the scroll. */
 
 /* Phone Home: one pinned stage, driven by the scroll (2026-10-08).
-   See HomeFlatOrch. The page is two screens tall and snaps between them; the
+   See HomeFlatOrch and useHomeStageBlock. The page is two screens tall and snaps between them; the
    stage is sticky, and scroll progress arrives as `--p` (0 at the welcome, 1
    at the tiles) together with three measured distances. Everything below is
    transform and opacity only, so the compositor does the work and the motion
@@ -113,4 +113,39 @@
     opacity: calc(var(--p) * 3 - 2);
     transform: translate3d(0, calc((1 - var(--p)) * 84px), 0);
   }
+}
+
+/* Today's line and the two dots, on the iPhone. They go with the swipe as the words do, and need no layer
+   while nothing moves. */
+.ltm-home-today,
+.ltm-home-dots {
+  will-change: auto;
+}
+/* 22px clear of the dock, which is 52px high on the safe area's edge. Counted from the stage's own end: that
+   much of the stage's room below (HomeFlatOrch) is taken off again. */
+.ltm-home-today {
+  bottom: calc(var(--ltm-safe-bottom, 0px) + 74px - var(--ltm-safe-top, 0px) - 1.5rem);
+}
+.ltm-home-dots {
+  right: -5px;
+  top: 46%;
+}
+/* What there is no room for above the card (homeStageFitBlock). */
+.ltm-home-stage[data-room='no-quote'] .ltm-home-quote {
+  visibility: hidden;
+}
+.ltm-home-stage:is([data-room='moved-up'], [data-room='title-only'], [data-room='no-card']) .ltm-home-quote,
+.ltm-home-stage:is([data-room='title-only'], [data-room='no-card']) .ltm-home-mission {
+  display: none;
+}
+.ltm-home-stage:is([data-room='moved-up'], [data-room='title-only']) .ltm-home-rest {
+  padding-bottom: var(--today-room);
+}
+.ltm-home-stage[data-room='no-card'] .ltm-home-today {
+  visibility: hidden;
+}
+/* A turned iPhone: the greeting stands on the dock, for the scene's sky is empty at its top. */
+.ltm-home-stage[data-room='no-card'] .ltm-home-rest {
+  justify-content: flex-end;
+  padding-bottom: max(0px, calc(var(--ltm-safe-bottom, 0px) + 60px - var(--ltm-safe-top, 0px) - 1.5rem));
 }
