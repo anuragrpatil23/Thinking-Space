@@ -156,6 +156,18 @@ describe('Run now', () => {
     expect(await runFor(calendar, 12 * 60_000)).toBe(0)
   })
 
+  it('says so when the schedule runs already, and does not show the other run as this one', async () => {
+    mkdirSync(installDir(), { recursive: true })
+    writeFileSync(join(installDir(), 'runner.mjs'), '')
+    mkdirSync(join(fake.home, 'data/transcripts/job'), { recursive: true })
+    writeFileSync(join(fake.home, 'data/transcripts/job/20260102-030405.log'), 'still going')
+    fake.child = Object.assign(new EventEmitter(), { kill: vi.fn(), killed: false })
+    const { runScheduleBlock } = await import('../electron/src/lego_blocks/scheduleRunnerBlock')
+    const run = runScheduleBlock({ key: 'job', enabled: true, schedule: calendar } as Parameters<typeof runScheduleBlock>[0])
+    fake.child.emit('close', 75, null)
+    expect(await run).toMatchObject({ transcriptFilename: '', errorMessage: 'Not started: it is running already.' })
+  })
+
   it('does not end a window schedule after ten minutes', async () => {
     expect(await runFor(windowed, 3 * 60 * 60_000)).toBe(0)
   })

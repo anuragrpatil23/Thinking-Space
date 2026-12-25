@@ -45,6 +45,23 @@ it('fires, shows the output, and lets go of it for another schedule', async () =
   await waitFor(() => expect(screen.queryByText('pumping')).toBeNull())
 })
 
+it('a run that ends when another schedule is on screen says nothing there', async () => {
+  let finish = (_: object) => {}
+  api.fire.mockReturnValue(new Promise(done => { finish = done }))
+  const { rerender } = render(show(spec()))
+  fireEvent.click(await screen.findByRole('button', { name: 'Fire now' }))
+  rerender(show(spec({ key: 'mow' })))
+  await act(async () => finish({ exitCode: 1, durationMs: 9 }))
+  expect(screen.queryByText(/Exit 1/)).toBeNull()
+})
+
+it('says why a run was not started', async () => {
+  api.fire.mockResolvedValue({ exitCode: 75, durationMs: 9, errorMessage: 'Not started: it is running already.' })
+  render(show(spec()))
+  fireEvent.click(await screen.findByRole('button', { name: 'Fire now' }))
+  await screen.findByText('Not started: it is running already.')
+})
+
 it('opens and closes a past run', async () => {
   render(show(spec()))
   const row = await screen.findByText('2.0 KB')

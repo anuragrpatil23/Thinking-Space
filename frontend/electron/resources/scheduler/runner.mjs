@@ -1099,7 +1099,8 @@ async function main() {
       const originIdx = rest.indexOf('--origin');
       const origin = originIdx >= 0 && rest[originIdx + 1] ? rest[originIdx + 1] : 'launchd';
       const r = await runSchedule(key, { origin });
-      process.exit(r.ok ? 0 : 1);
+      // scheduleRunnerBlock.ts tells 75 apart: Run now, when it runs already.
+      process.exit(r.ok ? 0 : r.reason === 'lock_held' ? 75 : 1);
     }
     case 'stop': {
       const key = rest[0];
