@@ -204,7 +204,7 @@ export default function ProjectWorkRowBlock({
             {shownRows.map(row => (
               <div key={row.title}>
                 <div className="flex items-baseline gap-3 large-text:flex-wrap large-text:justify-end large-text:gap-y-0">
-                  <span className="mt-[calc(0.75rem*var(--grow-line,1)-2px)] h-1 w-1 shrink-0 self-start rounded-full bg-foreground/25" />
+                  <span className="mt-[calc(0.75rem*var(--grow-text,1)-0.125rem)] h-1 w-1 shrink-0 self-start rounded-full bg-foreground/25" />
                   <span
                     className={cn(
                       'min-w-0 flex-1 truncate text-body leading-6 large-text:flex-auto large-text:max-w-[calc(100%-1rem)]',
