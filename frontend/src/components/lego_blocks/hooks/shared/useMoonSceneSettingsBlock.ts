@@ -1,6 +1,6 @@
 import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { useState } from 'react'
-import { useSettingsAutoSaveBlock } from '@/components/lego_blocks/hooks/shared/useSettingsAutoSaveBlock'
+import { useSettingsAutoSaveBlock, useSettingsDraftBlock } from '@/components/lego_blocks/hooks/shared/useSettingsAutoSaveBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { setMoonSceneIdleAnimationsEnabledOrch, setMoonSceneMessagesPreferenceOrch, MoonSceneMessagePreferenceBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 
@@ -11,8 +11,7 @@ function createMoonSceneMessageId(): string {
 /** Settings ▸ Moon scene: the moon's messages (draft, saved) and idle animations. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
 export function useMoonSceneSettingsBlock() {
   const [moonSceneMessagesSaved, setMoonSceneMessagesSaved] = useState<MoonSceneMessagePreferenceBlock[]>([])
-  const [moonSceneMessagesDraft, setMoonSceneMessagesDraft] = useState<MoonSceneMessagePreferenceBlock[]>([])
-  const [moonSceneMessagesDirty, setMoonSceneMessagesDirty] = useState(false)
+  const { draft: moonSceneMessagesDraft, dirty: moonSceneMessagesDirty, edit, wasSaved, follow: setMoonSceneMessagesDraft } = useSettingsDraftBlock<MoonSceneMessagePreferenceBlock[]>([])
   const [moonSceneIdleAnimationsEnabled, setMoonSceneIdleAnimationsEnabled] = useState(true)
   const updateMoonSceneIdleAnimationsEnabled = (next: boolean) => {
     setMoonSceneIdleAnimationsEnabled(next)
@@ -22,7 +21,7 @@ export function useMoonSceneSettingsBlock() {
   /** Adds an empty message and gives its id, so the page can open it to be written. */
   const onAddMoonSceneMessage = (): string => {
     const id = createMoonSceneMessageId()
-    setMoonSceneMessagesDraft(prev => [
+    edit(prev => [
       ...prev,
       {
         id,
@@ -34,7 +33,6 @@ export function useMoonSceneSettingsBlock() {
         enabled: true,
       },
     ])
-    setMoonSceneMessagesDirty(true)
     return id
   }
 
@@ -42,15 +40,13 @@ export function useMoonSceneSettingsBlock() {
     messageId: string,
     patch: Partial<MoonSceneMessagePreferenceBlock>,
   ) => {
-    setMoonSceneMessagesDraft(prev => prev.map(entry => (
+    edit(prev => prev.map(entry => (
       entry.id === messageId ? { ...entry, ...patch } : entry
     )))
-    setMoonSceneMessagesDirty(true)
   }
 
   const onRemoveMoonSceneMessage = (messageId: string) => {
-    setMoonSceneMessagesDraft(prev => prev.filter(entry => entry.id !== messageId))
-    setMoonSceneMessagesDirty(true)
+    edit(prev => prev.filter(entry => entry.id !== messageId))
   }
 
   const onSaveMoonSceneMessages = async () => {
@@ -61,7 +57,7 @@ export function useMoonSceneSettingsBlock() {
       const saved = await setMoonSceneMessagesPreferenceOrch(sanitized)
       setMoonSceneMessagesSaved(saved.moonSceneMessages)
       // The draft stays as typed: it saves while you type, and trimming it would eat the space before the next word.
-      setMoonSceneMessagesDirty(false)
+      wasSaved(moonSceneMessagesDraft)
     } catch (err) {
       showTabErrorNoticeBlock('Could not save moon scene messages', err)
       throw err
@@ -74,7 +70,7 @@ export function useMoonSceneSettingsBlock() {
     // A message with no words yet is still being written.
     ready: moonSceneMessagesDraft.every(entry => entry.text.trim().length > 0),
     save: onSaveMoonSceneMessages,
-    restore: (messages) => { setMoonSceneMessagesDraft(messages); setMoonSceneMessagesDirty(true) },
+    restore: messages => edit(() => messages),
     saved: moonSceneMessagesSaved,
     what: 'Moon messages',
   })

@@ -42,6 +42,9 @@ vi.mock('@/services/lego_blocks/integrations/intelligence/intelligenceCacheBlock
   },
 }))
 
+/** That there was no answer is remembered beside them, and is none. */
+const answersKept = () => [...kept.keys()].filter(key => !key.startsWith('outcome/useless|'))
+
 const { runContract } = await import('@/services/orchestrators/intelligenceOrch')
 const { clearTelemetryBlock, readTelemetryBlock } = await import('@/services/lego_blocks/units/intelligence/intelligenceTelemetryBlock')
 
@@ -224,7 +227,7 @@ it('an answer that was cut off', async () => {
       ],
     }
   `)
-  expect(kept.size).toBe(0)
+  expect(answersKept()).toEqual([])
 })
 
 it('an answer in the wrong shape', async () => {
@@ -283,7 +286,7 @@ it('an answer in the wrong shape', async () => {
       ],
     }
   `)
-  expect(kept.size).toBe(0)
+  expect(answersKept()).toEqual([])
 })
 
 it('an answer the task has no use for', async () => {
@@ -338,7 +341,7 @@ it('an answer the task has no use for', async () => {
       ],
     }
   `)
-  expect(kept.size).toBe(0)
+  expect(answersKept()).toEqual([])
 })
 
 it('a server that refuses', async () => {

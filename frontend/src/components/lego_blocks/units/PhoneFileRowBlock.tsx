@@ -93,7 +93,7 @@ export function PhoneFolderRowBlock({ path, depth, count, isOpen, onEnter, onFol
       <div className="flex min-h-[46px] items-stretch">
         {rename ? <div className="flex min-w-0 flex-1 items-center px-4">{rename}</div> : (
           <button
-            ref={rowRef} type="button" data-path={path} onClick={onEnter}
+            ref={rowRef} type="button" data-path={path} data-open={onFold ? isOpen : undefined} onClick={onEnter}
             aria-label={`${name}${count === null ? '' : `, ${count} ${count === 1 ? 'file' : 'files'}`}`}
             className={cn('ltm-explorer-folder-row flex min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 text-left', PRESSED)} // the name a folder's colour goes by (App.tsx)
             style={depth > 0 ? { paddingLeft: 16 + depth * INDENT_PX } : undefined}

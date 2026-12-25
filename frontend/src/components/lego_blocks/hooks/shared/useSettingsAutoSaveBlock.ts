@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
+import { useStateNowBlock } from '@/components/lego_blocks/hooks/shared/useStateNowBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 
 // A list in Settings saves the moment it is changed, like every other choice there, and
@@ -8,6 +9,26 @@ import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 // with no folder yet, a message with no words): saving then would drop the entry the
 // person is still filling in. Typing waits for a pause (`delayMs`), so a word is one save;
 // leaving the page inside that pause saves at once instead of losing the change.
+
+/** The list on screen, and whether it holds more than what is saved. A save takes a moment, and the list may be changed
+ *  during it: that change stays, and is saved next. It was dropped, or never saved (2026-12-25). */
+export function useSettingsDraftBlock<T>(saved: T) {
+  const [draft, setDraft, draftNow] = useStateNowBlock(saved)
+  const [dirty, setDirty, dirtyNow] = useStateNowBlock(false)
+  const edit = useCallback((change: (now: T) => T) => {
+    setDraft(change(draftNow.current))
+    setDirty(true)
+  }, [draftNow, setDirty, setDraft])
+  /** `written` is saved. */
+  const wasSaved = useCallback((written: T) => {
+    if (draftNow.current === written) setDirty(false)
+  }, [draftNow, setDirty])
+  /** Shows what is saved now, unless something here is not saved yet. */
+  const follow = useCallback((now: T) => {
+    if (!dirtyNow.current) setDraft(now)
+  }, [dirtyNow, setDraft])
+  return { draft, dirty, edit, wasSaved, follow }
+}
 
 export function useSettingsAutoSaveBlock<T>({
   draft,

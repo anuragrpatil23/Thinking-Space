@@ -292,3 +292,34 @@ it('only a draft that does not know what was deleted says that it may come back'
   await open([line('one')])
   await screen.findByText(/bring back something you deleted/)
 })
+
+// act() draws the page only at its end, as a Mac with its hands full does.
+it('a stroke drawn just before a refresh stays, though the page has not been drawn since', async () => {
+  await open([line('one')])
+  const { dispatchGlobalSyncRefreshBlock } = await import('@/services/lego_blocks/units/globalSyncRefreshBlock')
+  let asked = 0
+  const { read } = vault.fs
+  vault.fs.read = async (path) => { if (path === PATH) asked += 1; return read.call(vault.fs, path) }
+  await act(async () => {
+    canvas.elements.push(line('two'))
+    canvas.changed()
+    dispatchGlobalSyncRefreshBlock({ source: 'topbar', requestedAt: 0, vaultSyncAttempted: true, vaultSyncSucceeded: true })
+  })
+  await pass(300)
+  expect(asked).toBe(0)
+  await pass(3000)
+  expect(saved()).toEqual(['one', 'two'])
+})
+
+it('Done just after a stroke saves it, though the page has not been drawn since', async () => {
+  await open([line('one')])
+  const done = screen.getByTitle('Back to reading (Esc)')
+  await act(async () => {
+    canvas.elements.push(line('two'))
+    canvas.changed()
+    done.click()
+    await vi.advanceTimersByTimeAsync(300)
+  })
+  await pass(1000)
+  expect(saved()).toEqual(['one', 'two'])
+})

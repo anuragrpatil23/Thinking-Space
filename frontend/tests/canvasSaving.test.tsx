@@ -105,6 +105,21 @@ describe('the home board', () => {
     expect(texts()).toEqual(['mine', 'early'])
   })
 
+  // act() draws the page only at its end, as a Mac with its hands full does.
+  it('keeps a post-it made just before the board had loaded, before the page was drawn', async () => {
+    start(tile('a', 'mine'))
+    const read = vault.fs.read
+    vault.fs.read = async (path) => { await new Promise(resolve => setTimeout(resolve, 1000)); return read(path) }
+    const { result } = openBoard()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(990)
+      result.current.updateTileText(result.current.spawnPostIt(0, 0), 'early')
+      await vi.advanceTimersByTimeAsync(100)
+    })
+    await pass(2500)
+    expect(texts()).toEqual(['mine', 'early'])
+  })
+
   it('keeps a post-it made before the board had loaded, also when it is left before that', async () => {
     start(tile('a', 'mine'))
     const read = vault.fs.read

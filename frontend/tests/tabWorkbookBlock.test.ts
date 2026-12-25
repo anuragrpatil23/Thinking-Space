@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 import ExcelJS from 'exceljs'
 import { describe, expect, it } from 'vitest'
+import { xlsxShownBlock } from '@/services/lego_blocks/units/xlsxValueBlock'
 import { readZipMembersBlock } from '@/services/lego_blocks/units/zipMembersBlock'
 import type { TabWorkbookPrintBlock } from '@/services/lego_blocks/units/tabWorkbookPrintBlock'
 import { TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK, buildTabWorkbookBlock, checkTabWorkbookBlock, type TabWorkbookColumnBlock } from '@/services/lego_blocks/units/tabWorkbookBlock'
@@ -83,6 +85,24 @@ describe('a workbook a tab makes', () => {
     const said = await styles({ header: 'Amount', kind: 'number', grouping: 'indian' })
     expect(said).toBe(await styles({ header: 'Amount', kind: 'number', numberFormat: TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK }))
     expect(said).not.toBe(await styles({ header: 'Amount', kind: 'number' }))
+  })
+
+  it('shows every amount in lakhs and crores, above zero and below, however large', async () => {
+    const shown: Array<[number, string]> = [
+      [0, '0.00'], [999.5, '999.50'], [99_999, '99,999.00'], [100_000, '1,00,000.00'], [1_234_567.5, '12,34,567.50'], [9_999_999, '99,99,999.00'],
+      [10_000_000, '1,00,00,000.00'], [987_654_321, '98,76,54,321.00'], [1_000_000_000, '1,00,00,00,000.00'], [1_234_567_890.25, '1,23,45,67,890.25'], [123_456_789_012, '1,23,45,67,89,012.00'],
+      // What rounds up to the next step is grouped as what it shows.
+      [99_999.996, '1,00,000.00'], [999_999_999.996, '1,00,00,00,000.00'],
+    ]
+    const rows = shown.flatMap(([value, words]) => (value ? [[value, words], [-value, `-${words}`]] : [[value, words]])) as Array<[number, string]>
+    const { members } = await readZipMembersBlock(await buildTabWorkbookBlock([{ name: 'A', columns: [{ header: 'In', kind: 'number', grouping: 'indian' }], rows: rows.map(([value]) => [value]) }]))
+    const xml = (name: string) => new DOMParser().parseFromString(new TextDecoder().decode(members.find(member => member.name === name)!.bytes), 'text/xml')
+    // Read from the file itself: exceljs drops the backslashes on load.
+    const styles = xml('xl/styles.xml')
+    const codes = new Map([...styles.getElementsByTagName('numFmt')].map(one => [one.getAttribute('numFmtId'), one.getAttribute('formatCode')!]))
+    const looks = [...styles.getElementsByTagName('cellXfs')[0].getElementsByTagName('xf')].map(one => codes.get(one.getAttribute('numFmtId')))
+    const cells = [...xml('xl/worksheets/sheet1.xml').getElementsByTagName('c')].slice(1)
+    expect(cells.map((cell, at) => xlsxShownBlock(rows[at][0], looks[Number(cell.getAttribute('s'))]!, false))).toEqual(rows.map(([, words]) => words))
   })
 
   it('prints as asked, and says so in the file Excel reads', async () => {

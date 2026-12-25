@@ -193,8 +193,9 @@ export function runFeedAiNextOrch(
   force = false,
 ): Promise<FeedAiReadPassBlock | null> {
   if (force) {
-    for (const id of failedThisSession) askedAgain.add(id)
     failedThisSession.clear()
+    // All that wait, not only what failed since the start: what failed before it is remembered too
+    for (const { item } of feedAiUnreadItemsBlock(feeds)) askedAgain.add(item.id)
   }
   if (running) return running
   if (!readFeedAiReaderBlock().on || !feedAiReadAvailableOrch() || !preferences) return Promise.resolve(null)

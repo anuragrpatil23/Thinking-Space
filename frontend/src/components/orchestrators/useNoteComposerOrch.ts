@@ -200,7 +200,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   // --- a new one ---
 
   const { startNewNote, openTodaysNote, startingNewNote } = useNoteStartBlock({
-    text, saving, destination, targetPath, notices, setFilename,
+    text, file, saving, destination, targetPath, notices, setFilename,
     clearTags: () => { setEmotions([]); setTags([]) },
   })
 

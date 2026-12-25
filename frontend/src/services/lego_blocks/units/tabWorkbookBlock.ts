@@ -60,18 +60,28 @@ export interface TabWorkbookSheetBlock {
 }
 
 /** What `grouping: 'indian'` writes (Excel's own grouping is by thousands). */
-export const TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK = '[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;##,##0.00'
+export const TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK = '[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;#,##0.00'
 
 /** The most characters a column takes when its width is not given. */
 const WIDEST = 60
 
+/** The groups an amount of this size needs, by what it shows: rounded to two decimals. A last group of three, the rest of two. */
+function indianGroups(size: number): string {
+  const over = size.toFixed(2).length - '.00'.length - 3
+  return over <= 2 ? '#,##0.00' : `${'##\\,'.repeat(Math.ceil(over / 2))}##0.00`
+}
+
 /**
- * The same for an amount below zero, said for its own cell: a format of conditions has no place for a minus, and
- * LibreOffice then shows a debt as money. In "above zero;below zero" every program reads the minus.
+ * The format of one amount, said for its own cell where the format above cannot show it. That one has room for two
+ * conditions, so 100 crore and more would lose a comma; and none for a minus, so LibreOffice would show a debt as money.
+ * In "above zero;below zero" every program reads both.
  */
-function indianBelowZero(value: number): string {
-  const size = Math.abs(value)
-  return `##,##0.00;-${size >= 9_999_999.995 ? '##\\,##\\,##\\,##0.00' : size >= 99_999.995 ? '##\\,##\\,##0.00' : '##,##0.00'}`
+function indianFormatOf(value: number): string {
+  const groups = indianGroups(Math.abs(value))
+  if (value < 0) return `#,##0.00;-${groups}`
+  const steps = TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK.split(';').map(step => step.replace(/^\[.*\]/, ''))
+  const shared = steps[value >= 10_000_000 ? 0 : value >= 100_000 ? 1 : 2]
+  return groups === shared ? TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK : `${groups};-#,##0.00`
 }
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -180,7 +190,7 @@ function fillSheet(worksheet: Worksheet, sheet: TabWorkbookSheetBlock): void {
   for (const row of rows) {
     const added = add({ ...row, cells: sheet.columns.map((_, at) => row.cells[at]) }, at => sheet.columns[at].kind)
     added.eachCell((cell) => {
-      if (typeof cell.value === 'number' && cell.value < 0 && cell.numFmt === TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK) cell.numFmt = indianBelowZero(cell.value)
+      if (typeof cell.value === 'number' && cell.numFmt === TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK) cell.numFmt = indianFormatOf(cell.value)
     })
     // Longer than a column gets by itself: on more lines, or paper would show only its start.
     sheet.columns.forEach((column, at) => {

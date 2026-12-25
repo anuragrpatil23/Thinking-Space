@@ -10,6 +10,11 @@ describe('errorWordsBlock', () => {
     [fromMain('EIO: i/o error, read'), /disk does not answer/],
     [fromMain("EPERM: operation not permitted, open '/x'"), /privacy settings/],
     [fromMain('ENOSPC: no space left on device, write'), /full/],
+    // The iPhone's own words
+    ['Cannot enumerate /private/var/mobile/Library/Mobile Documents/Notes', /does not answer.*iCloud/],
+    ['Cannot read Garden/beds.md: The operation couldn’t be completed. (NSPOSIXErrorDomain error 11.)', /does not answer.*iCloud/],
+    ['The file “Garden” couldn’t be opened because you don’t have permission to view it.', /privacy settings/],
+    ['Cannot read Garden/beds.md: The file “beds.md” couldn’t be opened because there is no such file.', /not there/],
     ['Failed to fetch', /internet/],
     ['getaddrinfo ENOTFOUND example.com', /internet/],
     ['Token has been expired or revoked.', /sign-in has run out/],
@@ -18,7 +23,7 @@ describe('errorWordsBlock', () => {
     ['RSS fetch timed out after 20s', /too long/],
   ])('says %s in words', (raw, words) => {
     expect(errorWordsBlock(raw)).toMatch(words)
-    expect(errorWordsBlock(raw)).not.toMatch(/E[A-Z]{3,}|invoking|JSON/)
+    expect(errorWordsBlock(raw)).not.toMatch(/E[A-Z]{3,}|invoking|JSON|Cannot|Garden/)
   })
 
   it('leaves a sentence written for a person alone, and only takes the desktop’s opening off', () => {

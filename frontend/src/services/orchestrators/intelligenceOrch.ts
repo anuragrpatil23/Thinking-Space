@@ -15,6 +15,7 @@ import {
   readIntelligenceCacheBlock,
   writeIntelligenceCacheBlock,
 } from '@/services/lego_blocks/integrations/intelligence/intelligenceCacheBlock'
+import { readUselessAnswerBlock, rememberIfUselessBlock, type UselessAnswerPlaceBlock } from '@/services/lego_blocks/integrations/intelligence/uselessAnswersBlock'
 import {
   listProvidersBlock,
   resolveProviderBlock,
@@ -513,16 +514,14 @@ interface SharedRun {
 const sharedRuns = new Map<string, SharedRun>()
 let sharedRunCount = 0
 
-/** Answers the app could make nothing of. Work on its own came back to them at every look, and paid each time. */
-const uselessAnswers = new Map<string, IntelligenceError>()
-const USELESS_KINDS: ReadonlySet<string> = new Set(['schema-violation', 'empty-content', 'truncated', 'context-overflow'])
-const MAX_USELESS_KEPT = 500
-
-function rememberIfUseless(key: string, result: RunContractResult<unknown>): void {
-  uselessAnswers.delete(key)
-  if (result.ok || !USELESS_KINDS.has(result.error.kind)) return
-  uselessAnswers.set(key, result.error)
-  if (uselessAnswers.size > MAX_USELESS_KEPT) uselessAnswers.delete(uselessAnswers.keys().next().value!)
+/** The question by its own words: a contract's key can name an article and its length, and miss that it was rewritten. */
+async function uselessPlace<TInput, TOutputSchema extends SchemaNode>(
+  { contract, input, provider, model, profile, cacheKey }: ContractRun<TInput, TOutputSchema>,
+): Promise<UselessAnswerPlaceBlock> {
+  const { system, messages } = contract.buildRequest(input, { model })
+  // And by what else can change the answer. With other room for the text it may fit, or end.
+  const key = `${await hashInputBlock({ system, messages, cacheKey, contextWindow: profile.contextWindow })}|${model}`
+  return { taskId: contract.id, key, providerId: provider.id, model }
 }
 
 /** The shared answer, or that this caller stopped waiting: the others who asked the same still get theirs. */
@@ -580,11 +579,10 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
 
   // The same question asked the ordinary way is another job: it may go elsewhere.
   const jobKey = `${contract.id}:${cacheKey}${isPrivate ? ':here' : ''}`
-  // With other room for the text it may fit, or end
-  const uselessKey = `${jobKey}:${profile.contextWindow}`
-  const useless = uselessAnswers.get(uselessKey)
-  // Until the app starts again, or a person asks.
-  if (useless && !options.refresh && options.priority !== 'interactive') return failure(useless)
+  const place = isPrivate ? null : await uselessPlace(run)
+  // Until the text or the model changes, or a person asks.
+  const useless = place && !options.refresh && options.priority !== 'interactive' ? await readUselessAnswerBlock(place) : null
+  if (useless) return failure(useless)
   const whenStopped = (reason: unknown) => failure(reason instanceof DOMException
     ? mapErrorBlock(reason, provider.id, contract.id, model)
     : makeIntelligenceErrorBlock('aborted', 'Cancelled', { providerId: provider.id, taskId: contract.id, model }))
@@ -603,7 +601,7 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
   const answer = enqueueIntelligenceJobBlock<RunContractResult<unknown>>(mine.queueKey, async () => {
     try {
       const result = await askOnceInAllWindows(run, mine.stop.signal)
-      if (!isPrivate) rememberIfUseless(uselessKey, result)
+      if (place) await rememberIfUselessBlock(place, result.ok ? null : result.error)
       return result
     } finally {
       if (sharedRuns.get(jobKey) === mine) sharedRuns.delete(jobKey)

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type MutableRefObject } from 'react'
 
-import { useFilePlaceBlock } from '@/components/lego_blocks/hooks/shared/useFilePlaceBlock'
 import { useStateNowBlock } from '@/components/lego_blocks/hooks/shared/useStateNowBlock'
+import { useFilePlaceBlock } from '@/components/lego_blocks/hooks/shared/useFilePlaceBlock'
 
 export interface FileVersionBlock { mtime: number; hash: string | null }
 
@@ -12,7 +12,7 @@ export function useVersionedSaveBlock<Doc, Saved extends { mtime: number; hash: 
   path: string
   /** The copy being edited, as it is now. */
   draftRef: MutableRefObject<Doc | null>
-  /** The version of the file it was made from, as it is now: `onLanded` sets it to what a save has just made of it. */
+  /** The version of the file it was made from, as it is now: `onLanded` sets the one a save has just made. */
   baseRef: MutableRefObject<FileVersionBlock | null>
   write: (path: string, document: Doc, version: FileVersionBlock) => Promise<Saved>
   /** What `write` throws when the file is another version by now. */
@@ -45,8 +45,8 @@ export function useVersionedSaveBlock<Doc, Saved extends { mtime: number; hash: 
     setSaveError(other.message)
   }, [setConflict])
 
-  /** It is being saved, or the person is choosing: of this very moment, also when the page is not drawn yet. */
-  const isBusy = useCallback(() => running.current !== null || conflictNow.current !== null, [conflictNow])
+  /** It is being saved, or the person has two versions to choose from. */
+  const isBusy = () => running.current !== null || conflictNow.current !== null
 
   const save = useCallback(async (): Promise<boolean> => {
     while (running.current) {
@@ -78,5 +78,5 @@ export function useVersionedSaveBlock<Doc, Saved extends { mtime: number; hash: 
     return running.current
   }, [baseRef, clash, draftRef, forgetOutcome, place])
 
-  return { save, writtenRef, saving, saveError, saved, conflict, clash, isBusy, forgetOutcome, typedOn }
+  return { save, isBusy, writtenRef, saving, saveError, saved, conflict, clash, forgetOutcome, typedOn }
 }
