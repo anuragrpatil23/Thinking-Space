@@ -563,24 +563,63 @@ function PerformanceTab() {
   )
 }
 
-/** Memoised: it stays mounted while closed, and would be drawn at every switch of place (switching-places.md). */
-export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear }: DebugPanelBlockProps) {
-  const [activeTab, setActiveTab] = useState<TabFilter>('all')
-  const [copiedAll, setCopiedAll] = useState(false)
+/** The entries, the newest last: it opens at its end, and stays there as they come unless one scrolls up. */
+function LogList({ entries, emptyTitle }: { entries: DebugLogEntryBlock[]; emptyTitle: string }) {
   const listRef = useRef<HTMLDivElement | null>(null)
   const [autoScroll, setAutoScroll] = useState(true)
-  // Both tabs render their own surface rather than the log list, and neither
-  // has anything for the copy/clear buttons in the header to act on. (AI runs
-  // moved out to their own sheet — AiRunsPanelBlock, opened from the ⋯ menu.)
-  const isPerfTab = activeTab === 'performance'
-  const isReadingTab = activeTab === 'reading'
-  const isOwnSurface = isPerfTab || isReadingTab
 
   // Auto-scroll to bottom when new entries arrive
   useEffect(() => {
     if (!autoScroll || !listRef.current) return
     listRef.current.scrollTop = listRef.current.scrollHeight
   }, [entries, autoScroll])
+
+  const handleScroll = () => {
+    if (!listRef.current) return
+    const { scrollTop, scrollHeight, clientHeight } = listRef.current
+    setAutoScroll(scrollHeight - scrollTop - clientHeight < 40)
+  }
+
+  return (
+    <>
+      <div ref={listRef} onScroll={handleScroll} className="ltm-nav-scroll min-h-0 flex-1 overflow-y-auto">
+        {entries.length === 0
+          ? <EmptyStateBlock fill compact icon={Bug} title={emptyTitle} />
+          : <div>{entries.map(entry => <LogEntry key={entry.id} entry={entry} />)}</div>}
+      </div>
+
+      {/* Footer — auto-scroll toggle */}
+      <div className="flex shrink-0 items-center justify-between border-t border-border/40 px-4 py-2">
+        <span className="text-caption text-muted-foreground">
+          {entries.length} entr{entries.length === 1 ? 'y' : 'ies'}
+        </span>
+        <ChipBlock
+          size="sm"
+          on={autoScroll}
+          onClick={() => {
+            setAutoScroll(v => {
+              if (!v && listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
+              return !v
+            })
+          }}
+        >
+          Auto-scroll
+        </ChipBlock>
+      </div>
+    </>
+  )
+}
+
+/** Memoised: it stays mounted while closed, and would be drawn at every switch of place (switching-places.md). */
+export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear }: DebugPanelBlockProps) {
+  const [activeTab, setActiveTab] = useState<TabFilter>('all')
+  const [copiedAll, setCopiedAll] = useState(false)
+  // Both tabs render their own surface rather than the log list, and neither
+  // has anything for the copy/clear buttons in the header to act on. (AI runs
+  // moved out to their own sheet — AiRunsPanelBlock, opened from the ⋯ menu.)
+  const isPerfTab = activeTab === 'performance'
+  const isReadingTab = activeTab === 'reading'
+  const isOwnSurface = isPerfTab || isReadingTab
 
   // Reading-attention trace. Read on every render of this tab rather than
   // subscribed: the panel is already open-on-demand, and a subscription would
@@ -615,12 +654,6 @@ export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear
 
   const panelRef = useRef<HTMLDivElement | null>(null)
   const sheet = useResizableSheetBlock('debug-console', 520)
-
-  const handleScroll = () => {
-    if (!listRef.current) return
-    const { scrollTop, scrollHeight, clientHeight } = listRef.current
-    setAutoScroll(scrollHeight - scrollTop - clientHeight < 40)
-  }
 
   return (
     <>
@@ -677,49 +710,16 @@ export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear
           />
         </div>
 
-        {/* Content */}
-        {isOwnSurface ? (
-          <div ref={listRef} className="ltm-nav-scroll min-h-0 flex-1 overflow-y-auto">
+        {/* Only while it is open: closed, 500 entries were some 14,000 elements behind every page, and the Performance tab went on measuring. */}
+        {isOpen && (isOwnSurface ? (
+          <div className="ltm-nav-scroll min-h-0 flex-1 overflow-y-auto">
             {isPerfTab
               ? <PerformanceTab />
               : <ReadingTraceTabBlock trace={readingTrace} live={readingLive} />}
           </div>
         ) : (
-          <>
-            <div
-              ref={listRef}
-              onScroll={handleScroll}
-              className="ltm-nav-scroll min-h-0 flex-1 overflow-y-auto"
-            >
-              {filtered.length === 0 ? (
-                <EmptyStateBlock fill compact icon={Bug} title={`No ${activeTab === 'all' ? '' : `${activeTab} `}entries yet`} />
-              ) : (
-                <div>
-                  {filtered.map(entry => <LogEntry key={entry.id} entry={entry} />)}
-                </div>
-              )}
-            </div>
-
-            {/* Footer — auto-scroll toggle */}
-            <div className="flex shrink-0 items-center justify-between border-t border-border/40 px-4 py-2">
-              <span className="text-caption text-muted-foreground">
-                {filtered.length} entr{filtered.length === 1 ? 'y' : 'ies'}
-              </span>
-              <ChipBlock
-                size="sm"
-                on={autoScroll}
-                onClick={() => {
-                  setAutoScroll(v => {
-                    if (!v && listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
-                    return !v
-                  })
-                }}
-              >
-                Auto-scroll
-              </ChipBlock>
-            </div>
-          </>
-        )}
+          <LogList entries={filtered} emptyTitle={`No ${activeTab === 'all' ? '' : `${activeTab} `}entries yet`} />
+        ))}
       </div>
       <KeptSheetFocusBlock isOpen={isOpen} sheet={panelRef} layer={89} onClose={onClose} />
     </>
