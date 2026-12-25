@@ -51,10 +51,12 @@ export function intelligenceCacheAvailableBlock(): boolean {
 export async function readIntelligenceCacheBlock(
   taskId: string,
   cacheKey: string,
+  /** What is kept now, not what this window remembers: another window may have written it anew. */
+  { isFresh = false }: { isFresh?: boolean } = {},
 ): Promise<IntelligenceCacheRecord | null> {
   if (!taskId || !cacheKey) return null
   const mk = memoryKey(taskId, cacheKey)
-  const known = memory.get(mk)
+  const known = isFresh ? undefined : memory.get(mk)
   if (known) return known
   const api = getApi()
   if (!api?.intelligenceCacheGet) return null

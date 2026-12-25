@@ -106,3 +106,35 @@ it('work on its own does not pay again and again for an answer the app can make 
   expect(await ask('p')).toMatchObject({ ok: false })
   expect(await ask('p')).toMatchObject({ ok: true, value: 'fine' })
 })
+
+it('asked for anew in two windows, the second is not given the old answer when the first gets none', async () => {
+  const [one, two] = [await openWindow(), await openWindow()]
+  chat.mockResolvedValue(said('old'))
+  await one('q')
+  const answers: Array<{ resolve: (value: unknown) => void; reject: (error: Error) => void }> = []
+  chat.mockImplementation(() => new Promise((resolve, reject) => { answers.push({ resolve, reject }) }))
+  const first = one('q', { refresh: true })
+  await vi.waitFor(() => expect(answers).toHaveLength(1))
+  const second = two('q', { refresh: true })
+  await new Promise(resolve => setTimeout(resolve, 20))
+  answers[0].reject(new Error('Connection error.'))
+  expect(await first).toMatchObject({ ok: false })
+  await vi.waitFor(() => expect(answers).toHaveLength(2))
+  answers[1].resolve(said('new'))
+  expect(await second).toMatchObject({ ok: true, value: 'new' })
+})
+
+it('asked for anew in two windows, the second gets the new answer of the first, not the old one it remembers', async () => {
+  const [one, two] = [await openWindow(), await openWindow()]
+  chat.mockResolvedValue(said('old'))
+  await one('q')
+  expect(await two('q')).toMatchObject({ value: 'old' })
+  const answers = slowly()
+  const first = one('q', { refresh: true })
+  await vi.waitFor(() => expect(answers).toHaveLength(1))
+  const second = two('q', { refresh: true })
+  await new Promise(resolve => setTimeout(resolve, 20))
+  answers[0]('new')
+  expect([await first, await second]).toMatchObject([{ value: 'new' }, { value: 'new' }])
+  expect(chat).toHaveBeenCalledTimes(2)
+})

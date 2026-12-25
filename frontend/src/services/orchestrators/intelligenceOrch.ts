@@ -488,10 +488,16 @@ async function askOnceInAllWindows<TInput, TOutputSchema extends SchemaNode>(
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
   if (!locks || run.options.onlyThisComputer === true) return askAndRecord(run)
   const name = `ai-question:${run.contract.id}:${run.cacheKey}`
+  const askedAt = Date.now()
   const first = await locks.request(name, { ifAvailable: true }, async lock => (lock ? { result: await askAndRecord(run) } : null))
   if (first) return first.result
   try {
-    return await locks.request(name, { signal: stop }, async () => (await readKeptAnswer(run)) ?? askAndRecord(run))
+    return await locks.request(name, { signal: stop }, async () => {
+      const kept = await readIntelligenceCacheBlock(run.contract.id, run.cacheKey, { isFresh: true })
+      // Asked for anew, only an answer that came while this one waited will do
+      const isNewEnough = !run.options.refresh || (kept !== null && Date.parse(kept.generatedAt) >= askedAt)
+      return (isNewEnough ? await readKeptAnswer(run) : null) ?? askAndRecord(run)
+    })
   } catch (err) {
     return failure(mapErrorBlock(err, run.provider.id, run.contract.id, run.model))
   }
