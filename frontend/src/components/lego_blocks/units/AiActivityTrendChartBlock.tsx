@@ -64,6 +64,12 @@ function formatTooltipDate(iso: string): string {
   return d.toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
+/** The highest day, with some air above it. */
+function topOfScale(rows: ReadonlyArray<Record<string, unknown>>, projects: ReadonlyArray<{ name: string }>): number {
+  const highest = Math.max(0, ...rows.map(row => projects.reduce((sum, { name }) => sum + ((row[name] as number) ?? 0), 0)))
+  return Math.max(1, Math.ceil(highest * 1.15))
+}
+
 /** The hours of each day in words, the longest first. */
 const TrendInWordsBlock = memo(function TrendInWordsBlock({ days, projects, msByDay }: {
   days: ReadonlyArray<{ date: string }>
@@ -172,15 +178,7 @@ export default function AiActivityTrendChartBlock({
     })
   }, [days, visibleProjects, durMsByDateProject])
 
-  const yMax = useMemo(() => {
-    let max = 0
-    for (const row of data) {
-      let sum = 0
-      for (const p of visibleProjects) sum += (row[p.name] as number) ?? 0
-      if (sum > max) max = sum
-    }
-    return Math.max(1, Math.ceil(max * 1.15))
-  }, [data, visibleProjects])
+  const yMax = useMemo(() => topOfScale(data, visibleProjects), [data, visibleProjects])
 
   // Dark scope drives the dark palette variant for project series colors.
   const { hostRef, isDark } = useDarkModeClassBlock()
