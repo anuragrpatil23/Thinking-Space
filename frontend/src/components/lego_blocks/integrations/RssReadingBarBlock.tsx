@@ -3,7 +3,8 @@
 // articles are being removed the same two rows hold that job, so the list
 // under them does not move.
 
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { useFocusHandedOverBlock } from '@/components/lego_blocks/hooks/shared/useFocusHandedOverBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Check, ChevronsDownUp, ChevronsUpDown, Layers, List } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -47,12 +48,14 @@ export default function RssReadingBarBlock({
   /** Set while read articles are being removed */
   removal: RssReadingRemovalBlock | null
 }) {
+  const bar = useRef<HTMLDivElement>(null)
+  useFocusHandedOverBlock(removal !== null, isRemoving => bar.current?.querySelector<HTMLElement>(isRemoving ? 'button' : 'button[aria-label="Remove read articles"]'))
   const row = 'flex min-h-[30px] items-center largest-text:flex-wrap'
   const icon = 'h-[30px] min-h-0 w-[30px] min-w-0 shrink-0'
   if (removal) {
     const { picked, any } = removal
     return (
-      <div className="shrink-0 space-y-2 border-b border-border bg-destructive-vivid/5 px-3 pb-2 pt-2.5">
+      <div ref={bar} className="shrink-0 space-y-2 border-b border-border bg-destructive-vivid/5 px-3 pb-2 pt-2.5">
         <div className={cn(row, 'gap-1.5')}>
           <span className="min-w-0 flex-1 truncate text-body font-semibold">Remove read articles</span>
           <Button type="button" onClick={removal.onCancel} variant="outline" size="sm">Cancel</Button>
@@ -75,7 +78,7 @@ export default function RssReadingBarBlock({
     )
   }
   return (
-    <div className="shrink-0 space-y-2 border-b border-border px-3 pb-2 pt-2.5">
+    <div ref={bar} className="shrink-0 space-y-2 border-b border-border px-3 pb-2 pt-2.5">
       <div className={row}>
         <WorkspaceSegmentedBlock
           ariaLabel="Readable or other"

@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { RssSourceFilterBlock } from '@/components/lego_blocks/integrations/RssDayListBlock'
+import RssReadingBarBlock, { type RssReadingRemovalBlock } from '@/components/lego_blocks/integrations/RssReadingBarBlock'
 import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
 import RssTimelineCardBlock from '@/components/lego_blocks/units/RssTimelineCardBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
@@ -114,6 +115,21 @@ it('takes the focus into the list of sources, and gives it back at Escape', asyn
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   await waitFor(() => expect(document.activeElement).toBe(chip))
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('hands the focus from "Remove read articles" to Cancel, and back', () => {
+  const nothing = () => undefined
+  const bar = (removal: RssReadingRemovalBlock | null) => (
+    <RssReadingBarBlock readableTab="readable" onChooseReadableTab={nothing} unreadOnly onToggleUnreadOnly={nothing} byTheme={null} onToggleByTheme={nothing} sourcePicker={null}
+      anythingOpen viewMode="compact" onToggleViewMode={nothing} onMarkAllRead={nothing} onStartRemoval={nothing} refreshing={false} onRefresh={nothing} removal={removal} />
+  )
+  document.documentElement.setAttribute('data-keyboard-nav', '')
+  const { rerender } = render(bar(null))
+  screen.getByRole('button', { name: 'Remove read articles' }).focus()
+  rerender(bar({ picked: 0, any: true, onConfirm: nothing, onCancel: nothing }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
+  rerender(bar(null))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove read articles' }))
 })
 
 it('names a tick box by the words beside it', () => {
