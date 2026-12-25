@@ -3,6 +3,8 @@ import { PageBarBlock } from '@/components/lego_blocks/units/ui/PageBarBlock'
 import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { ActionBarBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { EmptyOffersContext, useOfferedByEmptyBlock } from '@/components/lego_blocks/hooks/units/useOfferedByEmptyBlock'
+import { usePageGroundBlock } from '@/components/lego_blocks/hooks/units/usePageGroundBlock'
 import { usePageOpensAtTopBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { cn } from '@/lib/utils'
@@ -32,7 +34,7 @@ export function TabPageBlock({
   description?: ReactNode
   /** On the right of the title: small quiet text (how fresh the data is, a count), or the switch that changes the whole page. */
   meta?: ReactNode
-  /** Everything the page can do. The bar shows what fits and puts the rest in a menu. */
+  /** Everything the page can do. The bar shows what fits and puts the rest in a menu. What an EmptyStateBlock on the page offers under the same name is left out while it does. */
   actions?: TabActionBlock[]
   /** A row under the title for finding things: a SearchFieldBlock, a WorkspaceSegmentedBlock. */
   toolbar?: ReactNode
@@ -55,6 +57,8 @@ export function TabPageBlock({
 }) {
   const { isPhone } = useTabLayoutBlock()
   const top = usePageOpensAtTopBlock(title)
+  const ground = usePageGroundBlock(onSheet ? 'bg-paper' : 'bg-ground')
+  const { offered, offer } = useOfferedByEmptyBlock()
   const header = (
     <header ref={top} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div className="min-w-0">
@@ -63,12 +67,12 @@ export function TabPageBlock({
       </div>
       <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 pt-1">
         {meta && <div className="text-label tabular-nums text-muted-foreground">{meta}</div>}
-        <ActionBarBlock actions={actions} className="shrink flex-wrap" />
+        <ActionBarBlock actions={actions.filter(action => !offered.includes(action.label))} className="shrink flex-wrap" />
       </div>
     </header>
   )
   const page = (
-    <PageBarBlock title={title} ground={onSheet ? 'bg-paper' : isPhone ? 'bg-background' : 'bg-ground'} className={cn('mx-auto flex w-full flex-col gap-4 text-body text-foreground', !wide && (lead || aside ? 'max-w-[1480px]' : 'max-w-[1080px]'), isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
+    <PageBarBlock title={title} ground={ground} className={cn('mx-auto flex w-full flex-col gap-4 text-body text-foreground', !wide && (lead || aside ? 'max-w-[1480px]' : 'max-w-[1080px]'), isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
       {lead ? (
         <div className={cn('grid grid-cols-1 gap-4', aside && 'lg:grid-cols-[minmax(0,1fr)_minmax(290px,340px)]')}>
           <div className="flex min-w-0 flex-col gap-4">{header}{lead}</div>
@@ -86,7 +90,8 @@ export function TabPageBlock({
       )}
     </PageBarBlock>
   )
-  return onSheet ? <WorkspacePaneFillBlock><div className="min-w-0 flex-1 overflow-y-auto px-8 py-5">{page}</div></WorkspacePaneFillBlock> : page
+  const placed = onSheet ? <WorkspacePaneFillBlock className={ground}><div className="min-w-0 flex-1 overflow-y-auto px-8 py-5">{page}</div></WorkspacePaneFillBlock> : page
+  return <EmptyOffersContext.Provider value={offer}>{placed}</EmptyOffersContext.Provider>
 }
 
 /** A titled part of a page: its title, then its content. Do not nest them. */
