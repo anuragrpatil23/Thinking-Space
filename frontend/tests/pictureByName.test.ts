@@ -71,5 +71,8 @@ describe('a picture named only by its file name', () => {
     const link = (path: string) => resolveMarkdownLinkFileOrch({ currentPath: 'Areas/Garden/Seeds.md', path })
     expect(await link('Plan #2.png')).toBe('Areas/Garden/Plan #2.png')
     expect(await link('harbour.png')).toBe('Pictures/harbour.png')
+    // The disk finds both spellings; the file goes by the one it has
+    holds(['Areas/Garden/Cafe\u0301.png', 'Areas/Garden/Caf\u00e9.png'], ['Areas/Garden/Cafe\u0301.png'])
+    expect(await link('Caf\u00e9.png')).toBe('Areas/Garden/Cafe\u0301.png')
   })
 })

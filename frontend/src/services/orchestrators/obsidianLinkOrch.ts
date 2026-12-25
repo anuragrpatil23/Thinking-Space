@@ -1,4 +1,4 @@
-import { dirnameLinkPathBlock, joinLinkPathBlock, normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
+import { dirnameLinkPathBlock, joinLinkPathBlock, mayHaveAccentsBlock, normalizeLinkPathBlock, spelledAsFileBlock } from '@/services/lego_blocks/units/linkPathBlock'
 import {
   buildWikilinkSuggestionsBlock,
   buildThinkingSpaceWikilinkHrefBlock,
@@ -188,7 +188,10 @@ export async function resolveMarkdownLinkFileOrch(input: {
 
   for (const candidate of candidates) {
     if (!candidate) continue
-    if (await fs.exists(candidate)) return candidate
+    if (!(await fs.exists(candidate))) continue
+    if (!mayHaveAccentsBlock(candidate)) return candidate
+    // The disk finds a name with an accent however it is written; the app knows the file by its own spelling
+    return spelledAsFileBlock(candidate, await (/\.md$/i.test(candidate) ? getCachedMarkdownPaths() : keptAssetPaths()).catch(() => []))
   }
 
   if (normalizedRawPath.includes('/')) return null

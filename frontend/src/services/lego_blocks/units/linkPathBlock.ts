@@ -67,3 +67,23 @@ export function hasExplicitExtensionBlock(path: string): boolean {
 export function hasUriSchemeBlock(value: string): boolean {
   return /^[A-Za-z][A-Za-z0-9+.-]*:/.test(value)
 }
+
+/** One name for the two ways an accent is kept (é as one letter, or e and its mark, as macOS and its archives had it)
+ *  and for capitals: what finds a file by what a link says. */
+export const foundByBlock = (path: string): string => path.normalize('NFC').toLowerCase()
+
+const accentedPaths = new WeakMap<readonly string[], Map<string, string>>()
+
+/** Letters beyond the plain ones: only such a name can be kept in two ways. */
+export const mayHaveAccentsBlock = (path: string): boolean => /[\u0080-\uffff]/.test(path)
+
+/** `path` with its accents kept as the file's own name has them, when it is one of `paths`. The list is read once. */
+export function spelledAsFileBlock(path: string, paths: readonly string[]): string {
+  if (!mayHaveAccentsBlock(path)) return path
+  let known = accentedPaths.get(paths)
+  if (!known) {
+    known = new Map(paths.filter(mayHaveAccentsBlock).map(one => [one.normalize('NFC'), one]))
+    accentedPaths.set(paths, known)
+  }
+  return known.get(path.normalize('NFC')) ?? path
+}

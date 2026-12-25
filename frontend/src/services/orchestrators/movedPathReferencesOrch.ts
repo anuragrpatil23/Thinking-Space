@@ -74,10 +74,13 @@ const isNote = (path: string) => /\.md$/i.test(path)
 
 /** The notes that link to what is at `path`, and those that move with it: their `../` links lead from elsewhere then. */
 async function notesTouchedByMove(path: string): Promise<{ notes: string[]; inside: string[] }> {
-  // A picture is mostly named without its folder, `![[boat.png]]`, and listed so (linkIndexBlock)
-  const bareName = isNote(path) ? null : leafLinkPathBlock(path)
-  const [backlinks, named, inside] = await Promise.all([getBacklinksForPathPrefix(path), bareName && bareName !== path ? getBacklinksForPathPrefix(bareName) : [], getLinkingNotesUnderPath(path)])
-  return { notes: [...new Set([...backlinks, ...named].map(link => link.sourceFilePath).concat(inside))], inside }
+  // A picture is mostly named without its folder, `![[boat.png]]`, and listed so, with its accents as the note has them (linkIndexBlock)
+  const names = [path, ...(isNote(path) ? [] : [leafLinkPathBlock(path)])]
+  const [backlinks, inside] = await Promise.all([
+    Promise.all([...new Set(names.flatMap(name => [name, name.normalize('NFC')]))].map(getBacklinksForPathPrefix)),
+    getLinkingNotesUnderPath(path),
+  ])
+  return { notes: [...new Set(backlinks.flat().map(link => link.sourceFilePath).concat(inside))], inside }
 }
 
 /** The last moves this window finished: the index hears of a moved file only from the next sync. */
