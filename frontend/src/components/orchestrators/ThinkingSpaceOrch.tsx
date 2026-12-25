@@ -50,7 +50,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   const { file, notebook, ruledNotebook, documents, openFile, openFileFromList, openMade, openNotebook, openRuledNotebook, closeFile, closeAll } = stage
   const stageEmpty = !ruledNotebook && !notebook && !(file && documents.length > 0)
 
-  const { isPane, paneShown, roomBeside, drawerShown, closeDrawer, headerHidden } = useExplorerPaneBlock({ layout, documentOpen })
+  const { isPane, paneShown, roomBeside, drawerShown, closeDrawer, showList, headerHidden } = useExplorerPaneBlock({ layout, documentOpen })
   const { widthPx, resizing, edge } = useExplorerWidthBlock(layout)
 
   // On the iPhone two screens, never beside each other; the list behind the document is `inert`, so that Tab passes it by.
@@ -166,7 +166,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
           )}
         >
           {stageEmpty ? (
-            <EmptyFilesStageBlock onIos={layout.surface === 'capacitor-ios'} onOpenFile={openInPlace} />
+            <EmptyFilesStageBlock onIos={layout.surface === 'capacitor-ios'} onOpenFile={openInPlace} onShowList={paneShown ? undefined : showList} />
           ) : (
             <div className="h-full min-h-0">
               {ruledNotebook ? (

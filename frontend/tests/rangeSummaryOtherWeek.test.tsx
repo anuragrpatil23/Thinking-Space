@@ -6,6 +6,8 @@ import { expect, it, vi } from 'vitest'
 const ensure = vi.hoisted(() => vi.fn())
 vi.mock('@/services/orchestrators/aiActivityRangeSummaryOrch', async (original) => ({ ...await original<object>(), ensureRangeSummaryOrch: ensure }))
 vi.mock('@/services/orchestrators/aiActivityChainDigestOrch', () => ({ ensureChainDigestOrch: async () => null }))
+// Loaded before the wait: it reads the summaries' code when it is first asked.
+await import('@/services/orchestrators/aiActivityRangeSummaryOrch')
 const { useProjectRangeSummaryBlock } = await import('@/components/lego_blocks/hooks/shared/useProjectRangeSummaryBlock')
 
 const week = (day: string) => ({

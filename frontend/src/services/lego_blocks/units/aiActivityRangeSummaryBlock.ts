@@ -1,3 +1,4 @@
+import { formatTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import type { AiActivityRangeSummaryProvider } from './storageKeyBlock'
 import { mergedSpansMsBlock, type WorkedSpanBlock } from '@/services/lego_blocks/units/workedSpansBlock'
 import { humanDurationMin1Block } from '@/services/lego_blocks/units/localDateBlock'
@@ -275,8 +276,8 @@ export function buildFallbackBodyBlock(chains: FallbackChain[]): {
       const dates = [...e.dates].sort()
       const dateLabel =
         dates.length === 1
-          ? dates[0]
-          : `${dates[0]} → ${dates[dates.length - 1]}`
+          ? formatTabDayBlock(dates[0])
+          : `${formatTabDayBlock(dates[0])} → ${formatTabDayBlock(dates[dates.length - 1])}`
       const countSuffix = e.count > 1 ? ` ×${e.count}` : ''
       return `${i + 1}. ${e.title}${countSuffix} — ${dateLabel}, ${humanDurationMin1Block(e.totalMs)}`
     })

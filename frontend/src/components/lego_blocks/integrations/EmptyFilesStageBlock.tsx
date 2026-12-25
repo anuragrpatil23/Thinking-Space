@@ -13,7 +13,7 @@ const NONE: LatestNoteBlock[] = []
 /** As many rows as stand under each other without scrolling, on an iPad upright or turned. */
 const latelyCount = () => Math.max(4, Math.min(12, Math.floor((window.innerHeight - 220) / 74)))
 
-function WhatToDo() {
+function WhatToDo({ onShowList }: { onShowList?: () => void }) {
   const isBeforeFirstNote = useBeforeFirstNoteBlock()
   if (isBeforeFirstNote) {
     return (
@@ -23,6 +23,7 @@ function WhatToDo() {
       />
     )
   }
+  if (onShowList) return <EmptyStateBlock fill icon={FileText} title="Open a file to start" description="Your files are in a list at the side." action={{ label: 'Show files', onClick: onShowList }} />
   return <EmptyStateBlock fill icon={FileText} title="Open a file to start" description="Pick one from the list, or press + above the list to write a new note." />
 }
 
@@ -46,6 +47,11 @@ function LatelyStage({ onOpenFile }: { onOpenFile: (path: string) => void }) {
 }
 
 /** Beside the list of files while none is open: on the iPad the last notes, one touch away; on the Mac a word on what to do. */
-export default function EmptyFilesStageBlock({ onIos, onOpenFile }: { onIos: boolean; onOpenFile: (path: string) => void }) {
-  return onIos ? <LatelyStage onOpenFile={onOpenFile} /> : <WhatToDo />
+export default function EmptyFilesStageBlock({ onIos, onOpenFile, onShowList }: {
+  onIos: boolean
+  onOpenFile: (path: string) => void
+  /** Given while the list is out of sight (a narrow window, or folded away): brings it. */
+  onShowList?: () => void
+}) {
+  return onIos ? <LatelyStage onOpenFile={onOpenFile} /> : <WhatToDo onShowList={onShowList} />
 }
