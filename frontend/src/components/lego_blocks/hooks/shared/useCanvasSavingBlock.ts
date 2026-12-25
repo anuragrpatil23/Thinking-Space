@@ -47,7 +47,7 @@ export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }:
         if (cancelled) return
         if (saved) {
           // A post-it made before the board arrived stays on it.
-          setAllTiles([...saved, ...latest.current.filter(tile => !starters.has(tile.id))])
+          setAllTiles(now => [...saved, ...now.filter(tile => !starters.has(tile.id))])
         }
         setLoaded(true)
       }, (error: unknown) => {
