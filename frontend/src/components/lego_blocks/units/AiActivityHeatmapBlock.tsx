@@ -127,20 +127,23 @@ function useDaySelection({ startIso, endIso, selectedDate, onSelectDate, onSelec
     if (from <= to) selectDays({ startIso: from, endIso: to })
   }
 
+  function toggleDay(date: string) {
+    onSelectRange?.(null)
+    onSelectDate?.(selectedDate === date ? null : date)
+  }
+
   function pressDay(date: string, event: ReactMouseEvent) {
-    if (event.type === 'click') return event.shiftKey && selectedDate ? selectDays(daysBetween(selectedDate, date)) : releaseDay(date)
+    if (event.type === 'click') return event.shiftKey && selectedDate ? selectDays(daysBetween(selectedDate, date)) : toggleDay(date)
     if (event.button !== 0) return // a right click opens the menu, and must not begin a drag
     if (event.shiftKey && selectedDate) selectDays(daysBetween(selectedDate, date))
     else setDragAnchor(date)
   }
 
   function releaseDay(date: string) {
-    if (dragAnchor && dragAnchor !== date) {
-      selectDays(daysBetween(dragAnchor, date))
-    } else {
-      onSelectRange?.(null)
-      onSelectDate?.(selectedDate === date ? null : date)
-    }
+    // Let go of a press that began no drag: one with Shift, which has selected its days, or of the right button.
+    if (!dragAnchor) return
+    if (dragAnchor === date) toggleDay(date)
+    else selectDays(daysBetween(dragAnchor, date))
     setDragAnchor(null)
   }
 
