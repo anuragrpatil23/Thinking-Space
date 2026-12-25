@@ -160,7 +160,9 @@ export function useNoteMoveBlock({ note, text, file, journals, saving, destinati
     const folder = normalizeSegmentsBlock(next)
     setFilename(folder.pop() ?? note.filename)
     if (folder.join('/') !== destination.path) setBase(folder, true)
-    file.follow(next)
+    // Looked for just as it was renamed, it was not there under the old name: what is under the new one is read
+    if (file.knownRef.current && !file.knownRef.current.version) file.letGo()
+    else file.follow(next)
     saving.forgetFailures()
   }
   useEffect(() => onFileMovedBlock((from, to) => followRef.current(from, to)), [])

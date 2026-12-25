@@ -41,9 +41,10 @@ export async function joinVersionsOrch(path: string, mayWrite: () => boolean): P
   const isDrawing = /\.excalidraw\.md$/i.test(path)
   let content = now.content
   const copies: string[] = []
+  const inNote: string[] = []
   for (const version of versions) {
     const joined = isDrawing && version.text !== content ? null : joinVersionBlock(content, version.text)
-    if (joined !== null) { content = joined; continue }
+    if (joined !== null) { content = joined; inNote.push(version.text); continue }
     const copy = await keepBeside(path, version)
     if (copy) copies.push(copy)
   }
@@ -51,6 +52,9 @@ export async function joinVersionsOrch(path: string, mayWrite: () => boolean): P
     if (!mayWrite()) return null
     await saveMarkdownDocument({ path, content, baseMtime: now.mtime, baseContent: now.content })
   }
+  // iCloud may have put another text in the file since: then the version still has the only copy, and the next look joins it.
+  const there = await fs.read(path)
+  if (inNote.some(text => joinVersionBlock(there, text) !== there)) throw new Error('The note changed while another version was joined into it.')
   // Not settled is no loss: what is in the note already is not joined twice.
   await fs.settleVersions(path, versions.map(({ text }) => text)).catch(error => console.warn('[versions] joined, but not settled yet', error))
 

@@ -23,7 +23,7 @@ const changedOnDiskBlock = ({ mtime, hash, content }: { mtime: number; hash: str
 
 /** The file, once its formulas can be set with it. */
 async function readToShowBlock(path: string) {
-  const data = await readMarkdownDocument(path, { includeHash: false })
+  const data = await readMarkdownDocument(path, { includeHash: false, anew: true })
   await formulasReadyBlock(data.content)
   return data
 }
