@@ -3,7 +3,7 @@ import { ArchiveRestore, Camera, Droplets, FileText, Pencil, Plus } from 'lucide
 import {
   BannerBlock, Button, ComposerBlock, DataTableBlock, TabPictureBlock, DateFieldBlock, EmptyStateBlock, LoadingStateBlock, MonthStripBlock, SummaryPanelBlock, TabPageBlock,
   TabSectionBlock, TimelineBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock,
-  formatTabDayFromNowBlock, formatTabDayInSentenceBlock, tabDaysBetweenBlock, toTabDayBlock, APP_ICONS, StateLineBlock,
+  formatTabDayFromNowBlock, formatTabDayInSentenceBlock, tabDaysBetweenBlock, toTabDayBlock, APP_ICONS, StateLineBlock, UnreadableFilesBlock,
 } from '@/kit/UIKit'
 import { TabPhotoDialogBlock, useTabJournalBlock, useTabLogBlock } from '@/kit/DataKit'
 import { useOpenVaultFileBlock } from '@/kit/DocumentKit'
@@ -53,6 +53,8 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
   const [choosingPhoto, setChoosingPhoto] = useState(false)
 
   const today = toTabDayBlock()
+  // Not read yet, or not to be read: then nothing here may say "never"
+  const isKnown = watering.status === 'ready' && watering.unreadable.length === 0
   const photo = photoPathOf(plant)
   const days = daysOf(watering.rows)
   const last = days[days.length - 1] ?? null
@@ -87,9 +89,9 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
     <TabPageBlock
       title={plant.title}
       description={plant.room || 'No room yet'}
-      meta={last ? `Watered ${formatTabDayInSentenceBlock(last)}` : 'Never watered'}
+      meta={!isKnown ? undefined : last ? `Watered ${formatTabDayInSentenceBlock(last)}` : 'Never watered'}
       actions={[
-        { key: 'water', label: wateredToday ? 'Watered today' : 'Water it', icon: Droplets, primary: true, disabled: wateredToday || plant.setAside, onClick: () => void watering.append({ day: today }) },
+        { key: 'water', label: wateredToday ? 'Watered today' : 'Water it', icon: Droplets, primary: true, disabled: !isKnown || wateredToday || plant.setAside, onClick: () => void watering.append({ day: today }) },
         { key: 'photo', label: plant.photo ? 'Change photo' : 'Add photo', icon: Camera, onClick: () => setChoosingPhoto(true) },
         { key: 'edit', label: 'Change name, room or days', icon: Pencil, onClick: onEdit },
         { key: 'open', label: 'Open its file', icon: FileText, onClick: () => openFile(plant.path) },
@@ -100,7 +102,7 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
       aside={(
         <>
         {photo && <TabPictureBlock tab={TAB} path={photo} title={plant.title} maxHeight={420} />}
-        <SummaryPanelBlock
+        {isKnown && <SummaryPanelBlock
           label="Next water"
           value={plant.setAside ? 'Set aside' : next <= today ? 'Today' : nextInWords}
           note={plant.setAside ? 'Kept with all its history' : !last ? 'Never watered yet' : next < today ? `${formatTabCountBlock(tabDaysBetweenBlock(next, today), 'day')} late` : nextInWords === formatTabDayBlock(next) ? undefined : formatTabDayBlock(next)}
@@ -108,11 +110,13 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
             { label: 'Every', value: formatTabCountBlock(plant.every_days ?? 7, 'day') },
             { label: 'Last watered', value: last ? formatTabDayBlock(last) : 'Never' },
           ]}
-        />
+        />}
         </>
       )}
     >
       {plant.setAside && <BannerBlock tone="info" title="This plant is set aside" action={{ label: 'Bring it back', onClick: () => onSetAside(false) }}>Its watering days and journal are kept exactly as they were.</BannerBlock>}
+
+      <UnreadableFilesBlock files={[...watering.unreadable, ...care.unreadable]} />
 
       {/* A gap in the data shows as a gap: months with no watering stay as quiet slots. */}
       <MonthStripBlock
@@ -140,7 +144,7 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
           placeholder="Repotted it, moved it, noticed brown tips…"
           leading={<DateFieldBlock ariaLabel="Day of this entry" value={entryDay} onChange={setEntryDay} max={today} />}
         />
-        {care.entries.length === 0 ? (
+        {care.status !== 'ready' || care.unreadable.length > 0 ? null : care.entries.length === 0 ? (
           <StateLineBlock inline kind="empty">Nothing written yet.</StateLineBlock>
         ) : (
           <WorkspacePanelBlock className="p-4">
@@ -158,7 +162,7 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
           </span>
         )}
       >
-        {days.length === 0 ? (
+        {!isKnown ? null : days.length === 0 ? (
           <StateLineBlock inline kind="empty">Never watered. Add a day you remember, or press “Water it”.</StateLineBlock>
         ) : (
           <DataTableBlock

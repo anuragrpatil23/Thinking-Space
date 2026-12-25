@@ -86,7 +86,7 @@ describe('a workbook a tab makes', () => {
     const file = (name: string) => new TextDecoder().decode(members.find(member => member.name === name)!.bytes)
     expect(file('xl/worksheets/sheet1.xml')).toMatch(/<pageSetup[^>]*fitToHeight="0"/)
     expect(file('xl/worksheets/sheet1.xml')).toMatch(/<rowBreaks count="1" manualBreakCount="1"><brk id="5"/)
-    const names = file('xl/workbook.xml').replaceAll('&apos;', "'")
+    const names = file('xl/workbook.xml').replace(/&apos;/g, "'")
     expect(names).toContain("'Accounts'!$A$1:$B$8")
     expect(names).toContain("'Accounts'!$A:$A,'Accounts'!$1:$3")
   })

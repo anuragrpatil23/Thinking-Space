@@ -449,6 +449,11 @@ export async function getVaultAssetIndexRecords(): Promise<VaultFileRecord[]> {
   return getDb().assets.toArray()
 }
 
+/** The path of every file that is no note, without making a record of each. */
+export async function getVaultAssetIndexPaths(): Promise<string[]> {
+  return await getDb().assets.toCollection().primaryKeys() as string[]
+}
+
 /**
  * Runs `listener` after a write to one of `tables` commits, in this window or
  * any other window on the same cache. A reader that keeps a copy of a table
@@ -594,8 +599,8 @@ export async function getVaultFileIndexRecords(): Promise<VaultFileRecord[]> {
 
 /** The path of every file in the index, notes and others, without making a record of each. */
 export async function getVaultIndexPaths(): Promise<string[]> {
-  const [notes, others] = await Promise.all([getVaultFileIndexPaths(), getDb().assets.toCollection().primaryKeys()])
-  return [...notes, ...others as string[]]
+  const [notes, others] = await Promise.all([getVaultFileIndexPaths(), getVaultAssetIndexPaths()])
+  return [...notes, ...others]
 }
 
 /** The index's records of these files, notes and others; one that is not in it is left out. */

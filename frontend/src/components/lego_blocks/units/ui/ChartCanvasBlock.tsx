@@ -144,6 +144,13 @@ function drawBars({ item, color }: ShownSeries, { data, isDark, maxBarWidth }: S
     )
 }
 
+/** The rows whose amount has none beside it to draw a line to: `joins` says whether a line goes on over a gap. */
+export function chartLoneRowsBlock(data: ReadonlyArray<ChartRowBlock>, key: string, joins: boolean): Set<number> {
+  const at = data.flatMap((row, index) => (typeof row[key] === 'number' ? [index] : []))
+  if (joins) return new Set(at.length === 1 ? at : [])
+  return new Set(at.filter((index, place) => at[place - 1] !== index - 1 && at[place + 1] !== index + 1))
+}
+
 function drawSeries({ item, color }: ShownSeries, chart: SeriesChart): ReactNode {
   const { kind, data, gaps, gradientId } = chart
   const draw = item.draw ?? kind
@@ -161,10 +168,15 @@ function drawSeries({ item, color }: ShownSeries, chart: SeriesChart): ReactNode
     connectNulls: join,
     isAnimationActive: false,
   } as const
-  if (draw === 'area' && item.from) return <Area key={item.key} {...line} dataKey={(row: ChartRowBlock) => (typeof row[item.key] === 'number' && typeof row[item.from!] === 'number' ? [row[item.from!], row[item.key]] : null)} fill={color} fillOpacity={item.opacity ?? 0.13} stroke="none" dot={false} activeDot={false} />
-  if (draw === 'area') return <Area key={item.key} {...line} fill={item.fade ? `url(#${gradientId}-${item.key})` : color} fillOpacity={item.solid ? item.opacity ?? 1 : item.fade ? 1 : 0.12} stroke={item.solid ? CARD : color} dot={false} activeDot={activeDot} />
   const dots = item.dots ?? (data.length <= 31 ? 2.5 : false)
-  const drawn = <Line key={item.key} {...line} dot={dots === false ? false : item.dots === undefined ? { r: dots, strokeWidth: 0, fill: color } : { r: dots }} activeDot={activeDot} />
+  const lone = dots === false || draw === 'area' ? chartLoneRowsBlock(data, item.key, join) : null
+  // A line of one point has no length: it is a dot, or it is not seen at all.
+  const loneDot = lone?.size ? ({ index, cx, cy }: { index?: number; cx?: number; cy?: number }) => (
+    lone.has(index!) && typeof cx === 'number' && typeof cy === 'number' ? <circle key={`lone-${index}`} cx={cx} cy={cy} r={2.5} fill={color} /> : <g key={`lone-${index}`} />
+  ) : false
+  if (draw === 'area' && item.from) return <Area key={item.key} {...line} dataKey={(row: ChartRowBlock) => (typeof row[item.key] === 'number' && typeof row[item.from!] === 'number' ? [row[item.from!], row[item.key]] : null)} fill={color} fillOpacity={item.opacity ?? 0.13} stroke="none" dot={false} activeDot={false} />
+  if (draw === 'area') return <Area key={item.key} {...line} fill={item.fade ? `url(#${gradientId}-${item.key})` : color} fillOpacity={item.solid ? item.opacity ?? 1 : item.fade ? 1 : 0.12} stroke={item.solid ? CARD : color} dot={loneDot} activeDot={activeDot} />
+  const drawn = <Line key={item.key} {...line} dot={dots === false ? loneDot : item.dots === undefined ? { r: dots, strokeWidth: 0, fill: color } : { r: dots }} activeDot={activeDot} />
   return item.halo ? [<Line key={`${item.key}-halo`} {...line} stroke={CARD} strokeWidth={line.strokeWidth + 3} strokeDasharray={undefined} dot={false} activeDot={false} tooltipType="none" />, drawn] : drawn
 }
 

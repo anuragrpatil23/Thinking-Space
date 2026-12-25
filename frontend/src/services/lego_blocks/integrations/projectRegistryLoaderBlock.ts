@@ -3,6 +3,7 @@ import {
   PROJECTS_MIRROR_PATH_BLOCK,
   readProjectsBlock,
 } from '@/services/lego_blocks/integrations/projectsStorageBlock'
+import { tellAiActivityMappingBlock } from '@/services/lego_blocks/units/aiActivityMappingBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import {
   parseProjectRegistryMarkdownBlock,
@@ -10,6 +11,9 @@ import {
   projectMissionsFromProjectsBlock,
   setCachedProjectMissionsBlock,
   projectRegistryFromProjectsBlock,
+  readCachedProjectAliasesBlock,
+  readCachedProjectColorsBlock,
+  readCachedProjectRegistryBlock,
   setCachedProjectAliasesBlock,
   setCachedProjectColorsBlock,
   setCachedProjectNamesBlock,
@@ -39,7 +43,12 @@ async function fallbackRegistryBlock(vaultRoot: string) {
   }
 }
 
+const cachedNow = (): string =>
+  JSON.stringify([readCachedProjectRegistryBlock(), [...readCachedProjectAliasesBlock()], readCachedProjectColorsBlock()])
+
+/** Whoever shows sessions by project is told when it changed what they belong to. */
 export async function loadProjectRegistryBlock(): Promise<void> {
+  const before = cachedNow()
   try {
     const vaultRoot = getStoredVaultRoot() ?? ''
     const projects = await readProjectsBlock()
@@ -68,6 +77,7 @@ export async function loadProjectRegistryBlock(): Promise<void> {
     setCachedProjectRegistryBlock(
       defined.length > 0 ? defined : await fallbackRegistryBlock(vaultRoot),
     )
+    if (cachedNow() !== before) tellAiActivityMappingBlock()
   } catch {
     // Leave whatever is cached; never let registry loading break the view.
   }

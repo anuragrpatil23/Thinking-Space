@@ -1,3 +1,4 @@
+import { drawnTableCellBlock } from '@/services/lego_blocks/units/tableCellDrawnBlock'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ListFilter, ListTree, type LucideIcon } from 'lucide-react'
 import type { TableCountsBlock } from '@/components/lego_blocks/hooks/units/useTableCountsBlock'
@@ -179,7 +180,7 @@ export function DataTableLookBlock<T>({ row, columns, nameOf, anchor, onOpen, on
   onClose: () => void
 }) {
   const drawn = (column: DataTableColumnBlock<T>): ReactNode => {
-    const value = column.cell ? column.cell(row, { depth: 0, folds: false, open: true, position: 1, grouped: false }) : (row as Record<string, ReactNode>)[column.key]
+    const value = drawnTableCellBlock(column, row, { depth: 0, folds: false, open: true, position: 1, grouped: false })
     return value === null || value === undefined || value === '' ? '—' : value
   }
   return (

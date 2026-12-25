@@ -4,17 +4,19 @@ import {
   Button, DataStateBlock, EmptyStateBlock, ListGroupBlock, ListRowBlock, SummaryPanelBlock, TabPageBlock, WorkspacePanelBlock,
   formatTabCountBlock, formatTabDayFromNowBlock, formatTabDayInSentenceBlock, tabDaysBetweenBlock, toTabDayBlock, useTabTaskBlock,
 } from '@/kit/UIKit'
-import { useTabLogBlock, type UseTabThingsBlock } from '@/kit/DataKit'
+import { useTabLogBlock, type TabUnreadableFileBlock, type UseTabThingsBlock } from '@/kit/DataKit'
 import PlantMarkBlock from './PlantMarkBlock'
 import { nextWaterDay, wateringOf, type Plant, type plants } from './plantsBlock'
 
 // The Today view: one question answered across every plant. Which need water,
 // which are fine. Watering one is a single press on its row, and taking it back is another.
 
-export default function TodayPageBlock({ garden, lastWatered, isReading, onOpenPlant, onAdd, onWater, onWatered }: {
+export default function TodayPageBlock({ garden, lastWatered, unreadable, isReading, onOpenPlant, onAdd, onWater, onWatered }: {
   garden: UseTabThingsBlock<typeof plants.fields>
-  /** Each plant's last watering day, by plant id. */
+  /** Each plant's last watering day, by plant id; none for one whose log could not be read. */
   lastWatered: Record<string, string | null>
+  /** Those logs. */
+  unreadable: TabUnreadableFileBlock[]
   /** The watering days are not known yet, so nothing may be called thirsty. */
   isReading: boolean
   onOpenPlant: (id: string) => void
@@ -24,7 +26,7 @@ export default function TodayPageBlock({ garden, lastWatered, isReading, onOpenP
 }) {
   const today = toTabDayBlock()
   const nextOf = (plant: Plant) => nextWaterDay(plant, lastWatered[plant.id] ?? null)
-  const byNext = [...garden.things].sort((a, b) => nextOf(a).localeCompare(nextOf(b)) || a.title.localeCompare(b.title))
+  const byNext = garden.things.filter(plant => plant.id in lastWatered).sort((a, b) => nextOf(a).localeCompare(nextOf(b)) || a.title.localeCompare(b.title))
   const done = byNext.filter(plant => lastWatered[plant.id] === today)
   const due = byNext.filter(plant => !done.includes(plant) && nextOf(plant) <= today)
   const later = byNext.filter(plant => !done.includes(plant) && nextOf(plant) > today)
@@ -39,7 +41,7 @@ export default function TodayPageBlock({ garden, lastWatered, isReading, onOpenP
         <SummaryPanelBlock
           label="Needs water"
           value={due.length === 0 ? 'Nothing' : formatTabCountBlock(due.length, 'plant')}
-          note={due.length === 0 ? 'Everything is watered' : 'Waiting for you today'}
+          note={unreadable.length > 0 ? 'Of those that could be read' : due.length === 0 ? 'Everything is watered' : 'Waiting for you today'}
           rows={[
             { label: 'Watered today', value: done.length },
             { label: 'Next after that', value: later[0]?.title ?? null, sub: later[0] ? formatTabDayFromNowBlock(nextOf(later[0])) : undefined },
@@ -51,7 +53,7 @@ export default function TodayPageBlock({ garden, lastWatered, isReading, onOpenP
         status={garden.status === 'ready' && isReading ? 'loading' : garden.status}
         error={garden.error}
         onRetry={garden.reload}
-        unreadable={garden.unreadable}
+        unreadable={[...garden.unreadable, ...unreadable]}
         isEmpty={garden.things.length === 0}
         empty={<EmptyStateBlock icon={Sprout} title="No plants yet" description="Add one and it will tell you when it is thirsty." action={{ label: 'Add plant', icon: Plus, onClick: onAdd }} />}
       >
@@ -59,7 +61,7 @@ export default function TodayPageBlock({ garden, lastWatered, isReading, onOpenP
           <ListGroupBlock heading="Needs water">
             {due.map(plant => <DueRow key={plant.id} plant={plant} last={lastWatered[plant.id] ?? null} late={tabDaysBetweenBlock(nextOf(plant), today)} onOpen={() => onOpenPlant(plant.id)} onWater={() => onWater(plant)} />)}
           </ListGroupBlock>
-        ) : (
+        ) : unreadable.length === 0 && (
           <WorkspacePanelBlock className="p-4"><EmptyStateBlock compact done icon={Droplets} title="Everything is watered" description={later[0] ? `Next is ${later[0].title}, ${formatTabDayInSentenceBlock(nextOf(later[0]))}.` : 'Nothing else is waiting.'} /></WorkspacePanelBlock>
         )}
         {done.length > 0 && (

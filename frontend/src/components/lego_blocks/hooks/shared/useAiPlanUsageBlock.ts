@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 import type { AiLimitsProviderBlock } from '@/services/lego_blocks/units/aiLimitsModelBlock'
 import { followClaudeResetDayBlock } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -38,8 +38,8 @@ interface AiPlanUsageStateBlock {
  * itself rather than showing an error for a platform where the feature can't
  * exist.
  *
- * No polling timer. A reading is taken on mount, whenever the window regains
- * focus — coming back to the app is exactly when a stale figure matters, and it
+ * No polling timer. A reading is taken on mount, when a limit on screen has come
+ * back, whenever the window regains focus — coming back to the app is exactly when a stale figure matters, and it
  * keeps this off a periodic wake (ENERGY.md) — and when the top chrome's
  * Refresh is pressed. That button is the manual refresh for everything on the
  * page; the meters had an "Updated 2m ago · refresh" line of their own first,
@@ -79,9 +79,22 @@ export function useAiPlanUsageBlock(): AiPlanUsageStateBlock {
     }
   }, [refresh])
 
-  // Minute clock for the displayed times only — it re-renders text, it never
-  // re-reads, and stops while the window is hidden (ENERGY.md).
-  useVisibleIntervalBlock(() => setNowMs(Date.now()), 60_000)
+  // Minute clock for the displayed times — it re-renders text, and stops while
+  // the window is hidden (ENERGY.md). It reads again only when a limit has come
+  // back since the last reading, once for each: whoever waits for it with the
+  // card on screen would go on seeing the old figure.
+  const askedForReset = useRef(0)
+  useVisibleIntervalBlock(() => {
+    const now = Date.now()
+    setNowMs(now)
+    const passed = providers
+      .flatMap(({ session, weekly }) => [session?.resetsAt ?? 0, weekly?.resetsAt ?? 0])
+      .filter(at => at * 1000 <= now)
+    const latest = Math.max(0, ...passed)
+    if (latest <= askedForReset.current) return
+    askedForReset.current = latest
+    refresh()
+  }, 60_000)
 
   // Both re-read afterwards whatever the outcome, so the section shows what the
   // settings file actually says rather than what the click hoped for.

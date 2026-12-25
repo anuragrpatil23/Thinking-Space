@@ -47,7 +47,9 @@ export async function readIfThereBlock(fs: VaultFS, path: string): Promise<strin
   try {
     return await fs.read(path)
   } catch (error) {
-    // The phone's words are the system's own sentence, so there the folders are asked.
+    // The phone's shell has looked for it in the same step, and says so in `code` when it is certain (VaultWalkPlugin.swift).
+    if (fs.isMissing && (error as { code?: string } | null)?.code === 'NOT_THERE') return null
+    // Else its words are the system's own sentence, so there the folders are asked.
     const missing = fs.isMissing ? await fs.isMissing(path) : saysNoSuchFileBlock(error) && !(await fs.exists(path)) && await vaultIsThereBlock(fs)
     if (!missing) throw error
     if (!fs.isMissing && await hasStandInBlock(fs, path)) throw new Error('it is in iCloud and not on this computer yet')

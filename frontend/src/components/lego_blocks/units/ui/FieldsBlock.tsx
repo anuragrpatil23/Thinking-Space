@@ -183,6 +183,14 @@ export function NumberFieldBlock({
   // What is being typed ("1.", "-") is not always a number yet, so the text is kept beside the value.
   const [draft, setDraft] = useState<string | null>(null)
   const shown = draft ?? (value === null ? '' : String(value))
+  const settle = () => {
+    setDraft(null)
+    if (value === null) return
+    // Through its digits: 701 * 0.1 is 70.10000000000001.
+    const stepped = step ? Number((Math.round(value / step) * step).toPrecision(15)) : value
+    const clamped = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, stepped))
+    if (clamped !== value) onChange(clamped)
+  }
   return (
     <FieldBlock {...chrome} htmlFor={id}>
       <div className="relative">
@@ -200,13 +208,9 @@ export function NumberFieldBlock({
             setDraft(text)
             onChange(readTabNumberBlock(text))
           }}
-          onBlur={() => {
-            setDraft(null)
-            if (value === null) return
-            const stepped = step ? Math.round(value / step) * step : value
-            const clamped = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, stepped))
-            if (clamped !== value) onChange(clamped)
-          }}
+          onBlur={settle}
+          // Enter sends the form while the caret is still here: what is sent is what leaving would keep.
+          onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) settle() }}
           controlSize="lg"
           className={cn('w-full tabular-nums', unit && 'pr-12')}
         />
