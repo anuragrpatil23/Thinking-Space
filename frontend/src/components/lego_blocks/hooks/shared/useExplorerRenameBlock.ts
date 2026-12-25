@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { getLeafName, getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import type { ExplorerActionResult, ExplorerPathKind, InlineRenameState, NodeState, PendingRenameState } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { shownFileNameBlock, typedFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
+import { keptFileEndingBlock, shownFileNameBlock, typedFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 
 /** Renaming a row of the file list in place. A row just made waits as `pendingRename` until it is drawn, then its name opens. */
 export function useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePath, hideEndings = false }: {
@@ -70,7 +70,7 @@ export function useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePat
     const currentKind = inlineRenameRef.current.kind
     const original = getLeafName(currentPath)
     const typed = inlineRenameRef.current.value.trim()
-    const trimmed = hideEndings && currentKind === 'file' ? typedFileNameBlock(typed, original) : typed
+    const trimmed = currentKind !== 'file' ? typed : hideEndings ? typedFileNameBlock(typed, original) : keptFileEndingBlock(typed, original)
 
     if (!trimmed || trimmed === original) {
       cancelInlineRename()
