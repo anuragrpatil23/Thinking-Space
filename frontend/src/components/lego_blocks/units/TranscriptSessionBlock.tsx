@@ -8,6 +8,25 @@ import { BannerBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { getSubagentTranscriptBlock, type ChainSessionTranscriptBlock } from '@/services/lego_blocks/integrations/getChainTranscriptBlock'
 
+interface HtmlNode { type: string; value?: string; properties?: Record<string, unknown>; children?: HtmlNode[] }
+
+function textOf(node: HtmlNode): string {
+  return node.value ?? (node.children ?? []).map(textOf).join('')
+}
+
+/** Marks each paragraph, list or heading of a plain-text talk that holds the
+ *  searched words, as the rows of a structured one are marked. */
+function markHits({ query }: { query: string }) {
+  return (tree: HtmlNode) => {
+    if (!query) return
+    for (const node of tree.children ?? []) {
+      if (node.type === 'element' && textOf(node).toLowerCase().includes(query)) {
+        node.properties = { ...node.properties, 'data-tx-hit': '' }
+      }
+    }
+  }
+}
+
 /** One session's body: its transcript, or an account of why there isn't one.
  *  The unreadable case is deliberately a full card with the path on it — that
  *  is the difference between "this is missing" and a line you scroll past. */
@@ -34,7 +53,7 @@ function SessionBody({
   if (part.status === 'ok') {
     return (
       <article className="prose prose-sm dark:prose-invert max-w-none" style={{ overflowWrap: 'anywhere' }}>
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{part.markdown}</ReactMarkdown>
+        <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[[markHits, { query }]]}>{part.markdown}</ReactMarkdown>
       </article>
     )
   }

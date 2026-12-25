@@ -9,6 +9,8 @@ const kinds = (text: string): string[] => (findHeavyCode(text) as Array<{ what: 
 it.each([
   ['ctx.font = `600 ${11 / scale}px system-ui`', 'text sized by the zoom'],
   ['const fontSize = (big ? 12 : 11) / view.zoom', 'text sized by the zoom'],
+  ['<span className="truncate transition-[font-size,letter-spacing] duration-300" />', 'an animated text size'],
+  ["const style = { transition: 'font-size 200ms ease' }", 'an animated text size'],
   ["el.style.transform = `translate3d(${x}px, 0, 0)`", 'a layer that may stay for good'],
   ['<div className="bg-card/80 backdrop-blur-sm" />', 'glass'],
   ['<i className="animate-pulse" />', 'motion without an end'],
@@ -18,6 +20,7 @@ it.each([
 it.each([
   'ctx.font = `600 11px system-ui`\nctx.scale(1 / scale, 1 / scale)',
   "el.style.transform = `translate(${x}px, 0)`",
+  '<span className="text-title transition-[height] duration-300" />',
   '// never translate3d(0, 0, 0), backdrop-blur or an infinite animation here',
   'const kept = new Map<string, number>()\nkept.set(id, 1)\nif (kept.size > 9) kept.delete(first)',
   "const LABELS = new Map([['a', 'A']])",

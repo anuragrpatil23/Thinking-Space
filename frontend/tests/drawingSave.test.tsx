@@ -7,6 +7,7 @@ import { useEffect } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { invokeNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { parseExcalidrawScene, serializeExcalidrawScene } from '@/services/lego_blocks/integrations/excalidrawFileBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
@@ -156,6 +157,23 @@ it('Done and ✕ save first, and stay when that fails', async () => {
   act(() => { fireEvent.click(screen.getByLabelText('Close')) })
   await waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(saved()).toEqual(['one', 'two'])
+})
+
+it('the phone’s Back is Done: saved first, and still open when that fails', async () => {
+  await open([line('one')])
+  draw('two')
+  const works = failWrites()
+  let back = invokeNativeBackHandlerBlock()
+  await pass(400)
+  expect(await back).toBe(true)
+  expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
+  works()
+  back = invokeNativeBackHandlerBlock()
+  await pass(400)
+  expect(await back).toBe(true) // the drawing stays open, read and no longer drawn on
+  expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
+  expect(saved()).toEqual(['one', 'two'])
+  expect(await invokeNativeBackHandlerBlock()).toBe(false)
 })
 
 it('leaving before the save keeps the strokes as a draft', async () => {

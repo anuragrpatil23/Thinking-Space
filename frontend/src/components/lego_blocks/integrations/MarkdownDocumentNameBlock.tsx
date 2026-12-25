@@ -37,7 +37,7 @@ export default function MarkdownDocumentNameBlock({
   const onIos = useUILayoutBlock().layout.surface === 'capacitor-ios'
   const shownName = onIos ? shownFileNameBlock(filename) : filename
   const side = useRef<HTMLDivElement>(null)
-  const isSaidBelow = useNameSaidBelowBlock(side, shownName, isIosPhone && !isEditing)
+  const isSaidBelow = useNameSaidBelowBlock(side, shownName, isIosPhone && !isEditing && !isHeaderRenameActive)
   const isNameAway = isSaidBelow && !isLinkedDocument && !isExternalDocument
   return (
     <div ref={side} data-one-line className={cn('min-w-0 flex-1', isNameAway && 'grid items-center [&>*]:[grid-area:1/1]')}>
@@ -51,7 +51,7 @@ export default function MarkdownDocumentNameBlock({
       )}
       <div className={cn('flex w-full min-w-0 items-center gap-2', !isIosPhone && 'min-h-9', isNameAway && 'sr-only')}>
         {!isIosPhone && <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
-        {isEditing && canRenameInHeader && isHeaderRenameActive ? (
+        {canRenameInHeader && isHeaderRenameActive ? (
           <InputBlock bare
             ref={headerRenameInputRef}
             type="text"

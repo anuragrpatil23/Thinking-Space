@@ -50,32 +50,14 @@ export default function ProjectsSettingsBlock() {
   useEffect(() => {
     if (!loading) void readProjectsStateBlock().then(state => setUnreadable(state.status === 'unreadable' ? state.reason ?? 'It was written by a newer version of the app. Nothing in it was changed.' : null))
   }, [loading, projects])
-  const [drafts, setDrafts] = useState<Record<string, ProjectDraftBlock>>({})
+  /** By project, only what was typed and not saved: the rest stays as the project is, also when that changes elsewhere. */
+  const [typed, setTyped] = useState<Record<string, Partial<ProjectDraftBlock>>>({})
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
 
-  // Sync draft buffers when the persisted list changes (covers external edits +
-  // post-save echoes from the change event).
-  useEffect(() => {
-    setDrafts(prev => {
-      const next: Record<string, ProjectDraftBlock> = {}
-      for (const project of projects) {
-        next[project.uuid] = prev[project.uuid] ?? projectDraftBlock(project)
-      }
-      return next
-    })
-  }, [projects])
-
   const grouped = useMemo(() => groupProjectsBlock(projects), [projects])
 
-  const isDirtyBlock = (project: ProjectBlock) => {
-    const draft = drafts[project.uuid]
-    return draft ? projectDraftDiffersBlock(project, draft) : false
-  }
-
-  const updateDraft = (id: string, patch: Partial<ProjectDraftBlock>) => {
-    setDrafts(prev => ({ ...prev, [id]: { ...prev[id], ...patch } }))
-  }
+  const draftOf = (project: ProjectBlock): ProjectDraftBlock => ({ ...projectDraftBlock(project), ...typed[project.uuid] })
 
   const open = projects.find(project => project.uuid === openId)
   const folderCount = (project: ProjectBlock) => project.roots.length === 0
@@ -94,7 +76,7 @@ export default function ProjectsSettingsBlock() {
               leading={<SettingsDotBlock color={project.color || getProjectColor(project.key || project.name).stroke} />}
               label={project.name}
               description={[project.kind ? PROJECT_KIND_META_BLOCK[project.kind].label : null, folderCount(project)].filter(Boolean).join(' · ')}
-              value={isDirtyBlock(project) ? 'Not saved yet' : undefined}
+              value={projectDraftDiffersBlock(project, draftOf(project)) ? 'Not saved yet' : undefined}
               onOpen={() => setOpenId(project.uuid)}
             />
           ))}
@@ -106,8 +88,9 @@ export default function ProjectsSettingsBlock() {
         <ProjectSheetBlock
           key={open.uuid}
           project={open}
-          draft={drafts[open.uuid] ?? projectDraftBlock(open)}
-          onChange={patch => updateDraft(open.uuid, patch)}
+          draft={draftOf(open)}
+          onChange={patch => setTyped(all => ({ ...all, [open.uuid]: { ...all[open.uuid], ...patch } }))}
+          onLetGo={() => setTyped(({ [open.uuid]: _, ...others }) => others)}
           onClose={() => setOpenId(null)}
         />
       )}

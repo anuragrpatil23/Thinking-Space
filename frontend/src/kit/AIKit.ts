@@ -20,6 +20,7 @@ export { default as SessionTranscriptBlock } from '@/components/lego_blocks/inte
 export { useSessionSummaryBlock } from '@/components/lego_blocks/hooks/useSessionSummaryBlock'
 export { SessionShownFilesBlock } from '@/components/lego_blocks/integrations/SessionShownFilesBlock'
 export { sittingAtBlock } from '@/services/lego_blocks/units/namedSessionBlock'
+export { mergedSpansMsBlock, type WorkedSpanBlock } from '@/services/lego_blocks/units/workedSpansBlock'
 export { coordinatorNameBlock, topicSessionNameBlock, coordinateWordsBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
 export type { ClaudeSessionLeftoversBlock, LeftTabChoiceBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 export type { ClosedSessionBlock, OpenSessionBlock, LeftSessionTabBlock } from '@/services/orchestrators/openSessionsOrch'

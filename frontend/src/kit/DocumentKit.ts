@@ -41,4 +41,5 @@ export type { SheetRowsBlock, SheetCellBlock } from '@/services/lego_blocks/unit
 // ── Giving the person a file ──
 export { saveTabWorkbookOrch } from '@/services/orchestrators/tabWorkbookOrch'
 export { toTabCsvOrch, downloadTabTextFileOrch } from '@/services/orchestrators/tabServicesOrch'
-export { TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK, type TabWorkbookCellBlock, type TabWorkbookColumnBlock, type TabWorkbookSheetBlock } from '@/services/lego_blocks/units/tabWorkbookBlock'
+export type { TabWorkbookPrintBlock } from '@/services/lego_blocks/units/tabWorkbookPrintBlock'
+export { TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK, type TabWorkbookCellBlock, type TabWorkbookColumnBlock, type TabWorkbookFormattedCellBlock, type TabWorkbookRowBlock, type TabWorkbookSheetBlock } from '@/services/lego_blocks/units/tabWorkbookBlock'

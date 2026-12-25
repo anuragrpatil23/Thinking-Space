@@ -15,6 +15,7 @@ import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/Project
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
+  aggregateChainsByPeriodBlock,
   aggregateProjectMetricsByPeriodBlock,
   fmtDurationMsBlock,
   type AggregateGranularity,
@@ -28,7 +29,7 @@ export type PeriodGraphMetricBlock = 'time' | 'chains' | 'msgs' | 'cost'
 
 const METRICS: ReadonlyArray<{ value: PeriodGraphMetricBlock; label: string }> = [
   { value: 'time', label: 'Time' },
-  { value: 'chains', label: 'Chains' },
+  { value: 'chains', label: 'Pieces of work' },
   { value: 'msgs', label: 'Messages' },
   { value: 'cost', label: 'Cost' },
 ]
@@ -37,6 +38,8 @@ const METRICS: ReadonlyArray<{ value: PeriodGraphMetricBlock; label: string }> =
 const MAX_GRAPH_SERIES = 6
 /** Stack key for the rolled-up remainder — parens keep it from colliding with a real project. */
 const OTHER_KEY = '(other)'
+/** The time of the whole period, which its parts can add up to more than. */
+const TOGETHER_KEY = '(together)'
 
 function metricValueOf(metric: PeriodGraphMetricBlock, m: ProjectPeriodMetrics): number {
   if (metric === 'time') return m.durationMs / 3_600_000
@@ -62,11 +65,14 @@ function graphOf(chains: ActivityChain[], granularity: AggregateGranularity, met
   const top = ranked.slice(0, MAX_GRAPH_SERIES)
   const rest = ranked.slice(MAX_GRAPH_SERIES)
   const round = (v: number) => Math.round(v * 100) / 100
+  const durations = new Map(aggregateChainsByPeriodBlock(chains, granularity).map(row => [row.key, row.durationMs]))
   const points = periods.map((p, i) => {
     const row: Record<string, number | string> = {
       label: p.label,
       startIso: p.startIso,
       endIso: p.endIso,
+      // Two projects at the same moment are one hour of the period, as in the table.
+      ...(metric === 'time' ? { [TOGETHER_KEY]: (durations.get(p.key) ?? 0) / 3_600_000 } : {}),
     }
     for (const s of top) row[s.project] = round(metricValueOf(metric, s.perPeriod[i]))
     if (rest.length > 0) {
@@ -140,13 +146,9 @@ export default function AiActivityPeriodGraphBlock({ chains, granularity, curren
             margin={{ top: 6, right: 10, bottom: 0, left: -18 }}
             onClick={evt => {
               if (!onSelectRange) return
-              const payload = evt as {
-                activePayload?: Array<{ payload?: { startIso?: string; endIso?: string } }>
-              } | null
-              const row = payload?.activePayload?.[0]?.payload
-              if (row?.startIso && row?.endIso) {
-                onSelectRange({ startIso: row.startIso, endIso: row.endIso })
-              }
+              const at = evt.activeTooltipIndex
+              const point = at == null ? undefined : graph.points[Number(at)]
+              if (point) onSelectRange({ startIso: String(point.startIso), endIso: String(point.endIso) })
             }}
             style={{ cursor: onSelectRange ? 'pointer' : 'default' }}
           >
@@ -183,7 +185,7 @@ export default function AiActivityPeriodGraphBlock({ chains, granularity, curren
             <Tooltip
               cursor={{ fill: chart.hover }}
               content={({ active, payload, label }) => (active && payload
-                ? <PeriodTooltip label={String(label)} parts={payload.map(p => ({ key: String(p.dataKey), value: Number(p.value) }))} metric={metric} isDark={isDark} />
+                ? <PeriodTooltip label={String(label)} parts={payload.map(p => ({ key: String(p.dataKey), value: Number(p.value) }))} together={(payload[0]?.payload as Record<string, number> | undefined)?.[TOGETHER_KEY]} metric={metric} isDark={isDark} />
                 : null)}
             />
             {graph.top.map(s => (
@@ -220,9 +222,11 @@ export default function AiActivityPeriodGraphBlock({ chains, granularity, curren
 }
 
 /** A bar's projects, the largest first, and its total. */
-function PeriodTooltip({ label, parts, metric, isDark }: {
+function PeriodTooltip({ label, parts, together, metric, isDark }: {
   label: string
   parts: Array<{ key: string; value: number }>
+  /** The total, where it is not the sum of the parts. */
+  together?: number
   metric: PeriodGraphMetricBlock
   isDark: boolean
 }) {
@@ -233,7 +237,7 @@ function PeriodTooltip({ label, parts, metric, isDark }: {
       <div className="flex items-baseline gap-3 text-foreground/70">
         {label}
         <span className="ml-auto tabular-nums text-foreground/85">
-          {fmtMetricValue(metric, shown.reduce((sum, part) => sum + part.value, 0))}
+          {fmtMetricValue(metric, together ?? shown.reduce((sum, part) => sum + part.value, 0))}
         </span>
       </div>
       <div className="mt-1 space-y-0.5">

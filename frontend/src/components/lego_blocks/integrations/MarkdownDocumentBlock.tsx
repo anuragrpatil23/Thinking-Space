@@ -188,7 +188,7 @@ function MarkdownTextDocumentRuntimeBlock({
   const showMiniNavRail = layout.mode === 'desktop' && !isIosSurface && layout.surface !== 'capacitor-android' && !isHtmlDoc
   const miniNavAiTouch = useNoteAiTouchBlock(path, showMiniNavRail)
   const properties = useDocumentPropertiesBlock({ content, draft, isEditing, setDraft: file.setDraft })
-  const canRenameInHeader = canChangeVaultPathsOrch() && !kind.isExternalDocument && !isLinkedDocument && !!(onOpenPathForEdit || onOpenPath)
+  const canRenameInHeader = canChangeVaultPathsOrch() && kind.isOwnFile && !!(onOpenPathForEdit || onOpenPath)
   const rename = useDocumentRenameBlock({ path, filename: kind.filename, isEditing, canRenameInHeader, saveAll: editing.saveAll, onOpenPath, onOpenPathForEdit })
   // Fences an optional module draws (markdownFenceRendererBlock); a module loading redraws them.
   useEffect(() => { ensureMarkdownFenceRenderersBlock() }, [])
@@ -206,7 +206,7 @@ function MarkdownTextDocumentRuntimeBlock({
     onStopped: setNavigationError,
     onRestored: editing.restoreDraft,
   })
-  const headerMenuEntries = useMarkdownHeaderMenuEntriesBlock({ path, isIosPhone, setNavigationError })
+  const { headerMenuEntries, confirmDialog } = useMarkdownHeaderMenuEntriesBlock({ path, isOwnFile: kind.isOwnFile, startRename: canRenameInHeader ? rename.startHeaderRename : null, isIosPhone, setNavigationError })
 
   if (!active) return <div className={cn('h-full min-h-0 bg-paper', className)} aria-hidden="true" />
 
@@ -246,7 +246,7 @@ function MarkdownTextDocumentRuntimeBlock({
       {isIosSurface && find.findBarOpen && <FindBarRoomBlock scrollRef={contentScrollRef} />}
       {loading && <div className={stateRoom}><LoadingStateBlock shape="text" label="Opening the note" /></div>}
       {error && <div className={stateRoom}><DocumentFailedBlock message={error} /></div>}
-      {linkPreview.card}
+      {linkPreview.card}{confirmDialog}
       {isReady && unsavedWords}
       {!loading && !error && <DocumentProblemBlock message={navigationError} className={isIosPhone ? 'px-3 pt-2.5' : 'px-6 pt-4'} />}
 

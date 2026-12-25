@@ -114,7 +114,7 @@ if (!hasSingleInstanceLock) {
 } else {
   startProblemsBlock(myCapacitorApp.getAppPage);
   app.on('second-instance', () => {
-    const existingWindow = BrowserWindow.getAllWindows().find(win => !win.isDestroyed());
+    const existingWindow = BrowserWindow.getAllWindows().find(win => !win.isDestroyed() && myCapacitorApp.isAppWindow(win));
     if (!existingWindow) return;
     if (existingWindow.isMinimized()) existingWindow.restore();
     if (!existingWindow.isVisible()) existingWindow.show();

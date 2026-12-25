@@ -80,6 +80,7 @@ export type TopChromeEventName =
   | 'topChromeRefreshTap'
   | 'topChromeSidebarToggleTap'
   | 'topChromeCreateTap'
+  | 'topChromeNewTabTap'
   | 'topChromePressOutside'
   | 'topChromeExpandBottomTap'
   | 'topChromeSelectTab'

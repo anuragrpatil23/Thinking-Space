@@ -13,7 +13,7 @@
 // Nothing is cached — reads happen on demand when the user opens the panel.
 
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import type { ActivityChain, ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import { isTalkBlock, type ActivityChain, type ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { readNativeAiSession, readNativeAiSessionBetween } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
 import {
   parseTranscriptEventsBlock,
@@ -121,7 +121,7 @@ function isReconstructedBlock(s: ParsedSession): boolean {
 }
 
 /**
- * Every session in the chain, chronological, each with its own status.
+ * Every talk in the chain, chronological, each with its own status.
  *
  * One session failing never fails the chain: a chain is part-readable far more
  * often than it is wholly readable, and the partial view plus an honest account
@@ -130,7 +130,8 @@ function isReconstructedBlock(s: ParsedSession): boolean {
 export async function getChainSessionTranscriptsBlock(
   chain: ActivityChain,
 ): Promise<ChainSessionTranscriptBlock[]> {
-  const ordered = [...chain.sessions].sort(
+  // What was read in between is part of the row and has no transcript to be missing.
+  const ordered = chain.sessions.filter(isTalkBlock).sort(
     (a, b) => Date.parse(a.startedIso) - Date.parse(b.startedIso),
   )
   return Promise.all(

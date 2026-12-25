@@ -108,7 +108,7 @@ export function normalizeEpochSeconds(value: number): number {
 /** Non-markdown types worth finding by name. Sync never reads them; it only
  *  records that they exist, in the same walk it already makes for markdown. */
 export const SEARCHABLE_ASSET_EXTENSIONS = [
-  '.pdf', '.csv', '.tsv', '.txt', '.html', '.htm', '.excalidraw', '.canvas',
+  '.pdf', '.csv', '.tsv', '.txt', '.markdown', '.html', '.htm', '.excalidraw', '.canvas',
   '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.heic',
   '.mp4', '.mov', '.m4a', '.mp3', '.wav',
   '.docx', '.xlsx', '.pptx', '.epub',

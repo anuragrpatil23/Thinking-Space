@@ -9,7 +9,8 @@ export interface MarkdownFrontmatterNoteBlock {
 }
 
 export function splitMarkdownFrontmatterBlock(content: string): { frontmatterBlock: string; body: string } {
-  const normalized = content.replace(/\r\n/g, '\n')
+  // Windows' own editor can put a mark no one sees before the first `---`.
+  const normalized = content.replace(/^\uFEFF(?=---\r?\n)/, '').replace(/\r\n/g, '\n')
   const lines = normalized.split('\n')
   if (lines[0] !== '---') return { frontmatterBlock: '', body: normalized }
 

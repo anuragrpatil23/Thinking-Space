@@ -16,3 +16,13 @@ export function typedFileNameBlock(typed: string, name: string): string {
   const next = typed.trim()
   return !next || next.toLowerCase().endsWith(ending.toLowerCase()) ? next : next + ending
 }
+
+// `.md` or `.MD`, but not the `.Smith` of "Mr.Smith"
+const ENDING = /(?:\.excalidraw)?\.(?:[a-z][a-z0-9]{0,9}|[A-Z][A-Z0-9]{0,9})$/
+
+/** What was typed over a whole name, ending and all, as the new name: "Plans" over `Garden.md` is `Plans.md`, or the note
+ *  would be no note any more. An ending that was typed is meant (`Plans.txt`); `v1.2` ends in a number, not in one. */
+export function keptFileEndingBlock(typed: string, name: string): string {
+  const next = typed.trim()
+  return !next || next.startsWith('.') || ENDING.test(next) ? next : next + (/^\./.test(name) ? '' : ENDING.exec(name)?.[0] ?? '')
+}

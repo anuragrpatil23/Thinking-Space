@@ -13,6 +13,8 @@ import { saveLowered } from './lower-baseline.mjs'
 const LINES = [
   [/\bfont\w*\s*[=:][^\n]*\/\s*(?:\w+\.)?(?:scale|zoom|k)\b/i, 'text sized by the zoom',
     'draw it at one size under a scaled context (ctx.scale(1 / zoom, 1 / zoom)): the browser keeps 0.8 MB for every new size of the system font'],
+  [/\btransition(?:-\[|:|Property)[^\n;]*\bfont-?size\b|\bfont-?size\b[^\n;]*\d(?:ms|s)\b/i, 'an animated text size',
+    'change the size at once and animate a transform from the old size to the new one (ExplorerGreetingBlock): every frame is a new size of the system font, and the browser keeps 0.8 MB for each'],
   [/translate3d\(|translateZ\(|\bwill-change|\bwillChange\b/, 'a layer that may stay for good',
     'a plain translate(); a hint only while it moves, taken off when it stops: a layer is a picture of its own, up to three times the window'],
   [/\bbackdrop-blur|backdropFilter/, 'glass', 'a solid ground (bg-card, bg-sheet): a blur costs as much as the rest of the page'],

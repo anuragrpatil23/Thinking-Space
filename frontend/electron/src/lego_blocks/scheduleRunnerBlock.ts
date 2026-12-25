@@ -40,10 +40,18 @@ export interface ScheduleRunOptionsBlock {
 // The runner ends a run after ten minutes itself, writes that down and tells
 // it. Ending the runner first would leave the run going with nobody watching,
 // so this is only for a runner that hangs.
+// What runner.mjs answers when the schedule runs already.
+const EXIT_IS_RUNNING = 75;
 const RUNNER_HUNG_MS = 15 * 60 * 1000;
 
 function getTranscriptDirBlock(key: string): string {
   return path.join(app.getPath('userData'), 'transcripts', key);
+}
+
+/** The file name says when its run started, to the second. */
+function startOfTranscript(name: string): number {
+  const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})\.log$/.exec(name);
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : NaN;
 }
 
 function findNewestTranscript(dir: string, sinceMs: number): { name: string; full: string } | null {
@@ -51,11 +59,11 @@ function findNewestTranscript(dir: string, sinceMs: number): { name: string; ful
   try { entries = fs.readdirSync(dir); } catch { return null; }
   let best: { name: string; full: string; mtimeMs: number } | null = null;
   for (const name of entries) {
-    if (!name.endsWith('.log')) continue;
+    // One of a run that was going on before is written to as well, and is not this run's.
+    if (!(startOfTranscript(name) >= sinceMs - 1000)) continue;
     const full = path.join(dir, name);
     let stat: fs.Stats;
     try { stat = fs.statSync(full); } catch { continue; }
-    if (stat.mtimeMs < sinceMs - 1000) continue;
     if (!best || stat.mtimeMs > best.mtimeMs) best = { name, full, mtimeMs: stat.mtimeMs };
   }
   return best ? { name: best.name, full: best.full } : null;
@@ -148,7 +156,9 @@ export async function runScheduleBlock(
   const exitCode = fromTranscript.exitCode ?? result.exitCode;
   const signal = fromTranscript.signal ?? result.signal;
 
-  if (!transcriptPath && !errorMessage) {
+  if (result.exitCode === EXIT_IS_RUNNING) {
+    errorMessage = 'Not started: it is running already.';
+  } else if (!transcriptPath && !errorMessage) {
     errorMessage = `runner produced no transcript (runner exit ${result.exitCode}, signal ${result.signal ?? 'null'})`;
   }
 

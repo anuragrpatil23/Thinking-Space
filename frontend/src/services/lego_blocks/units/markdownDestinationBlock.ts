@@ -47,6 +47,6 @@ export function writeMarkdownPathBlock(path: string, written: MarkdownDestinatio
   const isFullyWrittenOut = read !== written.path && /[^\x20-\x7e]/.test(read)
   const next = isFullyWrittenOut
     ? path.split('/').map(encodeURIComponent).join('/')
-    : path.replace(/%(?=[0-9a-f]{2})|[ ()<>#]/gi, letter => `%${letter.charCodeAt(0).toString(16).toUpperCase()}`)
+    : path.replace(/[% ()<>#]/g, letter => `%${letter.charCodeAt(0).toString(16).toUpperCase()}`)
   return `${next}${written.hash}`
 }

@@ -156,8 +156,34 @@ describe('Run now', () => {
     expect(await runFor(calendar, 12 * 60_000)).toBe(0)
   })
 
+  it('says so when the schedule runs already, and does not show the other run as this one', async () => {
+    mkdirSync(installDir(), { recursive: true })
+    writeFileSync(join(installDir(), 'runner.mjs'), '')
+    mkdirSync(join(fake.home, 'data/transcripts/job'), { recursive: true })
+    writeFileSync(join(fake.home, 'data/transcripts/job/20260102-030405.log'), 'still going')
+    fake.child = Object.assign(new EventEmitter(), { kill: vi.fn(), killed: false })
+    const { runScheduleBlock } = await import('../electron/src/lego_blocks/scheduleRunnerBlock')
+    const run = runScheduleBlock({ key: 'job', enabled: true, schedule: calendar } as Parameters<typeof runScheduleBlock>[0])
+    fake.child.emit('close', 75, null)
+    expect(await run).toMatchObject({ transcriptFilename: '', errorMessage: 'Not started: it is running already.' })
+  })
+
   it('does not end a window schedule after ten minutes', async () => {
     expect(await runFor(windowed, 3 * 60 * 60_000)).toBe(0)
+  })
+})
+
+describe('the runs before', () => {
+  it('show the turns that answered a reply in Telegram too', async () => {
+    const dir = join(fake.home, 'data/transcripts/job')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, '20260102-090000.log'), 'first turn')
+    writeFileSync(join(dir, '20260102-091500-resume.log'), 'the answer')
+    const { listTranscriptsBlock, readTranscriptBlock } = await import('../electron/src/lego_blocks/transcriptStoreBlock')
+    const runs = listTranscriptsBlock('job')
+    expect(runs.map((r) => r.filename)).toEqual(['20260102-091500-resume.log', '20260102-090000.log'])
+    expect(runs[0].startedAt).toBe(new Date(2026, 0, 2, 9, 15).toISOString())
+    expect(readTranscriptBlock('job', runs[0].filename)).toBe('the answer')
   })
 })
 

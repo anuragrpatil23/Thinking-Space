@@ -95,6 +95,12 @@ export function findYamlCommentStartIndexBlock(value: string): number {
 
 // ── Link extraction ──
 
+/** The name of a file that is no note: `boat.png`, not `v1.2 plans`. */
+const OTHER_FILE = /\.(?!md$)[a-z][a-z0-9]{1,9}$/i
+
+const otherFilePath = (written: string, notePath: string): string =>
+  /^\.\.?\//.test(written) ? joinLinkPathBlock(dirnameLinkPathBlock(notePath), written) : normalizeLinkPathBlock(written)
+
 function extractWikilinks(
   content: string,
   filePath: string,
@@ -114,10 +120,12 @@ function extractWikilinks(
       target: token.target,
       candidatePaths,
     })
-    if (!resolved.path) continue
+    // A picture or a PDF is not among the notes: it is listed as it is written, its folders or its bare name.
+    const target = resolved.path ?? (OTHER_FILE.test(parsed.path) ? otherFilePath(parsed.path, normalizedFilePath) : null)
+    if (!target) continue
 
     links.push({
-      targetFilePath: resolved.path,
+      targetFilePath: target,
       linkType: 'wikilink',
       rawText: token.text,
     })

@@ -179,7 +179,16 @@ async function runScheduleListening(spec, origin) {
 
   try {
     if (toldToStop) return { ok: false, reason: 'told_to_stop' };
-    return await runScheduleLocked(spec, origin);
+    let result = await runScheduleLocked(spec, origin);
+    // The Mac slept past the end of this window and into the next. launchd does
+    // not start a schedule that still runs, so the next one is started here.
+    while (result.isNextWindowOpen && !toldToStop) {
+      const next = readSpec(key);
+      if (!next?.enabled || next.schedule?.kind !== 'window' || !openWindowEnd(next)) break;
+      logEvent({ kind: 'next_window', key, origin });
+      result = await runScheduleLocked(next, origin);
+    }
+    return result;
   } finally {
     releaseLock(lockPath);
   }
@@ -351,7 +360,7 @@ async function runScheduleLocked(spec, origin) {
 
   const buffers = { stdout: '', stderr: '' };
   const ingest = (channel, chunk) => {
-    buffers[channel] += chunk.toString('utf-8');
+    buffers[channel] += chunk;
     let idx;
     while ((idx = buffers[channel].indexOf('\n')) !== -1) {
       const line = buffers[channel].slice(0, idx).replace(/\r$/, '');
@@ -371,6 +380,9 @@ async function runScheduleLocked(spec, origin) {
     transcript.end(`\n[spawn error] ${err.message}\n`);
     return await notStarted(spec, origin, 'spawn', err);
   }
+  // A letter can arrive in two parts; the stream puts them together.
+  child.stdout?.setEncoding('utf-8');
+  child.stderr?.setEncoding('utf-8');
   child.stdout?.on('data', (c) => ingest('stdout', c));
   child.stderr?.on('data', (c) => ingest('stderr', c));
 
@@ -532,7 +544,8 @@ async function runScheduleLocked(spec, origin) {
       `Transcript: ${transcriptFilename ? `\`${transcriptFilename}\`` : 'could not be written'}`,
     ].join('\n'),
   });
-  return { ok: !failed, exitCode: result.exitCode, transcriptPath };
+  const isNextWindowOpen = isWindow && isLaunchd && stopReason === 'window end' && openWindowEnd(spec) !== null;
+  return { ok: !failed, exitCode: result.exitCode, transcriptPath, isNextWindowOpen };
 }
 
 // ---------- window stop ----------
@@ -540,6 +553,15 @@ async function runScheduleLocked(spec, origin) {
 // Read the running PID for a window schedule from state and send SIGTERM.
 // Idempotent: missing PID or already-dead process is logged and exits 0.
 async function stopSchedule(key) {
+  // On waking, launchd brings the end that was slept through together with the
+  // start of today: that end is not today's. The runner of an older run looks at
+  // the clock itself and ends it.
+  const spec = readSpec(key);
+  if (spec?.schedule?.kind === 'window' && openWindowEnd(spec, new Date(Date.now() + LAUNCHD_EARLY_MS))) {
+    logEvent({ kind: 'stop_skip', key, reason: 'window_open' });
+    console.log(JSON.stringify({ ok: true, reason: 'window_open' }));
+    return { ok: true };
+  }
   const state = readState();
   const sch = state.schedules?.[key];
   const pid = sch?.runningPid;
@@ -762,8 +784,10 @@ function spawnAndWait(command, args, options = {}) {
     let stderr = '';
     let stdout = '';
     const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], ...options });
-    child.stdout?.on('data', (c) => { stdout += c.toString('utf-8'); });
-    child.stderr?.on('data', (c) => { stderr += c.toString('utf-8'); });
+    child.stdout?.setEncoding('utf-8');
+    child.stderr?.setEncoding('utf-8');
+    child.stdout?.on('data', (c) => { stdout += c; });
+    child.stderr?.on('data', (c) => { stderr += c; });
     child.on('error', (err) => resolve({ ok: false, exitCode: null, stdout, stderr, error: err.message }));
     child.on('close', (exitCode, signal) => resolve({ ok: exitCode === 0, exitCode, signal, stdout, stderr }));
   });
@@ -1036,8 +1060,10 @@ async function runClaudeIncognito({ model, system, prompt, timeoutMs = 60_000 })
     let stderr = '';
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; proc.kill('SIGTERM'); }, timeoutMs);
-    proc.stdout.on('data', (d) => { stdout += d.toString(); });
-    proc.stderr.on('data', (d) => { stderr += d.toString(); });
+    proc.stdout.setEncoding('utf-8');
+    proc.stderr.setEncoding('utf-8');
+    proc.stdout.on('data', (d) => { stdout += d; });
+    proc.stderr.on('data', (d) => { stderr += d; });
     proc.on('error', (err) => { clearTimeout(timer); resolve({ ok: false, error: err.message }); });
     proc.on('close', (code) => {
       clearTimeout(timer);
@@ -1080,7 +1106,8 @@ async function main() {
       const originIdx = rest.indexOf('--origin');
       const origin = originIdx >= 0 && rest[originIdx + 1] ? rest[originIdx + 1] : 'launchd';
       const r = await runSchedule(key, { origin });
-      process.exit(r.ok ? 0 : 1);
+      // scheduleRunnerBlock.ts tells 75 apart: Run now, when it runs already.
+      process.exit(r.ok ? 0 : r.reason === 'lock_held' ? 75 : 1);
     }
     case 'stop': {
       const key = rest[0];

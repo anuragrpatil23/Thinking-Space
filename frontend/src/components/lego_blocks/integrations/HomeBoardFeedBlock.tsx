@@ -405,7 +405,7 @@ export default function HomeBoardFeedBlock({ surface = 'feed', onOpen }: HomeBoa
  *  The shared composer on the cards' own surface, not a yellow slab: the first
  *  version was louder than the notes it sits over, a third of the screen tall
  *  before anything was typed, and its disabled button went muddy on the
- *  yellow. One line that grows; ⌘↵ or the arrow adds it. */
+ *  yellow. One line that grows; Return or the arrow adds it, ⇧Return is a new line. */
 function BoardQuickCaptureBlock({ theme, onAdd }: { theme: CanvasThemeTokens; onAdd: (text: string) => Promise<void> }) {
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
@@ -437,6 +437,7 @@ function BoardQuickCaptureBlock({ theme, onAdd }: { theme: CanvasThemeTokens; on
         onSend={() => void submit()}
         busy={saving}
         rows={1}
+        sendOn="enter"
         maxHeight={320}
         textSize="reading"
         placeholder="Jot a thought…"

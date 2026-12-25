@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fireScheduleNowOrch } from '@/services/orchestrators/schedulesOrch'
 import {
@@ -26,6 +26,10 @@ export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => v
   const [status, setStatus] = useState<ScheduleStatusBlock>({ loaded: false, pid: null, lastExitCode: null })
   const [feedback, setFeedback] = useState<RunFeedback>({ state: 'idle' })
   const [liveLog, setLiveLog] = useState<ScheduleRunChunkBlock[]>([])
+
+  // A run or a save may end when another schedule is on screen: what it says is not that one's.
+  const shownKey = useRef(spec.key)
+  shownKey.current = spec.key
 
   const isTelegramConvSpec =
     spec.execution.kind === 'claude-code' && spec.execution.telegramConversation === true
@@ -55,17 +59,19 @@ export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => v
   }, [])
 
   const handleFire = useCallback(async () => {
+    const isShown = () => shownKey.current === spec.key
     setLiveLog([])
     setFeedback({ state: 'running' })
     try {
-      const result = await fireScheduleNowOrch(spec, { onChunk: handleChunk })
+      const result = await fireScheduleNowOrch(spec, { onChunk: (chunk) => { if (isShown()) handleChunk(chunk) } })
+      if (!isShown()) return
       const ok = result.exitCode === 0
       const successMessage = isTelegramConvSpec
         ? `First turn sent in ${result.durationMs}ms · awaiting Telegram reply`
         : `Exit 0 · ${result.durationMs}ms`
       setFeedback({
         state: ok ? 'success' : 'error',
-        message: ok ? successMessage : `Exit ${result.exitCode ?? 'null'} · see transcript`,
+        message: result.errorMessage ?? (ok ? successMessage : `Exit ${result.exitCode ?? 'null'} · see transcript`),
       })
       refreshTranscripts()
       // Kick conv status to refresh immediately so the pill flips to
@@ -74,22 +80,26 @@ export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => v
         refreshConversation()
       }
     } catch (err) {
-      setFeedback({ state: 'error', message: err instanceof Error ? err.message : 'Fire failed' })
+      if (isShown()) setFeedback({ state: 'error', message: err instanceof Error ? err.message : 'Fire failed' })
     } finally {
       onChanged?.()
     }
   }, [spec, isTelegramConvSpec, handleChunk, refreshTranscripts, refreshConversation, onChanged])
 
   const handleToggle = useCallback(async (next: boolean) => {
+    const isShown = () => shownKey.current === spec.key
     setEnabled(next)
     setFeedback({ state: 'running' })
     try {
       const saved = await saveScheduleBlock({ ...spec, enabled: next, updatedAt: new Date().toISOString() })
+      if (!isShown()) return
       onSaved?.(saved)
       const refreshed = await getLaunchctlStatusBlock(spec.label).catch(() => null)
+      if (!isShown()) return
       if (refreshed) setStatus(refreshed)
       setFeedback({ state: 'idle' })
     } catch (err) {
+      if (!isShown()) return
       setEnabled(!next)
       setFeedback({ state: 'error', message: err instanceof Error ? err.message : 'Toggle failed' })
     } finally {
@@ -102,10 +112,10 @@ export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => v
     setFeedback({ state: 'running' })
     try {
       await deleteScheduleBlock(spec.key)
-      navigate('/ai/schedules')
+      if (shownKey.current === spec.key) navigate('/ai/schedules')
       onChanged?.()
     } catch (err) {
-      setFeedback({ state: 'error', message: err instanceof Error ? err.message : 'Delete failed' })
+      if (shownKey.current === spec.key) setFeedback({ state: 'error', message: err instanceof Error ? err.message : 'Delete failed' })
     }
   }, [spec.key, spec.title, navigate, onChanged])
 

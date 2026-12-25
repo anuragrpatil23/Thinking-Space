@@ -14,9 +14,9 @@ import ThinkingOrbBlock from '@/components/lego_blocks/units/ThinkingOrbBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
 import { heavyWorkBlockedLabelBlock } from '@/services/lego_blocks/integrations/powerStateBlock'
-import { isManualSource, isReadingSource, type ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import { isManualSource, isReadingSource, isTalkBlock, type ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { formatLimitShareBlock, sumLimitSharesBlock, type SessionLimitShareBlock } from '@/services/lego_blocks/units/aiLimitShareBlock'
-import { COST_BASIS_LABEL, formatTokens, formatUsd, sumTokens } from '@/services/lego_blocks/units/aiPriceTableBlock'
+import { AT_LIST_PRICES_TITLE_BLOCK, formatTokens, formatUsd, sumTokens } from '@/services/lego_blocks/units/aiPriceTableBlock'
 import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 
 /** What a press on a sitting's row opens below it: what it was about, what it used, and what can be done with it. */
@@ -35,16 +35,17 @@ export default function AiActivitySittingDetailBlock({ chain, limitShares, canPe
   onEditReading: (chain: ActivityChain) => void
 }) {
   const isReconstructed = chain.sessions.every(s => s.reconstructed)
-  // No transcript and no tokens: a document or practice, not a conversation.
-  const isReading = isReadingSource(chain.source)
+  // A row holds all work on a project in turn: a document read first says nothing of the talk after it.
+  const isTalk = chain.sessions.some(s => isTalkBlock(s) && !s.reconstructed)
+  const canEditReading = chain.sessions.some(s => isReadingSessionEditableBlock(s.source))
   const isManual = isManualSource(chain.source)
   return (
     <>
       <Topic chain={chain} />
       <Usage chain={chain} limitShares={limitShares} isReconstructed={isReconstructed} />
-            {(canPeek || (!isReconstructed && !isReading)) && (
+            {(canPeek || isTalk || isManual) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                {!isReconstructed && !isReading && !isManual && (
+                {isTalk && (
                 <Button
                   type="button" variant="outline" size="sm"
                   onClick={e => { e.stopPropagation(); onTranscript(chain) }}
@@ -76,7 +77,7 @@ export default function AiActivitySittingDetailBlock({ chain, limitShares, canPe
                 )}
               </div>
               )}
-              {isReading && isReadingSessionEditableBlock(chain.source) && (
+              {canEditReading && (
               <div className="pt-1">
                 <Button
                   type="button" variant="outline" size="sm"
@@ -111,7 +112,7 @@ function noUsageWords(chain: ActivityChain): string {
   // Only that: the replies may have fallen outside the sitting, or none were
   // logged. A number that is missing does not say where the row came from.
   if (source === 'claude-code' || source === 'codex') return "No token usage recorded in this sitting's window."
-  return 'No token data — this chain was read from the notes in your folder only.'
+  return 'No token data: this was read from the notes in your folder only.'
 }
 
 /** Tokens, their cost at list prices and the share of the plan's limits; or why there are none. */
@@ -149,9 +150,9 @@ function Usage({ chain, limitShares, isReconstructed }: {
         </strong>{' '}
         input
         <span className="ml-1 text-muted-foreground">
-          ({formatTokens(chainTokens.input)} fresh ·{' '}
-          {formatTokens(chainTokens.cacheRead)} cached ·{' '}
-          {formatTokens(chainTokens.cacheCreation)} writes)
+          (<span title="Fresh input tokens: read for the first time.">{formatTokens(chainTokens.input)} new</span> ·{' '}
+          <span title="Cache reads: the conversation so far, read again at a small part of the price.">{formatTokens(chainTokens.cacheRead)} reused</span> ·{' '}
+          <span title="Cache writes: kept, to be reused in the next message.">{formatTokens(chainTokens.cacheCreation)} kept</span>)
         </span>
       </span>
       <span>
@@ -161,17 +162,17 @@ function Usage({ chain, limitShares, isReconstructed }: {
         output
       </span>
       <span
-        title={`${COST_BASIS_LABEL} — what these tokens would have cost at public API rates. Subscription plans meter against usage limits instead, so this is not an amount charged.`}
+        title={AT_LIST_PRICES_TITLE_BLOCK}
       >
         {costUsd === null ? (
           <strong className="text-muted-foreground">unpriced</strong>
         ) : (
           <>
-            ~
+            about{' '}
             <strong className="tabular-nums text-foreground/80">
               {formatUsd(costUsd)}
             </strong>{' '}
-            at list
+            at list prices
           </>
         )}
       </span>

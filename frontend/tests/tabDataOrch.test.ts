@@ -244,6 +244,17 @@ describe('fields the tab did not declare', () => {
   })
 })
 
+describe('a note as another program wrote it', () => {
+  it('keeps its fields where Windows put its mark before them', async () => {
+    vault.files.set('personal-tabs/reading-list/books/dune.md', '\uFEFF---\r\ntitle: "Dune: one"\r\npages: 612\r\n---\r\nLent to Ida.\r\n')
+    expect((await loadTabRecordsOrch(books)).records[0]).toMatchObject({ title: 'Dune: one', pages: 612, body: 'Lent to Ida.\n' })
+    await updateTabRecordOrch(books, 'dune', { pages: 613 })
+    const text = vault.files.get('personal-tabs/reading-list/books/dune.md')!
+    expect(text.match(/^---$/gm)).toHaveLength(2)
+    expect(text).toContain('title: "Dune: one"')
+  })
+})
+
 describe('things: a folder per item', () => {
   const plants = defineTabThingsOrch({ tab: 'garden', name: 'plants', fields: { room: tabField.text() } })
 
@@ -312,6 +323,25 @@ describe('things: a folder per item', () => {
 
 describe('a log with a key', () => {
   const steps = defineTabLogOrch({ tab: 'health', name: 'steps', columns: { day: tabField.date(), count: tabField.number(), note: tabField.text() }, key: 'day' })
+
+  it('Undo of a removed day does not make a second row where the day was filled again', async () => {
+    const first = await appendTabLogRowOrch(steps, { day: '2026-12-01', count: 4000 })
+    const removal = await removeTabLogRowOrch(steps, first.id)
+    await appendTabLogRowOrch(steps, { day: '2026-12-01', count: 9000 })
+    await expect(removal.restore()).rejects.toThrow('already')
+    expect((await loadTabLogOrch(steps)).rows.map(row => row.count)).toEqual([9000])
+  })
+
+  it('a row is not moved onto a day that has one', async () => {
+    await appendTabLogRowOrch(steps, { day: '2026-12-01', count: 4000 })
+    const second = await appendTabLogRowOrch(steps, { day: '2026-12-02', count: 9000 })
+    await expect(updateTabLogRowOrch(steps, second.id, { day: '2026-12-01' })).rejects.toThrow('already')
+    expect((await loadTabLogOrch(steps)).rows.map(row => row.day)).toEqual(['2026-12-01', '2026-12-02'])
+    // The day it has already, and an empty one, are no clash
+    await updateTabLogRowOrch(steps, second.id, { day: '2026-12-02', count: 9100 })
+    await updateTabLogRowOrch(steps, second.id, { day: '2026-12-03' })
+    expect((await loadTabLogOrch(steps)).rows[1]).toMatchObject({ day: '2026-12-03', count: 9100 })
+  })
 
   it('keeps one row a day: a second entry for the day replaces the first, in place', async () => {
     await appendTabLogRowOrch(steps, { day: '2026-12-01', count: 4000, note: 'morning' })

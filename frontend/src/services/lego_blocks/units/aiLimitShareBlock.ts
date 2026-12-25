@@ -359,8 +359,8 @@ function intervalsForKindBlock(
 
   for (const s of samples) {
     const prevSpend = lastSpend.get(s.sid)
-    // Changed rather than grew: a resumed session's counter restarts lower.
-    const spentSincePrev = s.spend != null && prevSpend != null && s.spend !== prevSpend
+    // Changed rather than grew: a resumed session's counter restarts lower. `/usage` is asked anew each time, so it is never an old value.
+    const isNewReading = s.sid === USAGE_COMMAND_SAMPLE_SID_BLOCK || (s.spend != null && prevSpend != null && s.spend !== prevSpend)
     if (s.spend != null && Number.isFinite(s.spend)) lastSpend.set(s.sid, s.spend)
 
     const value = kind === 'session' ? s.session : s.weekly
@@ -388,7 +388,7 @@ function intervalsForKindBlock(
     let lower = prevT
     let fresh = false
     if (instance) {
-      delta = knownWindowDeltaBlock(instance, value, s.sid, spentSincePrev)
+      delta = knownWindowDeltaBlock(instance, value, s.sid, isNewReading)
     } else {
       fresh = true
       const startedAt = resetsAt != null ? resetsAt - WINDOW_SECONDS_BLOCK[kind] : null

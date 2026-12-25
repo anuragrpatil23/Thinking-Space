@@ -58,7 +58,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   const phoneDetailMode = onPhone && documentOpen
   const explorerAway = phoneDetailMode || (!phoneListMode && !paneShown)
 
-  const { actions, dialogs } = useExplorerFileActionsBlock({ ...stage, openFile: openMade })
+  const { actions, dialogs } = useExplorerFileActionsBlock({ openFile: openMade })
   const [graphTarget, setGraphTarget] = useState<PathGraphTarget | null>(null)
   // Latest-AI-session dots + count strip for the explorer trees.
   const sessionTelemetry = useSessionTelemetryBlock()

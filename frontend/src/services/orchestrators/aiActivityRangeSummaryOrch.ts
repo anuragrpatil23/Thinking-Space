@@ -200,6 +200,11 @@ export async function ensureRangeSummaryOrch(
     const before = await getProjectRangeSummaryBlock(input.projectId, input.rangeStartDate, input.rangeEndDate)
     if (before && rangeSummaryTierRankBlock(before.provider) >= MODEL_TIER_RANK) return { ...before, isStale: true }
   }
+  if (!input.refresh) {
+    // Written meanwhile, on another device or because a person asked: only a person replaces that.
+    const meanwhile = await getProjectRangeSummaryBlock(input.projectId, input.rangeStartDate, input.rangeEndDate)
+    if (meanwhile && rangeSummaryTierRankBlock(meanwhile.provider) >= MODEL_TIER_RANK) return meanwhile
+  }
   const persisted: ProjectRangeSummary = {
     ...generated,
     inputHash,
@@ -275,6 +280,7 @@ interface LabelRangeMeta {
 async function labelChainsInBatches(
   meta: LabelRangeMeta,
   labelChains: RangeLabelChainInput[],
+  refresh: boolean | undefined,
 ): Promise<Map<string, string> | null> {
   const themeNameByShort = new Map<string, string>()
   // Normalized name → the first spelling seen, so "Editor Work" and
@@ -289,7 +295,7 @@ async function labelChainsInBatches(
       chains: batch,
       existingThemes: [...canonicalByNorm.values()],
     }
-    const result = await runContract(rangeLabelContract, labelInput)
+    const result = await runContract(rangeLabelContract, labelInput, { refresh })
     // Contract-typed generics through `runContract` widen to `{}`; the
     // contract's finalize returns RangeLabelOutput, so this cast is safe.
     const value = result.ok ? (result.value as RangeLabelOutput | undefined) : undefined
@@ -331,6 +337,7 @@ async function generateLocalTwoStage(input: EnsureRangeSummaryInput): Promise<Pr
       rangeEndDate: input.rangeEndDate,
     },
     labelChains,
+    input.refresh,
   )
   if (!themeNameByShort) return buildFallbackSummary(input)
 
@@ -411,7 +418,7 @@ async function generateLocalTwoStage(input: EnsureRangeSummaryInput): Promise<Pr
     arcs: narrateArcs,
     misc: narrateMisc,
   }
-  const narrateResult = await runContract(rangeNarrateContract, narrateInput, RANGE_RUN_SCOPE)
+  const narrateResult = await runContract(rangeNarrateContract, narrateInput, { ...RANGE_RUN_SCOPE, refresh: input.refresh })
   if (!narrateResult.ok || !narrateResult.value) return buildFallbackSummary(input)
   const narrateValue = narrateResult.value as RangeNarrateOutput
   if (!narrateValue.body) return buildFallbackSummary(input)
@@ -444,7 +451,7 @@ async function generateClaudeOneShot(input: EnsureRangeSummaryInput): Promise<Pr
       msgCount: c.msgCount,
     })),
   }
-  const result = await runContract(rangeSummaryContract, oneShotInput, { ...RANGE_RUN_SCOPE, provider: 'claude-cli' })
+  const result = await runContract(rangeSummaryContract, oneShotInput, { ...RANGE_RUN_SCOPE, provider: 'claude-cli', refresh: input.refresh })
   if (!result.ok || !result.value) return buildFallbackSummary(input)
   const value = result.value as RangeSummaryOutput
   if (!value.body) return buildFallbackSummary(input)

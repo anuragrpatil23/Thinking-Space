@@ -6,8 +6,10 @@ import { ErrorStateBlock, StateLineBlock } from '@/components/lego_blocks/units/
 import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsAddRowBlock, SettingsOpenRowBlock, SettingsPageLinkBlock, SettingsSubheadingBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
-import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
+import RssFollowFieldBlock from './RssFollowFieldBlock'
+import { useRssFeedsBlock } from '@/components/lego_blocks/hooks/shared/useRssFeedsBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+import { errorWordsBlock } from '@/services/lego_blocks/units/errorWordsBlock'
 import { groupPathLabelBlock, orderGroupsBlock } from '@/services/lego_blocks/units/groupTreeBlock'
 import { addRssFeedOrch, addRssFeedGroupOrch, prefsToChangeOrch, readRssFeedPreferencesOrch, removeRssFeedOrch, removeRssFeedGroupOrch, updateRssFeedOrch, updateRssFeedGroupOrch, updateRssPresetTagsOrch } from '@/services/orchestrators/rssFeedOrch'
 import { getRssRetentionDaysBlock, setRssRetentionDaysBlock } from '@/services/lego_blocks/units/rssRetentionBlock'
@@ -22,16 +24,26 @@ interface GroupDraftBlock { id: string | null; name: string; parentGroupId: stri
 
 const hostOf = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
 
+/** Under a feed's name: where it is, and that it does not load. */
+function FeedLineBlock({ host, trouble }: { host: string; trouble: string | null }) {
+  return <>{host}{trouble && <span className="block text-warning">{trouble}</span>}</>
+}
+
 /** Settings ▸ Feed: what you follow, as one list under its groups; the quick tags; and how long articles are kept. */
 export function SettingsRssSectionBlock() {
   const [prefs, setPrefs] = useState<RssFeedPreferencesBlock | null>(null)
-  const [newUrl, setNewUrl] = useState('')
-  const [adding, setAdding] = useState(false)
   const [feed, setFeed] = useState<FeedDraftBlock | null>(null)
   const [group, setGroup] = useState<GroupDraftBlock | null>(null)
   const [tagsOpen, setTagsOpen] = useState(false)
   const [tagDraft, setTagDraft] = useState('')
   const [retentionDays, setRetentionDays] = useState<number>(() => getRssRetentionDaysBlock())
+
+  // What came of fetching each, as the Feed itself has it.
+  const { feeds: fetched } = useRssFeedsBlock()
+  const troubleOf = (id: string) => {
+    const result = fetched.find(entry => entry.feedId === id)
+    return result?.error ? `${result.items.length === 0 ? 'Not fetched yet' : 'Not loading now'}: ${errorWordsBlock(result.error)}` : null
+  }
 
   const [unreadable, setUnreadable] = useState<string | null>(null)
   const load = () => {
@@ -59,13 +71,6 @@ export function SettingsRssSectionBlock() {
       showTabErrorNoticeBlock('Could not save the Feed’s settings', error)
       return false
     }
-  }
-  const follow = async () => {
-    const url = newUrl.trim()
-    if (!url || adding) return
-    setAdding(true)
-    if (await run(() => addRssFeedOrch(url, undefined))) setNewUrl('')
-    setAdding(false)
   }
   const saveFeed = () => {
     if (!feed?.title.trim()) return
@@ -95,16 +100,13 @@ export function SettingsRssSectionBlock() {
   }
 
   const feedRow = (entry: RssFeedPreferencesBlock['feeds'][number]) => (
-    <SettingsOpenRowBlock key={entry.id} label={entry.title || hostOf(entry.url)} description={hostOf(entry.url)} onOpen={() => setFeed({ id: entry.id, url: entry.url, title: entry.title, groupId: entry.groupId && groupIds.has(entry.groupId) ? entry.groupId : NO_GROUP })} />
+    <SettingsOpenRowBlock key={entry.id} label={entry.title || hostOf(entry.url)} description={<FeedLineBlock host={hostOf(entry.url)} trouble={troubleOf(entry.id)} />} onOpen={() => setFeed({ id: entry.id, url: entry.url, title: entry.title, groupId: entry.groupId && groupIds.has(entry.groupId) ? entry.groupId : NO_GROUP })} />
   )
   if (unreadable) return <div className={SETTINGS_PANE_WIDTH_BLOCK}><ErrorStateBlock title="Your feeds could not be read" description={unreadable} onRetry={load} /></div>
   return (
     <>
       <SettingsGroupBlock heading="What you follow">
-        <div className="flex items-center gap-2 px-3.5 py-2.5">
-          <SettingsTextInputBlock value={newUrl} onChange={setNewUrl} onCommit={() => { void follow() }} placeholder="Paste a feed’s address" ariaLabel="Feed address" inputMode="url" className="min-w-0 flex-1" />
-          <Button type="button" variant="outline" onClick={() => { void follow() }} disabled={!adding && !newUrl.trim()} busy={adding}>Follow</Button>
-        </div>
+        <RssFollowFieldBlock onFollowed={load} className="px-3.5 py-2.5" />
         {!prefs && <StateLineBlock kind="waiting">Reading your feeds</StateLineBlock>}
         {loose.map(feedRow)}
         {groups.map(entry => (

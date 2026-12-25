@@ -3,7 +3,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 const KEY_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/;
-const FILENAME_PATTERN = /^\d{8}-\d{6}\.log$/;
+// "-resume": a turn that answers a reply in Telegram (runner.mjs, spawnClaudeResume).
+const FILENAME_PATTERN = /^\d{8}-\d{6}(-resume)?\.log$/;
 const MAX_READ_BYTES = 5 * 1024 * 1024;
 
 export interface TranscriptEntryBlock {
@@ -20,7 +21,7 @@ function getDirBlock(key: string): string {
 
 function parseTimestampFromFilename(filename: string): string {
   // Format: YYYYMMDD-HHmmss.log
-  const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})\.log$/.exec(filename);
+  const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})(?:-resume)?\.log$/.exec(filename);
   if (!m) return new Date(0).toISOString();
   return new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}`).toISOString();
 }

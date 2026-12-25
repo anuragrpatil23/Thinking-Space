@@ -127,3 +127,36 @@ describe('claude shares come from the usage log, joined on session id', () => {
     })
   })
 })
+
+describe('a session resumed days later, where Codex counts from zero again', () => {
+  const DAY = 24 * HOUR
+  const spent = (offset: number, total: [number, number, number], last: [number, number, number]) => {
+    const usage = ([input_tokens, cached_input_tokens, output_tokens]: [number, number, number]) => ({ input_tokens, cached_input_tokens, output_tokens })
+    return JSON.stringify({ type: 'event_msg', timestamp: at(offset), payload: { type: 'token_count', info: { total_token_usage: usage(total), last_token_usage: usage(last) } } })
+  }
+  const costs = (rows: ReturnType<typeof parse>) => rows.map(({ tokens }) => tokens && [tokens.input, tokens.cacheRead, tokens.output])
+
+  it('each sitting has what it spent, also when the second never reaches what the first came to', () => {
+    const rows = parse('22222222-2222-4222-8222-222222222222', [
+      user(0, 'the first day'),
+      spent(60_000, [1000, 800, 10], [1000, 800, 10]),
+      spent(120_000, [5000, 4000, 60], [4000, 3200, 50]),
+      user(2 * DAY, 'two days later'),
+      spent(2 * DAY + 60_000, [900, 0, 5], [900, 0, 5]),
+      spent(2 * DAY + 90_000, [900, 0, 5], [900, 0, 5]), // written twice
+      spent(2 * DAY + 120_000, [1900, 900, 15], [1000, 900, 10]),
+    ])
+    expect(costs(rows)).toEqual([[1000, 4000, 60], [1000, 900, 15]])
+    for (const { tokens, tokensByModel } of rows) expect(Object.values(tokensByModel!)).toEqual([tokens])
+  })
+
+  it('its first turn can be larger than all there was before', () => {
+    const rows = parse('33333333-3333-4333-8333-333333333333', [user(0, 'a word'), spent(60_000, [100, 0, 1], [100, 0, 1]), user(DAY, 'a day later'), spent(DAY + 60_000, [5000, 0, 9], [5000, 0, 9])])
+    expect(costs(rows)).toEqual([[100, 0, 1], [5000, 0, 9]])
+  })
+
+  it('one that goes back to an earlier turn adds the turn it does again', () => {
+    const rows = parse('44444444-4444-4444-8444-444444444444', [user(0, 'go'), spent(60_000, [1000, 0, 10], [1000, 0, 10]), spent(120_000, [2000, 0, 20], [1000, 0, 10]), spent(180_000, [1900, 0, 18], [900, 0, 8])])
+    expect(costs(rows)).toEqual([[2900, 0, 28]])
+  })
+})

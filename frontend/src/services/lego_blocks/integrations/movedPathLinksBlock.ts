@@ -253,7 +253,8 @@ export function rewriteMovedPathsInMarkdownBlock(
       : parsedTarget.heading
         ? `#${parsedTarget.heading}`
         : ''
-    const aliasPart = token.alias?.trim() ? `|${token.alias.trim()}` : ''
+    // In a table the bar is written \\|, or it would end the cell.
+    const aliasPart = token.alias?.trim() ? `${/^[^|]*\\\|/.test(token.text) ? '\\' : ''}|${token.alias.trim()}` : ''
     const embedPrefix = token.embed ? '!' : ''
     return `${embedPrefix}[[${rewrittenPath}${suffix}${aliasPart}]]`
   }).join('')

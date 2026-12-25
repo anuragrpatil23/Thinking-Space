@@ -28,6 +28,12 @@ describe('sessions by name', () => {
     expect(found.lit).toMatchObject({ isLive: true, lastActiveAt: new Date(now - 60_000).toISOString() })
   })
 
+  it('finds one with spaces in its name by the one word it posts under', () => {
+    const spaced = [session('native/claude/d.jsonl', 9, { sessionName: 'moon plan' })]
+    expect(namedSessionsBlock(['moon-plan'], spaced, new Map(), now)['moon plan']?.sittings).toHaveLength(1)
+    expect(Object.keys(namedSessionsBlock(['moon-plan', 'moon plan'], spaced, new Map(), now))).toEqual(['moon plan'])
+  })
+
   it('finds the sitting a post was written in', () => {
     const { lit } = namedSessionsBlock(['lit'], sessions, new Map(), now)
     expect(sittingAtBlock(lit, '2026-12-17T08:20:00Z')?.id).toBe('native/claude/a.jsonl')

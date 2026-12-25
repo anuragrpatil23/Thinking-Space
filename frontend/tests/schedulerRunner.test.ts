@@ -19,9 +19,11 @@ const home = process.env.HOME
 const offset = Number(process.env.CLOCK_OFFSET_MS ?? 0)
 if (offset) {
   const Real = Date
+  // \`slept\`: how long the Mac slept in the middle of a run.
+  const slept = () => { try { return Number(readFileSync(home + '/slept', 'utf-8')) } catch { return 0 } }
   globalThis.Date = class extends Real {
-    constructor(...a) { if (a.length) super(...a); else super(Real.now() + offset) }
-    static now() { return Real.now() + offset }
+    constructor(...a) { if (a.length) super(...a); else super(Real.now() + offset + slept()) }
+    static now() { return Real.now() + offset + slept() }
   }
 }
 globalThis.fetch = async (url, init = {}) => {
@@ -298,6 +300,40 @@ describe('a window schedule', () => {
     expect(existsSync(path('on'))).toBe(true)
     expect(stateOf('job').lastSignal).toBe('SIGTERM')
   })
+
+  it('is not ended at once when the Mac wakes in it and launchd brings the end that was slept through', async () => {
+    const clock = clockAt('2026-12-18T01:00:00+05:30')
+    schedule('job', 'touch on; exec sleep 600', { schedule: window })
+    const r = start(['run', 'job'], clock)
+    await until(() => existsSync(path('on')) && !!stateOf('job').runningPid)
+    await run(['stop', 'job'], clock)
+    await new Promise((done) => setTimeout(done, 200))
+    expect(stateOf('job').runningPid).toBeTruthy()
+    await run(['stop', 'job'], clockAt('2026-12-18T06:00:00+05:30'))
+    await r.done
+    expect(stateOf('job').lastSignal).toBe('SIGTERM')
+  })
+
+  it('starts again when the Mac slept from one window into the next', async () => {
+    shorten('WINDOW_CHECK_MS', 100)
+    schedule('job', 'echo x >> ran; exec sleep 600', { schedule: window })
+    const r = start(['run', 'job'], clockAt('2026-12-18T01:00:00+05:30'))
+    await until(() => timesRun('ran') === 1)
+    writeFileSync(path('slept'), String(24 * 60 * 60 * 1000))
+    await until(() => timesRun('ran') === 2)
+    writeFileSync(path('slept'), String(30 * 60 * 60 * 1000))
+    await r.done
+    expect(timesRun('ran')).toBe(2)
+  })
+})
+
+describe('what a run wrote', () => {
+  it('keeps a letter that arrives in two parts', async () => {
+    schedule('job', "printf 'caf\\303'; sleep 0.2; printf '\\251\\n'")
+    await run(['run', 'job'])
+    const dir = path('data/transcripts/job')
+    expect(readFileSync(join(dir, readdirSync(dir)[0]), 'utf-8')).toContain('café')
+  })
 })
 
 describe('what is left behind', () => {
@@ -310,7 +346,7 @@ describe('what is left behind', () => {
     mkdirSync(path('.thinking-space/scheduler/locks'), { recursive: true })
     writeFileSync(path('.thinking-space/scheduler/state.json'), JSON.stringify({ schedules: { job: { runningPid: other.pid } } }))
     writeFileSync(lockPath('job'), JSON.stringify({ pid: 999999, origin: 'launchd', startedAt: '2026-12-18T01:00:00Z' }))
-    await run(['stop', 'job'])
+    await run(['stop', 'job'], clockAt('2026-12-18T06:00:00+05:30'))
     await new Promise((r) => setTimeout(r, 100))
     expect(other.signalCode).toBeNull()
     expect(stateOf('job').runningPid).toBeNull()
@@ -320,7 +356,7 @@ describe('what is left behind', () => {
     schedule('job', "trap 'exit 143' TERM; touch on; while :; do sleep 0.05; done", { schedule: window })
     const r = start(['run', 'job'], clockAt('2026-12-18T01:00:00+05:30'))
     await until(() => existsSync(path('on')) && !!stateOf('job').runningPid)
-    await run(['stop', 'job'])
+    await run(['stop', 'job'], clockAt('2026-12-18T06:00:00+05:30'))
     await r.done
     expect(sent()[0].body.text).toContain('window end')
     expect(stateOf('job').consecutiveFailures).toBe(0)

@@ -1,5 +1,6 @@
 import { defineContractBlock, type ContractOutput } from '../promptContractBlock'
 import { s } from '../schemaBlock'
+import { isTooShortForTitleBlock, plainNameBlock } from '../titleWordsBlock'
 
 // Contract that composes several SESSION digests into one chain-level digest.
 //
@@ -114,9 +115,8 @@ function sanitizeTitle(raw: string, projectName: string): string | null {
     .trim()
   pick = pick.replace(/[.!?;]+$/, '').trim()
   if (!pick) return null
-  if (pick.split(/\s+/).length < 3) return null
-  const normalize = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, '')
-  if (projectName && normalize(pick) === normalize(projectName)) return null
+  if (isTooShortForTitleBlock(pick)) return null
+  if (projectName && plainNameBlock(pick) === plainNameBlock(projectName)) return null
   if (pick.length > MAX_TITLE_CHARS) {
     const cut = pick.slice(0, MAX_TITLE_CHARS)
     const lastSpace = cut.lastIndexOf(' ')

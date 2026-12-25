@@ -69,10 +69,15 @@ export function subscribeMarkdownEditorSettingsBlock(listener: () => void): () =
   return () => { listeners.delete(listener) }
 }
 
+/** Something else wrote them, such as another window: whoever shows them reads them again. */
+export function tellMarkdownEditorSettingsBlock(): void {
+  listeners.forEach(tell => tell())
+}
+
 export function writeMarkdownEditorSettingsBlock(settings: MarkdownEditorSettingsBlock): void {
   setJsonStorageItem(
     STORAGE_KEYS.markdownEditorSettings,
     sanitizeMarkdownEditorSettingsBlock(settings),
   )
-  listeners.forEach(tell => tell())
+  tellMarkdownEditorSettingsBlock()
 }

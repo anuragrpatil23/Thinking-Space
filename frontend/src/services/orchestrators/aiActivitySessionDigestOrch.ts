@@ -143,6 +143,9 @@ export async function ensureSessionDigestOrch(
     return { digest: existing, isAi: true, stale: existing.inputHash !== nextHash }
   }
 
+  // What a person asked to be made again and could not be: what is there stays, and stays marked as drifted.
+  const kept = existing ? { digest: existing, isAi: true, stale: existing.inputHash !== nextHash } : null
+
   // Live sessions do not get a model call.
   //
   // The input hash covers message count and the window bounds, so the window
@@ -153,9 +156,8 @@ export async function ensureSessionDigestOrch(
   // still goes through — the guard is against a background loop deciding to do
   // this, not against a person asking for it.
   if (!options.refresh && !isSettledBlock(session.endedIso ?? session.startedIso)) {
-    return existing
-      ? { digest: existing, isAi: true }
-      : { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
+    return kept
+      ?? { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
   }
 
   // Nothing to summarise, so nothing to ask. A session with no user message
@@ -175,14 +177,13 @@ export async function ensureSessionDigestOrch(
   }
 
   if (!intelligenceCacheAvailableBlock()) {
-    return { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
+    return kept ?? { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
   }
   // User-controlled kill switch — orthogonal to provider availability. Off:
   // never call the model; existing stored digests still surface above.
   if (!getAiActivityAiTitlesEnabled()) {
-    return existing
-      ? { digest: existing, isAi: true }
-      : { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
+    return kept
+      ?? { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
   }
 
   // POWER GATE. A digest is a 400–600s local-model run; on battery that is a
@@ -196,17 +197,15 @@ export async function ensureSessionDigestOrch(
   if (!options.refresh) {
     const power = await heavyBackgroundWorkAllowedBlock()
     if (!power.allowed) {
-      return existing
-        ? { digest: existing, isAi: true }
-        : { digest: buildFallbackDigest(session, parts, nextHash), isAi: false, blocked: power.reason }
+      return kept
+        ?? { digest: buildFallbackDigest(session, parts, nextHash), isAi: false, blocked: power.reason }
     }
   }
 
   const av = await availability().catch(() => ({ available: false }))
   if (!av.available) {
-    return existing
-      ? { digest: existing, isAi: true }
-      : { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
+    return kept
+      ?? { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
   }
 
   // Reading sittings run the same gauntlet above — settled, cache, kill
@@ -216,30 +215,20 @@ export async function ensureSessionDigestOrch(
   // on. A sitting that never settled has nothing to send and keeps the
   // mechanical sentence instead of buying a confabulated theme.
   const reading = isReadingSource(session.source)
-  // One digest at a time: each reads its sitting and runs a model, and a table of rows asking at once on
-  // startup queued them all together and ran the app out of memory (2026-12-04).
-  const ran = await oneDigestAtATime(async () => {
-    if (reading) {
-      const prepared = await prepareReadingDigestInputOrch(session)
-      if (!prepared) return null
-    } else {
-      await prepareSessionDigestInputBlock(session)
-    }
-    const contract = reading ? readingDigestContract : sessionDigestContract
-    return runContract<ParsedSession, typeof sessionDigestContract.outputSchema>(
-      contract as typeof sessionDigestContract,
-      session,
-      { scope: 'ai_activity' },
-    )
-  })
+  const ran = await askForDigest(session, reading, options.refresh)
   if (ran === null) {
-    return { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
+    return kept ?? { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
   }
   const result = ran
   if (!result.ok || !result.value) {
-    return existing
-      ? { digest: existing, isAi: true }
-      : { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
+    return kept
+      ?? { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
+  }
+
+  if (!options.refresh) {
+    // Written meanwhile, on another device or because a person asked: only a person replaces that.
+    const meanwhile = await getProjectSessionDigestBlock(parts.projectId, parts.sessionId)
+    if (meanwhile) return { digest: meanwhile, isAi: true, stale: meanwhile.inputHash !== nextHash }
   }
 
   const output = result.value as unknown as SessionDigestOutput
@@ -278,6 +267,27 @@ export async function ensureSessionDigestOrch(
 }
 
 // ── Internals ──────────────────────────────────────────────────────────
+
+/** What the model makes of a sitting; null when there is nothing to show it. */
+function askForDigest(session: ParsedSession, reading: boolean, refresh: boolean | undefined) {
+  // One digest at a time: each reads its sitting and runs a model, and a table of rows asking at once on
+  // startup queued them all together and ran the app out of memory (2026-12-04).
+  return oneDigestAtATime(async () => {
+    if (reading) {
+      const prepared = await prepareReadingDigestInputOrch(session)
+      if (!prepared) return null
+    } else {
+      await prepareSessionDigestInputBlock(session)
+    }
+    const contract = reading ? readingDigestContract : sessionDigestContract
+    return runContract<ParsedSession, typeof sessionDigestContract.outputSchema>(
+      contract as typeof sessionDigestContract,
+      session,
+      // Made again means asked again: the remembered answer is the one the person does not want.
+      { scope: 'ai_activity', refresh },
+    )
+  })
+}
 
 interface SessionStorageParts {
   projectId: string

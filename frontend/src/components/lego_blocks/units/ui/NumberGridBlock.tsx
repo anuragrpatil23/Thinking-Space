@@ -1,5 +1,6 @@
 import { PRESS_BY_KEYS_BLOCK } from '@/services/lego_blocks/units/keyPressBlock'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useSameListBlock } from '@/components/lego_blocks/hooks/units/useSameListBlock'
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
 import { headerSpansBlock, startsColumnBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { NumberGridPictureRowBlock, type NumberGridPictureBlock } from '@/components/lego_blocks/units/ui/NumberGridPictureBlock'
@@ -57,7 +58,7 @@ export interface NumberGridRowBlock {
 function useOpeningPlaceBlock(rows: NumberGridRowBlock[], columns: NumberGridColumnBlock[], { centerRow, maxHeight, newestColumn }: { centerRow?: string; maxHeight?: number; newestColumn?: string }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const centerRef = useRef<HTMLTableRowElement>(null)
-  const rowKeys = rows.map(row => row.key).join('|')
+  const rowKeys = useSameListBlock(rows.map(row => row.key))
   useLayoutEffect(() => {
     const box = scrollRef.current
     const row = centerRef.current
@@ -65,11 +66,11 @@ function useOpeningPlaceBlock(rows: NumberGridRowBlock[], columns: NumberGridCol
     // Measured on screen: a table row's offsetTop is from its table, not from this box.
     box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2 + row.offsetHeight / 2
   }, [maxHeight, centerRow, rowKeys])
-  const columnKeys = columns.map(column => column.key).join('|')
+  const columnKeys = useSameListBlock(columns.map(column => column.key))
   useLayoutEffect(() => {
     const box = scrollRef.current
     const heads = box?.querySelectorAll<HTMLElement>('thead tr:last-child > th')
-    const head = heads?.[columnKeys.split('|').indexOf(newestColumn ?? '') + 1]
+    const head = heads?.[columnKeys.indexOf(newestColumn ?? '') + 1]
     if (!newestColumn || !box || !heads || !head || head === heads[0]) return
     // To the right until the column meets the labels, which cover the box's left part when pinned; the browser stops at the end.
     // One wider than the room there is shows its right side, where the figures are.

@@ -4,7 +4,7 @@ import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { Check, Plus } from 'lucide-react'
 import AiActivityDayTokensBlock from '@/components/lego_blocks/units/AiActivityDayTokensBlock'
 import { cn } from '@/lib/utils'
-import { isReadingSource, isManualSource, type ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import { isManualSource, isTalkBlock, type ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { getManualSession } from '@/services/lego_blocks/integrations/manualSessionBlock'
 import type { ManualSessionRecord } from '@/services/lego_blocks/units/manualSessionParserBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
@@ -322,8 +322,7 @@ function RowMenu({ at, canPeek, onClose, onPeek, onTranscript, onCopyRow, onCopy
           onClick: () => { onPeek(at.chain); onClose() },
         },
         canPeek &&
-          !isManualSource(at.chain.source) &&
-          !isReadingSource(at.chain.source) && {
+          at.chain.sessions.some(isTalkBlock) && {
             key: 'open-transcript',
             label: 'Open transcript',
             onClick: () => { onTranscript(at.chain); onClose() },

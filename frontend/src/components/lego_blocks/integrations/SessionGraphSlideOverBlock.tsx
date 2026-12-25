@@ -100,9 +100,10 @@ export default function SessionGraphSlideOverBlock({ chain, onClose }: SessionGr
 
   if (!chain) return null
 
-  const filesLabel = litCount > 0
-    ? `${litCount} file${litCount === 1 ? '' : 's'} touched`
-    : (selection?.approximate ? 'none of your files matched' : 'worked outside your folder')
+  // Nothing is said about its files before the graph is there. Found by the time alone, it says so.
+  const filesLabel = !selection ? null : litCount > 0
+    ? `${litCount} file${litCount === 1 ? '' : 's'} touched${selection.approximate ? ' around then' : ''}`
+    : (selection.approximate ? 'none of your files matched' : 'worked outside your folder')
 
   return (
     <OverlaySurfaceBlock layer={100} onClose={onClose}>
@@ -132,7 +133,7 @@ export default function SessionGraphSlideOverBlock({ chain, onClose }: SessionGr
               {chain.topic || '(no topic)'}
             </div>
             <div className="truncate text-caption text-muted-foreground">
-              {fmtWhen(chain.startedIso, chain.endedIso)} · {filesLabel}
+              {fmtWhen(chain.startedIso, chain.endedIso)}{filesLabel && ` · ${filesLabel}`}
             </div>
           </div>
           <IconButtonBlock icon={X} label="Close" className="-mr-1.5" onClick={onClose} />

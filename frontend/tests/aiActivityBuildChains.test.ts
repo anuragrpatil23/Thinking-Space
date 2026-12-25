@@ -259,3 +259,13 @@ describe('buildChains — several chains open at once on one project', () => {
     ).toEqual({ 'F9::A1': ['A1', 'A2'], 'TS::X': ['X'] })
   })
 })
+
+describe('a session logged by hand', () => {
+  it('is a row of its own after work with an AI on the same project, which goes on around it', () => {
+    expect(shape([
+      session({ path: 'a', startedIso: T(10), endedIso: T(10, 30) }),
+      session({ path: 'manual/m', source: 'manual', startedIso: T(10, 40), endedIso: T(11), hadClear: true }),
+      session({ path: 'b', startedIso: T(11, 10), endedIso: T(11, 30) }),
+    ])).toEqual({ 'F9::a': ['a', 'b'], 'F9::manual/m': ['manual/m'] })
+  })
+})

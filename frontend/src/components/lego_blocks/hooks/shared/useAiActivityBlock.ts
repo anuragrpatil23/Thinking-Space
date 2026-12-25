@@ -86,9 +86,11 @@ function rangeFromPreset(
 
 export function useAiActivityBlock(
   initialPreset: AiActivityPreset = '7d',
+  /** Whose sessions, for a place without the card's menus: what is chosen there does not count here. */
+  whole?: AiActorView,
 ): UseAiActivityResult {
   const todayIso = useTodayIsoBlock()
-  const { preset, setPreset, customRange, setCustomRange, sourceFilter, setSourceFilter, actorView, setActorView, readingSource, setReadingSource } = useAiActivityFiltersBlock(initialPreset, todayIso)
+  const { preset, setPreset, customRange, setCustomRange, sourceFilter, setSourceFilter, actorView, setActorView, readingSource, setReadingSource } = useAiActivityFiltersBlock(initialPreset, todayIso, whole)
   const { allSessions, mappingVersion, loading, error, refresh } = useAiActivitySessionsBlock(todayIso)
 
   const earliestSessionIso = useMemo<string | null>(() => {
@@ -167,7 +169,10 @@ export function useAiActivityBlock(
 
   // Counts for the pill labels — computed on the range-filtered superset (ignoring
   // the source filter) so each pill shows how many sessions it would surface.
-  const { sourceCounts, readingCounts } = useMemo(() => countSourcesBlock(enrichedSessions, { startIso, endIso }), [enrichedSessions, startIso, endIso])
+  const { sourceCounts, readingCounts } = useMemo(() => countSourcesBlock(
+    actorView === 'both' ? enrichedSessions : enrichedSessions.filter(s => (s.actor === 'agent') === (actorView === 'agents')),
+    { startIso, endIso },
+  ), [enrichedSessions, actorView, startIso, endIso])
 
   const chains = useMemo(() => buildChains(sessions), [sessions])
 
