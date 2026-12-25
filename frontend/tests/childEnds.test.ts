@@ -35,7 +35,8 @@ it('one that does not listen when its time is up is ended', async () => {
 it('nor does it go on when it was cancelled', async () => {
   claudeIs(DEAF)
   const answer = ask(60_000)
-  await vi.waitFor(() => expect(started()).toHaveLength(1))
+  // Not about how fast it starts: beside the whole check that took over the second vitest waits by itself.
+  await vi.waitFor(() => expect(started()).toHaveLength(1), { timeout: 9_000 })
   cancelClaudeCliRequestBlock('r')
   expect(await answer).toMatchObject({ ok: false, error: 'cancelled' })
   expect(started().filter(isRunning)).toEqual([])

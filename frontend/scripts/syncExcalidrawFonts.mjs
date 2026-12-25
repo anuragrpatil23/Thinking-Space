@@ -1,5 +1,5 @@
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
@@ -13,8 +13,14 @@ if (!existsSync(sourceDir)) {
   )
 }
 
-mkdirSync(resolve(frontendRoot, 'public'), { recursive: true })
-rmSync(targetDir, { recursive: true, force: true })
-cpSync(sourceDir, targetDir, { recursive: true })
+/** Every file under a folder with its size. A font's name has its content's hash in it. */
+const listOf = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+  .map((entry) => { const file = join(entry.parentPath, entry.name); return `${file.slice(dir.length)} ${statSync(file).size}` }).sort().join('\n')
 
-console.log('[syncExcalidrawFonts] synced Excalidraw fonts to public/fonts')
+// Left alone when it is in step: a build beside the whole check took the folder away while eslint was reading it.
+if (!existsSync(targetDir) || listOf(targetDir) !== listOf(sourceDir)) {
+  mkdirSync(resolve(frontendRoot, 'public'), { recursive: true })
+  rmSync(targetDir, { recursive: true, force: true })
+  cpSync(sourceDir, targetDir, { recursive: true })
+  console.log('[syncExcalidrawFonts] synced Excalidraw fonts to public/fonts')
+}
