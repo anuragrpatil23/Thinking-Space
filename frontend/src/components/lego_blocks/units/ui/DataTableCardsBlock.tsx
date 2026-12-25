@@ -134,7 +134,8 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
             ? <><span className="min-w-0 truncate text-label text-muted-foreground">{cornerLabel}</span><span className="shrink-0">{corner}</span></>
             : corner)}
           <HoldActionsBlock of={heldRowNameBlock(row, places.name.key)} className="-my-1" />
-          {actions.length > 0 && <div className="-my-1.5 -mr-2 shrink-0" onClick={event => event.stopPropagation()}><OverflowMenuButtonBlock entries={actions} /></div>}
+          {/* As tall as one line, and the button reaches past it: level with the name, and no taller row for its touch target */}
+          {actions.length > 0 && <div className="-mr-2 flex h-5 shrink-0 items-center large-text:h-6" onClick={event => event.stopPropagation()}><OverflowMenuButtonBlock entries={actions} /></div>}
         </div>
         {(facts.length > 0 || places.left > 0) && (
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-label text-muted-foreground">
