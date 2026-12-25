@@ -161,8 +161,11 @@ export interface DataTablePropsBlock<T> {
   onRowClick?: (row: T) => void
   /** Rows that open nothing, among others that do: they are not pressed and do not light up. */
   rowOpens?: (row: T) => boolean
-  /** Right-click on a row, at the pointer: for a page that opens its own menu there. */
-  onRowContextMenu?: (row: T, x: number, y: number) => void
+  /**
+   * What a right-click on a row offers of the tab's own. The table draws the menu, begins it with Copy and puts Open
+   * and its own entries around these. `on` is the element pressed, for a cell that holds several things.
+   */
+  rowMenu?: (row: T, on: Element) => ContextMenuEntryBlock[]
   /** Extra classes for one row: a glow on the row just returned to. */
   rowClassName?: (row: T) => string | false | null | undefined
   /** Hover text for a whole row. */

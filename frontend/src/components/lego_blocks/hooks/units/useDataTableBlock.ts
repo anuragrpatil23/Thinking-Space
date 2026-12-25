@@ -94,11 +94,11 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
     arrangement: `${isAway}|${grouped}|${layout.group}|${sort?.key}|${sort?.direction}|${JSON.stringify(shownKeys)}`,
     order: view,
   })
-  const spec = useTableRowSpecBlock({ asked, columns, grouped, pinCount, reads: view.reads, foldRow: shown.foldRow, onLook: selection.toggleLook })
+  const menus = useTableMenusBlock()
+  const spec = useTableRowSpecBlock({ asked, columns, grouped, pinCount, reads: view.reads, foldRow: shown.foldRow, onLook: selection.toggleLook, showMenu: menus.showCell })
   const markEdges = useTableEdgesBlock(refs, Boolean(maxHeight))
 
   const [isFinding, setIsFinding] = useState(false)
-  const menus = useTableMenusBlock()
   const filters = useTableFiltersBlock({ view, columns: given, readOf, hasRanges: (!isPhone || isCards) && isFilterable, openKey: menus.openKey })
   const counts = useTableCountsBlock({ enabled: asked.layoutId !== false && isFilterable, view, kept, views, layout, change, filters })
 

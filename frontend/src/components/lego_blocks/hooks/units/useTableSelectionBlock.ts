@@ -129,6 +129,8 @@ export function useTableSelectionBlock<T>({ asked, columns, shown, readOf, group
     openLine,
     /** Whether "Open" says something for this row: it opens a page of its own, and is not one that only folds. */
     canOpen: (row: T, folds: boolean) => Boolean(onRowClick) && rowOpens?.(row) !== false && (!folds || foldsBy?.(row) === 'arrow'),
+    /** What a copy of one cell gives. */
+    valueAt: (line: number, column: number) => copiedTableLineBlock(values, line, column, column)?.[0] ?? null,
     look,
     showLook,
     toggleLook,

@@ -1,6 +1,6 @@
 import { drawnTableCellBlock } from '@/services/lego_blocks/units/tableCellDrawnBlock'
 import { heldRowNameBlock, HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
-import { memo, type ReactNode } from 'react'
+import { memo, type MouseEvent, type ReactNode } from 'react'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { TABLE_ROW_TONE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
 import type { DataTableColumnBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
@@ -56,7 +56,8 @@ export interface DataTableCardSpecBlock<T> {
   rowActions?: (row: T) => ContextMenuEntryBlock[]
   onRowClick?: (row: T) => void
   rowOpens?: (row: T) => boolean
-  onRowContextMenu?: (row: T, x: number, y: number) => void
+  /** Opens the tab's own menu for a row, where it has one. */
+  onMenu?: (line: number, event: MouseEvent) => void
   /** Shows every column of a line, the hidden ones too. */
   onLook: (line: number, card: Element) => void
   onFold: (key: string) => void
@@ -76,7 +77,7 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
   isPicked: boolean
   isLeading: boolean
 }) {
-  const { places, rowActions, onRowClick, onRowContextMenu, onLook } = spec
+  const { places, rowActions, onRowClick, onMenu, onLook } = spec
   const byArrow = folds && spec.foldsBy?.(row) === 'arrow'
   // The card itself is set in: the name's cell is told only whether it folds.
   const place: DataTableRowPlaceBlock = { depth: 0, folds, open, position, grouped: spec.grouped, onFold: byArrow ? () => spec.onFold(rowId) : undefined }
@@ -116,7 +117,7 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
       }}
       onContextMenu={(event) => {
         event.preventDefault()
-        if (onRowContextMenu) onRowContextMenu(row, event.clientX, event.clientY)
+        if (onMenu) onMenu(line, event)
         else onLook(line, event.currentTarget)
       }}
       className={cn(

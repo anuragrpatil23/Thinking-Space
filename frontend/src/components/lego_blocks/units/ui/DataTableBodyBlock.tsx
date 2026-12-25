@@ -31,7 +31,7 @@ export function DataTableBodyBlock<T>({ table, children }: { table: DataTableNow
     return <DataTableRowBlock key={key} spec={spec.row} {...place} from={widths.drawn?.from ?? 0} to={widths.drawn?.to ?? columns.shown.length} />
   }
   return (
-    <tbody ref={refs.body} className={cn(hasCells && !inText && 'select-none')} {...(asked.onRowContextMenu || hasCells || isCards ? hold : undefined)}>
+    <tbody ref={refs.body} className={cn(hasCells && !inText && 'select-none')} {...(asked.rowMenu || hasCells || isCards ? hold : undefined)}>
       {windowed.above > 0 && <StandIn side="above" height={windowed.above} width={width} />}
       {Array.from({ length: windowed.end - windowed.start }, (_, at) => lineOf(windowed.start + at))}
       {windowed.below > 0 && <StandIn side="below" height={windowed.below} width={width} />}

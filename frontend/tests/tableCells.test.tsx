@@ -309,16 +309,30 @@ describe('the tab over the card', () => {
     expect(document.querySelector('.ltm-table-tab')).toBeNull()
   })
 
-  it('a right-click on a block has the table\'s menu, on one cell the page\'s own', () => {
-    const onRowContextMenu = vi.fn()
-    render(table({ onRowContextMenu }))
-    fireEvent.contextMenu(cell(0, 1))
-    expect(onRowContextMenu).toHaveBeenCalledTimes(1)
+  it('a right-click begins with Copy, for one cell with its words, and holds the tab\'s own entries', () => {
+    const onMine = vi.fn()
+    render(table({ onRowClick: vi.fn(), rowMenu: (plant: Plant, on: Element) => [{ key: 'mine', label: `Water ${on.tagName}`, onClick: () => onMine(plant.id) }] }))
+    const offered = () => screen.getAllByRole('menuitem').map(one => one.textContent)
+    fireEvent.contextMenu(cell(0, 1).querySelector('b')!)
+    expect(offered().slice(0, 3)).toEqual(['Copy “North”⌘C', 'Open↩', 'Water B'])
+    fireEvent.click(screen.getByText('Water B'))
+    expect(onMine).toHaveBeenCalledWith('a')
     drag(cell(0, 1), cell(1, 3))
     fireEvent.contextMenu(cell(1, 2))
-    expect(onRowContextMenu).toHaveBeenCalledTimes(1)
-    expect(screen.getByText('Copy with headings')).toBeTruthy()
+    expect(offered().slice(0, 4)).toEqual(['Copy⌘C', 'Copy with headings', 'Open↩', 'Water TD'])
     expect(screen.getByText('Chart these cells')).toBeTruthy()
+  })
+
+  it('on a phone\'s card, and in a table pressed whole, a hold offers the tab\'s own entries', () => {
+    layoutOf.isPhone = true
+    render(table({ onRowClick: vi.fn(), rowMenu: () => [{ key: 'mine', label: 'Water it', onClick: vi.fn() }] }))
+    fireEvent.contextMenu(document.querySelector('tr[data-line="0"]')!)
+    expect(screen.getAllByRole('menuitem').map(one => one.textContent)).toEqual(['Open', 'Water it'])
+    cleanup()
+    layoutOf.isPhone = false
+    render(table({ cells: false, rowMenu: () => [{ key: 'mine', label: 'Water it', onClick: vi.fn() }] }))
+    fireEvent.contextMenu(cell(1, 1))
+    expect(screen.getAllByRole('menuitem').map(one => one.textContent)).toEqual(['Water it'])
   })
 
   it('a right-click by the control key keeps the block, and the little scroll of a two-finger tap keeps the menu', () => {

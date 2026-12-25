@@ -70,12 +70,13 @@ describe('by the keyboard alone', () => {
   it('in the shared table it is the menu of the cell one is on', () => {
     const onMenu = vi.fn()
     const rows = [{ id: 'a', name: 'Dune' }, { id: 'b', name: 'Emma' }]
-    render(<DataTableBlock rows={rows} rowKey={one => one.id} onRowClick={vi.fn()} onRowContextMenu={onMenu} columns={[{ key: 'name', header: 'Name' }]} />)
+    render(<DataTableBlock rows={rows} rowKey={one => one.id} onRowClick={vi.fn()} rowMenu={one => [{ key: 'mine', label: 'Mine', onClick: () => onMenu(one) }]} columns={[{ key: 'name', header: 'Name' }]} />)
     const box = screen.getByRole('group', { name: /^Table: Name/ })
     act(() => box.focus())
     fireEvent.keyDown(box, { key: 'ArrowDown' })
     fireEvent.keyDown(box, { key: 'ArrowDown' })
     act(() => { openMenuByKeysBlock(keys) })
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Mine' }))
     expect(onMenu.mock.calls.map(([one]) => one)).toEqual([rows[1]])
   })
 })
@@ -92,10 +93,11 @@ describe('what a hold opens, for VoiceOver', () => {
     const onMenu = vi.fn()
     const onOpen = vi.fn()
     const row = { id: 'a', name: 'Dune' }
-    render(<DataTableBlock rows={[row]} rowKey={one => one.id} onRowClick={onOpen} onRowContextMenu={onMenu} columns={[{ key: 'name', header: 'Name' }]} />)
+    render(<DataTableBlock rows={[row]} rowKey={one => one.id} onRowClick={onOpen} rowMenu={one => [{ key: 'mine', label: 'Mine', onClick: () => onMenu(one) }]} columns={[{ key: 'name', header: 'Name' }]} />)
     expect(screen.queryByRole('button', { name: 'Actions: Dune' })).toBeNull()
     say(true)
     fireEvent.click(screen.getByRole('button', { name: 'Actions: Dune' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Mine' }))
     expect(onMenu.mock.calls.map(([one]) => one)).toEqual([row])
     expect(onOpen).not.toHaveBeenCalled()
   })

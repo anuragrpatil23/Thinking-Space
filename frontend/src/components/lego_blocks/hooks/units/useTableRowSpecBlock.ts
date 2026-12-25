@@ -1,5 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, type MouseEvent } from 'react'
 import type { TableColumnsBlock } from '@/components/lego_blocks/hooks/units/useTableColumnsBlock'
+import type { TableMenusBlock } from '@/components/lego_blocks/hooks/units/useTableMenusBlock'
 import type { DataTableAskedBlock } from '@/components/lego_blocks/units/ui/dataTableAskedBlock'
 import { tableCardPlacesBlock, type DataTableCardSpecBlock } from '@/components/lego_blocks/units/ui/DataTableCardsBlock'
 import type { DataTableRowSpecBlock } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
@@ -12,7 +13,7 @@ import { cn } from '@/lib/utils'
  * table itself keeps may go in here, or each scroll and menu draws every row
  * again (docs/reference/blocks/shared-table.md).
  */
-export function useTableRowSpecBlock<T>({ asked, columns, grouped, pinCount, reads, foldRow, onLook }: {
+export function useTableRowSpecBlock<T>({ asked, columns, grouped, pinCount, reads, foldRow, onLook, showMenu }: {
   asked: DataTableAskedBlock<T>
   columns: TableColumnsBlock<T>
   grouped: boolean
@@ -20,20 +21,27 @@ export function useTableRowSpecBlock<T>({ asked, columns, grouped, pinCount, rea
   reads: ReadonlyArray<TableColumnReadBlock<T>>
   foldRow: (key: string) => void
   onLook: (line: number, anchor: Element) => void
+  showMenu: TableMenusBlock['showCell']
 }) {
-  const { rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, onRowContextMenu, foldsBy, opensFrom, compact, inText } = asked
+  const { rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, foldsBy, opensFrom, compact, inText } = asked
   const { shown, isPhone } = columns
   // A phone's table is squeezed, not wide: its first column, the name, takes what the others leave.
   const isSqueezed = isPhone && asked.headings && !asked.tableWidth && !asked.naturalWidth
   const padX = compact ? 'px-1.5 first:pl-2 last:pr-2' : isSqueezed ? 'px-2 first:pl-3.5 last:pr-3.5' : 'px-3.5'
   const pad = cn(padX, compact ? (!isPhone ? 'h-7' : onRowClick ? 'h-11' : 'h-8') : asked.dense ? 'py-1.5' : 'h-10 py-[9px]')
   const opensAt = columns.hasCells ? Math.max(0, shown.findIndex(column => column.key === opensFrom)) : -1
+  const hasMenu = Boolean(asked.rowMenu)
+  // Where cells are selected the box opens the menu, of the cell.
+  const onMenu = useMemo(() => (hasMenu && !columns.hasCells ? (line: number, event: MouseEvent) => {
+    event.preventDefault()
+    showMenu({ x: event.clientX, y: event.clientY, line, column: -1, on: event.target as Element })
+  } : undefined), [hasMenu, columns.hasCells, showMenu])
   const row = useMemo((): DataTableRowSpecBlock<T> => ({
-    columns: shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, onRowContextMenu, onFold: foldRow, foldsBy, opensAt, pad, pins: pinCount, grouped, isCompact: compact, inText,
-  }), [shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, onRowContextMenu, foldRow, foldsBy, opensAt, pad, pinCount, grouped, compact, inText])
+    columns: shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, onFold: foldRow, foldsBy, opensAt, pad, pins: pinCount, grouped, isCompact: compact, inText,
+  }), [shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, foldRow, foldsBy, opensAt, pad, pinCount, grouped, compact, inText])
   const card = useMemo((): DataTableCardSpecBlock<T> => ({
     places: tableCardPlacesBlock(shown, { opensFrom, kindOf: key => reads.find(read => read.key === key)?.kind ?? 'text', nameOf: tableColumnNameBlock }),
-    grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onRowContextMenu, onLook, onFold: foldRow, foldsBy,
-  }), [shown, opensFrom, reads, grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onRowContextMenu, onLook, foldRow, foldsBy])
+    grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onMenu, onLook, onFold: foldRow, foldsBy,
+  }), [shown, opensFrom, reads, grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onMenu, onLook, foldRow, foldsBy])
   return { row, card, padX, isSqueezed }
 }

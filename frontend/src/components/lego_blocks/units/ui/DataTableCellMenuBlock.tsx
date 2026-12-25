@@ -5,6 +5,13 @@ import { tableFilterValuesBlock } from '@/services/lego_blocks/units/tableFilter
 import { tableRowsWithinBlock } from '@/services/lego_blocks/units/tableLineValuesBlock'
 import { tableSelectionBoxBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 
+/** As much of a cell's words as a menu says. */
+const SAID = 28
+const saidBlock = (value: string) => {
+  const line = value.trim().replace(/\s+/g, ' ')
+  return line.length > SAID ? `${line.slice(0, SAID - 1).trimEnd()}…` : line
+}
+
 /** The menu of a right-click on a cell of the shared table: for the selected cells, for this row, and for the value it is on. */
 export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<T> }) {
   const { asked, columns, view, chart, readOf, shown, selection, menus, filters } = table
@@ -22,17 +29,23 @@ export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<
 
   const entries = (): ContextMenuEntryBlock[] => {
     const line = at && lines.at(at.line)
-    const column = at && columns.shown[at.column]
-    if (!line || line.kind !== 'row' || !column) return []
+    if (!at || line?.kind !== 'row') return []
     const { row, key, folds, open } = line.item
+    const column = columns.shown[at.column]
+    const own = [...(asked.rowMenu?.(row, at.on) ?? []), ...(asked.rowActions?.(row) ?? [])]
+    const opens = selection.canOpen(row, folds) ? [{ key: 'open', label: 'Open', detail: columns.hasCells ? '↩' : undefined, onClick: () => asked.onRowClick!(row) }] : []
+    // No cell is meant: a phone's card, or a row pressed whole
+    if (!column) return own.length ? [...opens, ...own] : []
     const kind = readOf.get(column.key)?.kind ?? 'text'
     const filter = view.filterColumns.find(entry => entry.key === column.key)
     const values = filter ? tableFilterValuesBlock(filter, row) : []
-    const own = asked.rowActions?.(row) ?? []
     const canSort = asked.sortable && column.sortValue !== false
+    const now = selection.store.get()
+    const isOne = !now || (now.line === now.toLine && now.column === now.toColumn)
+    const words = isOne ? saidBlock(String(selection.valueAt(at.line, at.column) ?? '')) : ''
     return [
-      { key: 'copy', label: 'Copy', detail: '⌘C', onClick: () => selection.copy(false) },
-      { key: 'copy-headings', label: 'Copy with headings', onClick: () => selection.copy(true) },
+      { key: 'copy', label: words ? `Copy “${words}”` : 'Copy', detail: '⌘C', onClick: () => selection.copy(false) },
+      ...(isOne ? [] : [{ key: 'copy-headings', label: 'Copy with headings', onClick: () => selection.copy(true) }]),
       ...(asked.onEdit ? [{
         key: 'paste',
         label: 'Paste',
@@ -42,14 +55,16 @@ export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<
       { key: 'line-1', kind: 'separator' },
       ...(selection.edits.canEdit(at.line, at.column) ? [{ key: 'edit', label: 'Edit', detail: 'F2', onClick: () => { selection.edits.start(at.line, at.column) } }] : []),
       ...(folds ? [{ key: 'fold', label: open ? 'Fold' : 'Unfold', onClick: () => shown.foldRow(key) }] : []),
-      ...(selection.canOpen(row, folds) ? [{ key: 'open', label: 'Open', detail: '↩', onClick: () => asked.onRowClick!(row) }] : []),
+      ...opens,
+      ...own,
+      ...(own.length ? [{ key: 'line-3', kind: 'separator' as const }] : []),
       { key: 'look', label: 'Quick look', detail: 'Space', onClick: () => selection.showLook(at.line) },
       ...(chart.canChart ? [{ key: 'chart', label: 'Chart these cells', onClick: chartCells }] : []),
       ...(canSort || filter ? [{ key: 'line-2', kind: 'separator' as const }] : []),
       ...(canSort ? (['asc', 'desc'] as const).map(direction => ({ key: direction, label: `Sort: ${tableSortWordsBlock(kind, direction)}`, onClick: () => columns.setSort({ key: column.key, direction }) })) : []),
       ...(filter ? [{ key: 'filter', label: `Filter by ${values.map(value => (value === '' ? '(Blanks)' : filters.sayValue(column.key)(value))).join(', ')}`, onClick: () => filters.setFilter(column.key, values) }] : []),
-      ...(own.length ? [{ key: 'line-3', kind: 'separator' as const }, ...own] : []),
     ]
   }
-  return at && <ContextMenuBlock entries={entries()} position={at} onClose={menus.closeCell} />
+  const offered = at ? entries() : []
+  return at && offered.length > 0 && <ContextMenuBlock entries={offered} position={{ x: at.x, y: at.y }} onClose={menus.closeCell} />
 }

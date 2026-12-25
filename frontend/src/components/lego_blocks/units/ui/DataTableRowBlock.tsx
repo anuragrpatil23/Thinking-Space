@@ -1,6 +1,6 @@
 import { drawnTableCellBlock } from '@/services/lego_blocks/units/tableCellDrawnBlock'
 import { heldRowNameBlock, HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
-import { memo, type CSSProperties, type ReactNode } from 'react'
+import { memo, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
@@ -38,7 +38,10 @@ export interface DataTableRowSpecBlock<T> {
   rowActions?: (row: T) => ContextMenuEntryBlock[]
   onRowClick?: (row: T) => void
   rowOpens?: (row: T) => boolean
-  onRowContextMenu?: (row: T, x: number, y: number) => void
+  /** The tab has entries of its own for a row's menu. */
+  hasMenu: boolean
+  /** Opens a row's menu where no cell does (`DataTableBoxBlock`). */
+  onMenu?: (line: number, event: MouseEvent) => void
   /** Folds a row, by its key. */
   onFold: (key: string) => void
   foldsBy?: (row: T) => 'row' | 'arrow'
@@ -72,7 +75,7 @@ interface DataTableRowProps<T> {
 }
 
 function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position, isPicked, isLeading, from, to }: DataTableRowProps<T>) {
-  const { columns, pad, pins, opensAt, rowActions, onRowClick, onRowContextMenu } = spec
+  const { columns, pad, pins, opensAt, rowActions, onRowClick, onMenu } = spec
   const byArrow = folds && spec.foldsBy?.(row) === 'arrow'
   const place: DataTableRowPlaceBlock = { depth, folds, open, position, grouped: spec.grouped, onFold: byArrow ? () => spec.onFold(rowId) : undefined }
   const actions = rowActions?.(row) ?? []
@@ -120,7 +123,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
           index < pins && ['sticky z-[1] bg-inherit', index === pins - 1 && 'ltm-table-pin-edge'],
         )}
       >
-        {index === Math.max(0, opensAt) && !spec.inText && (onRowContextMenu || !isWhole) && <HoldActionsBlock of={isPlain ? String(words) : heldRowNameBlock(row, column.key)} className="-my-1 mr-1 align-middle" />}
+        {index === Math.max(0, opensAt) && !spec.inText && (spec.hasMenu || !isWhole) && <HoldActionsBlock of={isPlain ? String(words) : heldRowNameBlock(row, column.key)} className="-my-1 mr-1 align-middle" />}
         {opens && !place.onFold ? <span role="button" className={isPlain ? undefined : 'contents'}>{words}</span> : words}
       </td>
     )
@@ -142,10 +145,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
             onOpen()
           }
         } : undefined}
-        onContextMenu={onRowContextMenu ? (event) => {
-          event.preventDefault()
-          onRowContextMenu(row, event.clientX, event.clientY)
-        } : undefined}
+        onContextMenu={onMenu ? event => onMenu(line, event) : undefined}
         tabIndex={isWhole && onOpen ? 0 : undefined}
         className={cn(
           spec.isCompact ? '[clip-path:inset(0_round_6px)]' : 'border-t border-border/70',
