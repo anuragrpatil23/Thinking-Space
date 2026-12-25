@@ -225,7 +225,7 @@ export {
 } from '@/components/lego_blocks/units/ui/ChartBlock'
 export { ScienceChartBlock } from '@/components/lego_blocks/units/ui/ScienceChartBlock'
 export { CHART_HUES_BLOCK, chartLineBlock, chartSurfaceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
-export type { ScienceChartPropsBlock, ScienceTimeBlock, ScienceTimeLineBlock, ScienceTimePieceBlock, ScienceTimeBandBlock, ScienceTimeEdgeBlock, ScienceTimeStripItemBlock, ScienceBarsBlock, ScienceBarRowBlock, ScienceBarSeriesBlock, ScienceLineBlock, ScienceRowBlock, ScienceDotBlock, ScienceAxisBlock, SciencePartBlock, ScienceWholeBlock, ScienceShareBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
+export type { ScienceChartPropsBlock, ScienceTimeBlock, ScienceTimeLineBlock, ScienceTimePieceBlock, ScienceTimeBandBlock, ScienceTimeEdgeBlock, ScienceTimeStripItemBlock, ScienceTurnBlock, ScienceBarsBlock, ScienceBarRowBlock, ScienceBarSeriesBlock, ScienceLineBlock, ScienceRowBlock, ScienceDotBlock, ScienceAxisBlock, SciencePartBlock, ScienceWholeBlock, ScienceShareBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 
 // ═════ boards (docs/personal-tabs/kit/uikit-boards.md) ═════
 

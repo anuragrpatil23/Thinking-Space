@@ -81,6 +81,27 @@ export function scienceTimePathBlock(line: ScienceTimeLineBlock, x: ChartScaleBl
 }
 
 export interface ScienceTimeSpotBlock { x0: number; x1: number; y0: number; y1: number }
+const isFree = (own: ScienceTimeSpotBlock, taken: readonly ScienceTimeSpotBlock[]) => taken.every(other => own.x1 < other.x0 || own.x0 > other.x1 || own.y1 < other.y0 || own.y0 > other.y1)
+
+/** Where a dot's two lines of words stand: over it at the left, under it at the right, then the other two corners. */
+export function scienceTimeDotWordsBlock(dots: ReadonlyArray<{ key: string; x: number; y: number; words: string; more?: string }>, within: ScienceTimeSpotBlock, way: readonly ScienceTimeSpotBlock[]): Array<{ key: string; x: number; y: number; anchor: 'start' | 'end'; words: string; more?: string }> {
+  const taken = [...way, ...dots.map(dot => ({ x0: dot.x - 5, x1: dot.x + 5, y0: dot.y - 5, y1: dot.y + 5 }))]
+  return dots.flatMap((dot) => {
+    const wide = Math.max(chartWordsWidthBlock(dot.words, 13), chartWordsWidthBlock(dot.more ?? '', 12))
+    const tall = dot.more ? 30 : 14
+    for (const far of [0, 10, 22]) {
+      for (const [side, isOver] of [[-1, true], [1, false], [1, true], [-1, false]] as const) {
+        const x = dot.x + side * (10 + far / 2)
+        const y0 = isOver ? dot.y - 6 - far - tall : dot.y + 5 + far
+        const spot = { x0: side < 0 ? x - wide : x, x1: side < 0 ? x : x + wide, y0, y1: y0 + tall }
+        if (spot.x0 < within.x0 || spot.x1 > within.x1 || spot.y0 < within.y0 || spot.y1 > within.y1 || !isFree(spot, taken)) continue
+        taken.push(spot)
+        return [{ key: dot.key, x, y: y0 + 11, anchor: side < 0 ? 'end' as const : 'start' as const, words: dot.words, more: dot.more }]
+      }
+    }
+    return []
+  })
+}
 /** What words must not lie on: the lines, as the box each short stretch of them fills. */
 export function scienceTimeInTheWayBlock(lines: readonly ScienceTimeLineBlock[], x: ChartScaleBlock, y: ChartScaleBlock): ScienceTimeSpotBlock[] {
   return lines.flatMap((line) => {
