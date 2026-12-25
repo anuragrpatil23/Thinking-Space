@@ -253,3 +253,57 @@ describe('the three dots of the whole tree', () => {
     expect(show).toHaveBeenCalledWith('grid')
   })
 })
+
+describe('by keys', () => {
+  const at = () => document.activeElement as HTMLElement
+  const press = (key: string) => fireEvent.keyDown(at(), { key })
+  const seen = (path: string) => [...document.querySelectorAll<HTMLElement>('button[data-path]')].filter(row => row.dataset.path === path).pop()!
+
+  it('the arrows go from row to row, fold a folder and go out of it, as in the wide list', async () => {
+    render(<><Page /><At /></>, inRouter)
+    await folderRow(/^Show the folders in Projects$/)
+    act(() => seen('Projects').focus())
+    press('ArrowDown')
+    expect(at().dataset.path).toBe('Books')
+    press('ArrowUp')
+    expect(at().dataset.path).toBe('Projects')
+    press('ArrowRight')
+    await folderRow(/^Garden, 2 files$/)
+    press('ArrowRight')
+    expect(at().dataset.path).toBe('Projects/Garden')
+    press('ArrowLeft')
+    expect(at().dataset.path).toBe('Projects')
+    press('ArrowLeft')
+    expect(screen.queryByRole('button', { name: /^Garden/ })).toBeNull()
+    press('End')
+    expect(at()).toBe(seen('top.md'))
+    press('Home')
+    expect(at()).toBe(document.querySelector('button[data-path]'))
+    // Into the folder and out again: the focus goes along
+    act(() => seen('Projects').focus())
+    fireEvent.click(at())
+    await screen.findByRole('heading', { name: 'Projects' })
+    await waitFor(() => expect(at().dataset.path).toBe('Projects/Garden'))
+    press('ArrowLeft')
+    await screen.findByRole('heading', { name: 'Thinking Space' })
+    await waitFor(() => expect(at().dataset.path).toBe('Projects'))
+  })
+
+  it('End reaches the last file of a folder that is not drawn whole', async () => {
+    const files = Array.from({ length: 200 }, (_, n) => `n${String(n).padStart(3, '0')}.md`)
+    const Long = () => <PhoneFilesBlock place={usePhoneFilesPlaceBlock(true, false)} actions={actions} loadEntries={async () => ({ folders: [], files })} onOpenFile={opened} />
+    render(<Long />, inRouter)
+    await screen.findByText('n000')
+    act(() => seen('n000.md').focus())
+    press('End')
+    await waitFor(() => expect(at().dataset.path).toBe('n199.md'))
+  })
+
+  it('keys in a field, and with a command key, stay what they are', async () => {
+    render(<><Page /><At /></>, inRouter)
+    await folderRow(/^Show the folders in Projects$/)
+    act(() => seen('Projects').focus())
+    fireEvent.keyDown(at(), { key: 'ArrowDown', metaKey: true })
+    expect(at().dataset.path).toBe('Projects')
+  })
+})
