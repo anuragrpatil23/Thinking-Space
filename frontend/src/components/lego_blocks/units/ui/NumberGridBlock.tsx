@@ -263,8 +263,8 @@ function Grid({
               if (row.kind === 'heading') {
                 return (
                   <tr key={row.key} className={row.className}>
-                    {/* Its own cell, then one across the rest, so a pinned label stays a label's width. */}
-                    <th scope="rowgroup" title={row.title} colSpan={pinLabels ? undefined : columns.length + 1} className={cn(labelCell, 'whitespace-nowrap pb-1 text-caption font-semibold text-muted-foreground', index > 0 ? 'pt-3' : 'pt-1', row.labelClassName)}>{row.label}</th>
+                    {/* Its own cell, then one across the rest, so a pinned label stays a label's width; its words run on over the rest. */}
+                    <th scope="rowgroup" title={row.title} colSpan={pinLabels ? undefined : columns.length + 1} className={cn(labelCell, 'whitespace-nowrap pb-1 text-caption font-semibold text-muted-foreground', pinLabels && 'max-w-0', index > 0 ? 'pt-3' : 'pt-1', row.labelClassName)}>{row.label}</th>
                     {pinLabels && <td colSpan={columns.length} />}
                   </tr>
                 )

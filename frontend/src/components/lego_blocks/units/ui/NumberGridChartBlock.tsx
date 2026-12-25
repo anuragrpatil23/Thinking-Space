@@ -166,7 +166,7 @@ export function NumberGridTurnedBlock({ chart, sections, places, children }: { c
       {/* Breaks once at most: the page's controls slide sideways where they alone are too wide. */}
       <div data-not-text="" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
         {chart.choices && <div className="-m-1 flex min-w-0 max-w-full items-center gap-2.5 overflow-x-auto p-1 [scrollbar-width:none] [&>*]:shrink-0">{chart.choices}</div>}
-        {tools && <div className="-mr-2 ml-auto flex shrink-0 items-center gap-0.5 text-muted-foreground max-sm:gap-0">{tools}</div>}
+        {tools && <div className="-mr-2 ml-auto flex shrink-0 items-center gap-0.5 text-muted-foreground max-sm:-ml-2 max-sm:w-[calc(100%+1rem)] max-sm:shrink max-sm:justify-between max-sm:gap-0 max-sm:[&_button]:aspect-square max-sm:[&_button]:h-auto max-sm:[&_button]:min-w-0 max-sm:[&_button]:shrink">{tools}</div>}
       </div>
       {own ? (
         <figure className="min-w-0">
