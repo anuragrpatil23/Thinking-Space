@@ -1,4 +1,5 @@
-// What a page may send as `expected` with vault:write and vault:writeBytesBase64: the real handlers, on a real folder.
+// What a page may send as `expected` with vault:write and vault:writeBytesBase64, and what vault:stat says of a link:
+// the real handlers, on a real folder.
 
 import * as fsPromises from 'fs/promises'
 import * as os from 'os'
@@ -65,4 +66,16 @@ describe.each([
     await write('b.md', 'new', null)
     expect([await read('a.md'), await read('b.md')]).toEqual(['old', 'new'])
   })
+})
+
+it('vault:stat says that a path is a link, and not where it leads', async () => {
+  await fsPromises.mkdir(path.join(dir, 'real'))
+  await fsPromises.symlink(path.join(dir, 'real'), path.join(dir, 'link'))
+  await fsPromises.symlink(path.join(dir, 'a.md'), path.join(dir, 'link.md'))
+  const stat = (name: string) => main.handlers.get('vault:stat')!({}, dir, name)
+  expect(await stat('real')).toMatchObject({ isDirectory: true, isLink: false })
+  expect(await stat('a.md')).toMatchObject({ isDirectory: false, isLink: false })
+  expect(await stat('link')).toMatchObject({ isDirectory: true, isLink: true })
+  expect(await stat('link.md')).toMatchObject({ isDirectory: false, isLink: true, size: 3 })
+  expect(JSON.stringify(await stat('link'))).not.toContain('real')
 })

@@ -430,6 +430,16 @@ const checks = {
     await page.locator('a[href*="/settings"]').first().waitFor()
     await none('a second time')
   },
+  /** A question to Claude Code still open is ended with the app, and does not go on out of the person's plan. */
+  async question() {
+    const { app, page, log } = live
+    await app.evaluate(() => { global.__lookApp.keepsAnswering = true })
+    await page.evaluate(() => { void window.electronAPI.claudeCliChat('look', { userPrompt: 'Sum up the week', timeoutMs: 60_000 }) })
+    await until('the question asked', async () => (await app.evaluate(() => global.__lookApp.asked)).some((each) => each.startsWith('ask Claude')))
+    if (log.join('').includes('Claude ended')) fail('the question was ended before the quit')
+    await quit()
+    if (!log.join('').includes('look-app: Claude ended SIGTERM')) fail('the question goes on after the app is gone')
+  },
   async quit() {
     const typed = 'Typed just before quitting.'
     await typeIn(live.page, 'Every shape.md', ` ${typed}`)

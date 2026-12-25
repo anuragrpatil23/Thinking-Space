@@ -93,8 +93,10 @@ export function readLastFeedAiReadOrch(): FeedAiReadPassBlock | null {
   return getJsonStorageItem<FeedAiReadPassBlock | null>(STORAGE_KEYS.feedAiReadLast, null)
 }
 
-/** Articles that failed this session; not asked for again until the app restarts. */
+/** Articles that failed this session; not asked for again until the app restarts or a person asks. */
 const failedThisSession = new Set<string>()
+/** Of those, the ones a person asked for again: asked as theirs, or the useless answer from before would stand. */
+const askedAgain = new Set<string>()
 
 /** Recent articles the AI has not read (under the current prompt), newest first. */
 export function feedAiUnreadItemsBlock(feeds: RssFeedResultBlock[], now = Date.now()): Array<{ item: RssFeedItemBlock; source: string }> {
@@ -142,7 +144,7 @@ function runFeedAiReadPassOrch(
         title: item.title,
         source,
         text: plainArticleTextBlock(item.description).slice(0, ARTICLE_SUMMARY_TEXT_CHARS_BLOCK),
-      }, { provider, scope: 'feed' })
+      }, { provider, scope: 'feed', ...(askedAgain.delete(item.id) ? { priority: 'interactive' as const } : {}) })
       if (result.ok && result.value) {
         // runContract types the value from the schema (a string); finalize made it this
         const value = result.value as unknown as ArticleSummaryOutputBlock
@@ -187,9 +189,13 @@ export function runFeedAiNextOrch(
   feeds: RssFeedResultBlock[],
   preferences: RssFeedPreferencesBlock | null,
   onRead: (item: RssFeedItemBlock) => void,
-  /** Asked for by hand: try the provider again even within the wait after it was down */
+  /** Asked for by hand: what failed is tried again, and the provider too within the wait after it was down */
   force = false,
 ): Promise<FeedAiReadPassBlock | null> {
+  if (force) {
+    for (const id of failedThisSession) askedAgain.add(id)
+    failedThisSession.clear()
+  }
   if (running) return running
   if (!readFeedAiReaderBlock().on || !feedAiReadAvailableOrch() || !preferences) return Promise.resolve(null)
   const provider = feedAiReaderProviderOrch()

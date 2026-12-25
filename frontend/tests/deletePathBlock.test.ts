@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { deletePathBlock } from '../electron/src/lego_blocks/deletePathBlock'
 
@@ -67,6 +67,18 @@ describe('deleting a path in the vault', () => {
     expect(trash.item.mock.calls).toEqual([[join(dir, 'all')], [join(dir, 'mine.md')]])
     // The made-up Trash took nothing, so what is still there was not erased beside it.
     expect(existsSync(join(dir, 'all', 'of', 'it')) && readFileSync(join(dir, 'mine.md'), 'utf8')).toBe('mine')
+  })
+  it('with `recursive`, a link goes to the Trash as the link, and what it points at stays', async () => {
+    mkdirSync(join(dir, 'real'))
+    writeFileSync(join(dir, 'real', 'mine.md'), 'mine')
+    mkdirSync(join(dir, 'trash'))
+    symlinkSync(join(dir, 'real'), join(dir, 'link'))
+    symlinkSync(join(dir, 'real', 'mine.md'), join(dir, 'link.md'))
+    trash.item.mockImplementation(async full => { renameSync(full, join(dir, 'trash', basename(full))) })
+    await deletePathBlock(join(dir, 'link'), true)
+    await deletePathBlock(join(dir, 'link.md'), true)
+    for (const name of ['link', 'link.md']) expect(lstatSync(join(dir, 'trash', name)).isSymbolicLink()).toBe(true)
+    expect(readFileSync(join(dir, 'real', 'mine.md'), 'utf8')).toBe('mine')
   })
   it('leaves it where it is when there is no Trash, and says so', async () => {
     trash.item.mockRejectedValue(new Error('no trash on this volume'))

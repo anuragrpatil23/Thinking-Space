@@ -21,7 +21,11 @@ import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
  */
 // memo: Home redraws on every address change (useNavigate), and each redraw of this tile animated
 // every bar of its chart again. With a stable onOpen it is skipped.
-export default memo(function AiActivityHomeTileBlock({ onOpen }: { onOpen: () => void }) {
+export default memo(function AiActivityHomeTileBlock({ onOpen, isHalf = false }: {
+  onOpen: () => void
+  /** Half the screen wide: the week is a small mark beside the caption, and the line says how long only. */
+  isHalf?: boolean
+}) {
   const activity = useAiActivityBlock('7d', 'me')
   const { day, month, year } = fmtDayMonthBlock(activity.endIso)
   const { hostRef, isDark } = useDarkModeClassBlock()
@@ -78,16 +82,35 @@ export default memo(function AiActivityHomeTileBlock({ onOpen }: { onOpen: () =>
       }
     }
     const total = fmtDurationMsBlock(mergedDurationMsBlock(chains))
+    if (isHalf) return `${total} today`
     return top && byProject.size > 1
       ? `${total} today · mostly ${projectLabelBlock(top)}`
       : top
         ? `${total} today · ${projectLabelBlock(top)}`
         : `${total} today`
-  }, [activity.todayChains, activity.loading])
+  }, [activity.todayChains, activity.loading, isHalf])
+
+  const bars = (
+    <span aria-hidden className={isHalf ? 'flex h-4 shrink-0 items-end gap-[3px]' : 'flex h-[52px] shrink-0 items-end gap-[5px]'}>
+      {week.map((d, i) => (
+        <span
+          key={d.date}
+          className={isHalf ? 'w-1 rounded-full' : 'w-[7px] rounded-full'}
+          style={{
+            // A stub for an empty day, so the week still reads as seven.
+            height: d.ms > 0 ? `${Math.max(isHalf ? 25 : 12, d.share * 100)}%` : isHalf ? 3 : 4,
+            background: d.top ? getProjectColor(d.top, isDark).stroke : chart.nothing,
+            // Today at full strength, the days before it stepped back.
+            opacity: i === week.length - 1 ? 1 : 0.5,
+          }}
+        />
+      ))}
+    </span>
+  )
 
   return (
     <div ref={hostRef} className="h-full">
-      <HomeTileBlock label="AI activity" onOpen={onOpen}>
+      <HomeTileBlock label="AI activity" onOpen={onOpen} accessory={isHalf ? bars : undefined}>
         <span className="mt-4 flex items-end justify-between gap-4">
           <span className="min-w-0">
             <span className="flex items-baseline gap-2 text-display leading-none tracking-[-0.03em]">
@@ -97,21 +120,7 @@ export default memo(function AiActivityHomeTileBlock({ onOpen }: { onOpen: () =>
             </span>
             <span className="mt-2.5 block truncate text-body text-muted-foreground">{line}</span>
           </span>
-          <span aria-hidden className="flex h-[52px] shrink-0 items-end gap-[5px]">
-            {week.map((d, i) => (
-              <span
-                key={d.date}
-                className="w-[7px] rounded-full"
-                style={{
-                  // A stub for an empty day, so the week still reads as seven.
-                  height: d.ms > 0 ? `${Math.max(12, d.share * 100)}%` : 4,
-                  background: d.top ? getProjectColor(d.top, isDark).stroke : chart.nothing,
-                  // Today at full strength, the days before it stepped back.
-                  opacity: i === week.length - 1 ? 1 : 0.5,
-                }}
-              />
-            ))}
-          </span>
+          {!isHalf && bars}
         </span>
       </HomeTileBlock>
     </div>

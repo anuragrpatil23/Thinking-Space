@@ -28,6 +28,8 @@ export interface VaultStat {
   mtime: number
   ctime?: number
   isDirectory?: boolean
+  /** The path itself is a link; the rest is said of what it points at. Absent where the platform does not tell. */
+  isLink?: boolean
 }
 
 // ── Interface ──

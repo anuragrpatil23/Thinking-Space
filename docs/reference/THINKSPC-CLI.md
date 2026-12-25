@@ -17,7 +17,7 @@ Wrapper defaults are token-efficient (`text` + `brief` output). Use `--full` for
 **JSON nobody asked for by name leaves out what says nothing** (`scripts/agent/leanAnswer.ts`): empty fields, the ids of the call, a note's text a second time (`raw`), what the caller has just written. `--json` before the command gives everything. `organizer.nodes.search` and `tools.*.list` say how many there are (`found`) beside the first `--limit`.
 A path may be given as the disk has it (`/Users/…/vault/notes/a.md`); one outside the vault is refused. So is a vault, a parent or a section that is not there.
 **The notes index** of `organizer.*`, `task.*`, `run.log`, `handoff.create` and `comment.add` is kept in `~/.thinking-space/cli-cache.json` with each note's time and size, so a command reads only what changed (`scripts/agent/notesIndexSnapshot.ts`). The other commands read their files and need none.
-Global output flags (`--json`, `--text`, `--brief`, `--full`) must appear before the command.
+Global output flags (`--json`, `--text`, `--brief`, `--full`) must appear before the command. `--json` may also be the last word.
 Shortcuts are supported: `search`, `claim`, `comment`, `done`, `wip`, `ready`, `blocked`, `context`.
 CLI parsing supports both `--flag value` and `--flag=value`.
 A flag the command does not have, a value it does not know and one given twice are refused before anything is done. **What was refused ends with exit code 1**, its words in the answer (`error.message`); only `invoke` ends with 0 all the same, for whoever sends it a payload reads the answer.

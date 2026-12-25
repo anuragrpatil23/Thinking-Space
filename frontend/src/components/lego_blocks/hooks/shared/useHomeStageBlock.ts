@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { fitHomeStageBlock } from '@/components/lego_blocks/units/homeStageFitBlock'
+import { fitHomeTilesBlock } from '@/components/lego_blocks/units/homeTilesFitBlock'
 
 export function scrollerOfBlock(stage: HTMLElement): HTMLElement | null {
   let at = stage.parentElement
@@ -20,6 +21,10 @@ export function useHomeStageBlock(phone: boolean, showsToday: boolean) {
   const sceneRef = useRef<HTMLDivElement | null>(null)
   const tilesRef = useRef<HTMLDivElement | null>(null)
   const todayRef = useRef<HTMLDivElement | null>(null)
+  // The one state: the first touch, before anything moves. What the second screen reads waits for it. VoiceOver and a
+  // wheel move the page without a touch: then the scroll says it.
+  const [isTouched, setTouched] = useState(false)
+  const touch = useCallback(() => setTouched(true), [])
   useEffect(() => {
     if (!phone) return
     const stage = stageRef.current
@@ -44,6 +49,13 @@ export function useHomeStageBlock(phone: boolean, showsToday: boolean) {
       const sceneH = scene.offsetHeight
       // offsetTop is layout position, untouched by the transforms in play.
       const restTop = group.offsetTop
+      const place = showsToday && fitHomeTilesBlock({ stage, tiles, sceneTall: sceneH, screenTall: stage.offsetHeight })
+      if (place) {
+        stage.style.setProperty('--d-scene', `${place.sceneTop - restTop}px`)
+        stage.style.setProperty('--d-title', `${place.titleTop - (title as HTMLElement).offsetTop}px`)
+        stage.style.setProperty('--tiles-top', `${place.tilesTop}px`)
+        return
+      }
       const landedH = sceneH + GAP_SCENE_TITLE + SMALL_TITLE_H + GAP_TITLE_TILES + tiles.offsetHeight
       // Above centre, not on it: of the height left over, about a third goes
       // above the group and the rest below, so the scene sits high and the
@@ -129,6 +141,7 @@ export function useHomeStageBlock(phone: boolean, showsToday: boolean) {
       else lastT = 0
     }
     const onScroll = () => {
+      touch()
       if (!frame) frame = requestAnimationFrame(tick)
     }
     shown = readP()
@@ -140,6 +153,6 @@ export function useHomeStageBlock(phone: boolean, showsToday: boolean) {
       if (frame) cancelAnimationFrame(frame)
       scroller?.removeEventListener('scroll', onScroll)
     }
-  }, [phone, showsToday])
-  return { stageRef, stageAreaRef, welcomeGroupRef, sceneRef, tilesRef, todayRef }
+  }, [phone, showsToday, touch])
+  return { stageRef, stageAreaRef, welcomeGroupRef, sceneRef, tilesRef, todayRef, isTouched, touch }
 }
