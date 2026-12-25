@@ -9,6 +9,11 @@
 // (22430, 40278, 41481) or while New Note opened (61444); Save pressed twice made a clash
 // over nothing (21071); a read after a change joined one from before it (80808, 81495, 1002759).
 // Also 111871 (from 111792): New Note, opened while its file was being renamed, took "there is no file" along to the new name.
+// 1004866 (from 1002001): a new note's first save was not told to another page open at its name.
+// Known and left, both only in a longer run (FROM=1050001 WALKS=1100):
+// - 1050795: iCloud puts another text in the file between the last look at a joined note and the settling of the version.
+//   To close it the phone's shell has to compare the file with that text in the step that settles (VaultVersions.settle).
+// - 1051094: a table being renamed says "changed on disk" of its own save. Nothing is lost, and the person can choose.
 //
 // See docs/contracts/DURABILITY.md.
 
