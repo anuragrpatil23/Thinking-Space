@@ -59,6 +59,13 @@ export async function readTabLocalAiOrch(): Promise<TabLocalAiBlock> {
   }
 }
 
+/** Nothing is not an answer: a tab would show it, or save it, as one. */
+function answerOrThrow(content: string): string {
+  const answer = content.trim()
+  if (!answer) throw new Error('The AI gave no answer. Try again.')
+  return answer
+}
+
 /**
  * Ask the AI the person has set up in Settings and get its answer as text.
  * Throws a plain sentence when no AI is set up.
@@ -77,7 +84,7 @@ export async function askTabAiOrch(prompt: string, options: { tab?: string; inst
     const { sendChatWithTelemetryOrch } = await import('@/services/orchestrators/chatOrch')
     // Sent to the saved address. It is checked again as it goes out: it can have changed since.
     const { response } = await sendChatWithTelemetryOrch('opensource-ai', messages, { model: local.model, opensourceAi: { think: false, onlyThisComputer: true } }, telemetry)
-    return response.content.trim()
+    return answerOrThrow(response.content)
   }
   const [{ resolveAiSelectionOrch }, { sendChatWithTelemetryOrch }] = await Promise.all([
     import('@/services/orchestrators/aiSettingsOrch'),
@@ -86,7 +93,7 @@ export async function askTabAiOrch(prompt: string, options: { tab?: string; inst
   const selection = await resolveAiSelectionOrch()
   if (!selection) throw new Error('No AI is set up yet. Add one in Settings, under AI.')
   const { response } = await sendChatWithTelemetryOrch(selection.provider, messages, { model: selection.model }, telemetry)
-  return response.content.trim()
+  return answerOrThrow(response.content)
 }
 
 // ── the web ──

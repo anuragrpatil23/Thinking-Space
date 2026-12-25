@@ -1,6 +1,5 @@
 import { defineContractBlock, type ContractOutput } from '../promptContractBlock'
 import { s } from '../schemaBlock'
-import { humanDurationMin1Block } from '@/services/lego_blocks/units/localDateBlock'
 
 // Stage 2 of the local two-stage range-summary pipeline: given pre-clustered
 // arcs (from rangeLabelContract + deterministic clustering), narrate each
@@ -133,7 +132,7 @@ function buildUserPromptBlock(input: RangeNarrateContractInput): string {
       .slice()
       .sort((a, b) => b.durationMs - a.durationMs)
       .forEach((c, j) => {
-        parts.push(`  ${j + 1}. ${c.title} (${c.date}, ${humanDurationMin1Block(c.durationMs)})`)
+        parts.push(`  ${j + 1}. ${c.title}`)
         if (c.summary?.trim()) {
           for (const line of c.summary.trim().split('\n')) parts.push(`     ${line}`)
         }

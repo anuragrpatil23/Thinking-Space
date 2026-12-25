@@ -94,7 +94,8 @@ export function rssTopicsUnsortedBlock(state: RssTopicsDayBlock, items: RssFeedI
   return items.filter(item => !placed.has(item.id))
 }
 
-const nameKeyBlock = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+/** Letters and digits of any script: with a to z alone every Chinese or Russian name was the same, empty one. */
+const nameKeyBlock = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()
 
 /** Put a batch's answers into the day's topics: same name (any case), same topic. */
 export function mergeRssTopicsBlock(state: RssTopicsDayBlock, batch: RssFeedItemBlock[], answers: FeedTopicsOutputBlock): RssTopicsDayBlock {
@@ -389,7 +390,7 @@ export function rssOutsideCountsBlock(state: RssTopicsDayBlock): { byTheme: Map<
  * feeds, with the same headline or one trimmed differently at the end.
  */
 export function rssHeadlineKeyBlock(title: string): string {
-  return title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60)
+  return nameKeyBlock(title).slice(0, 60)
 }
 
 /** Articles with copies of one headline folded together: the latest of each, and how many there were; newest first. */

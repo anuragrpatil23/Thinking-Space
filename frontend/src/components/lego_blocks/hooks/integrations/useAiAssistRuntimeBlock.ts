@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AiProvider } from '@/services/orchestrators/chatOrch'
 import { runAiAssistOrch, type AiAssistAction, type RunAiAssistResult } from '@/services/orchestrators/aiAssistOrch'
 import { resolveAiSelectionOrch } from '@/services/orchestrators/aiSettingsOrch'
@@ -212,7 +212,13 @@ export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions)
   const [assistRunningAction, setAssistRunningAction] = useState<AiAssistAction | null>(null)
   const [assistError, setAssistError] = useState<string | null>(null)
   const [assistResultPill, setAssistResultPill] = useState<AiAssistResultPill | null>(null)
-  const [assistSuggestion, setAssistSuggestion] = useState<RunAiAssistResult | null>(null)
+  const [assistSuggestion, showAssistSuggestion] = useState<RunAiAssistResult | null>(null)
+  /** The same, at once: whoever waited for the answer applies that one, not the one there was when they asked. */
+  const suggestionRef = useRef<RunAiAssistResult | null>(null)
+  const setAssistSuggestion = useCallback((next: RunAiAssistResult | null) => {
+    suggestionRef.current = next
+    showAssistSuggestion(next)
+  }, [])
 
   const runAssistAction = useCallback(async (action: AiAssistAction, content: string, customPrompt?: string) => {
     if (assistRunningAction) return null
@@ -269,27 +275,28 @@ export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions)
     } finally {
       setAssistRunningAction(null)
     }
-  }, [assistRunningAction, options.scope, options.useCase, rememberPrompt, syncSelection, thinkEnabled])
+  }, [assistRunningAction, options.scope, options.useCase, rememberPrompt, setAssistSuggestion, syncSelection, thinkEnabled])
 
   const applyAssistSuggestion = useCallback((onApply: (nextContent: string) => void, overrideContent?: string): boolean => {
-    if (!assistSuggestion) return false
-    onApply(overrideContent ?? assistSuggestion.suggestedContent)
+    const suggestion = suggestionRef.current
+    if (!suggestion) return false
+    onApply(overrideContent ?? suggestion.suggestedContent)
     setAssistSuggestion(null)
     setAssistError(null)
     setAssistResultPill({ tone: 'success', text: 'Applied inline' })
     return true
-  }, [assistSuggestion])
+  }, [setAssistSuggestion])
 
   const dismissAssistSuggestion = useCallback(() => {
     setAssistSuggestion(null)
-  }, [])
+  }, [setAssistSuggestion])
 
   const clearAssistState = useCallback(() => {
     setAssistError(null)
     setAssistSuggestion(null)
     setAssistRunningAction(null)
     setAssistResultPill(null)
-  }, [])
+  }, [setAssistSuggestion])
 
   useEffect(() => {
     if (!assistResultPill) return

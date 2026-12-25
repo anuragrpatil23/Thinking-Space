@@ -152,7 +152,7 @@ export interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock, Sys
   claudeCliChat?(
     requestId: string,
     request: { model: string; system: string; userPrompt: string; timeoutMs: number },
-  ): Promise<{ ok: boolean; content?: string; error?: string; latencyMs?: number }>
+  ): Promise<{ ok: boolean; content?: string; error?: string; httpStatus?: number; isAboutQuestion?: boolean; latencyMs?: number }>
   claudeCliCancel?(requestId: string): Promise<void>
   claudeCliProbe?(): Promise<{ available: boolean; version: string | null }>
   read(vaultRoot: string, relPath: string): Promise<string>

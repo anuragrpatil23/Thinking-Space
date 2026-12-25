@@ -246,4 +246,14 @@ describe('ensureRangeSummaryOrch — by itself, once', () => {
     expect(await ensureRangeSummaryOrch(input(makeChains(13)))).toMatchObject({ provider: 'local-two-stage', isStale: true })
     expect(stored).toMatchObject({ provider: 'local-two-stage' })
   })
+
+  it('does not put its own in place of one a person had written meanwhile', async () => {
+    vi.setSystemTime(END + 30 * 60_000)
+    runContract.mockImplementation(async (contract: { id: string }, contractInput: LabelInput) => {
+      if (contract.id !== 'range-summary-label') { stored = { provider: 'claude-cli', summary: 'As the person asked' }; return NARRATE_REPLY }
+      return { ok: true, value: { themes: THEMES, assignments: Object.fromEntries(contractInput.chains.map((c, n) => [c.shortKey, (n % 3) + 1])) } }
+    })
+    expect(await byItself()).toMatchObject({ summary: 'As the person asked' })
+    expect(putProjectRangeSummaryBlock).not.toHaveBeenCalled()
+  })
 })

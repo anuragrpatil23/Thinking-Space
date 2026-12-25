@@ -59,6 +59,17 @@ it('knows an AI that is away from a question it cannot answer', async () => {
   expect(await kindOf(Object.assign(new Error('400 prompt is too long'), { status: 400 }))).toEqual(['http-error', false])
 })
 
+it('goes on after a story Claude declines, and stops at a limit of Claude Code', async () => {
+  const says = async (answer: object) => {
+    vi.stubGlobal('window', Object.assign(window, { electronAPI: { claudeCliProbe: async () => ({ available: true, version: '2' }), claudeCliChat: async () => ({ ok: false, ...answer }) } }))
+    const result = await runContract(words as never, `q${Math.random()}` as never, { provider: 'claude-cli' })
+    return result.ok ? null : isAiAwayBlock(result.error)
+  }
+  expect(await says({ error: 'can’t help with this', isAboutQuestion: true })).toBe(false)
+  expect(await says({ error: 'Request rejected (429)', httpStatus: 429 })).toBe(true)
+  expect(await says({ error: 'not-logged-in' })).toBe(true)
+})
+
 it('a question that is stopped is stopped at Claude too, and is not a failure', async () => {
   const stop = new AbortController()
   let sent: AbortSignal | undefined
