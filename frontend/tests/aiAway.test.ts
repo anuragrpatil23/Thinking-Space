@@ -100,3 +100,35 @@ it('Claude Code stopped by the person, or by its time limit, is said as that', a
   end({ ok: false, error: 'timeout after 60000ms' })
   await expect(slow).rejects.toMatchObject({ name: 'TimeoutError' })
 })
+
+it('what Claude said before it declined is not its answer', async () => {
+  create.mockResolvedValueOnce({ content: [{ type: 'text', text: 'The first half of' }], stop_reason: 'refusal', model: 'claude' })
+  const result = await runContract(words as never, 'declined' as never, { provider: 'anthropic' })
+  expect(result.ok ? result.value : [result.error.kind, isAiAwayBlock(result.error)]).toEqual(['empty-content', false])
+})
+
+it('stories a failed batch set aside are sorted when a person asks again', async () => {
+  const day = '2026-01-06'
+  const vault = createMemoryVaultFsBlock()
+  setVaultFSInstance(vault.fs)
+  const kept = () => JSON.parse(vault.files.get(`.thinking-space/rss-topics/${day}.json`) ?? '{}')
+  const run = () => topics.runRssTopicSortPassOrch([story('tide')], anthropicProvider.id, () => {}, day)
+  // Half an answer, which would come back from what is remembered as useless
+  create.mockResolvedValue({ ...said('Tides: 1'), stop_reason: 'max_tokens' })
+  await run()
+  expect(kept().skipped).toEqual(['tide'])
+  await run()
+  expect(create).toHaveBeenCalledTimes(1)
+  await topics.askRssTopicsAgainOrch(day)
+  expect(kept().skipped).toEqual([])
+  await run()
+  expect(create).toHaveBeenCalledTimes(2)
+})
+
+it('gives Claude Code the time the asker allows, and a minute when none is said', async () => {
+  const chat = vi.fn(async (_id: string, _ask: { timeoutMs: number }) => ({ ok: true, content: 'Read.' }))
+  vi.stubGlobal('window', Object.assign(window, { electronAPI: { claudeCliProbe: async () => ({ available: true, version: '2' }), claudeCliChat: chat } }))
+  await runContract(words as never, 'a whole call' as never, { provider: 'claude-cli', timeoutMs: 600_000 })
+  await runContract(words as never, 'a title' as never, { provider: 'claude-cli' })
+  expect(chat.mock.calls.map(([, ask]) => ask.timeoutMs)).toEqual([600_000, 60_000])
+})

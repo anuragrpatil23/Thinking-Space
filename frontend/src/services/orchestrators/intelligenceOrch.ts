@@ -360,6 +360,7 @@ function buildContractRequest<TInput, TOutputSchema extends SchemaNode>(
     requestId: crypto.randomUUID(),
     jobId: contract.id,
     onlyThisComputer: options.onlyThisComputer === true,
+    timeoutMs: options.timeoutMs,
   }
 }
 
