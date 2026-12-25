@@ -178,13 +178,7 @@ export default function EditorAiPanelBlock({ text, onTextChange, assist, review,
         loading={aiSelectionLoading}
         disabled={disabled || review.render !== null}
         onRun={(action) => { void runAssistAction(action, text) }}
-        onRunCustomPrompt={(prompt) => {
-          void (async () => {
-            const result = await runAssistAction('custom', text, prompt)
-            if (!result || !result.changed) return
-            applyAssistSuggestion(onTextChange)
-          })()
-        }}
+        onRunCustomPrompt={(prompt) => { void runAssistAction('custom', text, prompt) }}
         promptHistory={customPromptHistory}
         statusPill={assistResultPill}
         helperText={helperText}
@@ -194,6 +188,7 @@ export default function EditorAiPanelBlock({ text, onTextChange, assist, review,
       {assistSuggestion && (
         <AiAssistReviewBlock
           suggestion={assistSuggestion}
+          isOutdated={text !== assistSuggestion.originalContent}
           onStartInlineApply={(changed) => {
             dismissAssistSuggestion()
             review.start(assistSuggestion.originalContent, changed ?? assistSuggestion.suggestedContent)

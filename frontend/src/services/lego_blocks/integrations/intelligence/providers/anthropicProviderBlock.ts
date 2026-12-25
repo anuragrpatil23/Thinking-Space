@@ -27,7 +27,7 @@ const STRUCTURED_OUTPUT_TOOL_NAME = '__intelligence_structured_output'
 
 type AnthropicClient = {
   messages: {
-    create: (args: Record<string, unknown>) => Promise<{
+    create: (args: Record<string, unknown>, options: { signal: AbortSignal }) => Promise<{
       content: Array<
         | { type: 'text'; text: string }
         | { type: 'thinking'; thinking: string }
@@ -59,6 +59,7 @@ function normalizeFinishReason(stopReason: string | null | undefined): Intellige
     case 'tool_use':
       return 'tool_calls'
     case 'max_tokens':
+    case 'model_context_window_exceeded':
       return 'length'
     default:
       return 'stop'
@@ -114,15 +115,14 @@ export class AnthropicProviderBlock implements IntelligenceProvider {
     // not on by default. If the caller wants thinking, they can set an
     // explicit `thinking` option via a future extension.
 
-    // Abort propagation: Anthropic SDK doesn't expose AbortSignal on messages.create
-    // for every version — wrap in a race against the signal.
-    const request$ = client.messages.create(args)
-    const abort$ = new Promise<never>((_resolve, reject) => {
-      if (signal.aborted) return reject(new DOMException('aborted', 'AbortError'))
-      signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true })
-    })
     const started = performance.now()
-    const response = await Promise.race([request$, abort$])
+    // With the signal, or a question that was stopped goes on being answered, and paid for.
+    const response = await client.messages.create(args, { signal }).catch((err: unknown) => {
+      // Why it was stopped (the person, or the time limit), which the library's own error does not say.
+      signal.throwIfAborted()
+      const status = (err as { status?: unknown } | null)?.status
+      throw typeof status === 'number' ? Object.assign(err as Error, { httpStatus: status }) : err
+    })
     const latencyMs = performance.now() - started
 
     const textParts: string[] = []

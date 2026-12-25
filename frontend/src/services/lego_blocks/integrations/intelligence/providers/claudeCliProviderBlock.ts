@@ -109,6 +109,7 @@ export class ClaudeCliProviderBlock implements IntelligenceProvider {
     // for the digest/title-shaped inputs this provider is designed for.
     const timeoutMs = 60_000
 
+    signal.throwIfAborted()
     signal.addEventListener('abort', () => {
       if (typeof api.claudeCliCancel === 'function') void api.claudeCliCancel(requestId)
     }, { once: true })
@@ -122,6 +123,9 @@ export class ClaudeCliProviderBlock implements IntelligenceProvider {
     })
     const latencyMs = result.latencyMs ?? (performance.now() - started)
     if (!result.ok || typeof result.content !== 'string') {
+      // Stopped by the person, or by a time limit: not a fault of Claude Code
+      signal.throwIfAborted()
+      if (result.error?.startsWith('timeout')) throw new DOMException(result.error, 'TimeoutError')
       throw new Error(`claude-cli: ${result.error ?? 'unknown error'}`)
     }
 

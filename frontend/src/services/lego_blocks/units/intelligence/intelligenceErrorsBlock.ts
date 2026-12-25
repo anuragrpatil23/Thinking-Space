@@ -31,6 +31,25 @@ export interface IntelligenceError {
   details?: Record<string, unknown>
 }
 
+/** Out of money, a key refused, a limit reached, nobody there, too much asked of it. A plain 500 can be the question's own fault. */
+const AWAY_STATUS = new Set([401, 402, 403, 404, 408, 429, 502, 503, 504, 529])
+
+/** The AI itself is away, so any other question would fail the same way: stop, set nothing aside, ask again later. */
+export function isAiAwayBlock(error: IntelligenceError): boolean {
+  switch (error.kind) {
+    case 'no-provider-configured':
+    case 'no-model-available':
+    case 'provider-unreachable':
+      return true
+    case 'http-error':
+      return AWAY_STATUS.has(error.httpStatus ?? 0)
+    case 'engine-crashed':
+      return error.details?.poison !== true
+    default:
+      return false
+  }
+}
+
 export function makeIntelligenceErrorBlock(
   kind: IntelligenceErrorKind,
   message: string,

@@ -118,6 +118,14 @@ describe('ensureRangeSummaryOrch — local two-stage stage-1 batching', () => {
     expect(labelCalls).toHaveLength(1)
   })
 
+  it('is written anew when a person asks for that, whoever writes it', async () => {
+    installLabeler()
+    await ensureRangeSummaryOrch(input(makeChains(12)))
+    await ensureRangeSummaryOrch({ ...input(makeChains(12)), providerOverride: 'claude-cli' })
+    // Labels, the summary, and the summary by Claude: none of them the answer remembered from last time
+    expect(runContract.mock.calls.map(call => (call[2] as { refresh?: boolean } | undefined)?.refresh)).toEqual([true, true, true])
+  })
+
   it('narrates past the old ~34-chain cliff by batching stage 1', async () => {
     installLabeler()
     const result = await ensureRangeSummaryOrch(input(makeChains(50)))

@@ -147,6 +147,8 @@ async function scheduleSessionCleanupBlock(sessionId: string): Promise<void> {
 interface ParsedClaudeResultBlock {
   content: string;
   sessionId: string | null;
+  /** Claude Code says its words are a problem (a limit reached, no network, not logged in), not an answer. */
+  isError: boolean;
 }
 
 /** Parse `claude -p --output-format json` stdout. The CLI returns a single
@@ -155,7 +157,7 @@ interface ParsedClaudeResultBlock {
  *  so an unexpected CLI version doesn't break the summarizer path. */
 function parseClaudeJsonOutputBlock(stdout: string): ParsedClaudeResultBlock {
   const trimmed = stdout.trim();
-  if (!trimmed) return { content: '', sessionId: null };
+  if (!trimmed) return { content: '', sessionId: null, isError: false };
   try {
     const obj = JSON.parse(trimmed) as {
       result?: unknown;
@@ -164,9 +166,9 @@ function parseClaudeJsonOutputBlock(stdout: string): ParsedClaudeResultBlock {
     };
     const content = typeof obj.result === 'string' ? obj.result : '';
     const sessionId = typeof obj.session_id === 'string' ? obj.session_id : null;
-    return { content, sessionId };
+    return { content, sessionId, isError: obj.is_error === true };
   } catch {
-    return { content: trimmed, sessionId: null };
+    return { content: trimmed, sessionId: null, isError: false };
   }
 }
 
@@ -215,7 +217,9 @@ export async function invokeClaudeCliChatBlock(
       child.end();
     }, request.timeoutMs);
 
-    proc.stdout?.on('data', (d: Buffer) => { stdout += d.toString(); });
+    // A letter of several bytes can arrive in two pieces
+    proc.stdout?.setEncoding?.('utf8');
+    proc.stdout?.on('data', (d: Buffer | string) => { stdout += d.toString(); });
     proc.stderr?.on('data', (d: Buffer) => { stderr += d.toString(); });
 
     proc.on('error', (err: Error) => {
@@ -237,14 +241,6 @@ export async function invokeClaudeCliChatBlock(
         return;
       }
       const trimmed = stdout.trim();
-      // `claude -p` prints "Not logged in" (and similar auth errors) on
-      // stdout with exit 0 — the process didn't fail, but the payload is
-      // an error message. Detect and surface as an error so callers can
-      // fall through instead of returning the raw string as content.
-      if (/^Not logged in/i.test(trimmed) || /Please run \/login/i.test(trimmed)) {
-        resolve({ ok: false, error: 'not-logged-in', latencyMs });
-        return;
-      }
       if (code !== 0 && !trimmed) {
         resolve({ ok: false, error: stderr.trim() || `exit ${code}`, latencyMs });
         return;
@@ -254,6 +250,17 @@ export async function invokeClaudeCliChatBlock(
       // (the caller only cares about the response text). The retry inside
       // scheduleSessionCleanupBlock covers the SessionEnd-hook race.
       if (parsed.sessionId) void scheduleSessionCleanupBlock(parsed.sessionId);
+      // The words of a problem come where the answer would, and some versions end with 0 all the same.
+      // Given on as an answer they were kept as the summary of a session or a week.
+      const isError = parsed.isError || code !== 0;
+      if (/^Not logged in/i.test(parsed.content) || (isError && /Please run \/login/i.test(parsed.content))) {
+        resolve({ ok: false, error: 'not-logged-in', latencyMs });
+        return;
+      }
+      if (isError) {
+        resolve({ ok: false, error: parsed.content.trim() || stderr.trim() || `exit ${code}`, latencyMs });
+        return;
+      }
       resolve({ ok: true, content: parsed.content, latencyMs });
     });
 

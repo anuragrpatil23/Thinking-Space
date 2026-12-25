@@ -198,6 +198,12 @@ describe('a multi-session chain composes', () => {
     expect(result?.digest.stitched).toBe(true)
   })
 
+  it('is composed anew when a person asks for that', async () => {
+    const two = chain([seed({ sessionId: 's1' }), seed({ sessionId: 's2' })])
+    await ensureChainDigestOrch(two, { refresh: true })
+    expect(runContract.mock.lastCall![2]).toMatchObject({ refresh: true })
+  })
+
   it('degrades to a labelled concatenation when the stitch fails', async () => {
     const a = seed({ sessionId: 's1', title: 'A', summary: '1. First.' })
     const b = seed({
