@@ -22,6 +22,8 @@ describe('links after a move', () => {
 
   it('keeps the bar of a table cell, which is written \\|', () => {
     expect(after('| [[notes/old/plan\\|the plan]] | ![[notes/old/pic.png\\|200]] |')).toBe('| [[archive/new/plan\\|the plan]] | ![[archive/new/pic.png\\|200]] |')
+    // A bare name stays one: it leads to the note wherever that is
+    expect(after('| [[plan\\|x]] |')).toBe('| [[plan\\|x]] |')
   })
 
   it('writes a % of the new name so that the link can be read', () => {

@@ -142,7 +142,8 @@ function splitTargetAndAlias(rawInner: string): { target: string; alias: string 
   if (pipeIdx < 0) {
     return { target: rawInner.trim(), alias: null }
   }
-  const target = rawInner.slice(0, pipeIdx).trim()
+  // In a table the bar is written \|: that \ is no part of the name, nor a folder's slash.
+  const target = rawInner.slice(0, pipeIdx).replace(/\\$/, '').trim()
   const alias = rawInner.slice(pipeIdx + 1).trim()
   return { target, alias: alias || null }
 }
