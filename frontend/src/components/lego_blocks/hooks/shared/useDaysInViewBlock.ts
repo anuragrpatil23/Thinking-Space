@@ -24,8 +24,10 @@ const scrollerOf = (element: HTMLElement): HTMLElement =>
 
 const partsIn = (element: HTMLElement): HTMLElement[] => [...element.querySelectorAll<HTMLElement>('[data-day-part]')]
 
-/** `drawn`: the days whose elements are there, in their order. */
-export function useDaysInViewBlock(drawn: readonly string[]): DaysInViewBlock {
+/** `drawn`: the days whose elements are there, in their order. `isWhole`: no older one is still to be drawn. */
+export function useDaysInViewBlock(drawn: readonly string[], isWhole = true): DaysInViewBlock {
+  const whole = useRef(isWhole)
+  whole.current = isWhole
   const holder = useRef<HTMLElement | null>(null)
   const shown = useRef<string | null>(null)
   /** Gone to and not there yet; and the last one gone to, which near the end of the list cannot reach the top. */
@@ -44,8 +46,13 @@ export function useDaysInViewBlock(drawn: readonly string[]): DaysInViewBlock {
     const asked = pending.current
     if (!asked || !holder.current) return
     // Drawn from the newest on: once an older one is there and this one is not, there is nothing on it.
-    const part = partsIn(holder.current).find(element => element.dataset.dayPart! <= asked)
-    if (!part) return
+    // With everything drawn and none as old, the oldest there is.
+    const parts = partsIn(holder.current)
+    const part = parts.find(element => element.dataset.dayPart! <= asked) ?? (whole.current ? parts[parts.length - 1] : undefined)
+    if (!part) {
+      if (whole.current) pending.current = null
+      return
+    }
     const day = part.dataset.dayPart!
     pending.current = null
     goneTo.current = day

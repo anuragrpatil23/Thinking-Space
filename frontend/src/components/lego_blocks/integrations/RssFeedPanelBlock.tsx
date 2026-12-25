@@ -63,8 +63,8 @@ interface RssFeedPanelBlockProps {
   day?: string | null
   /** Every day under one another in place of `day`, where the panel stands as a list; cards keep to `day`. */
   allDays?: boolean
-  /** With `allDays`: the days, for the page's title, whenever they change. It stays the same function. */
-  onDays?: (days: RssPanelDaysBlock | null) => void
+  /** With `allDays`: the days, for the page's title, whenever they change; and whether the panel stands as a list, which alone can show all. It stays the same function. */
+  onDays?: (days: RssPanelDaysBlock | null, isList: boolean) => void
   /**
    * An article opened from elsewhere (the Overview's topics). The list
    * groups by theme, opens its day and its group, marks it, and scrolls to it.
@@ -118,7 +118,7 @@ export default function RssFeedPanelBlock({
   const { unreadOnly, byTheme, feeds, inboxFeeds, filteredInboxFeeds, columnSources, chosenSources, dayInbox, dayTotals, listed } = list
   const folds = useRssPanelFoldsBlock(dayInbox, list.reached.later)
   const { foldedSources, toggleSourceFolded, foldedDays, toggleDayFolded, anythingExpanded, toggleExpandAll } = folds
-  const ofDays = useRssPanelDaysBlock({ isAll: allDays && day === null, list, folds, onDays })
+  const ofDays = useRssPanelDaysBlock({ isList: view.viewMode === 'compact', isAll: allDays && day === null, list, folds, onDays })
 
   const { picks: pendingDeleteIds, toggle: togglePick } = useRssRemovalPicksBlock(removal, listed)
   const confirmRemoval = () => {
