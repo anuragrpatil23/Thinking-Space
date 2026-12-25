@@ -112,4 +112,14 @@ describe('session digest · replacement rule', () => {
     // Without it the answer remembered from last time comes back, the one the person did not want
     expect(runContract.mock.lastCall![2]).toMatchObject({ refresh: true })
   })
+
+  it('keeps one that was written while its own was on the way', async () => {
+    const { ensureSessionDigestOrch } = await import('@/services/orchestrators/aiActivitySessionDigestOrch')
+    const s = session()
+    runContract.mockImplementationOnce(async () => {
+      stored.set(`MountSinaiGit/${s.sessionId}`, { sessionId: s.sessionId!, projectId: 'MountSinaiGit', title: 'As the person asked', summary: '', inputHash: 'h', generator: 'claude', undertaking: [] } as unknown as ProjectSessionDigest)
+      return { ok: true, value: { title: 'By itself', summary: '' }, providerId: 'openai-compat', meta: {} }
+    })
+    expect((await ensureSessionDigestOrch(s))?.digest.title).toBe('As the person asked')
+  })
 })

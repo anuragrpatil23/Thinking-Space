@@ -215,23 +215,7 @@ export async function ensureSessionDigestOrch(
   // on. A sitting that never settled has nothing to send and keeps the
   // mechanical sentence instead of buying a confabulated theme.
   const reading = isReadingSource(session.source)
-  // One digest at a time: each reads its sitting and runs a model, and a table of rows asking at once on
-  // startup queued them all together and ran the app out of memory (2026-12-04).
-  const ran = await oneDigestAtATime(async () => {
-    if (reading) {
-      const prepared = await prepareReadingDigestInputOrch(session)
-      if (!prepared) return null
-    } else {
-      await prepareSessionDigestInputBlock(session)
-    }
-    const contract = reading ? readingDigestContract : sessionDigestContract
-    return runContract<ParsedSession, typeof sessionDigestContract.outputSchema>(
-      contract as typeof sessionDigestContract,
-      session,
-      // Made again means asked again: the remembered answer is the one the person does not want.
-      { scope: 'ai_activity', refresh: options.refresh },
-    )
-  })
+  const ran = await askForDigest(session, reading, options.refresh)
   if (ran === null) {
     return kept ?? { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
   }
@@ -239,6 +223,12 @@ export async function ensureSessionDigestOrch(
   if (!result.ok || !result.value) {
     return kept
       ?? { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
+  }
+
+  if (!options.refresh) {
+    // Written meanwhile, on another device or because a person asked: only a person replaces that.
+    const meanwhile = await getProjectSessionDigestBlock(parts.projectId, parts.sessionId)
+    if (meanwhile) return { digest: meanwhile, isAi: true, stale: meanwhile.inputHash !== nextHash }
   }
 
   const output = result.value as unknown as SessionDigestOutput
@@ -277,6 +267,27 @@ export async function ensureSessionDigestOrch(
 }
 
 // ── Internals ──────────────────────────────────────────────────────────
+
+/** What the model makes of a sitting; null when there is nothing to show it. */
+function askForDigest(session: ParsedSession, reading: boolean, refresh: boolean | undefined) {
+  // One digest at a time: each reads its sitting and runs a model, and a table of rows asking at once on
+  // startup queued them all together and ran the app out of memory (2026-12-04).
+  return oneDigestAtATime(async () => {
+    if (reading) {
+      const prepared = await prepareReadingDigestInputOrch(session)
+      if (!prepared) return null
+    } else {
+      await prepareSessionDigestInputBlock(session)
+    }
+    const contract = reading ? readingDigestContract : sessionDigestContract
+    return runContract<ParsedSession, typeof sessionDigestContract.outputSchema>(
+      contract as typeof sessionDigestContract,
+      session,
+      // Made again means asked again: the remembered answer is the one the person does not want.
+      { scope: 'ai_activity', refresh },
+    )
+  })
+}
 
 interface SessionStorageParts {
   projectId: string

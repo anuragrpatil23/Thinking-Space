@@ -200,6 +200,11 @@ export async function ensureRangeSummaryOrch(
     const before = await getProjectRangeSummaryBlock(input.projectId, input.rangeStartDate, input.rangeEndDate)
     if (before && rangeSummaryTierRankBlock(before.provider) >= MODEL_TIER_RANK) return { ...before, isStale: true }
   }
+  if (!input.refresh) {
+    // Written meanwhile, on another device or because a person asked: only a person replaces that.
+    const meanwhile = await getProjectRangeSummaryBlock(input.projectId, input.rangeStartDate, input.rangeEndDate)
+    if (meanwhile && rangeSummaryTierRankBlock(meanwhile.provider) >= MODEL_TIER_RANK) return meanwhile
+  }
   const persisted: ProjectRangeSummary = {
     ...generated,
     inputHash,
