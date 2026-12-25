@@ -22,9 +22,9 @@ it.each([SPRING, AUTUMN])('the day strip draws 2pm to 4pm between 2pm and 4pm on
   const chain = { ...session(at(day, 14), at(day, 16)), msgCount: 2, sessions: [{}] } as unknown as ActivityChain
   render(<AiActivityDayTimelineBlock dateIso={day} chains={[chain]} touchIsos={[at(day, 15)]} />)
   const pill = screen.getByRole('button', { name: /Garden/ })
-  // 32 pixels an hour where nothing has a width.
-  expect([pill.style.left, pill.style.width]).toEqual([`${14 * 32}px`, `${2 * 32}px`])
-  expect(screen.getByTitle(/You approved/).style.left).toBe(`${15 * 32 - 1}px`)
+  // 28 pixels an hour where nothing has a width.
+  expect([pill.style.left, pill.style.width]).toEqual([`${14 * 28}px`, `${2 * 28}px`])
+  expect(screen.getByTitle(/You approved/).style.left).toBe(`${15 * 28 - 1}px`)
 })
 
 it.each([SPRING, AUTUMN])('the time-of-day chart draws 2pm to midnight up to the end of the row on %s', day => {
