@@ -71,6 +71,18 @@ it('a picture that gets another name keeps its place in the notes, however they 
   expect(text('deep/b.md')).toBe('![[ship.png]]\n')
 })
 
+it("Obsidian's canvas shows a renamed note still, and keeps the rest as it was written", async () => {
+  const canvas = (file: string, link: string) => `{\n\t"nodes":[\n\t\t{"id":"1","type":"file","file":"${file}","x":0,"y":0},\n\t\t{"id":"2","type":"text","text":"\u00c9t\u00e9\\n[[${link}]] \\"so\\"","x":9}\n\t],\n\t"edges":[]\n}`
+  vault.files.set('Board.canvas', canvas('notes/old/plan.md', 'notes/old/plan'))
+  vault.files.set('Empty.canvas', '')
+  await replaceVaultAssetIndex(['Board.canvas', 'Empty.canvas'].map(path => ({ path, size: 1, mtime: 1 })))
+  await replaceVaultFileIndex(['a.md', 'notes/old/plan.md'].map(path => ({ path, size: 1, mtime: 1 })))
+  await rewriteMovedPathReferencesOrch('notes/old', 'notes/new')
+  expect(text('Board.canvas')).toBe(canvas('notes/new/plan.md', 'notes/new/plan'))
+  expect(text('Empty.canvas')).toBe('')
+  expect(told).toEqual([])
+})
+
 it("a note's card on Home follows it, and the other cards stay as they are", async () => {
   const board = '.thinking-space/home-canvas.json'
   const card = (id: string, filePath: string) => ({ id, type: 'note', x: 1, y: 2, w: 200, h: 200, locked: true, filePath })

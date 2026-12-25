@@ -6,12 +6,14 @@ import {
   updateLinkSourcePaths,
   updateLinkTargets,
 } from '@/services/lego_blocks/integrations/dbBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { rewriteMovedPathsInMarkdownBlock } from '@/services/lego_blocks/integrations/movedPathLinksBlock'
 import { moveNotesOnHomeBoardBlock } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
 import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { setCachedFilePaths } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
+import { moveOnCanvasBlock } from '@/services/lego_blocks/units/canvasFileLinksBlock'
 import { leafLinkPathBlock, normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
 import {
   forgetMoveBlock,
@@ -111,6 +113,17 @@ async function readWhereItIs(fs: VaultFS, path: string, id: string): Promise<{ p
   }
 }
 
+/** Obsidian's canvases that show what moved follow it. Not from the phone, as the board on Home: iCloud may have yet to bring them. */
+async function moveOnCanvases(fs: VaultFS, from: string, to: string, before: (path: string) => string): Promise<void> {
+  if (fs.readAside) return
+  const canvases = (await getVaultAssetIndexRecords()).map(file => before(afterLastMoves(file.path))).filter(path => /\.canvas$/i.test(path))
+  if (canvases.length === 0) return
+  const notes = (await getVaultFileIndexPaths()).map(path => before(afterLastMoves(path)))
+  for (const path of canvases) {
+    await changeFileBlock(remapPathAfterMoveBlock(path, from, to), now => now && moveOnCanvasBlock(now, from, to, text => rewriteMovedPathsInMarkdownBlock(text, path, from, to, notes)), fs)
+  }
+}
+
 /** After a file or folder moved: the notes that linked to it, and the link index, follow. Run twice, it changes nothing more. */
 export async function rewriteMovedPathReferencesOrch(
   sourcePath: string,
@@ -168,6 +181,9 @@ export async function rewriteMovedPathReferencesOrch(
       tellFailureBlock(`${from} is now ${to}, but these notes still link to the old name: ${said.slice(0, 5).join(', ')}${more}. They are tried again when they can be read.`, reason, 'Files')
     }
   }
+  await moveOnCanvases(fs, from, to, before).catch((error: unknown) => {
+    if (!isLate) tellFailureBlock(`${from} is now ${to}, but a canvas it is on still says the old name.`, error, 'Files')
+  })
   await moveNotesOnHomeBoardBlock(from, to).catch((error: unknown) => {
     if (!isLate) tellFailureBlock(`${from} is now ${to}, but its card on Home still says the old name.`, error, 'Files')
   })
