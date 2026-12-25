@@ -12,7 +12,7 @@ import { moveNotesOnHomeBoardBlock } from '@/services/lego_blocks/integrations/h
 import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { setCachedFilePaths } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
-import { normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
+import { leafLinkPathBlock, normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
 import {
   forgetMoveBlock,
   forgetSettledMovesBlock,
@@ -68,10 +68,14 @@ function finishSoon(): void {
 const justSaved = new Set<string>()
 onFileSavedBlock((path) => { if (/\.md$/i.test(path)) justSaved.add(normalizeLinkPathBlock(path)) })
 
+const isNote = (path: string) => /\.md$/i.test(path)
+
 /** The notes that link to what is at `path`, and those that move with it: their `../` links lead from elsewhere then. */
 async function notesTouchedByMove(path: string): Promise<{ notes: string[]; inside: string[] }> {
-  const [backlinks, inside] = await Promise.all([getBacklinksForPathPrefix(path), getLinkingNotesUnderPath(path)])
-  return { notes: [...new Set([...backlinks.map(link => link.sourceFilePath), ...inside])], inside }
+  // A picture is mostly named without its folder, `![[boat.png]]`, and listed so (linkIndexBlock)
+  const bareName = isNote(path) ? null : leafLinkPathBlock(path)
+  const [backlinks, named, inside] = await Promise.all([getBacklinksForPathPrefix(path), bareName && bareName !== path ? getBacklinksForPathPrefix(bareName) : [], getLinkingNotesUnderPath(path)])
+  return { notes: [...new Set([...backlinks, ...named].map(link => link.sourceFilePath).concat(inside))], inside }
 }
 
 /** The last moves this window finished: the index hears of a moved file only from the next sync. */
@@ -130,9 +134,10 @@ export async function rewriteMovedPathReferencesOrch(
   const notePaths = affected.length > 0 ? (await getVaultFileIndexPaths()).map(afterLastMoves) : []
   if (affected.length > 0) {
     // Candidate paths for link resolution, as they were before the move
-    const candidatePathsBeforeMove = [...new Set(notePaths.map(before))]
-    const assets = inside.length > 0 || affected.some(path => remapPathAfterMoveBlock(path, from, to) !== path) ? (await getVaultAssetIndexRecords()).map(asset => afterLastMoves(asset.path)) : []
-    const filesBeforeMove = new Set([...candidatePathsBeforeMove, ...assets.map(before)])
+    const notesBeforeMove = [...new Set(notePaths.map(before))]
+    const assets = !isNote(from) || inside.length > 0 || affected.some(path => remapPathAfterMoveBlock(path, from, to) !== path) ? (await getVaultAssetIndexRecords()).map(asset => afterLastMoves(asset.path)) : []
+    const filesBeforeMove = new Set([...notesBeforeMove, ...assets.map(before)])
+    const candidatePathsBeforeMove = isNote(from) ? notesBeforeMove : [...filesBeforeMove]
 
     let reason: unknown = null
     const mend = async (filePath: string) => {

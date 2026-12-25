@@ -6,6 +6,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 
 import { bulkUpsertLinks, clearAllLinks, replaceVaultAssetIndex, replaceVaultFileIndex } from '@/services/lego_blocks/integrations/dbBlock'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
+import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
 import { rewriteMovedPathReferencesOrch } from '@/services/orchestrators/movedPathReferencesOrch'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
@@ -53,6 +54,21 @@ it('a note that moves alone still leads to what stayed where it was', async () =
   await bulkUpsertLinks([{ sourceFilePath: 'notes/mine.md', targetFilePath: 'notes/plan.md', linkType: 'markdown', rawText: '' }])
   await rewriteMovedPathReferencesOrch('notes/mine.md', 'archive/2026/mine.md')
   expect(text('archive/2026/mine.md')).toBe('---\nsource: ../../notes/plan.md\n---\n[p](../../notes/plan.md#next) ![](../../pics/a%20b.png) [[../../c]] [top](/a.md) [w](https://a.b/plan.md) [none](nothing.md) [[plan]]\n')
+})
+
+it('a picture that gets another name keeps its place in the notes, however they name it', async () => {
+  const words = '![[boat.png|200]] ![[pics/boat.png]] ![](pics/boat.png) [[boat]]\n'
+  vault = createMemoryVaultFsBlock({ 'a.md': words, 'deep/b.md': '![[boat.png]]\n', 'boat.md': '', 'pics/ship.png': '' })
+  setVaultFSInstance(vault.fs)
+  const notes = ['a.md', 'deep/b.md', 'boat.md']
+  await replaceVaultFileIndex(notes.map(path => ({ path, size: 1, mtime: 1 })))
+  await replaceVaultAssetIndex([{ path: 'pics/boat.png', size: 1, mtime: 1 }])
+  await clearAllLinks()
+  // As a sync lists them
+  await bulkUpsertLinks(['a.md', 'deep/b.md'].flatMap(path => extractLinksFromContentBlock(text(path)!, path, notes).map(link => ({ ...link, sourceFilePath: path }))))
+  await rewriteMovedPathReferencesOrch('pics/boat.png', 'pics/ship.png')
+  expect(text('a.md')).toBe('![[ship.png|200]] ![[pics/ship.png]] ![](pics/ship.png) [[boat]]\n')
+  expect(text('deep/b.md')).toBe('![[ship.png]]\n')
 })
 
 it("a note's card on Home follows it, and the other cards stay as they are", async () => {
