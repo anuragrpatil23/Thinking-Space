@@ -94,10 +94,10 @@ function Compare(props: ScienceCompareBlock) {
   const hasCounts = rows.some(row => row.of)
   const numbers = () => ({
     headings: [...(isGrouped ? ['Group'] : []), props.rowWord ?? 'Name', measure.name, 'Low', 'High', ...(hasCounts ? ['Count', 'Of'] : []), ...(differences > 0 ? [`Minus ${state.base}`, 'Low', 'High'] : [])],
-    rows: compared.map(({ row, amount, difference }) => [
+    rows: compared.map(({ row, amount, difference, hasInterval: isKnown }) => [
       ...(isGrouped ? [row.group ?? ''] : []), row.name, amount ? words.say(amount.value) : row.none ?? null, amount && words.say(amount.low), amount && words.say(amount.high),
       ...(hasCounts ? [row.of ? row.value ?? null : null, row.of ?? null] : []),
-      ...(differences > 0 ? [difference && words.signed(difference.value), difference && words.signed(difference.low), difference && words.signed(difference.high)] : []),
+      ...(differences > 0 ? [difference && words.signed(difference.value), isKnown ? words.signed(difference!.low) : null, isKnown ? words.signed(difference!.high) : null] : []),
     ]),
   })
   return (

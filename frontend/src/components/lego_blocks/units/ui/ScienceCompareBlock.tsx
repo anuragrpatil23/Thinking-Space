@@ -103,7 +103,7 @@ function Row({ one, top, amount, runs, x, columns, words, hasDifference, isDiffe
       {columns.difference !== null && difference && (
         <>
           <text x={columns.difference} y={middle + 4} textAnchor="end" style={{ ...ink, fill: isDifferent ? ink.fill : undefined, fontWeight: isDifferent ? 600 : 400 }}>{words.signed(difference.value)}</text>
-          <text x={columns.difference + 6} y={middle + 4}>±{words.plain(half(difference))}</text>
+          {one.hasInterval && <text x={columns.difference + 6} y={middle + 4}>±{words.plain(half(difference))}</text>}
         </>
       )}
     </g>
