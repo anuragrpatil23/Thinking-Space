@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DataTableBlock, type DataTableColumnBlock } from '@/kit/UIKit'
+import { DataTableBlock, formatTabDayBlock, type DataTableColumnBlock } from '@/kit/UIKit'
 import { orderTableRowsBlock, tableSortKeysBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { copiedTableBlock } from '@/services/lego_blocks/units/tableCopyBlock'
 import { laidOutColumnsBlock, moveTableColumnBlock, readTableLayoutBlock } from '@/services/lego_blocks/units/tableLayoutBlock'
@@ -141,10 +141,10 @@ describe('cells: what opens a row', () => {
     render(table())
     fireEvent.click(screen.getByRole('button', { name: /^Sown: sort/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Hide column' }))
-    expect(screen.queryByText('2026-03-02')).toBeNull()
+    expect(screen.queryByText(formatTabDayBlock('2026-03-02'))).toBeNull()
     fireEvent.pointerDown(cell(0, 1), { button: 0 })
     fireEvent.keyDown(box(), { key: ' ' })
-    expect(within(screen.getByRole('dialog', { name: 'Quick look' })).getByText('2026-03-02')).toBeTruthy()
+    expect(within(screen.getByRole('dialog', { name: 'Quick look' })).getByText(formatTabDayBlock('2026-03-02'))).toBeTruthy()
   })
 })
 

@@ -1,3 +1,4 @@
+import { drawnTableCellBlock } from '@/services/lego_blocks/units/tableCellDrawnBlock'
 import { heldRowNameBlock, HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import { memo, type ReactNode } from 'react'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
@@ -81,7 +82,7 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
   const place: DataTableRowPlaceBlock = { depth: 0, folds, open, position, grouped: spec.grouped, onFold: byArrow ? () => spec.onFold(rowId) : undefined }
   const onOpen = folds && !byArrow ? () => spec.onFold(rowId) : onRowClick && spec.rowOpens?.(row) !== false ? () => onRowClick(row) : null
   const drawn = (column: DataTableColumnBlock<T>): ReactNode => {
-    const value = column.cell ? column.cell(row, place) : (row as Record<string, ReactNode>)[column.key]
+    const value = drawnTableCellBlock(column, row, place)
     return value === undefined || value === '' ? null : value
   }
   /** What a cell does when it is pressed, it does here too. */

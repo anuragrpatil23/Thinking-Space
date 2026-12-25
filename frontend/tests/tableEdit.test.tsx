@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DataTableBlock, type DataTableColumnBlock, type DataTableEditBlock } from '@/kit/UIKit'
+import { DataTableBlock, formatTabDayBlock, type DataTableColumnBlock, type DataTableEditBlock } from '@/kit/UIKit'
 import { pastedCellsBlock, readTableDayBlock, readTableNumberBlock } from '@/services/lego_blocks/units/tableEditBlock'
 
 const layoutOf = vi.hoisted(() => ({ isPhone: false }))
@@ -111,7 +111,7 @@ describe('changing cells', () => {
     fireEvent.keyDown(box(), { key: 'F2' })
     expect(document.querySelector<HTMLInputElement>('.ltm-table-editor')!.value).toBe('Mar 2, 2026')
     type('Apr 5, 2026', 'Tab')
-    expect(cell(0, 2).textContent).toBe('2026-04-05')
+    expect(cell(0, 2).textContent).toBe(formatTabDayBlock('2026-04-05'))
     expect(screen.getByRole('textbox', { name: 'Harvest' })).toBeTruthy()
     type('4.5', 'Escape')
     fireEvent.keyDown(box(), { key: '7' })
@@ -147,7 +147,7 @@ describe('pasting and taking back', () => {
     expect(saved.mock.calls[0][0].map(edit => edit.values)).toEqual([{ bed: 'south', sown: '2026-06-01', kg: 7 }, { kg: 8 }])
     expect(said()).toContain('Pasted 4 cells. 2 did not fit and stayed as they were. 2 cannot be changed. ⌘Z undoes it')
     await undo()
-    expect([cell(0, 1), cell(0, 2), cell(0, 3), cell(1, 3)].map(one => one.textContent)).toEqual(['North bed', '2026-03-02', '4.5 kg', '1.5 kg'])
+    expect([cell(0, 1), cell(0, 2), cell(0, 3), cell(1, 3)].map(one => one.textContent)).toEqual(['North bed', formatTabDayBlock('2026-03-02'), '4.5 kg', '1.5 kg'])
     await undo({ shiftKey: true })
     expect(cell(1, 3).textContent).toBe('8 kg')
   })
@@ -216,9 +216,9 @@ describe('on a phone', () => {
     layoutOf.isPhone = true
     const open = vi.fn()
     render(<Garden onRowClick={open} />)
-    expect(cards()[0].textContent).toBe('TomatoHarvest4.5 kgNorth bedSown 2026-03-02Tall')
+    expect(cards()[0].textContent).toBe(`TomatoHarvest4.5 kgNorth bedSown ${formatTabDayBlock('2026-03-02')}Tall`)
     // A card has no box for what is not there.
-    expect(cards()[1].textContent).toBe('BasilHarvest1.5 kgSouth bedSown 2026-03-20')
+    expect(cards()[1].textContent).toBe(`BasilHarvest1.5 kgSouth bedSown ${formatTabDayBlock('2026-03-20')}`)
     fireEvent.click(cards()[0])
     expect(open).toHaveBeenCalledWith(PLANTS[0])
     expect(document.querySelector('thead')).toBeNull()
@@ -227,9 +227,9 @@ describe('on a phone', () => {
   it('a long press, or a tap where nothing opens, shows every column', () => {
     layoutOf.isPhone = true
     render(<Garden columns={COLUMNS.map(column => (column.key === 'sown' ? { ...column, hideOnPhone: true } : column))} />)
-    expect(cards()[0].textContent).not.toContain('2026-03-02')
+    expect(cards()[0].textContent).not.toContain(formatTabDayBlock('2026-03-02'))
     fireEvent.click(cards()[0])
-    expect(within(screen.getByRole('dialog', { name: 'Quick look' })).getByText('2026-03-02')).toBeTruthy()
+    expect(within(screen.getByRole('dialog', { name: 'Quick look' })).getByText(formatTabDayBlock('2026-03-02'))).toBeTruthy()
   })
 
   it('says a group\'s totals by name, as there are no columns to stand under', () => {

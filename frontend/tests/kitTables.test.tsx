@@ -54,6 +54,25 @@ describe('DataTableBlock: groups that fold', () => {
   })
 })
 
+describe('DataTableBlock: a column that says only how its figure is written', () => {
+  const bills = [{ id: 'a', what: 'Tiles', day: '2026-12-03', owed: 2250.5, rooms: ['Bath', 'Hall'] }, { id: 'b', what: 'Paint', day: null, owed: null, rooms: [] }]
+  const columns: Array<DataTableColumnBlock<(typeof bills)[number]>> = [
+    { key: 'what', header: 'What' },
+    { key: 'day', header: 'Day' },
+    { key: 'owed', header: 'Owed', align: 'right', formatValue: value => `€${value.toFixed(2)}`, blank: 'No price yet' },
+    { key: 'half', header: 'Half', align: 'right', value: row => row.owed && row.owed / 2, formatValue: value => `€${value.toFixed(2)}` },
+    { key: 'rooms', header: 'Rooms' },
+  ]
+  it('writes it so in the cell, and a day as a day, not as they are stored', () => {
+    render(<DataTableBlock rows={bills} columns={columns} rowKey={row => row.id} />)
+    const [tiles, paint] = [...document.querySelectorAll('tbody tr')].map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent))
+    expect(tiles.slice(2)).toEqual(['€2250.50', '€1125.25', 'Bath, Hall'])
+    expect(tiles[1]).toMatch(/Dec/)
+    expect(tiles[1]).not.toContain('2026-12')
+    expect(paint.slice(0, 5)).toEqual(['Paint', '—', 'No price yet', '—', '—'])
+  })
+})
+
 describe('DataTableBlock: rows under rows', () => {
   it('sorts what is under a row too, and keeps it with its row', () => {
     render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} childrenOf={row => row.kids ?? []} />)
