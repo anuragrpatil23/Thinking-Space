@@ -200,9 +200,12 @@ function HourLabels({ ticks, startHour, pxPerHour, marginTop }: { ticks: number[
   // run into each other on a squeezed strip.
   const labelStep = Math.max(1, Math.ceil(HOUR_LABEL_MIN_PX / pxPerHour))
   return (
-    <div className="relative" style={{ height: grownSizeBlock(12, 'small'), marginTop }}>
+    <div className="relative" style={{ height: grownSizeBlock(16, 'small'), marginTop }}>
       {ticks.map((h, i) => {
         if (i % labelStep !== 0) return null
+        // The two at the ends hang inward, towards the next one, which needs that much more room
+        const isNextToEnd = i === labelStep || i === ticks.length - 1 - labelStep
+        if (isNextToEnd && ticks.length > 3 * labelStep && pxPerHour * labelStep < HOUR_LABEL_MIN_PX * 1.5) return null
         const x = (h - startHour) * pxPerHour
         const isMidnight = h % 24 === 0 && h !== 0
         return (

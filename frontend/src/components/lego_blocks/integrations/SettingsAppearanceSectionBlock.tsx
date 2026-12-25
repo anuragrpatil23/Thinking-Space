@@ -38,7 +38,7 @@ function ThemePictureBlock({ themeId }: { themeId: UIThemeId }) {
 /** A small sidebar with its middle row selected, in one of the styles. */
 function SelectionPictureBlock({ styleId }: { styleId: SelectionStyleBlock }) {
   return (
-    <span className="flex h-14 w-20 flex-col justify-center gap-1 overflow-hidden rounded-control bg-sidebar px-1.5" aria-hidden>
+    <span className="flex h-14 w-20 max-w-full flex-col justify-center gap-1 overflow-hidden rounded-control bg-sidebar px-1.5" aria-hidden>
       {[false, true, false].map((picked, row) => (
         <span key={row} className={cn('flex h-3.5 items-center rounded-[4px] px-1.5', picked && styleId !== 'flat' && 'shadow-picked-row')} style={picked ? { background: selectionPictureBlock(styleId).fill } : undefined}>
           <span className={cn('h-[3px] rounded-full', picked ? 'w-10' : 'w-8 opacity-60')} style={{ background: picked ? selectionPictureBlock(styleId).text : selectionPictureBlock(styleId).rest }} />
@@ -57,7 +57,7 @@ function PictureChoiceBlock({ label, title, isOn, onPick, children }: { label: s
       aria-checked={isOn}
       title={title}
       onClick={onPick}
-      className="group flex flex-col items-center gap-1.5 rounded-control text-label font-medium focus-visible:outline-none"
+      className="group flex min-w-0 flex-col items-center gap-1.5 rounded-control text-label font-medium focus-visible:outline-none"
     >
       <span className={cn(
         'w-full rounded-control ring-1 ring-border transition-shadow group-focus-visible:ring-2 group-focus-visible:ring-ring',
@@ -181,7 +181,7 @@ export default function SettingsAppearanceSectionBlock({
           label="Selection style"
           description={SELECTION_STYLES_BLOCK.find(style => style.id === selectionStyle)?.description}
           control={(
-            <div role="radiogroup" aria-label="Selection style" className="flex gap-2">
+            <div role="radiogroup" aria-label="Selection style" className="flex min-w-0 gap-2">
               {SELECTION_STYLES_BLOCK.map(style => (
                 <PictureChoiceBlock key={style.id} label={style.label} title={style.description} isOn={style.id === selectionStyle} onPick={() => pickSelectionStyle(style.id)}>
                   <SelectionPictureBlock styleId={style.id} />

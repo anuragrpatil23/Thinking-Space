@@ -286,7 +286,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                   </WorkspacePanelBlock>
                 </SwipeRowBlock>
                 {/* On the phone two and two, each as wide as the next; one under another with the system's largest text. */}
-                <div className="mt-5 flex items-center gap-2 max-sm:grid max-sm:grid-cols-2 largest-text:grid largest-text:!grid-cols-1">
+                <div className="mt-5 flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2 largest-text:grid largest-text:!grid-cols-1">
                   <Button type="button" onClick={() => gradeOrch('keep')} size="lg">Keep</Button>
                   <Button type="button" onClick={() => gradeOrch('less')} variant="outline" size="lg">Show less often</Button>
                   <Button type="button" onClick={() => gradeOrch('never')} variant="outline" size="lg">Don’t show again</Button>
@@ -295,7 +295,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                     disabled={thought.busy}
                     onClick={() => void thought.makeThought(current.source, current.id, current.mark)}
                     variant="outline" size="lg"
-                    className="sm:ml-auto largest-text:!ml-0"
+                    className="lg:ml-auto largest-text:!ml-0"
                   >
                     Make a thought
                   </Button>
