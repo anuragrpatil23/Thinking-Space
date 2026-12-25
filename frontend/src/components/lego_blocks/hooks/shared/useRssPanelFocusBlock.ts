@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { useRssListChoicesBlock } from '@/components/lego_blocks/hooks/shared/useRssListChoicesBlock'
 import type { useRssPanelFoldsBlock } from '@/components/lego_blocks/hooks/shared/useRssPanelFoldsBlock'
 import type { useRssPanelListBlock } from '@/components/lego_blocks/hooks/shared/useRssPanelListBlock'
+import { localDayBlock } from '@/services/lego_blocks/units/rssTopicBlock'
 import { rssRowIdBlock, type RssVisibleRowBlock } from '@/services/lego_blocks/units/rssRowsBlock'
 
 /**
@@ -37,5 +38,8 @@ export function useRssPanelFocusBlock({ focus, choices, list, folds, showRow }: 
         return
       }
     }
-  }, [dayInbox, byTheme, foldedDays, foldedSources, toggleDayFolded, toggleSourceFolded, showRow])
+    // On a day nobody has scrolled to
+    const item = list.feeds.flatMap(feed => feed.items).find(({ id }) => id === pending.itemId)
+    if (item?.pubDate) list.reached.reach(localDayBlock(new Date(item.pubDate)))
+  }, [list.feeds, list.reached, dayInbox, byTheme, foldedDays, foldedSources, toggleDayFolded, toggleSourceFolded, showRow])
 }

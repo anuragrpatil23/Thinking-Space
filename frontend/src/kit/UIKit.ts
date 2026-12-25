@@ -198,8 +198,8 @@ export {
 } from '@/components/lego_blocks/units/ui/ConversationBlock'
 
 // ── Days ──
-export { useDaysInViewBlock, type DaysInViewBlock } from '@/components/lego_blocks/hooks/shared/useDaysInViewBlock'
-export { DAY_VIEWS_BLOCK, DayInViewTitleBlock, DayLineBlock, DayPartBlock, DayTitleBlock, DayViewSwitchBlock, type DayViewBlock } from '@/components/lego_blocks/units/ui/DayTitleBlock'
+export { useDayInViewBlock, useDaysInViewBlock, type DaysInViewBlock } from '@/components/lego_blocks/hooks/shared/useDaysInViewBlock'
+export { DAY_VIEWS_BLOCK, DayInViewLineBlock, DayInViewTitleBlock, DayLineBlock, DayPartBlock, DayTitleBlock, DayViewSwitchBlock, type DayViewBlock } from '@/components/lego_blocks/units/ui/DayTitleBlock'
 export { CalendarMonthBlock, monthOfTabDayBlock } from '@/components/lego_blocks/units/ui/CalendarMonthBlock'
 export { TimelineBlock, type TimelineItemBlock } from '@/components/lego_blocks/units/ui/TimelineBlock'
 export { default as MonthStripBlock, type MonthStripItemBlock } from '@/components/lego_blocks/units/ui/MonthStripBlock'
