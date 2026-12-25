@@ -31,7 +31,7 @@ A plain list of rows is never turned into a list of lines (`tableLinesBlock.ts`)
 
 ## The bar over the card
 
-`DataTableToolsBlock.tsx`: the left tab says which rows, the right one how to see them. What has to give way in a narrow table hangs on what the page put there, so it is measured, not guessed from a width: `useTableBarRoomBlock.ts` tries one step after another until the two tabs fit, and marks it on the bar (`data-room`, `themes/table.css`). It never answers to a selection, and opening Find never makes one line into two: both would push the rows down under the pointer.
+`DataTableToolsBlock.tsx`: three pieces over the card, for every table (Anurag, 2026-12-25). The left says which rows (the action, the views, Filter, Group, Find), the right how they are shown (the counts, Columns, the looks, the menu), and between them stands what a tab brings of its own (`extras`), which is no tool and was missed among them. A phone keeps Filter and Find at the right. What has to give way in a narrow table hangs on what the page put there, so it is measured, not guessed from a width: `useTableBarRoomBlock.ts` tries one step after another until the pieces fit, and marks it on the bar (`data-room`, `themes/table.css`). It never answers to a selection, and opening Find never makes one line into two: both would push the rows down under the pointer.
 
 `useTableFiltersBlock.ts` holds what the headings' menus, the Filter menu and the line of filters share, so all three are one state. Only the open column's values are counted.
 

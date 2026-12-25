@@ -5,6 +5,7 @@ import { useTableChartBlock } from '@/components/lego_blocks/hooks/units/useTabl
 import { useTableColumnsBlock } from '@/components/lego_blocks/hooks/units/useTableColumnsBlock'
 import { useTableCountsBlock } from '@/components/lego_blocks/hooks/units/useTableCountsBlock'
 import { useTableEdgesBlock } from '@/components/lego_blocks/hooks/units/useTableEdgesBlock'
+import { useTableExtrasBlock } from '@/components/lego_blocks/hooks/units/useTableExtrasBlock'
 import { useTableFiltersBlock } from '@/components/lego_blocks/hooks/units/useTableFiltersBlock'
 import { useTableGroupsBlock } from '@/components/lego_blocks/hooks/units/useTableGroupsBlock'
 import { useTableKeptViewsBlock } from '@/components/lego_blocks/hooks/units/useTableKeptViewsBlock'
@@ -107,9 +108,12 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
   const narrowed = view.picked ? [...filters.said, { key: TABLE_PICKED_BLOCK, name: 'From the chart', words: view.picked.label, canOpen: false }] : filters.said
   const hasTools = !isEmpty && (asked.tools ?? ((!isPhone || isCards) && asked.cells && !bare && !scrollsInParent && rowTotal >= TOOLS_FROM_ROWS))
   const hasFilter = isFilterable && filters.filterableKeys.size > 0 && (hasTools || (isCards && Boolean(asked.filterable)))
+  const extras = useTableExtrasBlock({ extras: asked.extras, enabled: !isEmpty })
+  /** The page's own things for the left of the bar. */
+  const hasStart = Boolean(views || asked.action || asked.barStart || kept.kept.length > 0 || counts.values.length > 0)
   const menu = [...(asked.menu ?? []), ...(!asked.menu || isPhone || isEmpty || isAway ? [] : [columns.sizeEntry])]
   return {
-    asked, refs, columns, view, kept, counts, chart, chartWord, ownLook, isAway, pins, readOf, sortedColumn, grouping, grouped, shown, headStays, widths, selection, spec, markEdges, menus, filters, rowTotal, isEmpty,
+    asked, refs, columns, view, kept, counts, chart, chartWord, ownLook, isAway, pins, readOf, sortedColumn, grouping, grouped, shown, headStays, widths, selection, spec, markEdges, menus, filters, extras, rowTotal, isEmpty,
     finding: { isOpen: isFinding, set: setIsFinding },
     /** What the rows are narrowed to, each a chip over them: the filters, and the rows picked in the chart. */
     narrowed,
@@ -123,8 +127,9 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
     menu,
     /** The tab over the card's right corner is there when it has something to press. */
     hasTab: hasTools || hasFilter || isAway || view.words !== '' || menu.length > 0,
-    /** Something stands in the tab over the card's left corner. */
-    hasLeft: Boolean(views || asked.action || asked.barStart || kept.kept.length > 0 || counts.values.length > 0),
+    hasStart,
+    /** Something stands in the tab over the card's left corner. A phone has Filter and Find at the right. */
+    hasLeft: hasStart || (!isPhone && (hasTools || hasFilter || view.words !== '')),
   }
 }
 

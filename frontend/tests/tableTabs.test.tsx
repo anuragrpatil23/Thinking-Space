@@ -51,6 +51,15 @@ describe('the two tabs over a table', () => {
     expect(document.activeElement).toBe(picked)
   })
 
+  it('says at the left which rows, and at the right how they are shown', () => {
+    render(<Garden action={{ label: 'Add plant', onClick: () => {} }} menu={[]} />)
+    const buttons = (where: string) => within(document.querySelector<HTMLElement>(where)!).getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)
+    expect(buttons('.ltm-table-left')).toEqual(['Add plant', 'Growing 3', 'Picked 2', 'Lost 0', 'Filter', 'Find in the table'])
+    expect(buttons('.ltm-table-tab')).toEqual(['Columns', 'Table', 'Chart', 'More'])
+    fireEvent.click(screen.getByRole('button', { name: 'Find in the table' }))
+    expect(screen.getByRole('searchbox').closest('.ltm-table-left')).toBeTruthy()
+  })
+
   it('leaves a way back from a choice with nothing in it', () => {
     render(<Garden />)
     fireEvent.click(within(views()).getByRole('button', { name: /Lost/ }))
@@ -193,11 +202,17 @@ describe('the menu at the end of the right tab', () => {
 })
 
 describe('a table that asks for none of it', () => {
-  it('has no left tab, no menu and its own count', () => {
+  it('has only Filter and Find at the left, no menu and its own count', () => {
     render(<Garden views={undefined} />)
-    expect(document.querySelector('.ltm-table-left')).toBeNull()
+    const left = document.querySelector<HTMLElement>('.ltm-table-left')!
+    expect(within(left).getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Filter', 'Find in the table'])
+    expect(document.querySelector('.ltm-table-middle')).toBeNull()
     expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
     expect(tools().textContent).toContain('3 plants')
+    cleanup()
+    // Without the tools too it has nothing over its card
+    render(<Garden views={undefined} tools={false} />)
+    expect(document.querySelector('.ltm-table-left')).toBeNull()
     expect(document.querySelector('.ltm-table-card')!.className).not.toContain('rounded-tl-none')
     cleanup()
     render(<DataTableBlock rows={[]} columns={COLUMNS} rowKey={() => ''} empty={<p>None yet</p>} />)

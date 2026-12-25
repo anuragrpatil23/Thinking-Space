@@ -128,6 +128,20 @@ export interface DataTableSideBlock<T> {
   draw: (rows: T[]) => ReactNode
 }
 
+/** Something that lives off a table's rows and is not always needed: a what-if, a calculator. */
+export interface DataTableExtraBlock<T> {
+  key: string
+  /** The word in the middle of the bar: "What if". */
+  label: string
+  icon: LucideIcon
+  /** One short figure after the word that says why to open it, of the same rows as `draw`. The first to go where it is narrow. */
+  note?: (rows: T[]) => string | undefined
+  /** Draws it, once it is opened, with the rows that the views, the filters and Find leave. Its title says which rows it counts. */
+  draw: (rows: T[]) => ReactNode
+  /** What is asked in it, while the rows show the answer: said on the bar with a cross, open or closed. `onClear` takes it back. */
+  asked?: { words: string; onClear: () => void }
+}
+
 /** The one thing most often done with a table, beside its views. */
 export interface DataTableActionBlock {
   label: string
@@ -246,6 +260,8 @@ export interface DataTablePropsBlock<T> {
   chart?: boolean
   /** More ways to look at the same rows, beside the table and its chart: a board, cards. The one picked is remembered. */
   looks?: Array<DataTableSideBlock<T>>
+  /** What belongs to the table and is not always needed: each a word in the middle of the bar that opens it over the rows, in the table's card. */
+  extras?: Array<DataTableExtraBlock<T>>
   /**
    * Lets the cells of columns with `edit` be changed: a double-click, F2 or
    * typing on a selected cell, pasting from a sheet, Delete, and Cmd+Z. Called

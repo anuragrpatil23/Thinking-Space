@@ -271,16 +271,16 @@ describe('the tab over the card', () => {
   it('says rows and columns, and the numbers of a selection in the place of the rows', async () => {
     render(table({ tools: true, rowWord: 'plants' }))
     const tab = document.querySelector('.ltm-table-tab')!
-    expect(tab.textContent).toBe('3 plants5 columnsFilterGroup')
+    expect(tab.textContent).toBe('3 plants5 columns')
     drag(cell(0, 3), cell(2, 3))
-    await waitFor(() => expect(tab.textContent).toBe('3 cells · Total 9 · Average 35 columnsFilterGroup'))
+    await waitFor(() => expect(tab.textContent).toBe('3 cells · Total 9 · Average 35 columns'))
     expect(document.querySelector('[data-table-bar]')).toBeNull()
     act(() => { fireEvent.pointerDown(document.body) })
-    await waitFor(() => expect(tab.textContent).toBe('3 plants5 columnsFilterGroup'))
+    await waitFor(() => expect(tab.textContent).toBe('3 plants5 columns'))
     // One cell alone is no sum.
     drag(cell(0, 3), cell(0, 3))
     await act(() => new Promise(done => requestAnimationFrame(() => done(undefined))))
-    expect(tab.textContent).toBe('3 plants5 columnsFilterGroup')
+    expect(tab.textContent).toBe('3 plants5 columns')
     fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Hide column' }))
     expect(screen.getByRole('button', { name: 'Columns' }).textContent).toBe('4 of 5 columns')

@@ -54,7 +54,7 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
 .ltm-table-opens { cursor: pointer; font-weight: 600; }
 .ltm-table-opens .text-muted-foreground, tr[data-table-card] .font-semibold .text-muted-foreground { font-weight: 400; }
 
-/* The bar over the card (DataTableToolsBlock): two tabs that are part of it. The card comes after them and draws
+/* The bar over the card (DataTableToolsBlock): up to three tabs that are part of it. The card comes after them and draws
    its line over their feet. What gives way where it is narrow is measured and marked in data-room
    (useTableBarRoomBlock): the words that have an icon, the views' own counts, then two lines across the card, last
    the words beside the two counts, which stay together. What the selected cells come to is as long as it is and moves
@@ -69,15 +69,27 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
 .ltm-table-tabs[data-measuring] .ltm-table-find { width: 120px; animation: none; }
 [data-room~='tight'] .ltm-table-action:has(svg) { width: 28px; padding: 0 !important; }
 .ltm-table-tab[data-finding] > :first-child { flex: none; }
+/* Find at the left: its field is what gives way, never the counts or the views beside it. */
+.ltm-table-left[data-finding] ~ * { flex-shrink: 0; }
+.ltm-table-left[data-finding] > .ltm-table-narrows { flex-shrink: 100; min-width: 190px; }
 .ltm-table-tool-icon,
 [data-room~='tight'] :is(.ltm-table-action-word, .ltm-table-tool-word),
 [data-room~='few'] .ltm-table-view-count,
 [data-room~='short'] .ltm-table-count-word,
+[data-room~='bare'] .ltm-table-extra-note,
+[data-room~='aside']:not([data-room~='own']) .ltm-table-middle,
+.ltm-table-tabs:not([data-room~='own']) .ltm-table-extra-more,
 [data-room~='aside'] :is(.ltm-table-action, .ltm-table-start, .ltm-table-side, .ltm-table-tool) { display: none; }
 [data-room~='tight'] .ltm-table-tool-icon { display: block; }
 [data-room~='lines'] { flex-wrap: wrap; }
 [data-room~='lines']:not([data-measuring]) > * { flex: 1 0 100%; }
 [data-room~='lines'] > .ltm-table-tab { border-radius: 0; justify-content: flex-end; }
+/* What belongs to the table, on a line of its own: the first of the card, as wide as it and a finger high. */
+[data-room~='own'] { flex-wrap: wrap; justify-content: space-between; }
+[data-room~='own']:not([data-measuring]) > .ltm-table-middle { order: 1; flex: 1 0 100%; border-top-left-radius: 0; border-top-right-radius: 0; padding: 0 2px; }
+[data-room~='own'] > .ltm-table-middle-last { border-top-right-radius: var(--radius-panel) !important; }
+[data-room~='own'] .ltm-table-extra { flex: 1 1 0; height: 44px; }
+.ltm-table-top:has([data-room~='own']) + .ltm-table-card { border-top-left-radius: 0; border-top-right-radius: 0; }
 @container (max-width: 540px) { .ltm-table-tab .ltm-table-average { display: none; } }
 @container (max-width: 420px) { .ltm-table-tab .ltm-table-total-word { display: none; } }
 @container (max-width: 300px) { .ltm-table-tab .ltm-table-cells { display: none; } }

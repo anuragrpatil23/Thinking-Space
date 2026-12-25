@@ -4,18 +4,19 @@ import { DataTableBarBlock, DataTableCountBlock } from '@/components/lego_blocks
 import { DataTableBoxBlock } from '@/components/lego_blocks/units/ui/DataTableBoxBlock'
 import { DataTableCellMenuBlock } from '@/components/lego_blocks/units/ui/DataTableCellMenuBlock'
 import type DataTableChart from '@/components/lego_blocks/units/ui/DataTableChartBlock'
+import { DataTableExtrasBlock } from '@/components/lego_blocks/units/ui/DataTableExtrasBlock'
 import { DataTableFiltersOnBlock } from '@/components/lego_blocks/units/ui/DataTableFiltersOnBlock'
 import { DataTableMenusBlock } from '@/components/lego_blocks/units/ui/DataTableMenusBlock'
 import { DataTableSumBlock } from '@/components/lego_blocks/units/ui/DataTableSumBlock'
 import { DataTableLookBlock } from '@/components/lego_blocks/units/ui/DataTableToolsBlock'
-import type { DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTablePropsBlock, DataTableRowPlaceBlock, DataTableRowToneBlock, DataTableSideBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
+import type { DataTableColumnBlock, DataTableEditBlock, DataTableExtraBlock, DataTableGroupBlock, DataTablePropsBlock, DataTableRowPlaceBlock, DataTableRowToneBlock, DataTableSideBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { tableColumnNameBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { cn } from '@/lib/utils'
 
 const DataTableChartBlock = lazy(() => import('@/components/lego_blocks/units/ui/DataTableChartBlock')) as unknown as typeof DataTableChart
 
-export type { DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock, DataTableSideBlock }
+export type { DataTableColumnBlock, DataTableEditBlock, DataTableExtraBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock, DataTableSideBlock }
 export { TableCellBlock, TableNameCellBlock, TableTreeCellBlock } from '@/components/lego_blocks/units/ui/DataTableNameCellBlock'
 
 /** What stands in place of the rows: the page's own look at them, or their chart. */
@@ -95,12 +96,12 @@ function QuickLook<T>({ table: { columns, shown, selection } }: { table: DataTab
  */
 export function DataTableBlock<T>(props: DataTablePropsBlock<T>) {
   const table = useDataTableBlock(props)
-  const { asked, refs, columns, view, pins, isAway, isEmpty, narrowed, selection, menus, filters, finding, hasTools, hasFilter, hasTab, hasLeft } = table
+  const { asked, refs, columns, view, pins, isAway, isEmpty, narrowed, selection, menus, filters, extras, finding, hasTools, hasFilter, hasTab, hasStart, hasLeft } = table
   const { bare, inText, footer } = asked
-  if (isEmpty && !hasLeft && !asked.menu) return <>{asked.empty}</>
+  if (isEmpty && !hasStart && !asked.menu) return <>{asked.empty}</>
 
   const fills = asked.maxHeight === 'fill'
-  const isUnderBar = hasTab || hasLeft
+  const isUnderBar = hasTab || hasLeft || extras.all.length > 0
   const findHere = (event: KeyboardEvent) => {
     if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'f') return
     // The page's own search leaves it alone then.
@@ -121,6 +122,7 @@ export function DataTableBlock<T>(props: DataTablePropsBlock<T>) {
         <DataTableMenusBlock table={table} />
         <DataTableCellMenuBlock table={table} />
         <QuickLook table={table} />
+        <DataTableExtrasBlock table={table} />
         {narrowed.length > 0 && (
           <DataTableFiltersOnBlock
             filters={narrowed}
