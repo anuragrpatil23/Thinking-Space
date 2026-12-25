@@ -1,7 +1,7 @@
 import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ExplorerFolderColorPreferenceBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
-import { useSettingsAutoSaveBlock } from '@/components/lego_blocks/hooks/shared/useSettingsAutoSaveBlock'
+import { useSettingsAutoSaveBlock, useSettingsDraftBlock } from '@/components/lego_blocks/hooks/shared/useSettingsAutoSaveBlock'
 
 function createExplorerColorRuleId(): string {
   return `explorer-color-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
@@ -19,10 +19,7 @@ export function useExplorerColorSettingsBlock({
   explorerFolderColorRules: ExplorerFolderColorPreferenceBlock[]
   onExplorerFolderColorRulesChange: (nextRules: ExplorerFolderColorPreferenceBlock[]) => Promise<void> | void
 }) {
-  const [explorerFolderColorRulesDraft, setExplorerFolderColorRulesDraft] = useState<ExplorerFolderColorPreferenceBlock[]>(
-    () => explorerFolderColorRules,
-  )
-  const [explorerRulesDirty, setExplorerRulesDirty] = useState(false)
+  const { draft: explorerFolderColorRulesDraft, dirty: explorerRulesDirty, edit, wasSaved, follow } = useSettingsDraftBlock(explorerFolderColorRules)
   // What this page saved last, cleaned. When it comes back as the saved rules, the
   // draft stays as typed: "reading/" saves as "reading", and resetting the draft then
   // would eat the slash before the next folder's name.
@@ -30,13 +27,12 @@ export function useExplorerColorSettingsBlock({
   useEffect(() => {
     const own = lastSavedRef.current !== null && JSON.stringify(explorerFolderColorRules) === lastSavedRef.current
     lastSavedRef.current = null
-    if (!own) setExplorerFolderColorRulesDraft(explorerFolderColorRules)
-    setExplorerRulesDirty(false)
-  }, [explorerFolderColorRules])
+    if (!own) follow(explorerFolderColorRules)
+  }, [explorerFolderColorRules, follow])
   /** Gives a folder a colour, and that entry's id so the page can open it to pick which. */
   const onAddExplorerColorRule = (folderPath: string): string => {
     const id = createExplorerColorRuleId()
-    setExplorerFolderColorRulesDraft((prev) => [
+    edit((prev) => [
       ...prev,
       {
         id,
@@ -45,7 +41,6 @@ export function useExplorerColorSettingsBlock({
         includeDescendants: true,
       },
     ])
-    setExplorerRulesDirty(true)
     return id
   }
 
@@ -53,16 +48,14 @@ export function useExplorerColorSettingsBlock({
     ruleId: string,
     patch: Partial<ExplorerFolderColorPreferenceBlock>,
   ) => {
-    setExplorerFolderColorRulesDraft((prev) => prev.map((rule) => {
+    edit((prev) => prev.map((rule) => {
       if (rule.id !== ruleId) return rule
       return { ...rule, ...patch }
     }))
-    setExplorerRulesDirty(true)
   }
 
   const onRemoveExplorerColorRule = (ruleId: string) => {
-    setExplorerFolderColorRulesDraft((prev) => prev.filter((rule) => rule.id !== ruleId))
-    setExplorerRulesDirty(true)
+    edit((prev) => prev.filter((rule) => rule.id !== ruleId))
   }
 
   const onSaveExplorerColorRules = async () => {
@@ -75,7 +68,7 @@ export function useExplorerColorSettingsBlock({
     try {
       lastSavedRef.current = JSON.stringify(sanitized)
       await onExplorerFolderColorRulesChange(sanitized)
-      setExplorerRulesDirty(false)
+      wasSaved(explorerFolderColorRulesDraft)
     } catch (err) {
       showTabErrorNoticeBlock('The folder colours could not be saved', err)
       throw err
@@ -88,7 +81,7 @@ export function useExplorerColorSettingsBlock({
     // A rule with no folder yet is still being filled in.
     ready: explorerFolderColorRulesDraft.every(rule => normalizeExplorerFolderPathInput(rule.folderPath).length > 0),
     save: onSaveExplorerColorRules,
-    restore: (rules) => { setExplorerFolderColorRulesDraft(rules); setExplorerRulesDirty(true) },
+    restore: rules => edit(() => rules),
     saved: explorerFolderColorRules,
     what: 'Folder colours',
   })
