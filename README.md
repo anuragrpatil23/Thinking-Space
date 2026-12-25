@@ -94,9 +94,10 @@ The steps your agent follows are in [Set up a person's own copy](docs/workflows/
 
 **On a Mac, the app needs macOS 12 (Monterey) or later.** To see your version, open Apple menu > About This Mac. If it is below 12, check in Software Update whether Apple offers a newer macOS for that Mac; if not, sorry, the app cannot run there.
 
-- macOS 12 or later (Apple Silicon): [Thinking Space 2.10.0 arm64 DMG](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space-2.10.0-arm64.dmg)
-- macOS 12 or later (Intel): [Thinking Space 2.10.0 x64 DMG](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space-2.10.0-x64.dmg)
-- Windows (x64): [Thinking Space 2.10.0 x64 Setup](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space.Setup.2.10.0-x64.exe)
+- macOS 12 or later (Apple Silicon): [Thinking Space 2.12.0 arm64 DMG](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.12.0/Thinking.Space-2.12.0-arm64.dmg)
+- macOS 12 or later (Intel): [Thinking Space 2.12.0 x64 DMG](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.12.0/Thinking.Space-2.12.0-x64.dmg)
+- Windows (x64): [Thinking Space 2.12.0 x64 Setup](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.12.0/Thinking.Space.Setup.2.12.0-x64.exe)
+- In your browser: [the web app](https://anuragrpatil23.github.io/Thinking-Space/) (use it in your browser: no install, no AI)
 - The first time you open a Mac download, macOS stops it: open System Settings, Privacy & Security, and click Open Anyway.
 - iPhone and iPad: not in the App Store yet. [Build it from your own copy](docs/workflows/build-ios.md) with Xcode, on a Mac.
 - Everything else: [GitHub Releases](https://github.com/anuragrpatil23/Thinking-Space/releases)
