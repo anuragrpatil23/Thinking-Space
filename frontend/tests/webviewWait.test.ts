@@ -8,6 +8,8 @@ import { webviewWaitBlock } from '@/services/lego_blocks/units/webviewWaitBlock'
 
 setFlagsFromString('--expose_gc')
 const gc = runInNewContext('gc') as () => void
+/** The tests' library is older than this. */
+const WeakRefOf = (globalThis as unknown as { WeakRef: new (held: object) => { deref(): object | undefined } }).WeakRef
 
 /** The pages' questions, kept as Electron keeps them. */
 const kept: Array<{ answer: (value: unknown) => void; promise: Promise<unknown> }> = []
@@ -16,12 +18,12 @@ const page = () => ({ executeJavaScript: () => { let answer = (_: unknown) => {}
 it('gives the answers one after another, and none once nobody waits', async () => {
   const wait = webviewWaitBlock(page())
   const first = wait.ask('scroll')
-  kept.at(-1)!.answer(true)
+  kept[kept.length - 1].answer(true)
   expect(await first).toBe(true)
   const heard = vi.fn()
   void wait.ask('scroll').then(heard)
   wait.stop()
-  kept.at(-1)!.answer(false)
+  kept[kept.length - 1].answer(false)
   await new Promise(resolve => setTimeout(resolve, 5))
   expect(heard).not.toHaveBeenCalled()
   const failing = webviewWaitBlock({ executeJavaScript: () => Promise.reject(new Error('gone')) })
@@ -30,12 +32,12 @@ it('gives the answers one after another, and none once nobody waits', async () =
 })
 
 it('an unanswered question holds neither the page nor who asked', async () => {
-  const gone: Array<WeakRef<object>> = []
+  const gone: Array<{ deref(): object | undefined }> = []
   const open = () => {
     const webview = page()
     const wait = webviewWaitBlock(webview)
     void (async () => { await wait.ask('scroll'); expect(webview).toBeDefined() })()
-    gone.push(new WeakRef(webview))
+    gone.push(new WeakRefOf(webview))
     wait.stop()
   }
   for (let i = 0; i < 5; i++) open()
