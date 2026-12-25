@@ -43,6 +43,27 @@ export function isAppRunningBlock(userData: string): boolean {
   }
 }
 
+const isPageSetting = (name: string) => Object.prototype.hasOwnProperty.call(PAGE_SETTINGS_BLOCK, name)
+const valueWords = (answer: SettingAnswerBlock, isWhole: boolean) => {
+  const words = answer.value === undefined
+    ? (isPageSetting(answer.name) || answer.name.startsWith('secrets.') ? 'not known until the app has run' : '-')
+    : showSettingValueBlock(answer.value)
+  const cut = !isWhole && words.length > LONGEST_IN_LIST ? `${words.slice(0, LONGEST_IN_LIST)}…` : words
+  return 'waiting' in answer ? `${cut}, and ${showSettingValueBlock(answer.waiting)} waiting for the app` : cut
+}
+
+/** All of them are many: what each may be is said for those that were asked for. */
+function listReport(settings: SettingAnswerBlock[], isAskedFor: boolean): string {
+  return [
+    ...settings.map(answer => isAskedFor
+      ? `${answer.name} = ${valueWords(answer, false)}\n    ${answer.label} · ${answer.allowed ?? answer.shows} · ${answer.where}${answer.allowed ? ` · shows ${answer.shows}` : ''}`
+      : `${answer.name} = ${valueWords(answer, false)} · ${answer.label}`),
+    '',
+    ...(isAskedFor ? [] : ['What each may be, where it is kept and when a change shows: thinkspc settings list <first word, like appearance>.']),
+    'Change one: thinkspc settings set <name> <value>. An iPhone or iPad follows what is kept in the vault; what it keeps itself is changed on it.',
+  ].join('\n')
+}
+
 export function createSettingsToolsBlock(deps: SettingsToolsDepsBlock): SettingsToolsBlock {
   const { home, userData } = deps
   const queue = createSettingsQueueBlock(settingsQueueRootBlock(home))
@@ -60,7 +81,6 @@ export function createSettingsToolsBlock(deps: SettingsToolsDepsBlock): Settings
     return { profile: found.id, files: createSettingsFilesBlock({ home, userData, vaultRoot }) }
   }
 
-  const isPageSetting = (name: string) => Object.prototype.hasOwnProperty.call(PAGE_SETTINGS_BLOCK, name)
 
   function sayPageSetting(profile: string, name: string): SettingAnswerBlock {
     const setting = PAGE_SETTINGS_BLOCK[name]
@@ -90,13 +110,6 @@ export function createSettingsToolsBlock(deps: SettingsToolsDepsBlock): Settings
     return { name: held.name, label: held.label, value, where: `only the person, in ${held.place}`, shows: held.why }
   }
 
-  const valueWords = (answer: SettingAnswerBlock, isWhole: boolean) => {
-    const words = answer.value === undefined
-      ? (isPageSetting(answer.name) || answer.name.startsWith('secrets.') ? 'not known until the app has run' : '-')
-      : showSettingValueBlock(answer.value)
-    const cut = !isWhole && words.length > LONGEST_IN_LIST ? `${words.slice(0, LONGEST_IN_LIST)}…` : words
-    return 'waiting' in answer ? `${cut}, and ${showSettingValueBlock(answer.waiting)} waiting for the app` : cut
-  }
   const sayWhole = (answer: SettingAnswerBlock, more: string[] = []): SettingsToolResult => ({
     report: [
       `${answer.name} = ${valueWords(answer, true)}`,
@@ -167,11 +180,7 @@ export function createSettingsToolsBlock(deps: SettingsToolsDepsBlock): Settings
       const wanted = of ? all.filter(answer => answer.name === of || answer.name.startsWith(`${of}.`)) : all
       if (wanted.length === 0) throw new Error(`No setting starts with "${of}". The first words are: ${[...new Set(all.map(answer => answer.name.split('.')[0]))].join(', ')}.`)
       return {
-        report: [
-          ...wanted.map(answer => `${answer.name} = ${valueWords(answer, false)}\n    ${answer.label} · ${answer.allowed ?? answer.shows} · ${answer.where}${answer.allowed ? ` · shows ${answer.shows}` : ''}`),
-          '',
-          'Change one: thinkspc settings set <name> <value>. An iPhone or iPad follows what is kept in the vault; what it keeps itself is changed on it.',
-        ].join('\n'),
+        report: listReport(wanted, Boolean(of)),
         settings: wanted,
       }
     },

@@ -21,7 +21,6 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 - Read, change, write back: `changeFileBlock(path, now => next)`, in turn with every window. A tab's files are held meanwhile (`tabWritesBlock.ts`). A new store is one line in `twoWindows.test.ts`.
 - A change to a text on screen is written with `expected`, that whole text (never a date): another on disk refuses it.
 - No write before a good read (`readIfThereBlock`, `listIfThereBlock`): a failed read is not "nothing there". With the vault gone both throw: it is never made.
-- The app and every `thinkspc` take turns at the last step of such a write (`fileTurnBlock.ts`): compare, then replace.
 - A name for a new, renamed or moved file is free only when `isCertainlyMissingBlock` says so; `create` refuses otherwise.
 - One writer per note, one write at a time. After it, compare the file with what was meant.
 - iCloud's other versions of a note: joined or put beside it, then settled (`joinVersionsOrch`).
@@ -93,6 +92,11 @@ renames once. After ten seconds without a turn the save fails in words, and that
 file run in the order they were asked for (`inOrderBlock`). A new note whose write was ended stands beside its name;
 `leftoverTextsBlock` offers it with its name and time. Tests: `phoneSaveBesideIcloud.test.ts`, `iosFileWrite.test.ts`
 (`scripts/ios-write/try.sh`, which ends the real Swift code at each step).
+
+### Several programs, one note
+
+Comparing with `expected` and putting the new file in place are two steps: the app and each `thinkspc` take turns at
+them (`fileTurnBlock.ts`, 2026-12-25), or two agents both compare before either writes. Test: `fileTurnBlock.test.ts`.
 
 ### Two devices, one note
 
