@@ -4,6 +4,8 @@ import { useSameListBlock } from '@/components/lego_blocks/hooks/units/useSameLi
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
 import { headerSpansBlock, startsColumnBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { NumberGridPictureRowBlock, type NumberGridPictureBlock } from '@/components/lego_blocks/units/ui/NumberGridPictureBlock'
+import { NumberGridTurnedBlock, type NumberGridChartBlock } from '@/components/lego_blocks/units/ui/NumberGridChartBlock'
+import { numberGridPlacesBlock, numberGridSectionsBlock } from '@/services/lego_blocks/units/numberGridChartBlock'
 import { cn } from '@/lib/utils'
 
 /** A heading over others, when it is more than words (struck through, with a badge). */
@@ -12,6 +14,12 @@ export interface NumberGridOverBlock { key: string; label: ReactNode }
 export interface NumberGridColumnBlock {
   key: string
   label: ReactNode
+  /** The heading in plain words, for `chart`: "VL 2026". A column without one is not drawn. */
+  name?: string
+  /** It is not a whole one: "3 months". A chart keeps it apart from the whole ones. */
+  part?: string
+  /** The key of the column it is compared with; the one before it when left out. For quarters, the same one a year ago. */
+  before?: string
   /** Hover text on the heading. */
   title?: string
   /** Headings over this one, outermost first; neighbours with the same one share it ("Model A" over its three columns). */
@@ -28,6 +36,8 @@ export interface NumberGridColumnBlock {
 
 export interface NumberGridCellBlock {
   value: ReactNode
+  /** The amount itself, for `chart`, when `value` is more than a number. */
+  amount?: number
   title?: string
   /** A hover card, when the figure is made of others. */
   tip?: ReactNode
@@ -40,6 +50,10 @@ export interface NumberGridCellBlock {
 export interface NumberGridRowBlock {
   key: string
   label: ReactNode
+  /** The label in plain words, for `chart`, when it is more than words. */
+  name?: string
+  /** On a heading: the rows after it add up to one whole, so they may be piled up. */
+  isParts?: boolean
   title?: string
   /**
    * `heading`: names the rows after it and has no cells. `under`: says more
@@ -84,32 +98,7 @@ const overLabel = (over: string | NumberGridOverBlock | undefined): ReactNode =>
 
 const ALIGN = { left: 'text-left', right: 'text-right', center: 'text-center' } as const
 
-/**
- * A small grid of figures read by its two headings: measures down and years
- * across, prices down and dates across, settings against settings. Nothing in
- * it sorts and no row opens; that is a DataTableBlock. It has no panel of its
- * own: put it in yours.
- *
- * `look="tiles"` gives each cell its own small tile to tint by its amount, for
- * seeing at once where a grid turns from loss to gain.
- */
-export function NumberGridBlock({
-  columns,
-  rows,
-  corner,
-  look = 'lines',
-  size = 'md',
-  headings = 'strong',
-  fit = 'full',
-  minWidth,
-  pinLabels = false,
-  newestColumn,
-  maxHeight,
-  centerRow,
-  footer,
-  picture,
-  className,
-}: {
+interface GridProps {
   columns: NumberGridColumnBlock[]
   rows: NumberGridRowBlock[]
   /** The words over the row labels. */
@@ -137,7 +126,48 @@ export function NumberGridBlock({
   /** Bars over the headings, each column's over its own figures. */
   picture?: NumberGridPictureBlock
   className?: string
+}
+
+/**
+ * A small grid of figures read by its two headings: measures down and years
+ * across, prices down and dates across, settings against settings. Nothing in
+ * it sorts and no row opens; that is a DataTableBlock. It has no panel of its
+ * own: put it in yours.
+ *
+ * `look="tiles"` gives each cell its own small tile to tint by its amount, for
+ * seeing at once where a grid turns from loss to gain.
+ */
+export function NumberGridBlock({ chart, ...grid }: GridProps & {
+  /** The grid can turn into a chart: lines, a comparison, many small ones, a pile. One section (a `heading` and its rows) at a time. */
+  chart?: NumberGridChartBlock
 }) {
+  const { columns, rows, corner } = grid
+  if (!chart) return <Grid {...grid} />
+  const isNewestFirst = chart.isNewestFirst === true
+  return (
+    <NumberGridTurnedBlock chart={chart} places={numberGridPlacesBlock(columns, isNewestFirst)} sections={numberGridSectionsBlock(columns, rows, isNewestFirst, typeof corner === 'string' ? corner : undefined)}>
+      <Grid {...grid} />
+    </NumberGridTurnedBlock>
+  )
+}
+
+function Grid({
+  columns,
+  rows,
+  corner,
+  look = 'lines',
+  size = 'md',
+  headings = 'strong',
+  fit = 'full',
+  minWidth,
+  pinLabels = false,
+  newestColumn,
+  maxHeight,
+  centerRow,
+  footer,
+  picture,
+  className,
+}: GridProps) {
   const [scrolled, setScrolled] = useState(false)
   const { scrollRef, centerRef } = useOpeningPlaceBlock(rows, columns, { centerRow, maxHeight, newestColumn })
 

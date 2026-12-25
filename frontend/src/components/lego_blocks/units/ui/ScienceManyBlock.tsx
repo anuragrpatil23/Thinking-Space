@@ -56,7 +56,8 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
       }}
     >
       <text className="science-name" x={0} y={10}>{yAxis.name}</text>
-      {names.map((name, one) => {
+      {/* One line in each says what it is over it already */}
+      {names.length > 1 && names.map((name, one) => {
         const x = nameX
         nameX += name.length * 7.4 + 38
         return (
@@ -75,10 +76,13 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
         const isRead = at !== null && isLast && at.chart % columns === one % columns
         const read = at ? Math.min(at.place, places.length - 1) : places.length - 1
         const across = x.round(2)
+        // The first stands to the right of its mark and the last to the left: in a small chart they would meet
+        const wordsWide = (at: number) => chartWordsWidthBlock(sayX(across[at]), 11.5)
+        const hasPlace = (at: number) => at === 0 || x(across[at]) - x(across[0]) > wordsWide(0) + wordsWide(at) * (at === across.length - 1 ? 1 : 0.5) + 8
         const say = (value: number) => yAxis.format?.(value) ?? scienceNumberBlock(value, 2)
         // The first word begins at its mark and the last ends there: each is measured where it stands
         const isUnderPill = (place: number) => {
-          const [wide, half] = [chartWordsWidthBlock(sayX(across[place]), 11.5), sciencePillWidthBlock(sayX(places[read])) / 2 + 4]
+          const [wide, half] = [wordsWide(place), sciencePillWidthBlock(sayX(places[read])) / 2 + 4]
           const from = x(across[place]) - (place === 0 ? 0 : place === across.length - 1 ? wide : wide / 2)
           return from < x(places[read]) + half && from + wide > x(places[read]) - half
         }
@@ -97,7 +101,7 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
             {across.map((value, place) => (
               <g key={value}>
                 <path className="science-mark science-mark-strong" d={`M${x(value)} ${top + tall + 9}v5`} />
-                {isLast && !(isRead && isUnderPill(place)) && <text className="science-number" x={x(value)} y={top + tall + 30} textAnchor={place === 0 ? 'start' : place === across.length - 1 ? 'end' : 'middle'}>{sayX(value)}</text>}
+                {isLast && hasPlace(place) && !(isRead && isUnderPill(place)) && <text className="science-number" x={x(value)} y={top + tall + 30} textAnchor={place === 0 ? 'start' : place === across.length - 1 ? 'end' : 'middle'}>{sayX(value)}</text>}
               </g>
             ))}
             {lines.map((line, place) => {
