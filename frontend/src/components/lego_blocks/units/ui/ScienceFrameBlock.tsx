@@ -1,16 +1,11 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { CircleDashed, Contrast } from 'lucide-react'
-import { setScienceLookBlock, useScienceLookBlock, type ScienceLookBlock } from '@/components/lego_blocks/hooks/units/useScienceLookBlock'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { CircleDashed } from 'lucide-react'
+import { useScienceLookBlock } from '@/components/lego_blocks/hooks/units/useScienceLookBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { DataTableBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
-import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
-import { SCIENCE_ROUND_CLASS_BLOCK, SCIENCE_SUBTITLE_CLASS_BLOCK, SCIENCE_TITLE_CLASS_BLOCK, ScienceFootBlock, ScienceHeadBlock, SciencePictureOrRowsBlock } from '@/components/lego_blocks/units/ui/ScienceHeadBlock'
+import { SCIENCE_SUBTITLE_CLASS_BLOCK, SCIENCE_TITLE_CLASS_BLOCK, ScienceFootBlock, ScienceHeadBlock, SciencePictureOrRowsBlock } from '@/components/lego_blocks/units/ui/ScienceHeadBlock'
+import { ScienceToolsBlock, type ScienceNumbersBlock } from '@/components/lego_blocks/units/ui/ScienceToolsBlock'
 import type { ScienceTurnBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
-import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
-import { copyChartPictureBlock } from '@/services/lego_blocks/units/chartPictureBlock'
-import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { CARD_TAB_CLASS_BLOCK, WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { scienceTipPlaceBlock, type ScienceSpotBlock } from '@/services/lego_blocks/units/scienceTipPlaceBlock'
 import { cn } from '@/lib/utils'
@@ -18,7 +13,6 @@ import '@/themes/science.css'
 
 /** As the tabs over the shared table: part of the card, drawn before it. */
 const TAB = 'flex h-[38px] min-w-0 items-center gap-0.5 px-2 text-muted-foreground'
-const LOOKS: Array<{ key: ScienceLookBlock; label: string }> = [{ key: 'plain', label: 'Plain' }, { key: 'paper', label: 'Graph paper' }, { key: 'night', label: 'Night' }]
 
 /** One choice in the chart's left tab, as the views over a table are. */
 export function ScienceChoiceBlock({ on, menu = false, onClick, children }: { on?: boolean; menu?: boolean; onClick: (anchor: HTMLButtonElement) => void; children: ReactNode }) {
@@ -29,7 +23,6 @@ export function ScienceChoiceBlock({ on, menu = false, onClick, children }: { on
   )
 }
 
-export interface ScienceNumbersBlock { headings: readonly string[]; rows: ReadonlyArray<ReadonlyArray<string | number | null>> }
 
 /** From this width the names stand beside the lines; narrower, under them. */
 const NARROW = 560
@@ -46,7 +39,7 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
   options?: ReactNode
   /** Everything drawn, as a table: worked out only when asked for. */
   numbers: () => ScienceNumbersBlock
-  bare?: boolean | 'titled'
+  bare?: boolean | 'titled' | 'tabbed'
   /** The page's own choices, in a row under the title and over the chart. */
   choices?: ReactNode
   /** The picture takes the height its parent has. */
@@ -61,9 +54,6 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
 }) {
   const look = useScienceLookBlock()
   const [isTable, setIsTable] = useState(false)
-  const [menu, setMenu] = useState<'look' | 'copy' | null>(null)
-  const lookButton = useRef<HTMLButtonElement>(null)
-  const copyButton = useRef<HTMLButtonElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   useLayoutEffect(() => {
@@ -76,22 +66,17 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
     observer.observe(own)
     return () => observer.disconnect()
   }, [isTable, turn?.isTable, look])
-  const close = useCallback(() => setMenu(null), [])
-  const copied = (what: Promise<void>, words: string) => { void what.then(() => showTabNoticeBlock({ text: words, tone: 'good' })).catch((error: unknown) => showTabErrorNoticeBlock('It could not be copied', error)) }
-  const entries: ContextMenuEntryBlock[] = menu === 'look'
-    ? LOOKS.map(one => ({ key: one.key, label: one.label, checked: one.key === look, onClick: () => setScienceLookBlock(one.key) }))
-    : [
-        { key: 'picture', label: 'Copy the picture', disabled: isTable, onClick: () => { const drawn = box.current?.querySelector('svg'); if (drawn) copied(copyChartPictureBlock(drawn, title, subtitle), 'Picture copied') } },
-        { key: 'numbers', label: 'Copy the numbers', onClick: () => { const { headings, rows } = numbers(); copied(copyTextToClipboardBlock([headings, ...rows].map(row => row.map(cell => cell ?? '').join('\t')).join('\n')), 'Numbers copied') } },
-      ]
+  const tools = <ScienceToolsBlock box={box} title={title} subtitle={subtitle} numbers={numbers} noPicture={isTable || turn?.isTable ? 'The table is shown, not the chart' : undefined} />
   const hasLeft = Boolean(options) && !isTable
   // Narrow, there is no room for two tabs side by side: they are the head of the card.
   const isNarrow = width > 0 && width < NARROW
-  const picture = <div ref={box} data-look={look} className={cn('ltm-science relative', fills && 'min-h-0 flex-1')}>{width > 0 && children(width, isNarrow)}</div>
-  if (bare === 'titled') {
+  const drawn = width > 0 && children(width, isNarrow)
+  const picture = <div ref={box} data-look={look} className={cn('ltm-science relative', look === 'night' && 'dark', fills && 'flex min-h-0 flex-1 flex-col')}>{fills ? <div className="relative min-h-0 flex-1">{drawn}</div> : drawn}</div>
+  if (bare === 'titled' || bare === 'tabbed') {
+    const isTitled = bare === 'titled'
     return (
       <figure className={cn('min-w-0', fills && 'flex flex-col', className)}>
-        {title && <ScienceHeadBlock title={title} subtitle={subtitle} choices={choices} turn={turn} className={choices || turn ? 'mb-2' : 'mb-3'} />}
+        <ScienceHeadBlock title={isTitled ? title : undefined} subtitle={isTitled ? subtitle : undefined} choices={choices} turn={turn} tools={tools} className="mb-2" />
         {turn?.isTable ? <div className="min-w-0 overflow-y-auto" style={{ height: tall }}>{turn.table}</div> : picture}
         {!turn?.isTable && <ScienceFootBlock notes={[note]} className="mt-3" />}
       </figure>
@@ -105,9 +90,7 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
         <div className={cn(TAB, 'ml-auto', !isNarrow && CARD_TAB_CLASS_BLOCK)}>
           <SciencePictureOrRowsBlock isRows={isTable} rows="Numbers" onTurn={setIsTable} />
           <span aria-hidden className="mx-1.5 h-4 w-px shrink-0 bg-border" />
-          <IconButtonBlock ref={lookButton} icon={Contrast} label="Drawn on" aria-haspopup="menu" aria-expanded={menu === 'look'} onClick={() => setMenu(now => (now === 'look' ? null : 'look'))} className={SCIENCE_ROUND_CLASS_BLOCK} />
-          <IconButtonBlock ref={copyButton} icon={APP_ICONS.copy} label="Copy" aria-haspopup="menu" aria-expanded={menu === 'copy'} onClick={() => setMenu(now => (now === 'copy' ? null : 'copy'))} className={SCIENCE_ROUND_CLASS_BLOCK} />
-          {menu && <ContextMenuBlock entries={entries} position={menu === 'look' ? lookButton : copyButton} align="end" onClose={close} />}
+          {tools}
         </div>
       </div>
       <div className={cn(WORKSPACE_PANEL_CLASS_BLOCK, 'relative rounded-tr-none px-5 pb-3 pt-4', (hasLeft || isNarrow) && 'rounded-tl-none')}>

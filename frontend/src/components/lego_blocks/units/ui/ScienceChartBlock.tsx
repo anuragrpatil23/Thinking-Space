@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { ScienceHeadBlock } from '@/components/lego_blocks/units/ui/ScienceHeadBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import type { ScienceChartPropsBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { cn } from '@/lib/utils'
@@ -22,8 +23,13 @@ const Drawn = lazy(() => import('@/components/lego_blocks/units/ui/ScienceChartD
  * For how something is going, at a glance, in a summary or on Home: ChartBlock.
  */
 export function ScienceChartBlock(props: ScienceChartPropsBlock) {
+  const isTitled = props.bare === 'titled'
+  // The title and the page's own choices are there before the chart's code is
+  const waiting = isTitled || props.bare === 'tabbed'
+    ? <div className={cn('min-h-60', props.className)}><ScienceHeadBlock title={isTitled ? props.title : undefined} subtitle={isTitled ? props.subtitle : undefined} choices={props.choices} /></div>
+    : <div className={cn(props.bare ? 'h-60' : [WORKSPACE_PANEL_CLASS_BLOCK, 'h-[420px]'], props.className)} />
   return (
-    <Suspense fallback={<div className={cn(props.bare ? 'h-60' : [WORKSPACE_PANEL_CLASS_BLOCK, 'h-[420px]'], props.className)} />}>
+    <Suspense fallback={waiting}>
       <Drawn {...props} />
     </Suspense>
   )

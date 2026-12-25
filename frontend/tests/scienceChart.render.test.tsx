@@ -30,6 +30,31 @@ describe('ScienceChartBlock', () => {
     expect(container.textContent).toContain('Line: mean of 3 seeds. Band: 95% interval of the mean.')
   })
 
+  it('has its two buttons on a page\'s own card: what it is drawn on, and copying, which says why there is no picture', async () => {
+    const table = { table: <p>Ours</p>, isTable: true, onTurn: () => {} }
+    const day = Date.UTC(2026, 0, 1)
+    const time: ScienceChartPropsBlock = { kind: 'time', bare: 'titled', title: 'Price', y: { name: 'Price' }, lines: [{ key: 'price', name: 'Price', points: [{ at: day, value: 1 }, { at: day + 864e5, value: 2 }] }] }
+    const container = await show(time)
+    fireEvent.click(screen.getByRole('button', { name: 'Drawn on' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Night' }))
+    expect(container.querySelector('.ltm-science')?.classList.contains('dark')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Copy the picture' }).disabled).toBe(false)
+    cleanup()
+    render(<ScienceChartBlock {...time} turn={table} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy' }))
+    expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Copy the picture' }).disabled).toBe(true)
+    expect(screen.getByText('The table is shown, not the chart')).toBeTruthy()
+    expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Copy the numbers' }).disabled).toBe(false)
+  })
+
+  it('leaves the title to a card whose tab says it', async () => {
+    const container = await show({ ...LINES, bare: 'tabbed', choices: <button type="button">1Y</button> })
+    expect(container.querySelector('h3')).toBeNull()
+    expect(screen.getByRole('button', { name: '1Y' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy()
+  })
+
   it('changes to a log scale by pressing the axis, and to differences', async () => {
     const container = await show(LINES)
     fireEvent.click(screen.getByRole('button', { name: /^Steps: linear scale/ }))
