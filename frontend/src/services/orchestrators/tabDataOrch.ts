@@ -20,6 +20,8 @@ import {
   type TabRecordBlock,
   type TabValuesBlock,
 } from '@/services/lego_blocks/units/tabRecordCodecBlock'
+import { keepWrittenFrontmatterBlock } from '@/services/lego_blocks/units/frontmatterKeepWrittenBlock'
+import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { announceTabWriteBlock, inTurnBlock, onTabWriteBlock, resetTabWriteTurnsBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 
 // Where a personal tab keeps what the person gives it: plain files in the
@@ -92,9 +94,10 @@ async function ensureFolder(path: string): Promise<void> {
   madeFolders.add(path)
 }
 
-async function writeVerified(path: string, text: string): Promise<void> {
+/** `was`: the text the new one was made from, null for a new file. Over anything else nothing is written, and it throws a VaultFileChangedError. */
+async function writeVerified(path: string, text: string, was: string | null): Promise<void> {
   const fs = getVaultFS()
-  await fs.write(path, text)
+  await fs.write(path, text, { expected: was })
   if ((await fs.read(path)) !== text) throw new Error(`"${path}" did not save correctly.`)
 }
 
@@ -107,18 +110,26 @@ const unreadError = (what: string, error: unknown) => new Error(`The ${what} can
  * window, an agent, Obsidian), so its answer must rest on that text alone.
  */
 async function rewriteFile(what: string, path: string, change: (now: string | null) => string): Promise<void> {
-  const read = () => readIfThereBlock(getVaultFS(), path).catch((error: unknown) => { throw unreadError(what, error) })
   await inTurnBlock(path, async () => {
     await ensureFolder(path.split('/').slice(0, -1).join('/'))
-    let now = await read()
-    for (let tries = 0; tries < 5; tries += 1) {
-      const next = change(now)
-      const still = await read()
-      if (still === now) return writeVerified(path, next)
-      now = still
-    }
-    throw new Error(`"${path}" is being changed by something else. Nothing was saved.`)
+    await untilWritten(path, async () => {
+      const now = await readIfThereBlock(getVaultFS(), path).catch((error: unknown) => { throw unreadError(what, error) })
+      await writeVerified(path, change(now), now)
+    })
   })
+}
+
+/** Reads, changes and writes again while something else writes the file in between: a phone's words that came in that moment were gone (2026-12-25). */
+async function untilWritten<T>(path: string, readAndWrite: () => Promise<T>): Promise<T> {
+  for (let tries = 0; tries < 5; tries += 1) {
+    try {
+      return await readAndWrite()
+    } catch (error) {
+      // A new file that something else made first is refused in other words.
+      if ((error as { code?: string } | null)?.code !== 'VAULT_FILE_CHANGED' && !(error instanceof Error && /already exists/i.test(error.message))) throw error
+    }
+  }
+  throw new Error(`"${path}" is being changed by something else. Nothing was saved.`)
 }
 
 // ── records: one note per item ──
@@ -259,7 +270,7 @@ export async function addTabRecordOrch<F extends TabFieldsBlock>(
   const path = recordPath(collection, id)
   if (collection.layout === 'folder') await ensureFolder(`${collection.folder}/${id}`)
   const record = { ...fieldValues, id, title, body: values.body ?? '', path, created: now, updated: now, setAside: false, extra: {} } as TabRecordBlock<F>
-  await inTurnBlock(path, () => writeVerified(path, encodeTabRecordBlock({ fields: collection.fields, marker: markerOf(collection), record })))
+  await inTurnBlock(path, () => writeVerified(path, encodeTabRecordBlock({ fields: collection.fields, marker: markerOf(collection), record }), null))
   recordFileCache.delete(path)
   announceTabWriteBlock(collection.tab)
   return record
@@ -276,12 +287,14 @@ export async function updateTabRecordOrch<F extends TabFieldsBlock>(
   patch: TabRecordPatchBlock<F> | ((current: TabRecordBlock<F>) => TabRecordPatchBlock<F>),
 ): Promise<TabRecordBlock<F>> {
   const path = recordPath(collection, id)
-  const next = await inTurnBlock(path, async () => {
+  const next = await inTurnBlock(path, () => untilWritten(path, async () => {
     const fs = getVaultFS()
     if (await isCertainlyMissingBlock(fs, path)) throw new Error('This item no longer exists. It may have been removed on another device.')
+    let was: string
     let decoded
     try {
-      decoded = decodeTabRecordBlock(collection.fields, await fs.read(path), { path, id })
+      was = await fs.read(path)
+      decoded = decodeTabRecordBlock(collection.fields, was, { path, id })
     } catch (error) {
       throw new Error(`This item's file cannot be read, so nothing was changed (${reasonOf(error)}).`)
     }
@@ -302,15 +315,15 @@ export async function updateTabRecordOrch<F extends TabFieldsBlock>(
     merged.updated = new Date().toISOString()
     if (!merged.created) merged.created = merged.updated
     const record = merged as TabRecordBlock<F>
-    await writeVerified(path, encodeTabRecordBlock({
+    await writeVerified(path, keepWrittenFrontmatterBlock(was, encodeTabRecordBlock({
       fields: collection.fields,
       marker: markerOf(collection),
       record,
       previousFrontmatter: decoded.frontmatter,
       changed: Object.keys(change).filter(name => (change as Record<string, unknown>)[name] !== undefined),
-    }))
+    })), was)
     return record
-  })
+  }))
   recordFileCache.delete(path)
   announceTabWriteBlock(collection.tab)
   return next
@@ -323,8 +336,12 @@ export interface TabRemovalBlock<T> {
 
 async function moveFile(from: string, to: string): Promise<void> {
   const fs = getVaultFS()
-  const text = await fs.read(from)
-  await writeVerified(to, text)
+  // One left there by a move that was cut off is written over
+  await untilWritten(to, async () => {
+    const text = await fs.read(from)
+    await writeVerified(to, text, await readIfThereBlock(fs, to))
+    if (await fs.read(from) !== text) throw new VaultFileChangedError(from)
+  })
   await fs.delete(from)
 }
 
@@ -617,19 +634,21 @@ export function tabThingFolderOrch(things: TabCollectionBlock<TabFieldsBlock>, t
 /** Set a thing aside, or bring it back. Its folder and everything in it stay exactly as they are. */
 export async function setTabThingAsideOrch<F extends TabFieldsBlock>(things: TabCollectionBlock<F>, thingId: string, aside: boolean): Promise<TabRecordBlock<F>> {
   const path = recordPath(things, thingId)
-  const next = await inTurnBlock(path, async () => {
+  const next = await inTurnBlock(path, () => untilWritten(path, async () => {
     const fs = getVaultFS()
+    let was: string
     let decoded
     try {
-      decoded = decodeTabRecordBlock(things.fields, await fs.read(path), { path, id: thingId })
+      was = await fs.read(path)
+      decoded = decodeTabRecordBlock(things.fields, was, { path, id: thingId })
     } catch (error) {
       throw new Error(`This item's file cannot be read, so nothing was changed (${reasonOf(error)}).`)
     }
     const record = { ...decoded.record, setAside: aside, updated: new Date().toISOString() }
     const { set_aside: _dropped, ...kept } = decoded.frontmatter
-    await writeVerified(path, encodeTabRecordBlock({ fields: things.fields, marker: markerOf(things), record, previousFrontmatter: kept }))
+    await writeVerified(path, keepWrittenFrontmatterBlock(was, encodeTabRecordBlock({ fields: things.fields, marker: markerOf(things), record, previousFrontmatter: kept })), was)
     return record
-  })
+  }))
   announceTabWriteBlock(things.tab)
   return next
 }
