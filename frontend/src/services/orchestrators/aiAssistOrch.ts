@@ -121,6 +121,8 @@ export async function runAiAssistOrch(input: RunAiAssistInput): Promise<RunAiAss
     },
   )
 
+  // Nothing in place of the note is not a suggestion
+  if (!response.content.trim()) throw new Error('The AI gave no answer. Try again.')
   let revisedBody = stripMarkdownCodeFence(response.content).replace(/\r\n/g, '\n')
   if (frontmatter) {
     // Some models occasionally echo full markdown; keep YAML source-of-truth unchanged.

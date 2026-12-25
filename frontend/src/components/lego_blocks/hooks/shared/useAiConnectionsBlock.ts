@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLocalModelBlock } from '@/components/lego_blocks/hooks/shared/useLocalModelBlock'
 import type { ConnectionStatusBlock as Status } from '@/components/lego_blocks/units/ConnectionRowBlock'
+import { AnswerCutOffBlock } from '@/services/lego_blocks/integrations/aiChatBlock'
 import type { AiProvider } from '@/services/lego_blocks/integrations/aiProviderBlock'
 import { keptHowBlock, thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import { removeAiKeyOrch, tryAndSaveAiKeyOrch, type AiKeysStateOrch } from '@/services/orchestrators/aiCredentialsOrch'
@@ -27,6 +28,8 @@ export async function pingProviderBlock(provider: AiProvider, name: string, keyN
     const { response } = await sendChatWithTelemetryOrch(provider, [{ role: 'user', content: 'Reply with: ready' }], { draft }, { useCase: 'settings-test' })
     return response.content?.trim() ? { ok: true } : { ok: false, message: `${name} answered with nothing. Try again in a moment.` }
   } catch (err) {
+    // It took the key and answered, more than fits: that is all this asks.
+    if (err instanceof AnswerCutOffBlock) return { ok: true }
     return { ok: false, message: explainFailureBlock(name, err, keyName) }
   }
 }

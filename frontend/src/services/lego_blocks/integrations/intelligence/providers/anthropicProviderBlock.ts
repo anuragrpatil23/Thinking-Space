@@ -59,6 +59,7 @@ function normalizeFinishReason(stopReason: string | null | undefined): Intellige
     case 'tool_use':
       return 'tool_calls'
     case 'max_tokens':
+    case 'model_context_window_exceeded':
       return 'length'
     default:
       return 'stop'

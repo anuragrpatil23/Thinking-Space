@@ -63,6 +63,15 @@ export interface ChatSendOptions {
   draft?: boolean
 }
 
+/** The answer stops in the middle. Half a text looks like a whole one, and could take a note's place. */
+export class AnswerCutOffBlock extends Error {
+  constructor() { super('The AI’s answer was cut off before its end, so it is not used. Try again, or ask about a shorter piece.') }
+}
+
+function wholeOrThrow(isCutOff: boolean): void {
+  if (isCutOff) throw new AnswerCutOffBlock()
+}
+
 // ── Electron: direct API calls ──
 
 function resolveRequestedModel(provider: AiProvider, requested?: string): string {
@@ -85,6 +94,7 @@ async function sendClaudeDirectBlock(messages: ChatMessage[], model?: string, dr
     messages: messages.map(m => ({ role: m.role, content: m.content })),
   })
 
+  wholeOrThrow(['max_tokens', 'model_context_window_exceeded'].includes(response.stop_reason as string))
   const text = response.content
     .filter(block => block.type === 'text')
     .map(block => ('text' in block ? (block as { text: string }).text : ''))
@@ -128,6 +138,7 @@ async function sendAzureDirectBlock(messages: ChatMessage[], model?: string, dra
   }
   const response = await client.chat.completions.create(payload)
 
+  wholeOrThrow(response.choices[0]?.finish_reason === 'length')
   const text = response.choices[0]?.message?.content ?? ''
   const respondedAt = new Date().toISOString()
   const latencyMs = Math.round(performance.now() - started)
@@ -196,6 +207,7 @@ async function sendOpenSourceAiDirectBlock(
     throw new Error(`Open Source AI connection failed at ${baseUrl}: ${msg}.${hostHint}`)
   }
 
+  wholeOrThrow(response.choices[0]?.finish_reason === 'length')
   const text = response.choices[0]?.message?.content ?? ''
   const respondedAt = new Date().toISOString()
   const latencyMs = Math.round(performance.now() - started)
@@ -223,6 +235,8 @@ function parseCodexSseResponseBlock(raw: string, requestedModel: string): {
   let text = ''
   let model = requestedModel
   let usage: Record<string, unknown> | null = null
+  let isWhole = false
+  let problem = ''
   const lines = raw.split(/\r?\n/)
   for (const line of lines) {
     const trimmed = line.trim()
@@ -236,7 +250,11 @@ function parseCodexSseResponseBlock(raw: string, requestedModel: string): {
         text += event.delta
       } else if (type === 'response.output_text.done' && !text && typeof event.text === 'string') {
         text = event.text
+      } else if (type === 'response.failed' || type === 'error') {
+        const error = (event.response as { error?: unknown } | undefined)?.error ?? event.error ?? event
+        problem = String((error as { message?: unknown }).message ?? 'it failed')
       } else if (type === 'response.completed' && event.response && typeof event.response === 'object') {
+        isWhole = true
         const response = event.response as Record<string, unknown>
         if (typeof response.model === 'string' && response.model.trim()) {
           model = response.model.trim()
@@ -249,6 +267,9 @@ function parseCodexSseResponseBlock(raw: string, requestedModel: string): {
       // Ignore malformed event lines.
     }
   }
+  if (problem) throw new Error(`Codex could not answer: ${problem}`)
+  // The connection can end in the middle, which reads like an end.
+  wholeOrThrow(!isWhole)
 
   const inputTokens = typeof usage?.input_tokens === 'number' ? usage.input_tokens : undefined
   const outputTokens = typeof usage?.output_tokens === 'number' ? usage.output_tokens : undefined
@@ -307,6 +328,7 @@ async function sendCodexDirectBlock(messages: ChatMessage[], model?: string, dra
       model: requestedModel,
       messages: messages.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
     })
+    wholeOrThrow(response.choices[0]?.finish_reason === 'length')
     const text = response.choices[0]?.message?.content ?? ''
     const respondedAt = new Date().toISOString()
     const latencyMs = Math.round(performance.now() - started)
