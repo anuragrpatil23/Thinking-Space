@@ -7,7 +7,8 @@ export default function ChartAsTableBlock({ caption, head, rows }: {
   rows: ReadonlyArray<{ key: string; cells: readonly ReactNode[] }>
 }) {
   return (
-    <table className="sr-only">
+    // In a box: a table does not keep to the one pixel it is given, and would stand past an iPhone's edge.
+    <div className="sr-only"><table>
       <caption>{caption}</caption>
       <thead><tr>{head.map(words => <th key={words} scope="col">{words}</th>)}</tr></thead>
       <tbody>
@@ -15,6 +16,6 @@ export default function ChartAsTableBlock({ caption, head, rows }: {
           <tr key={key}><th scope="row">{name}</th>{rest.map((cell, at) => <td key={at}>{cell}</td>)}</tr>
         ))}
       </tbody>
-    </table>
+    </table></div>
   )
 }

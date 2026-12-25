@@ -1,6 +1,6 @@
 import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
-import { useMemo, useEffect, useState } from 'react'
+import { memo, useMemo, useEffect, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import {
   Bar,
@@ -63,6 +63,19 @@ function formatTooltipDate(iso: string): string {
   const d = new Date(iso + 'T00:00:00')
   return d.toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
 }
+
+/** The hours of each day in words, the longest first. */
+const TrendInWordsBlock = memo(function TrendInWordsBlock({ days, projects, msByDay }: {
+  days: ReadonlyArray<{ date: string }>
+  projects: ReadonlyArray<{ name: string }>
+  msByDay: ReadonlyMap<string, ReadonlyMap<string, number>>
+}) {
+  const rows = days.map(({ date }) => {
+    const parts = projects.map(({ name }) => ({ name, ms: msByDay.get(date)?.get(name) ?? 0 })).filter(({ ms }) => ms > 0).sort((a, b) => b.ms - a.ms)
+    return { key: date, cells: [formatTooltipDate(date), parts.map(({ name, ms }) => `${projectLabelBlock(name)} ${fmtDurationMsBlock(ms)}`).join('; ') || 'Nothing'] }
+  })
+  return <ChartAsTableBlock caption="Time spent each day" head={['Day', 'On']} rows={rows} />
+})
 
 export default function AiActivityTrendChartBlock({
   days,
@@ -159,12 +172,6 @@ export default function AiActivityTrendChartBlock({
     })
   }, [days, visibleProjects, durMsByDateProject])
 
-  // The hours of each day in words, the longest first
-  const inWords = useMemo(() => days.map(({ date }) => {
-    const parts = visibleProjects.map(({ name }) => ({ name, ms: durMsByDateProject.get(date)?.get(name) ?? 0 })).filter(({ ms }) => ms > 0).sort((a, b) => b.ms - a.ms)
-    return { key: date, cells: [formatTooltipDate(date), parts.map(({ name, ms }) => `${projectLabelBlock(name)} ${fmtDurationMsBlock(ms)}`).join('; ') || 'Nothing'] }
-  }), [days, visibleProjects, durMsByDateProject])
-
   const yMax = useMemo(() => {
     let max = 0
     for (const row of data) {
@@ -191,7 +198,7 @@ export default function AiActivityTrendChartBlock({
 
   return (
     <div className="relative min-w-0">
-    <ChartAsTableBlock caption="Time spent each day" head={['Day', 'On']} rows={inWords} />
+    <TrendInWordsBlock days={days} projects={visibleProjects} msByDay={durMsByDateProject} />
     <div ref={hostRef} className="h-44 min-w-0">
       {ready && (
         <ResponsiveContainer
