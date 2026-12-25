@@ -86,9 +86,11 @@ function rangeFromPreset(
 
 export function useAiActivityBlock(
   initialPreset: AiActivityPreset = '7d',
+  /** Whose sessions, for a place without the card's menus: what is chosen there does not count here. */
+  whole?: AiActorView,
 ): UseAiActivityResult {
   const todayIso = useTodayIsoBlock()
-  const { preset, setPreset, customRange, setCustomRange, sourceFilter, setSourceFilter, actorView, setActorView, readingSource, setReadingSource } = useAiActivityFiltersBlock(initialPreset, todayIso)
+  const { preset, setPreset, customRange, setCustomRange, sourceFilter, setSourceFilter, actorView, setActorView, readingSource, setReadingSource } = useAiActivityFiltersBlock(initialPreset, todayIso, whole)
   const { allSessions, mappingVersion, loading, error, refresh } = useAiActivitySessionsBlock(todayIso)
 
   const earliestSessionIso = useMemo<string | null>(() => {

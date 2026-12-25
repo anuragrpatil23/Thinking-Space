@@ -150,12 +150,13 @@ function writeStoredPreset(preset: AiActivityPreset): void {
   }
 }
 
-/** What the AI activity card is narrowed to: which days, whose time, which source. Each choice but a calendar range is kept on this device. */
-export function useAiActivityFiltersBlock(initialPreset: AiActivityPreset, todayIso: string) {
+/** What the AI activity card is narrowed to: which days, whose time, which source. Each choice but a calendar range is kept on this device.
+ *  `whole` is for a place without those menus, which could not say what is left out: all sources, and whose time it gives. */
+export function useAiActivityFiltersBlock(initialPreset: AiActivityPreset, todayIso: string, whole?: AiActorView) {
   // Persisted choice wins over the caller's initialPreset so the user's range
   // stays put across reloads (and across HMR-preserved component state).
   const [preset, setPresetState] = useState<AiActivityPreset>(
-    () => readStoredPreset() ?? initialPreset,
+    () => (whole ? initialPreset : readStoredPreset() ?? initialPreset),
   )
   // A calendar-relative override (this week / last week / this month). When
   // set it replaces the preset-derived range for ALL aggregations. Picking a
@@ -175,19 +176,19 @@ export function useAiActivityFiltersBlock(initialPreset: AiActivityPreset, today
     setCustomRangeState(range)
   }, [])
   const [sourceFilter, setSourceFilterState] = useState<AiSourceFilter>(
-    () => readStoredSourceFilter() ?? 'all',
+    () => (whole ? 'all' : readStoredSourceFilter() ?? 'all'),
   )
   const setSourceFilter = useCallback((next: AiSourceFilter) => {
     writeStoredSourceFilter(next)
     setSourceFilterState(next)
   }, [])
-  const [actorView, setActorViewState] = useState<AiActorView>(readStoredActorView)
+  const [actorView, setActorViewState] = useState<AiActorView>(() => whole ?? readStoredActorView())
   const setActorView = useCallback((next: AiActorView) => {
     setJsonStorageItem(STORAGE_KEYS.aiActivityActorView, next)
     setActorViewState(next)
   }, [])
   const [readingSource, setReadingSourceState] = useState<ReadingSourceFilter>(
-    () => readStoredReadingSource() ?? 'all',
+    () => (whole ? 'all' : readStoredReadingSource() ?? 'all'),
   )
   const setReadingSource = useCallback((next: ReadingSourceFilter) => {
     writeStoredReadingSource(next)
