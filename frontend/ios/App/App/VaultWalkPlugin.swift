@@ -59,8 +59,11 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         (call.getBool("forSync") ?? false ? readQueue : openQueue).addOperation {
+            var place: (url: URL, root: URL)?
             do {
-                let url = try VaultFolder.place(path, in: VaultFolder.root(root))
+                let folder = try VaultFolder.root(root)
+                let url = try VaultFolder.place(path, in: folder)
+                place = (url, folder)
                 if call.getBool("bytes") ?? false {
                     call.resolve(["data": try Data(contentsOf: url).base64EncodedString()])
                     return
@@ -69,7 +72,9 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             } catch let refused as VaultFolder.Refused {
                 call.reject(refused.says, refused.code)
             } catch {
-                call.reject("Cannot read \(path): \(error.localizedDescription)", VaultFolder.isNotThere(error as NSError) ? VaultFolder.notThereCode : nil)
+                // As certain as `isThere`, so the page need not ask that too.
+                let isMissing = VaultFolder.isNotThere(error as NSError) && place.map { (try? VaultFolder.isThere($0.url, in: $0.root)) == false } == true
+                call.reject("Cannot read \(path): \(error.localizedDescription)", isMissing ? VaultFolder.notThereCode : nil)
             }
         }
     }
