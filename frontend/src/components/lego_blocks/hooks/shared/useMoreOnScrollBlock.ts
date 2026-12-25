@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { scrollParentBlock } from '@/components/lego_blocks/units/scrollParentBlock'
 
 /** How many rows of a long list to draw: `step`, and as many again each time the element with `endRef`, put after the last one, comes near. `list` names the list; another one starts over. */
-export function useMoreOnScrollBlock(list: string, step: number): { count: number; endRef: (node: HTMLElement | null) => void } {
+export function useMoreOnScrollBlock(list: string, step: number): { count: number; endRef: (node: HTMLElement | null) => void; showAll: () => void } {
   const [drawn, setDrawn] = useState({ list, count: step })
   const count = drawn.list === list ? drawn.count : step
   const observer = useRef<IntersectionObserver | null>(null)
@@ -17,5 +17,6 @@ export function useMoreOnScrollBlock(list: string, step: number): { count: numbe
     observer.current.observe(node)
   }, [count, list, step])
   useEffect(() => () => observer.current?.disconnect(), [])
-  return { count, endRef }
+  const showAll = useCallback(() => setDrawn({ list, count: Infinity }), [list])
+  return { count, endRef, showAll }
 }

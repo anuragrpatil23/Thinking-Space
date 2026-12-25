@@ -4,6 +4,7 @@ import { useExplorerFoldersBlock } from '@/components/lego_blocks/hooks/shared/u
 import { useLatestNotesBlock } from '@/components/lego_blocks/hooks/shared/useLatestNotesBlock'
 import { useMoreOnScrollBlock } from '@/components/lego_blocks/hooks/shared/useMoreOnScrollBlock'
 import { usePhoneFileGroupsBlock, usePhoneFolderFactsBlock } from '@/components/lego_blocks/hooks/shared/usePhoneFileListBlock'
+import { usePhoneFileKeysBlock } from '@/components/lego_blocks/hooks/shared/usePhoneFileKeysBlock'
 import type { PhoneFilesPlaceBlock } from '@/components/lego_blocks/hooks/shared/usePhoneFilesPlaceBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { onVaultIndexChangedBlock } from '@/services/lego_blocks/units/vaultIndexChangedBlock'
@@ -100,10 +101,11 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
   // A note of the top folder stands in the list too, and its name is typed there
   const latelyRow = (path: string) => (path.includes('/') ? rowProps(path, 'file') : { ...rowProps(path, 'file'), rename: null })
 
-  const { count, endRef } = useMoreOnScrollBlock(folder, FILES_AT_ONCE)
+  const { count, endRef, showAll } = useMoreOnScrollBlock(folder, FILES_AT_ONCE)
   const drawn = useMemo(() => firstOfGroups(groups ?? [], count), [count, groups])
   const fileCount = node.files.length
   const isTop = folder === ''
+  const onKeyDown = usePhoneFileKeysBlock({ listRef: scroller, folder, isListed: node.loaded, onFold: fold, onOut: cameFrom === null ? null : () => { void place.back() }, onShowAll: count < fileCount ? showAll : null })
   const title = isTop ? TOP : getLeafName(folder)
   const isSearching = !isTop && query.trim() !== ''
   const isEmpty = node.loaded && folders.length === 0 && fileCount === 0
@@ -111,6 +113,7 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
   return (
     <div
       ref={scroller}
+      onKeyDown={onKeyDown}
       onScroll={(event) => { scrolledTo.current.set(folder, event.currentTarget.scrollTop) }}
       className="h-full min-h-0 overflow-auto bg-background pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]"
       data-ltm-phone-files={folder}
