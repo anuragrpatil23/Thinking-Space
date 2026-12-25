@@ -135,9 +135,11 @@ async function measure({ page, cdp, graphics }, place, allowed) {
   let still = await moves()
   for (let i = 0; i < 6 && still.some((name) => !isAllowed(name, allowed)); i++) still = await moves()
   // The graphics process keeps one or two spare pictures of the whole window (5 to 11 MB) from the last time the page
-  // drew, or not, by chance; they go some seconds after a drawing. So every place is weighed that long after one.
+  // drew, or not, by chance; they go some seconds after a drawing. And macOS takes back what the last change of place
+  // gave up in steps, 3 MB at 6 s and 6 at 12 (every place alike, 2026-12-25). So every place is weighed after both:
+  // at 6 s the same page was over its limit or under it, by which side of the step the reading fell.
   await page.evaluate(drawDot)
-  await sleep(6000)
+  await sleep(16_000)
   let least = Infinity
   for (let i = 0; i < 4; i++) { least = Math.min(least, megabytes(graphics)); await sleep(150) }
   return {
