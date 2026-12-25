@@ -38,7 +38,7 @@ export default function AiActivityDrillDetailBlock({ activity, drill, withTimeli
         ? `you ${fmtDurationMsBlock(mergedDurationMsBlock(chains.filter(c => c.actor !== 'agent')))} · agents ${fmtDurationMsBlock(mergedDurationMsBlock(chains.filter(c => c.actor === 'agent')))}`
         : fmtDurationMsBlock(mergedDurationMsBlock(chains))
     const touches = activity.touchIsos.filter(t => holds(t)).length
-    const base = `${phonePage ? `${chains.length} ${chains.length === 1 ? 'piece' : 'pieces'} of work` : formatTabCountBlock(chains.length, 'chain')} · ${formatTabCountBlock(sessions, 'session')} · ${formatTabCountBlock(msgs, 'message')} · ${durLabel}${touches > 0 ? ` · ${touches} touch${touches === 1 ? '' : 'es'}` : ''}`
+    const base = `${formatTabCountBlock(chains.length, 'piece of work', 'pieces of work')} · ${formatTabCountBlock(sessions, 'session')} · ${formatTabCountBlock(msgs, 'message')} · ${durLabel}${touches > 0 ? ` · ${touches} touch${touches === 1 ? '' : 'es'}` : ''}`
     // With a project filter active, append how much of the selection's
     // wall-clock time belongs to that project.
     if (activeProject) {
@@ -47,7 +47,7 @@ export default function AiActivityDrillDetailBlock({ activity, drill, withTimeli
       return `${base} — ${activeProject}: ${projDur}`
     }
     return base
-  }, [chains, activeProject, activity.actorView, activity.touchIsos, holds, phonePage])
+  }, [chains, activeProject, activity.actorView, activity.touchIsos, holds])
 
   return (
     <div

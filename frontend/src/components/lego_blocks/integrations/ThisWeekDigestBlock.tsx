@@ -42,7 +42,7 @@ function providerBadgeFor(provider: AiActivityRangeSummaryProvider): { label: st
       return { label: 'local', className: 'text-success' }
     case 'off':
     default:
-      return { label: 'Rules based', className: 'text-muted-foreground' }
+      return { label: 'Not written by AI', className: 'text-muted-foreground' }
   }
 }
 

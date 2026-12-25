@@ -8,14 +8,14 @@ import type { GenerationSource } from '@/services/lego_blocks/units/intelligence
 // misleading one.
 function descriptor(
   generator: GenerationSource | '',
-): { label: string; className: string } | null {
+): { label: string; className: string; title: string } | null {
   switch (generator) {
     case 'claude':
-      return { label: 'Claude', className: 'text-tone-orange' }
+      return { label: 'Claude', className: 'text-tone-orange', title: 'Written by Claude' }
     case 'local':
-      return { label: 'Local', className: 'text-success' }
+      return { label: 'Local', className: 'text-success', title: 'Written by the model on this computer' }
     case 'rule-based':
-      return { label: 'Rules based', className: 'text-muted-foreground' }
+      return { label: 'Not written by AI', className: 'text-muted-foreground', title: 'Taken from the session as it is' }
     default:
       return null
   }
@@ -35,7 +35,7 @@ export default function AiActivitySourceChipBlock({ generator, className }: Prop
   return (
     <span
       className={cn('text-micro', d.className, className)}
-      title={`Generated via ${d.label}`}
+      title={d.title}
     >
       {d.label}
     </span>
