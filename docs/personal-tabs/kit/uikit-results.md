@@ -5,7 +5,7 @@
 | Piece | Use it when | Not for |
 |---|---|---|
 | `ScienceChartBlock` | Any chart a person reads: a number over days, amounts for a few things or hundreds, by month, a price, results with an interval, several runs or a baseline. One piece, eight kinds (below). It stands on a card of its own, with its title, what its marks mean in words, its numbers as a table and copying; `bare` leaves the card out. | A small trend on Home, in a card or beside a number: `SparklineBlock`, `ChartBlock`. |
-| `createScienceTogetherBlock` | Makes several charts point at one place and show one stretch: see "Several charts read together" below. *Not yet proven: no tab here uses it.* |
+| `createScienceTogetherBlock` | Several charts should point at one place and show one stretch: see "Several charts read together" below. *Not yet proven: no tab here uses it.* | Charts whose bottom axes measure different things |
 
 ## Pick the kind by the question
 
