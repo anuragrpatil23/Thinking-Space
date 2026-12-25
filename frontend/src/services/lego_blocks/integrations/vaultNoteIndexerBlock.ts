@@ -313,16 +313,47 @@ function waitingWritesBlock({ fs, linksStartEmpty, onProcessed, findNewer }: Syn
 // Each slot is either {content}, {error}, or null (skipped because file is too large).
 type ReadSlot = { content: string } | { error: unknown } | null
 
-/** Reads these files side by side. */
-function readBatchBlock({ fs, alreadyRead }: SyncEntriesParams, batch: VaultEntry[], maxFileSizeBytes: number): Promise<ReadSlot[]> {
-  return Promise.all(batch.map(async (entry) => {
-    if (entry.size > maxFileSizeBytes) return null
-    try {
-      return { content: alreadyRead?.get(entry.path) ?? await readForSync(fs, entry.path) }
-    } catch (err) {
-      return { error: err }
+const NOT_READ: ReadSlot = { error: new Error('Not read yet: too many files gave no answer') }
+
+/** Hands out what `read` gives for the entries, in their order, with `atOnce` reads on their way and no more than `ahead`
+ *  not handed out yet: a file iCloud is slow to bring holds up nobody else's read. After MAX_UNANSWERED_READS without
+ *  an answer no more are started. */
+function readAheadBlock(entries: VaultEntry[], { atOnce, ahead }: { atOnce: number; ahead: number }, read: (entry: VaultEntry) => Promise<ReadSlot>) {
+  const slots: Array<Promise<ReadSlot>> = []
+  let onTheWay = 0
+  let taken = 0
+  let unanswered = 0
+  const startMore = () => {
+    while (unanswered < MAX_UNANSWERED_READS && onTheWay < atOnce && slots.length < Math.min(entries.length, taken + ahead)) {
+      onTheWay++
+      slots.push(read(entries[slots.length]).then((slot) => {
+        onTheWay--
+        if (slot && 'error' in slot && slot.error instanceof NoAnswerError) unanswered++
+        startMore()
+        return slot
+      }))
     }
-  }))
+  }
+  return {
+    /** The next `count`, which is `atOnce` at the most: so many of the first ones are always on their way. */
+    async take(count: number): Promise<ReadSlot[]> {
+      startMore()
+      const reads = await Promise.all(Array.from({ length: count }, (_, i) => slots[taken + i] ?? NOT_READ))
+      slots.fill(Promise.resolve(null), taken, taken + count) // the texts are not kept
+      taken += count
+      return reads
+    },
+  }
+}
+
+/** One file's text, or why there is none. */
+async function readSlotBlock({ fs, alreadyRead }: SyncEntriesParams, entry: VaultEntry, maxFileSizeBytes: number): Promise<ReadSlot> {
+  if (entry.size > maxFileSizeBytes) return null
+  try {
+    return { content: alreadyRead?.get(entry.path) ?? await readForSync(fs, entry.path) }
+  } catch (err) {
+    return { error: err }
+  }
 }
 
 /** One file's text, made into the note and the links that wait to be written. */
@@ -390,12 +421,14 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
   const waiting = waitingWritesBlock(params, result)
   const FILE_BATCH_SIZE = 200
 
-  // Process entries in small batches: parallelize the per-file fs.read
-  // (each one is a bridge call on iOS / IPC on Electron and benefits from
-  // overlap), then yield the event loop between batches so the renderer
-  // can paint. Without this, a large incremental sync visibly freezes the
-  // iOS UI for seconds at a time.
+  // Files are read side by side (each read is a bridge call on iOS / IPC on Electron) and
+  // handled in small batches, in their order, yielding the event loop between batches so the
+  // renderer can paint. Without this, a large incremental sync visibly freezes the iOS UI for
+  // seconds at a time. The shell reads READS_AT_ONCE twice over (VaultWalkPlugin.swift, readQueue):
+  // those that gave no answer still hold their place there.
   const READ_BATCH_SIZE = getPlatformName() === 'ios' ? 8 : 16
+  const READS_AT_ONCE = 16
+  const reading = readAheadBlock(entries, { atOnce: READS_AT_ONCE, ahead: READS_AT_ONCE * 4 }, entry => readSlotBlock(params, entry, maxFileSizeBytes))
 
   let progressCount = 0
   let nextProgressReport = 0
@@ -403,7 +436,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
   for (let batchStart = 0; batchStart < entries.length; batchStart += READ_BATCH_SIZE) {
     const batch = entries.slice(batchStart, batchStart + READ_BATCH_SIZE)
 
-    const reads = await readBatchBlock(params, batch, maxFileSizeBytes)
+    const reads = await reading.take(batch.length)
 
     for (let i = 0; i < batch.length; i++) {
       const entry = batch[i]

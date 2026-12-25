@@ -34,10 +34,11 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Reads for a vault sync. Reading a file iCloud has not downloaded blocks its
     /// thread until the file has come. Capacitor calls every plugin on one serial
     /// queue, so such a read must not run there; a queue of its own, with a cap,
-    /// also keeps it from using up the threads `walk` runs on.
+    /// also keeps it from using up the threads `walk` runs on. Twice what a sync asks for at
+    /// once: files that never come keep their place here after the page gave up on them.
     private let readQueue: OperationQueue = {
         let queue = OperationQueue()
-        queue.maxConcurrentOperationCount = 16
+        queue.maxConcurrentOperationCount = 32
         queue.qualityOfService = .userInitiated
         return queue
     }()
