@@ -40,15 +40,19 @@ const underlinedLook = (isPicked: boolean) => (isPicked
   ? 'border-foreground font-medium text-foreground'
   : 'border-transparent text-muted-foreground enabled:hover:text-foreground disabled:opacity-60')
 
-// On the card's upper edge: the strip lies over the card's line, so the picked tab, in the card's own colour, opens
-// into it, and the line runs on under the others.
+// On the card's upper edge: one grey strip, so that the closed ones read as tabs and not as loose words, and in it the
+// picked one in the card's own colour, which opens into the card. A thin line parts two closed ones.
+const STANDING_STRIP = 'rounded-t-[calc(var(--radius)+3px)] bg-foreground/[0.055] bg-clip-content px-px pt-px dark:bg-foreground/[0.045]'
 const STANDING = cn(
-  'inline-flex h-[38px] max-w-56 shrink-0 items-center gap-1.5 px-4 text-body [@media(pointer:coarse)]:h-11',
+  'relative inline-flex h-[38px] max-w-56 shrink-0 items-center gap-1.5 px-4 text-body [@media(pointer:coarse)]:h-11',
   FOCUS_RING_CLASS_BLOCK, 'focus-visible:ring-inset',
 )
 const standingLook = (isPicked: boolean) => (isPicked
   ? `${CARD_TAB_CLASS_BLOCK} font-semibold text-foreground`
-  : 'rounded-t-panel text-muted-foreground transition-colors duration-100 enabled:hover:text-foreground disabled:opacity-60 motion-reduce:transition-none')
+  : cn(
+    'rounded-t-panel text-muted-foreground transition-colors duration-100 enabled:hover:text-foreground disabled:opacity-60 motion-reduce:transition-none',
+    '[[aria-selected=false]+&]:before:absolute [[aria-selected=false]+&]:before:left-0 [[aria-selected=false]+&]:before:h-4 [[aria-selected=false]+&]:before:w-px [[aria-selected=false]+&]:before:bg-foreground/[0.14]',
+  ))
 const lookOf = (look: 'raised' | 'underlined' | 'standing', isPicked: boolean) => (look === 'raised' ? cn(TAB, isPicked ? PICKED : QUIET) : look === 'standing' ? cn(STANDING, standingLook(isPicked)) : cn(UNDERLINED, underlinedLook(isPicked)))
 
 export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised', add, panelId, className }: {
@@ -103,7 +107,7 @@ export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised
         aria-label={ariaLabel}
         onKeyDown={onKeyDown}
         onScroll={onScroll}
-        className={cn('ltm-cut-edges relative flex min-w-0 items-center overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', look === 'raised' ? 'gap-1 p-1' : look === 'standing' ? 'px-px pt-px' : 'gap-5')}
+        className={cn('ltm-cut-edges relative flex min-w-0 items-center overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', look === 'raised' ? 'gap-1 p-1' : look === 'standing' ? STANDING_STRIP : 'gap-5')}
       >
         {tabs.map(({ id, label, icon: Icon, count, disabled, title }) => {
           const isPicked = id === value
@@ -123,7 +127,7 @@ export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised
             >
               {Icon && <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />}
               <KeepWidthBlock truncate>{label}</KeepWidthBlock>
-              {count !== undefined && <span className="shrink-0 font-normal tabular-nums">{count}</span>}
+              {count !== undefined && <span className="shrink-0 font-normal tabular-nums">{count.toLocaleString()}</span>}
             </button>
           )
         })}

@@ -47,6 +47,8 @@ export interface TabCommandHostBlock {
     mustBeLine: (line: string) => Promise<unknown>
     /** Put a topic, and the time each session was on it, under a line of So Far: the one named, else the one it is under; null for neither. */
     fileTopic: (work: { line?: string; topic: { number: number; title: string }; sessions: Array<{ id: string; since: string; until: string }> }) => Promise<{ title: string } | null>
+    /** The section of So Far a topic stands in; null for none. */
+    sectionOf: (topic: number) => Promise<{ key: string; title: string } | null>
   }
 }
 

@@ -1,3 +1,4 @@
+import type { ToneBlock } from '@/components/lego_blocks/units/ui/toneClassBlock'
 import type { ComponentType, MutableRefObject, ReactNode, RefObject } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
@@ -134,6 +135,8 @@ export interface DataTableExtraBlock<T> {
   /** The word in the middle of the bar: "What if". */
   label: string
   icon: LucideIcon
+  /** A colour of its own, thin on its tab and at the head of its card, so that it reads as a thing apart from the table. */
+  tone?: ToneBlock
   /** One short figure after the word that says why to open it, of the same rows as `draw`. The first to go where it is narrow. */
   note?: (rows: T[]) => string | undefined
   /** Draws it, once it is opened, with the rows that the views, the filters and Find leave. Its title says which rows it counts. */

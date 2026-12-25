@@ -102,6 +102,7 @@ export function ScienceRelationPictureBlock({ width, isNarrow, props, state, cha
       {fits.map(one => <Fit key={one.name} fit={one.line} x={x} y={y} color={one.color} />)}
     </g>
   ), [dots, box, focus, x, y, fits, groups]) // eslint-disable-line react-hooks/exhaustive-deps -- `hues` follows the groups
+  const way = useMemo(() => seen.map(dot => ({ x0: x(dot.x) - 4, x1: x(dot.x) + 4, y0: y(dot.y) - 4, y1: y(dot.y) + 4 })), [seen, x, y])
   const sets = groups.map(group => seen.filter(dot => (dot.group ?? '') === group))
 
   const readAt = (event: PointerEvent<SVGSVGElement>) => { const own = event.currentTarget.getBoundingClientRect(); return [event.clientX - own.left, event.clientY - own.top] }
@@ -178,7 +179,7 @@ export function ScienceRelationPictureBlock({ width, isNarrow, props, state, cha
         )}
       </svg>
       {on && x.target === undefined && (
-        <ScienceTipBlock x={x(on.x)} y={y(on.y)} edge={isNarrow ? width : edge} title={<span className="font-semibold text-popover-foreground">{on.name}</span>} rows={from ? [{ key: 'fit', name: 'From the line', value: signed(on.y - from.line.at(on.x).value) }] : []} />
+        <ScienceTipBlock x={x(on.x)} y={y(on.y)} edge={isNarrow ? width : edge} floor={bottom} way={way} never={[{ x0: 0, x1: left, y0: y(on.y) - 10, y1: y(on.y) + 10 }]} title={<span className="font-semibold text-popover-foreground">{on.name}</span>} rows={from ? [{ key: 'fit', name: 'From the line', value: signed(on.y - from.line.at(on.x).value) }] : []} />
       )}
     </>
   )

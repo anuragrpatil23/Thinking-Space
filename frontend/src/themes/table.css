@@ -57,6 +57,11 @@ table[data-shared-table] > thead + tbody > tr:first-child > td { border-top-widt
 td[data-edit]:hover { background-color: hsl(var(--muted)); }
 .ltm-table-name .text-muted-foreground, tr[data-table-card] .font-semibold .text-muted-foreground { font-weight: 400; }
 
+/* A table that holds its widths: what does not fit a cell ends at its edge and never lies over the next one (its title
+   says all of it, titleCutCellBlock). A pinned cell is cut a little later: its shade lies past its edge. */
+.ltm-table-held td[data-col]:not(.ltm-table-pin-edge) { overflow-x: clip; text-overflow: ellipsis; }
+.ltm-table-held td.ltm-table-pin-edge { clip-path: inset(0 -9px 0 0); }
+
 /* The bar over the card (DataTableToolsBlock): up to three tabs that are part of it. The card comes after them and draws
    its line over their feet. What gives way where it is narrow is measured and marked in data-room
    (useTableBarRoomBlock): the words that have an icon, the views' own counts, then two lines across the card, last
@@ -77,10 +82,10 @@ td[data-edit]:hover { background-color: hsl(var(--muted)); }
 .ltm-table-left[data-finding] > .ltm-table-narrows { flex-shrink: 100; min-width: 190px; }
 .ltm-table-tool-icon,
 [data-room~='tight'] :is(.ltm-table-action-word, .ltm-table-tool-word),
-[data-room~='few'] .ltm-table-view-count,
+[data-room~='few'] :is(.ltm-table-view-count, .ltm-table-views [data-count]),
 [data-room~='short'] .ltm-table-count-word,
 [data-room~='bare'] .ltm-table-extra-note,
-[data-room~='aside']:not([data-room~='own']) .ltm-table-middle,
+[data-room~='aside']:not([data-room~='own'], [data-open]) .ltm-table-middle,
 .ltm-table-tabs:not([data-room~='own']) .ltm-table-extra-more,
 [data-room~='aside'] :is(.ltm-table-action, .ltm-table-start, .ltm-table-side, .ltm-table-tool) { display: none; }
 [data-room~='tight'] .ltm-table-tool-icon { display: block; }
@@ -89,10 +94,31 @@ td[data-edit]:hover { background-color: hsl(var(--muted)); }
 [data-room~='lines'] > .ltm-table-tab { border-radius: 0; justify-content: flex-end; }
 /* What belongs to the table, on a line of its own: the first of the card, as wide as it and a finger high. */
 [data-room~='own'] { flex-wrap: wrap; justify-content: space-between; }
-[data-room~='own']:not([data-measuring]) > .ltm-table-middle { order: 1; flex: 1 0 100%; border-top-left-radius: 0; border-top-right-radius: 0; padding: 0 2px; }
-[data-room~='own'] > .ltm-table-middle-last { border-top-right-radius: var(--radius-panel) !important; }
+[data-room~='own']:not([data-measuring], [data-open]) > .ltm-table-middle { order: 1; flex: 1 0 100%; border-top-left-radius: 0; border-top-right-radius: 0; padding: 0 2px; }
+[data-room~='own']:not([data-open]) > .ltm-table-middle-last { border-top-right-radius: calc(var(--radius) + 2px) !important; }
 [data-room~='own'] .ltm-table-extra { flex: 1 1 0; height: 44px; }
-.ltm-table-top:has([data-room~='own']) + .ltm-table-card { border-top-left-radius: 0; border-top-right-radius: 0; }
+.ltm-table-top:has([data-room~='own']:not([data-open])) + .ltm-table-card { border-top-left-radius: 0; border-top-right-radius: 0; }
+/* One of them open: its tab stays where it was, on a card of its own, and the table's two pieces go down with the table.
+   A grid, whose columns are those two pieces': so the middle is where it was between them, and nothing is measured. */
+.ltm-table-tabs[data-open] { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, auto) minmax(0, 1fr) minmax(0, auto); gap: 0; }
+[data-open] > .ltm-table-middle { grid-area: 1 / 2; justify-self: center; }
+[data-open] > .ltm-table-extra-card { grid-area: 2 / 1 / auto / -1; align-self: stretch; margin-bottom: 16px; }
+[data-open] > .ltm-table-left { grid-area: 3 / 1; margin-right: 16px; justify-self: start; }
+[data-open] > .ltm-table-tab { grid-area: 3 / 3; margin-left: 16px; justify-self: end; }
+[data-open][data-room~='own'] > .ltm-table-middle { grid-area: 1 / 1 / auto / -1; justify-self: stretch; margin-inline: 0; padding: 0 2px; }
+[data-open][data-room~='own'] > .ltm-table-extra-card { border-top-left-radius: 0; border-top-right-radius: 0; }
+[data-open][data-room~='lines'] > .ltm-table-left { grid-area: 3 / 1 / auto / -1; justify-self: stretch; margin-right: 0; }
+[data-open][data-room~='lines'] > .ltm-table-tab { grid-area: 4 / 1 / auto / -1; justify-self: stretch; margin-left: 0; }
+/* The colour an extra has of its own (`tone`): thin on its tab, and running out at the head of its card. */
+.ltm-table-toned {
+  --extra-hue: hsl(var(--tint));
+  --extra-fill: color-mix(in srgb, color-mix(in oklab, hsl(var(--tint-strong)) var(--night-lift, 0%), var(--extra-hue)) calc(var(--night-tint, 16.25%) * 0.8), hsl(var(--card)));
+}
+/* At night cyan stands close to the green of a gain: a step bluer there, the icon too. */
+.ltm-table-toned.ltm-tint-cyan { --extra-hue: color-mix(in oklab, hsl(var(--tone-blue-vivid)) var(--night-blue, 0%), hsl(var(--tint))); }
+.ltm-table-extra .text-tone-cyan { color: color-mix(in oklab, hsl(var(--tone-blue)) var(--night-blue, 0%), hsl(var(--tone-cyan))); }
+.ltm-table-middle.ltm-table-toned { background-color: var(--extra-fill); }
+.ltm-table-extra-card.ltm-table-toned { background-image: linear-gradient(var(--extra-fill), hsl(var(--card)) 48px); }
 @container (max-width: 540px) { .ltm-table-tab .ltm-table-average { display: none; } }
 @container (max-width: 420px) { .ltm-table-tab .ltm-table-total-word { display: none; } }
 @container (max-width: 300px) { .ltm-table-tab .ltm-table-cells { display: none; } }

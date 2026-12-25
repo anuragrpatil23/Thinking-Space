@@ -62,6 +62,7 @@
 .ltm-science .science-hair { stroke: var(--science-hair); stroke-width: 1; fill: none; }
 .ltm-science .science-over { paint-order: stroke; stroke: var(--science-ground); stroke-width: 4px; stroke-linejoin: round; }
 .ltm-science .science-line { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.ltm-science .science-thickens { transition: stroke-width 120ms; }
 .ltm-science .science-fades { transition: opacity 140ms; }
 
 /* The axis is the switch between linear and log. */

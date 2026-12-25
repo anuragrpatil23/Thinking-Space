@@ -7,6 +7,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { DataTableViewNameBlock } from '@/components/lego_blocks/units/ui/DataTableViewNameBlock'
 import type { DataTableViewsBlock as Views } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
 /** A choice on the bar over the table: the shared button, bare as an icon is, with a wash under what is chosen, as under the look at its other end. */
@@ -18,8 +19,9 @@ export type TableKeptViewsBlock = Pick<ReturnType<typeof useTableKeptViewsBlock>
 const Count = ({ of, isOwn = false }: { of?: number; isOwn?: boolean }) => (of === undefined ? null : <>{' '}<span className={cn('font-semibold tabular-nums text-foreground', !isOwn && 'ltm-table-view-count')}>{of.toLocaleString()}</span></>)
 
 /**
- * Which rows a table shows, in the bar over its left corner: the page's own views, then those the person kept, each
- * with how many rows it has now, then the values of one column with theirs.
+ * Which rows a table shows, in the bar over its left corner: the page's own views as a switch, for one of them always
+ * holds and none is a filter; then those the person kept, each with how many rows it has now, then the values of one
+ * column with theirs.
  */
 export function DataTableViewsBlock({ views, own, counts }: { views?: Omit<Views, 'rowsOf'>; own: TableKeptViewsBlock; counts: TableCountsBlock }) {
   const { kept, on } = own
@@ -37,11 +39,15 @@ export function DataTableViewsBlock({ views, own, counts }: { views?: Omit<Views
     // From the keyboard there is no pointer to open at.
     setMenu({ id, anchor: event.currentTarget, at: event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : { x: box.left, y: box.bottom } })
   }
+  const hasSwitch = Boolean(views) && options.length > 1
+  const choose = (next: string) => { if (on) own.leave(); onChange(next) }
   const renamed = kept.find(one => one.id === renaming?.id)
   return (
-    <div role="group" aria-label={label} className="ltm-table-views flex min-w-0 items-center gap-0.5 overflow-x-auto">
-      {options.map(option => (
-        <Button key={option.value} type="button" square size="sm" aria-pressed={!on && option.value === value} onClick={() => { if (on) own.leave(); onChange(option.value) }} className={VIEW}>
+    <div {...(hasSwitch ? {} : { role: 'group', 'aria-label': label })} className="ltm-table-views flex min-w-0 items-center gap-0.5 overflow-x-auto">
+      {hasSwitch ? (
+        <WorkspaceSegmentedBlock ariaLabel={label} value={on ? '' : value} onChange={choose} options={options} className="mr-1" />
+      ) : options.map(option => (
+        <Button key={option.value} type="button" square size="sm" aria-pressed={!on && option.value === value} onClick={() => choose(option.value)} className={VIEW}>
           {option.label}
           <Count of={option.count} />
         </Button>

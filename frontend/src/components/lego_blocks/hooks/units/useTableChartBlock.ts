@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useState, type RefObject } from 'react'
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
 import { useTurnBlock } from '@/components/lego_blocks/hooks/units/useTurnBlock'
 import { formatTabMonthBlock, formatTabNumberBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { firstTableChartBlock, TABLE_CHART_COUNT_BLOCK, type TableChartChoiceBlock, type TableChartFieldBlock, type TableChartMeasureBlock } from '@/services/lego_blocks/units/tableChartBlock'
-import type { TableColumnReadBlock } from '@/services/lego_blocks/units/tableValuesBlock'
+import { tableMonthOfBlock, type TableColumnReadBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
 /** What was asked for: a heading's column, or the cells selected. */
 export interface TableChartAskBlock<T> {
@@ -17,7 +17,7 @@ export interface TableChartAskBlock<T> {
  * The shared table's other side: which columns its chart offers, what is
  * chosen, and the turn. Nothing is worked out before the chart is first asked for.
  */
-export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, rowWord, formatOf }: {
+export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, all, rowKey, rowWord, formatOf }: {
   card: RefObject<HTMLElement | null>
   enabled: boolean
   reads: ReadonlyArray<TableColumnReadBlock<T>>
@@ -25,6 +25,9 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, r
   shownKeys: string[]
   /** The rows the table shows now. */
   rows: T[]
+  /** Every row it has: those selected are found again here when the rows come anew. */
+  all: T[]
+  rowKey: (row: T) => string
   /** What the table calls its rows. */
   rowWord: string
   /** How an amount of a column is written, when the page says. */
@@ -32,7 +35,10 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, r
 }) {
   const [side, turn] = useTurnBlock<'table' | 'chart'>(card, 'table')
   const [choice, setChoice] = useState<TableChartChoiceBlock | null>(null)
-  const [picked, setPicked] = useState<T[] | null>(null)
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null)
+  const keyOf = useRef(rowKey)
+  keyOf.current = rowKey
+  const pickedRows = useMemo(() => picked && all.filter(row => picked.has(keyOf.current(row))), [picked, all])
   const isChart = enabled && side === 'chart'
 
   const { fields, measures } = useMemo(() => {
@@ -45,7 +51,7 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, r
           name: isDate ? `${read.name} (month)` : read.name,
           isDate,
           isName: read.key === shownKeys[0] && !isDate,
-          of: isDate ? row => String(read.stored!(row) ?? '').slice(0, 7) : row => String(read.stored!(row) ?? ''),
+          of: isDate ? row => tableMonthOfBlock(read.stored!(row)) ?? '' : row => String(read.stored!(row) ?? ''),
           rank: isDate || read.key === shownKeys[0] ? undefined : read.rank,
           say: isDate ? month => formatTabMonthBlock(`${month}-01`) : read.say,
         }
@@ -82,7 +88,7 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, r
       }
     }
     setChoice(next)
-    setPicked(ask?.rows ?? null)
+    setPicked(ask?.rows ? new Set(ask.rows.map(row => keyOf.current(row))) : null)
     turn('chart', ask?.atOnce)
   }, [rows, choice, fields, measures, turn])
 
@@ -103,7 +109,7 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, r
     setChoice,
     fields,
     measures,
-    rows: picked ?? rows,
+    rows: pickedRows ?? rows,
     isPicked: picked !== null,
     allRows: useCallback(() => setPicked(null), []),
   }

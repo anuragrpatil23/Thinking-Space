@@ -4,6 +4,7 @@ import { DataTableBodyBlock } from '@/components/lego_blocks/units/ui/DataTableB
 import { DataTableCellEditBlock } from '@/components/lego_blocks/units/ui/DataTableCellEditBlock'
 import { DataTableHeadBlock } from '@/components/lego_blocks/units/ui/DataTableHeadBlock'
 import { DataTableSelectionBlock } from '@/components/lego_blocks/units/ui/DataTableSelectionBlock'
+import { titleCutCellBlock } from '@/components/lego_blocks/units/tableCellCutBlock'
 import type { DataTableColumnBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { nextTableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { moveTableColumnBlock, TABLE_SIZE_BLOCK } from '@/services/lego_blocks/units/tableLayoutBlock'
@@ -50,6 +51,7 @@ export function DataTableBoxBlock<T>({ table, children }: { table: DataTableNowB
   const { compact, bare, inText, maxHeight, scrollsInParent } = asked
   const { isCards, hasCells, size } = columns
   const fills = maxHeight === 'fill'
+  const isHeld = widths.isFixed && !isCards
   // Its first columns: a table has no title of its own, and these say which one it is
   const name = `Table: ${columns.shown.slice(0, 3).map(tableColumnNameBlock).filter(Boolean).join(', ')}`
   const { edits, store } = selection
@@ -89,6 +91,7 @@ export function DataTableBoxBlock<T>({ table, children }: { table: DataTableNowB
         onScroll={markEdges}
         style={maxHeight ? { maxHeight: fills ? columns.height ?? '100%' : maxHeight } : undefined}
         {...(hasCells ? presses : undefined)}
+        onPointerOver={isHeld ? titleCutCellBlock : undefined}
         className={cn(fills ? 'absolute inset-x-0 top-0' : 'relative', !scrollsInParent && ['ltm-table-scroll', maxHeight ? 'overflow-auto' : 'overflow-x-auto'], asked.captureWheel && 'overscroll-contain')}
       >
         {hasCells && <DataTableSelectionBlock store={store} placeOf={selection.placeOf} />}
@@ -99,7 +102,7 @@ export function DataTableBoxBlock<T>({ table, children }: { table: DataTableNowB
           data-in-text={inText ? '' : undefined}
           data-pins={pins.wanted > 0 ? '' : undefined}
           aria-colcount={widths.drawn ? columns.shown.length : undefined}
-          className={cn('border-collapse', compact ? 'text-label' : 'text-body', isCards || widths.isFixed ? 'w-full table-fixed' : asked.naturalWidth ? 'w-max min-w-full' : 'w-full', bare && !compact && '[&_.ltm-table-group]:px-0 [&_.ltm-table-note]:px-0 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0 [&_th:last-child_[data-table-more]]:mr-0')}
+          className={cn('border-collapse', isHeld && 'ltm-table-held', compact ? 'text-label' : 'text-body', isCards || widths.isFixed ? 'w-full table-fixed' : asked.naturalWidth ? 'w-max min-w-full' : 'w-full', bare && !compact && '[&_.ltm-table-group]:px-0 [&_.ltm-table-note]:px-0 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0 [&_th:last-child_[data-table-more]]:mr-0')}
           style={widths.table ? { width: widths.table } : undefined}
         >
           {widths.isFixed && (

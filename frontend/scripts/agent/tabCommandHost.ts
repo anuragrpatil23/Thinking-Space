@@ -4,7 +4,7 @@ import { readLinkedFolderGitRemoteBlock } from '../../electron/src/lego_blocks/l
 import { readLinkedFoldersBlock } from '../../electron/src/lego_blocks/linkedFoldersBlock'
 import { linkedFoldersFileBlock } from '../../src/services/lego_blocks/integrations/drawingCodeReposBlock'
 import type { TabCommandHostBlock } from '../../src/services/lego_blocks/units/tabCommandBlock'
-import { fileTopicOrch, lineNamedOrch } from '../../src/services/orchestrators/sessionFilingOrch'
+import { fileTopicOrch, lineNamedOrch, sectionOfTopicOrch } from '../../src/services/orchestrators/sessionFilingOrch'
 import { readProjectFolders } from './projectFolders'
 
 /** The linked code folder that is a copy of this repository, from the app's own list. */
@@ -23,5 +23,5 @@ export const createTabCommandHost = (vaultRoot: string): TabCommandHostBlock => 
   callerFolder: process.env.THINKSPC_CALLER_CWD || process.cwd(),
   projects: () => readProjectFolders(vaultRoot),
   codeFolderOf: repo => codeFolderOf(repo),
-  soFar: { mustBeLine: lineNamedOrch, fileTopic: fileTopicOrch },
+  soFar: { mustBeLine: lineNamedOrch, fileTopic: fileTopicOrch, sectionOf: sectionOfTopicOrch },
 })

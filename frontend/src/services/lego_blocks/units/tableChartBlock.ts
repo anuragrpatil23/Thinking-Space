@@ -144,19 +144,18 @@ export function tableChartDataBlock<T>({ rows, x, y, split, how, off = new Set()
 
   const isTime = x.length === 1 && x[0].isDate
   if (isTime) {
-    // A month without rows is a gap in the bars, not a month that is left out.
-    const months = [...bars.keys()].filter(Boolean).sort()
-    if (months.length > 1) {
-      let [year, month] = months[0].split('-').map(Number)
-      const last = months[months.length - 1]
-      for (let guard = 0; guard < 2400; guard += 1) {
-        const id = `${year}-${String(month).padStart(2, '0')}`
-        if (id >= last) break
-        if (!bars.has(id)) bars.set(id, make([id]))
-        month += 1
-        if (month > 12) { month = 1; year += 1 }
+    // A month without rows is a gap in the bars, not a month that is left out. A gap longer than a chart is a wrong
+    // year: filled, it would push out every month there is.
+    const numberOf = (id: string) => { const [year, month] = id.split('-').map(Number); return year * 12 + month - 1 }
+    const months = [...bars.keys()].filter(Boolean).map(numberOf).sort((one, other) => one - other)
+    months.forEach((month, at) => {
+      const next = months[at + 1]
+      if (next === undefined || next - month > MOST_MONTHS) return
+      for (let gap = month + 1; gap < next; gap += 1) {
+        const id = `${String(Math.floor(gap / 12)).padStart(4, '0')}-${String((gap % 12) + 1).padStart(2, '0')}`
+        bars.set(id, make([id]))
       }
-    }
+    })
   }
 
   const isMoney = y.map(measure => isTableMoneyBlock(measure.say))

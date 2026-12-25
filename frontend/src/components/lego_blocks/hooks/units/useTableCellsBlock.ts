@@ -93,7 +93,7 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
     if (!enabled) { store.set(null); return }
     const onDown = (event: PointerEvent) => {
       if (!store.get() || !(event.target instanceof Element)) return
-      if (box.current?.contains(event.target) || event.target.closest('[data-ltm-popover], [data-table-bar], [data-table-tools]')) return
+      if (box.current?.contains(event.target) || (event.target.closest('[data-ltm-popover], [data-table-bar], [data-table-tools]') && !event.target.closest('[data-table-extra]'))) return
       store.set(null)
     }
     window.addEventListener('pointerdown', onDown, true)

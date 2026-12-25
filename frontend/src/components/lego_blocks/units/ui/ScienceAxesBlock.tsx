@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { chartDecimalsBlock, chartRoomBlock, chartRulerBlock, type ChartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
+import { chartDecimalsBlock, chartRoomBlock, chartRulerBlock, type ChartRulerMarkBlock, type ChartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
+import { chartWordsWidthBlock } from '@/services/lego_blocks/units/chartNamesBlock'
 import { useScienceLookBlock } from '@/components/lego_blocks/hooks/units/useScienceLookBlock'
 import type { ScienceAxisBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 
@@ -59,18 +60,22 @@ interface SwitchProps {
 const switchKeys = (onSwitch: () => void) => (event: React.KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onSwitch() } }
 const switchSaid = (axis: ScienceAxisBlock, isLog: boolean) => `${axis.name}: ${isLog ? 'log' : 'linear'} scale. Change to ${isLog ? 'linear' : 'log'}`
 
-export function ScienceAxisXBlock({ scale, axis, place, count = chartRoomBlock(scale, SCIENCE_EACH_BLOCK.x), hasLines = false, isLog, onSwitch, read = [] }: SwitchProps & {
+export function ScienceAxisXBlock({ scale, axis, place, count = chartRoomBlock(scale, SCIENCE_EACH_BLOCK.x), hasLines = false, ruler, readRoom = 30, isLog, onSwitch, read = [] }: SwitchProps & {
   scale: ChartScaleBlock
   axis: ScienceAxisBlock
   place: SciencePlaceBlock
   count?: number
   /** Faint lines up from the round amounts, where nothing is read off the side. */
   hasLines?: boolean
+  /** Its marks, where its names are set places: the days between the named ones. */
+  ruler?: readonly ChartRulerMarkBlock[]
+  /** Half of what the figure read off it takes. */
+  readRoom?: number
 }) {
   const look = useScienceLookBlock()
   const [at, setAt] = useState<number | null>(null)
   const round = axis.places ? axis.places.map(one => one.at) : scale.round(count)
-  const marks = axis.places ? round.map(value => ({ at: scale(value), size: 3 as const })) : wholeOnly(chartRulerBlock(scale, count), scale, axis)
+  const marks = ruler ?? (axis.places ? round.map(value => ({ at: scale(value), size: 3 as const })) : wholeOnly(chartRulerBlock(scale, count), scale, axis))
   const say = roundSaid(axis, round, scale.isLog)
   const { bottom, top } = place
   let last = -99
@@ -89,7 +94,7 @@ export function ScienceAxisXBlock({ scale, axis, place, count = chartRoomBlock(s
       {(hasLines || look === 'paper') && <path className="science-hair" d={round.map(value => `M${scale(value).toFixed(1)} ${top}V${bottom}`).join('')} style={look === 'paper' ? { stroke: 'var(--science-paper-strong)' } : undefined} />}
       {marks.map((mark, at) => <path key={at} className={`science-mark${mark.size === 3 ? ' science-mark-strong' : ''}`} d={`M${mark.at.toFixed(2)} ${bottom + OFF}v${LONG[mark.size]}`} />)}
       {words.map(one => (
-        <text key={one.at} className="science-number science-fades" textAnchor="middle" x={scale(one.at)} y={bottom + 31} style={{ opacity: read.some(at => Math.abs(at - scale(one.at)) < one.label.length * 3.2 + 30) ? 0 : 1 }}>
+        <text key={one.at} className="science-number science-fades" textAnchor="middle" x={scale(one.at)} y={bottom + 31} style={{ opacity: read.some(at => Math.abs(at - scale(one.at)) < one.label.length * 3.2 + readRoom) ? 0 : 1 }}>
           {one.label}
           {one.under && <tspan x={scale(one.at)} dy={15} style={{ fill: 'var(--science-quiet)' }}>{one.under}</tspan>}
         </text>
@@ -172,10 +177,10 @@ export function ScienceAxisYBlock({ scale, axis, place, count = chartRoomBlock(s
 }
 
 /** The marks near the pointer rise towards it. */
-export function ScienceRiseBlock({ scale, axis, at, edge, count = chartRoomBlock(scale, SCIENCE_EACH_BLOCK[axis]), color = 'var(--science-ink)' }: { scale: ChartScaleBlock; axis: 'x' | 'y'; at: number; edge: number; count?: number; color?: string }) {
+export function ScienceRiseBlock({ scale, axis, at, edge, count = chartRoomBlock(scale, SCIENCE_EACH_BLOCK[axis]), marks, color = 'var(--science-ink)' }: { scale: ChartScaleBlock; /** In place of the scale's own. */ marks?: readonly ChartRulerMarkBlock[]; axis: 'x' | 'y'; at: number; edge: number; count?: number; color?: string }) {
   return (
     <>
-      {chartRulerBlock(scale, count).map((mark, place) => {
+      {(marks ?? chartRulerBlock(scale, count)).map((mark, place) => {
         const near = Math.exp(-(((mark.at - at) / (axis === 'x' ? 15 : 13)) ** 2))
         if (near < 0.06) return null
         const path = axis === 'x' ? `M${mark.at.toFixed(2)} ${edge + OFF + LONG[mark.size]}V${edge + OFF - 9 * near}` : `M${edge - OFF - LONG[mark.size] * 0.72} ${mark.at.toFixed(2)}H${edge - OFF + 8 * near}`
@@ -185,14 +190,17 @@ export function ScienceRiseBlock({ scale, axis, at, edge, count = chartRoomBlock
   )
 }
 
+export const sciencePillWidthBlock = (words: string) => Math.ceil(chartWordsWidthBlock(words, 11.8)) + 14
+
 /** An amount read off an axis, whose own amounts there make room for it (`read`). */
-export function SciencePillBlock({ x, y, words, anchor = 'middle', color }: { x: number; y: number; words: string; anchor?: 'middle' | 'end'; color?: string }) {
-  const width = words.length * 6.6 + 15
-  const left = anchor === 'middle' ? x - width / 2 : x - width
+export function SciencePillBlock({ x, y, words, anchor = 'middle', color, width: whole }: { x: number; y: number; words: string; anchor?: 'middle' | 'end'; color?: string; /** It stays inside a picture this wide. */ width?: number }) {
+  const width = sciencePillWidthBlock(words)
+  const free = anchor === 'middle' ? x - width / 2 : x - width
+  const left = whole === undefined ? free : Math.max(0, Math.min(whole - width, free))
   return (
     <>
-      <rect x={left} y={y - 10} width={width} height={20} rx={10} style={{ fill: color ? `color-mix(in srgb, ${color} 80%, black)` : 'var(--science-pill)' }} />
-      <text className="science-pill" x={left + width / 2} y={y + 4} style={{ fill: color ? 'white' : 'var(--science-pill-ink)' }}>{words}</text>
+      <rect x={left} y={y - 10} width={width} height={20} rx={10} style={{ fill: color ? `color-mix(in srgb, ${color} var(--science-badge), black)` : 'var(--science-pill)' }} />
+      <text className="science-pill" x={left + width / 2} y={y + 4} style={{ fill: color ? 'var(--science-badge-ink)' : 'var(--science-pill-ink)' }}>{words}</text>
     </>
   )
 }

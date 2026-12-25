@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { DataTableNowBlock } from '@/components/lego_blocks/hooks/units/useDataTableBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { tableSortWordsBlock } from '@/components/lego_blocks/units/ui/DataTableHeadingMenuBlock'
@@ -17,7 +17,18 @@ const saidBlock = (value: string) => {
 export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<T> }) {
   const { asked, columns, view, chart, readOf, shown, selection, menus, filters } = table
   const { lines } = shown
-  const at = menus.cell
+  const { cell } = menus
+  // The menu is for a row, not for a place: rows that come while it is open move the row, or take it away.
+  const held = useRef<{ of: typeof cell; key?: string }>({ of: null })
+  const keyAt = (line: number) => { const one = lines.at(line); return one?.kind === 'row' ? one.item.key : undefined }
+  if (held.current.of !== cell) held.current = { of: cell, key: cell ? keyAt(cell.line) : undefined }
+  const lineNow = () => {
+    const { key } = held.current
+    if (!cell || key === undefined || keyAt(cell.line) === key) return cell?.line ?? -1
+    for (let line = 0; line < lines.count; line += 1) if (keyAt(line) === key) return line
+    return -1
+  }
+  const at = cell && { ...cell, line: lineNow() }
   /** What was picked goes on working on the selected cell. */
   const staysSelected = useRef(false)
 
@@ -47,7 +58,7 @@ export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<
     const isOne = !now || (now.line === now.toLine && now.column === now.toColumn)
     const words = isOne ? saidBlock(String(selection.valueAt(at.line, at.column) ?? '')) : ''
     return [
-      { key: 'copy', label: words ? `Copy “${words}”` : 'Copy', detail: '⌘C', onClick: () => selection.copy(false) },
+      { key: 'copy', label: words ? `Copy “${words}”` : 'Copy', detail: '⌘C', onClick: () => { selection.pick(at.line, at.column); selection.copy(false) } },
       ...(isOne ? [] : [{ key: 'copy-headings', label: 'Copy with headings', onClick: () => selection.copy(true) }]),
       ...(asked.onEdit ? [{
         key: 'paste',
@@ -75,5 +86,8 @@ export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<
     menus.closeCell()
   }
   const offered = at ? entries() : []
+  const isLeft = cell !== null && offered.length === 0
+  const { closeCell } = menus
+  useEffect(() => { if (isLeft) closeCell() }, [isLeft, closeCell])
   return at && offered.length > 0 && <ContextMenuBlock entries={offered} position={{ x: at.x, y: at.y }} onClose={close} />
 }

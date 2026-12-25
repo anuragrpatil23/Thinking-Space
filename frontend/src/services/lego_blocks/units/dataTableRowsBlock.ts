@@ -33,18 +33,23 @@ export function tableSortKeysBlock(values: readonly unknown[]): Float64Array {
     values.forEach((value, at) => { keys[at] = isEmpty(value) ? NaN : value as number })
     return keys
   }
-  const different = new Set<string>()
-  for (const value of values) if (!isEmpty(value)) different.add(String(value))
-  const list = [...different]
   const place = new Map<string, number>()
+  // Words are compared by the figures in them, which know no minus and no decimals: such amounts go by size, before the words.
+  const isAmount = (value: unknown): value is number => typeof value === 'number' && !isEmpty(value)
+  const hasAmounts = values.some(value => isAmount(value) && (value < 0 || !Number.isInteger(value)))
+  if (hasAmounts) [...new Set(values.filter(isAmount))].sort((a, b) => a - b).forEach((value, at) => place.set(String(value), at))
+  const first = place.size
+  const different = new Set<string>()
+  for (const value of values) if (!isEmpty(value) && !place.has(String(value))) different.add(String(value))
+  const list = [...different]
   if (list.every(word => PLAIN.test(word))) {
     const plain = list.map(word => ({ word, by: word.toLowerCase().replace(/\d+/g, digits => digits.replace(/^0+(?=\d)/, '').padStart(20, '0')) }))
     plain.sort((a, b) => (a.by < b.by ? -1 : a.by > b.by ? 1 : 0))
-    let at = 0
+    let at = first
     plain.forEach((entry, index) => { if (index > 0 && plain[index - 1].by !== entry.by) at += 1; place.set(entry.word, at) })
   } else {
     list.sort(words.compare)
-    let at = 0
+    let at = first
     list.forEach((word, index) => { if (index > 0 && words.compare(list[index - 1], word) !== 0) at += 1; place.set(word, at) })
   }
   values.forEach((value, at) => { keys[at] = isEmpty(value) ? NaN : place.get(String(value))! })

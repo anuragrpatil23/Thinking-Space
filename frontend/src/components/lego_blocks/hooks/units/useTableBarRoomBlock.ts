@@ -24,8 +24,10 @@ export function useTableBarRoomBlock(bar: RefObject<HTMLElement | null>, isFindi
     const width = element?.clientWidth ?? 0
     // Not laid out: nothing is known, nothing changes.
     if (!element || width === 0) return
-    const all = [...element.children] as HTMLElement[]
+    const all = ([...element.children] as HTMLElement[]).filter(part => !part.classList.contains('ltm-table-extra-card'))
     const parts = all.filter(part => !part.classList.contains('ltm-table-middle'))
+      // Left to right, whatever comes first for the keyboard.
+      .sort((one, other) => Number(other.classList.contains('ltm-table-left')) - Number(one.classList.contains('ltm-table-left')))
     const hasMiddle = parts.length < all.length
     const isTwo = (element.dataset.room ?? '').includes('lines')
     const isOwn = hasMiddle && (isPhone || (finding.current && (element.dataset.room ?? '').split(' ').includes('own')))

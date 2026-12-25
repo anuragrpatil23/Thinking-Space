@@ -19,26 +19,37 @@ export function SciencePictureOrRowsBlock({ isRows, rows, onTurn }: { isRows: bo
 export const SCIENCE_TITLE_CLASS_BLOCK = 'text-lead font-semibold tracking-tight text-foreground'
 export const SCIENCE_SUBTITLE_CLASS_BLOCK = 'text-body text-muted-foreground'
 
+/** For a choice that is long: on a phone it stands in a line of its own under the row, which keeps the chart's buttons beside the first. */
+export const SCIENCE_CHOICE_UNDER_CLASS_BLOCK = 'max-sm:order-2 max-sm:basis-full'
+
 /**
  * The head of a chart on a page's own card, where there are no tabs on its
  * edge: the title in the middle with its quiet line under it, then one row
- * close over the chart, the choices at the left and chart or table at the right.
+ * close over the chart, the choices at the left; at the right chart or table,
+ * then the chart's own buttons. A card whose tab is the title has the row alone.
  */
-export function ScienceHeadBlock({ title, subtitle, choices, turn, className }: {
-  title: string
+export function ScienceHeadBlock({ title, subtitle, choices, turn, tools, className }: {
+  title?: string
   subtitle?: ReactNode
   choices?: ReactNode
   turn?: { isTable: boolean; onTurn: (isTable: boolean) => void }
+  tools?: ReactNode
   className?: string
 }) {
   return (
     <div className={cn('min-w-0', className)}>
-      <h3 className={cn(SCIENCE_TITLE_CLASS_BLOCK, 'text-balance text-center')}>{title}</h3>
+      {title && <h3 className={cn(SCIENCE_TITLE_CLASS_BLOCK, 'text-balance text-center')}>{title}</h3>}
       {subtitle && <p className={cn(SCIENCE_SUBTITLE_CLASS_BLOCK, 'text-balance text-center')}>{subtitle}</p>}
-      {(choices || turn) && (
-        <div data-not-text="" className="mt-4 flex items-center gap-x-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">{choices}</div>
-          {turn && <div className="ml-auto flex shrink-0 items-center gap-0.5 text-muted-foreground"><SciencePictureOrRowsBlock isRows={turn.isTable} rows="Table" onTurn={turn.onTurn} /></div>}
+      {(choices || turn || tools) && (
+        <div data-not-text="" className={cn('flex items-center gap-x-3 gap-y-1.5 max-sm:flex-wrap max-sm:gap-x-1.5', title && (choices || turn ? 'mt-4' : 'mt-1'))}>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 max-sm:contents">{choices}</div>
+          {(turn || tools) && (
+            <div className="-mr-2 ml-auto flex shrink-0 items-center gap-0.5 text-muted-foreground max-sm:gap-0">
+              {turn && <SciencePictureOrRowsBlock isRows={turn.isTable} rows="Table" onTurn={turn.onTurn} />}
+              {turn && tools && <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />}
+              {tools}
+            </div>
+          )}
         </div>
       )}
     </div>

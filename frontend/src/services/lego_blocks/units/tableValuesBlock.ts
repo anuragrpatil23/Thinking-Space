@@ -33,9 +33,12 @@ export interface TableColumnReadBlock<T> {
   rank?: (row: T) => number | null
 }
 
-/** How many filled rows decide what a column holds. */
+/** How many filled rows decide what a column holds: among the first ones, or from the first filled one on when it begins further down. */
 const SAMPLE = 40
 const DAY = /^\d{4}-\d{2}-\d{2}/
+
+/** The month of a stored day, YYYY-MM; `null` for what is no day: a word that stands among them. */
+export const tableMonthOfBlock = (value: TableStoredValueBlock): string | null => (typeof value === 'string' ? /^\d{4}-(?:0[1-9]|1[0-2])(?=-\d{2})/.exec(value)?.[0] ?? null : null)
 
 const clean = (value: unknown): TableStoredValueBlock => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
@@ -51,7 +54,7 @@ export function tableColumnNameBlock<T>(column: Pick<TableValueColumnBlock<T>, '
 export function tableColumnReadBlock<T>(column: TableValueColumnBlock<T>, rows: readonly T[]): TableColumnReadBlock<T> {
   const sampled = (read: (row: T) => unknown) => {
     const found: Array<string | number> = []
-    for (let at = 0; at < rows.length && at < SAMPLE * 5 && found.length < SAMPLE; at += 1) {
+    for (let at = 0; at < rows.length && (at < SAMPLE * 5 || found.length === 0) && found.length < SAMPLE; at += 1) {
       const value = clean(read(rows[at]))
       if (value !== null) found.push(value)
     }
@@ -118,7 +121,8 @@ export function tableDecimalsBlock(value: number, least = 0): number {
 /** A total or an average, no longer than the column it is of: its own decimals, for an average one more, and in money two. */
 export function tidyTableSumBlock(value: number, { decimals, isAverage, isMoney }: { decimals: number; isAverage: boolean; isMoney: boolean }): number {
   const own = decimals >= MOST_DECIMALS ? 2 : decimals
-  return Number(value.toFixed(!isAverage ? own : isMoney ? Math.max(2, own) : own + 1))
+  // What a sum leaves just below zero rounds to -0, and would be written so.
+  return Number(value.toFixed(!isAverage ? own : isMoney ? Math.max(2, own) : own + 1)) + 0
 }
 
 /** Whether a column's figures are money, by how it writes one. */

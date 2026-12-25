@@ -72,8 +72,8 @@ interface Common {
   note?: ReactNode
   /** What one run is called: "seeds". */
   runWord?: string
-  /** The picture alone, for a page that has the title and the words itself: no card, no tabs. `titled`: on a page's own card, with the title over it and `note` under it. */
-  bare?: boolean | 'titled'
+  /** The picture alone, for a page that has the title and the words itself: no card, no tabs. `titled`: on a page's own card, with the title over it and `note` under it. `tabbed`: the same on a card whose tab says the title already; it is written only on a copied picture. */
+  bare?: boolean | 'titled' | 'tabbed'
   /** The page's own choices, such as how far back: a row under the title, over the chart. Not with `bare` alone. */
   choices?: ReactNode
   className?: string
@@ -319,6 +319,8 @@ export interface ScienceTimeBlock extends Common {
   turn?: ScienceTurnBlock
   /** `isInTitle`: the chart's title says it already, so it is not written over the axis too. */
   y: ScienceAxisBlock & { isInTitle?: boolean }
+  /** The exact amount under the pointer, where the axis writes it rounded; the axis' way when left out. */
+  say?: (value: number) => string
   lines: readonly ScienceTimeLineBlock[]
   /** The first and last day shown, in milliseconds. Left out: as far as the lines and blocks go. */
   from?: number
@@ -336,7 +338,7 @@ export interface ScienceTimeBlock extends Common {
   lit?: string | null
   /** A press on a day. */
   onPick?: (at: number) => void
-  /** The page's own words for a day, in place of the lines' amounts. */
+  /** The page's own words for a day, in a box, in place of the lines' amounts. The axes say the day and the amount already: null where there is no more to say. One line without `tip` has no box. */
   tip?: (at: number) => ReactNode
   /** How high the picture is; `fill` takes the height its parent has. */
   tall?: number | 'fill'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ScienceTimeLineBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
-import { scienceNearestTimeBlock, scienceTimeClearBlock, scienceTimeEdgePlacesBlock, scienceTimeInsideWordsBlock, scienceTimeInTheWayBlock, scienceTimePathBlock, scienceTimePieceWordsBlock, scienceTimeValueBlock, scienceTimeWordsBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
+import { scienceChangeWordsBlock, scienceNearestTimeBlock, scienceTimeClearBlock, scienceTimeEdgePlacesBlock, scienceTimeInsideWordsBlock, scienceTimeInTheWayBlock, scienceTimePathBlock, scienceTimePieceWordsBlock, scienceTimeRulerBlock, scienceTimeSpanBlock, scienceTimeStretchBlock, scienceTimeValueBlock, scienceTimeWordsBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
 
 const day = (words: string) => Date.parse(`${words}T12:00:00Z`)
 const x = chartScaleBlock([0, 100], [50, 450])
@@ -19,6 +19,24 @@ describe('the days along the bottom', () => {
   })
 })
 
+describe('the ruler along the days', () => {
+  it('has weeks, months or quarters between the written ones, by how much is shown, and never a comb', () => {
+    const to = day('2026-12-24')
+    const year = scienceTimeRulerBlock(day('2025-12-24'), to, 800)
+    expect(year.filter(mark => mark.size === 3)).toHaveLength(12)
+    expect(year.filter(mark => mark.size === 1).length).toBeGreaterThan(30)
+    const two = scienceTimeRulerBlock(day('2024-12-24'), to, 420)
+    expect(two.map(mark => new Date(mark.at).getUTCDate()).every(date => date === 1)).toBe(true)
+    for (const [from, width] of [['2026-12-01', 800], ['2026-10-20', 300], ['2025-12-24', 240], ['2021-01-01', 800], ['1990-01-01', 500]] as const) {
+      const [start, marks] = [day(from), scienceTimeRulerBlock(day(from), to, width)]
+      const at = marks.map(mark => ((mark.at - start) / (to - start)) * width)
+      expect(Math.min(...at.slice(1).map((one, place) => one - at[place]))).toBeGreaterThan(7)
+      const written = scienceTimeWordsBlock(start, to, width).map(one => one.at)
+      expect(marks.filter(mark => mark.size === 3).map(mark => mark.at)).toEqual(expect.arrayContaining(written))
+    }
+  })
+})
+
 describe('a line over days', () => {
   it('goes through every day as it was, breaks at a gap, and steps where it holds', () => {
     // One day's peak among a thousand others is still there.
@@ -31,6 +49,24 @@ describe('a line over days', () => {
     const points: Array<[number, number]> = [[0, 1], [10, 2]]
     expect([scienceTimeValueBlock(line(points), 10), scienceTimeValueBlock(line(points), 5), scienceTimeValueBlock(line(points, { look: 'steps' }), 5)]).toEqual([2, null, 1])
     expect([scienceNearestTimeBlock([0, 10, 20], 14), scienceNearestTimeBlock([0, 10, 20], 16), scienceNearestTimeBlock([0], 9)]).toEqual([1, 2, 0])
+  })
+})
+
+describe('a stretch of days', () => {
+  it('goes from the first to the last amount in it, and says by how much and by what share', () => {
+    const one = line([[0, null], [10, 40], [20, 50], [30, 60], [40, null]])
+    expect(scienceTimeStretchBlock(one, 5, 45)).toEqual({ from: { at: 10, value: 40 }, to: { at: 30, value: 60 } })
+    expect(scienceTimeStretchBlock(one, 25, 35)).toBeNull()
+    const dollars = (value: number) => `$${value.toFixed(2)}`
+    expect(scienceChangeWordsBlock(40, 60, dollars)).toEqual({ much: '+$20.00', share: '+50%' })
+    expect(scienceChangeWordsBlock(60, 40, dollars)).toEqual({ much: '−$20.00', share: '−33%' })
+    // Nothing grows by a share of a loss, and shares are apart by points.
+    expect(scienceChangeWordsBlock(-5, 5, dollars).share).toBeNull()
+    expect(scienceChangeWordsBlock(40, 55, value => `${value}%`)).toEqual({ much: '+15 points', share: null })
+  })
+  it('names its days, the year once where it is one', () => {
+    expect(scienceTimeSpanBlock(day('2026-03-03'), day('2026-06-02'))).toBe('Mar 3 to Jun 2, 2026')
+    expect(scienceTimeSpanBlock(day('2025-12-30'), day('2026-01-02'))).toBe('Dec 30, 2025 to Jan 2, 2026')
   })
 })
 

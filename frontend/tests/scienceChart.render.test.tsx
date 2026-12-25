@@ -13,7 +13,7 @@ afterEach(() => { cleanup(); localStorage.clear(); wide = 900 })
 
 const show = async (props: ScienceChartPropsBlock) => {
   const { container } = render(<ScienceChartBlock {...props} />)
-  await vi.waitFor(() => expect(container.querySelector('.ltm-science > svg, .ltm-science > p')).toBeTruthy(), { timeout: 10_000 })
+  await vi.waitFor(() => expect(container.querySelector('.ltm-science svg, .ltm-science > p')).toBeTruthy(), { timeout: 10_000 })
   return container
 }
 const steps = [1, 10, 100, 1000]
@@ -28,6 +28,31 @@ describe('ScienceChartBlock', () => {
     expect(container.querySelector('svg[aria-label^="New learns more"]')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Base, 1.80' })).toBeTruthy()
     expect(container.textContent).toContain('Line: mean of 3 seeds. Band: 95% interval of the mean.')
+  })
+
+  it('has its two buttons on a page\'s own card: what it is drawn on, and copying, which says why there is no picture', async () => {
+    const table = { table: <p>Ours</p>, isTable: true, onTurn: () => {} }
+    const day = Date.UTC(2026, 0, 1)
+    const time: ScienceChartPropsBlock = { kind: 'time', bare: 'titled', title: 'Price', y: { name: 'Price' }, lines: [{ key: 'price', name: 'Price', points: [{ at: day, value: 1 }, { at: day + 864e5, value: 2 }] }] }
+    const container = await show(time)
+    fireEvent.click(screen.getByRole('button', { name: 'Drawn on' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Night' }))
+    expect(container.querySelector('.ltm-science')?.classList.contains('dark')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Copy the picture' }).disabled).toBe(false)
+    cleanup()
+    render(<ScienceChartBlock {...time} turn={table} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy' }))
+    expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Copy the picture' }).disabled).toBe(true)
+    expect(screen.getByText('The table is shown, not the chart')).toBeTruthy()
+    expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Copy the numbers' }).disabled).toBe(false)
+  })
+
+  it('leaves the title to a card whose tab says it', async () => {
+    const container = await show({ ...LINES, bare: 'tabbed', choices: <button type="button">1Y</button> })
+    expect(container.querySelector('h3')).toBeNull()
+    expect(screen.getByRole('button', { name: '1Y' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy()
   })
 
   it('changes to a log scale by pressing the axis, and to differences', async () => {
@@ -111,5 +136,67 @@ describe('ScienceChartBlock', () => {
       expect(container.innerHTML, JSON.stringify(props)).not.toMatch(/NaN|Infinity/)
       cleanup()
     }
+  })
+
+  const DAYS = Array.from({ length: 60 }, (_, at) => ({ at: Date.UTC(2026, 0, 1 + at, 12), value: 100 + at }))
+  const TIME: ScienceChartPropsBlock = { kind: 'time', bare: true, title: 'Price', y: { name: 'Price', format: value => `$${Math.round(value)}` }, say: value => `$${value.toFixed(2)}`, lines: [{ key: 'price', name: 'Price', points: DAYS }] }
+
+  it('over days both axes answer: the exact amount and the day as pills, the marks near them raised; one line needs no box', async () => {
+    const container = await show(TIME)
+    const svg = container.querySelector('svg')!
+    const before = svg.querySelectorAll('path').length
+    fireEvent.keyDown(svg, { key: 'ArrowRight' })
+    expect([...svg.querySelectorAll('.science-pill')].map(one => one.textContent)).toEqual(['$100.00', 'Jan 1, 2026'])
+    expect(svg.querySelectorAll('path').length).toBeGreaterThan(before + 5)
+    expect(container.querySelector('.bg-popover')).toBeNull()
+    fireEvent.keyDown(svg, { key: 'Escape' })
+    expect(svg.querySelector('.science-pill')).toBeNull()
+  })
+
+  it('over days several lines have their box; the page can add its words to one day', async () => {
+    const two = await show({ ...TIME, lines: [...TIME.lines, { key: 'low', name: 'Low', points: DAYS.map(({ at, value }) => ({ at, value: value - 80 })) }] } as ScienceChartPropsBlock)
+    fireEvent.keyDown(two.querySelector('svg')!, { key: 'ArrowRight' })
+    expect(two.querySelector('.bg-popover')?.textContent).toContain('Low$20.00')
+    cleanup()
+    const own = await show({ ...TIME, tip: (at: number) => (at === DAYS[1].at ? 'reported' : null) } as ScienceChartPropsBlock)
+    fireEvent.keyDown(own.querySelector('svg')!, { key: 'ArrowRight' })
+    expect(own.querySelector('.bg-popover')).toBeNull()
+    fireEvent.keyDown(own.querySelector('svg')!, { key: 'ArrowRight' })
+    expect(own.querySelector('.bg-popover')?.textContent).toBe('reported')
+  })
+
+  const drag = (svg: SVGSVGElement, from: number, to: number) => {
+    fireEvent.pointerDown(svg, { clientX: from, clientY: 150, pointerId: 1 })
+    fireEvent.pointerMove(svg, { clientX: (from + to) / 2, clientY: 150, pointerId: 1 })
+    fireEvent.pointerMove(svg, { clientX: to, clientY: 150, pointerId: 1 })
+    fireEvent.pointerUp(svg, { clientX: to, clientY: 150, pointerId: 1 })
+  }
+
+  it('over days a drag says the change and zooms in, a double-click goes back, and a drag is no press', async () => {
+    const onPick = vi.fn()
+    const container = await show({ ...TIME, onPick } as ScienceChartPropsBlock)
+    const svg = container.querySelector('svg')!
+    drag(svg, 300, 600)
+    expect(onPick).not.toHaveBeenCalled()
+    expect(container.textContent).toMatch(/Jan \d+ to Feb \d+, 2026/)
+    expect(container.textContent).toMatch(/\+\d+% \+\$\d+\.00/)
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    expect(svg.getAttribute('aria-label')).not.toContain('Jan 1, 2026')
+    fireEvent.doubleClick(svg)
+    expect(svg.getAttribute('aria-label')).toContain('Jan 1, 2026')
+    expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull()
+    fireEvent.pointerDown(svg, { clientX: 400, clientY: 150 })
+    fireEvent.pointerUp(svg, { clientX: 400, clientY: 150 })
+    expect(onPick).toHaveBeenCalledTimes(1)
+  })
+
+  it('over days a press on the amounts makes them a log scale, where every one is above zero and they differ enough', async () => {
+    const container = await show({ ...TIME, lines: [{ key: 'price', name: 'Price', points: DAYS.map(({ at }, day) => ({ at, value: 10 + day * 3 })) }] } as ScienceChartPropsBlock)
+    fireEvent.click(screen.getByRole('button', { name: /^Price: linear scale/ }))
+    expect(screen.getByRole('button', { name: /^Price: log scale/ })).toBeTruthy()
+    expect(container.querySelector('path')).toBeTruthy()
+    cleanup()
+    await show({ ...TIME, lines: [{ key: 'price', name: 'Price', points: DAYS.map(({ at }, day) => ({ at, value: day - 5 })) }] } as ScienceChartPropsBlock)
+    expect(screen.queryByRole('button', { name: /scale/ })).toBeNull()
   })
 })
