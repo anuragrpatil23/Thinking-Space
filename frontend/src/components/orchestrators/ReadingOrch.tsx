@@ -10,6 +10,9 @@ import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/Workspa
 import ReadingMarkCardBlock, { readingMarkWhereBlock } from '@/components/lego_blocks/units/ReadingMarkCardBlock'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import { useReadingStartBlock } from '@/components/lego_blocks/hooks/shared/useReadingStartBlock'
+import { useReadingViewCountsBlock } from '@/components/lego_blocks/hooks/shared/useReadingViewCountsBlock'
+import { READING_VIEWS_FOUND_BLOCK } from '@/components/lego_blocks/units/readingViewsFoundBlock'
+import ReadingFoundViewBlock from '@/components/lego_blocks/units/ReadingFoundViewBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import { readingSidebarChromeBlock } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
@@ -34,13 +37,12 @@ import {
    Laid out like the F9 and si-research tabs — views in a sidebar, the view
    itself beside it. "AI Textbooks" is one of the views when this build has
    them; it keeps its own address (/textbooks) because it navigates within
-   itself by that address, and is handed in here as `children`.
+   itself by that address, and is handed in here as `children`. A build may
+   find more views on disk (readingViewsFoundBlock); each is /reading?view=<id>.
 
    Why it is here: a highlight is a thought-in-waiting, and the review is
    where it is turned over again. The records are plain files, so they are also
    what an agent will read to know what the reader found worth marking. */
-
-export type ReadingViewOrch = 'review' | 'highlights' | 'textbooks'
 
 const VIEW_PARAM_ORCH = 'view'
 
@@ -150,12 +152,58 @@ function restOrch(library: ReadingLibraryOrch, review: ReadingReviewOrch): { tit
   return { title: 'That is today’s review', description: review.waiting > 0 ? `${review.waiting} more are waiting for the days ahead.` : undefined }
 }
 
+/* Everything marked, by document. */
+function HighlightsOrch({ library, onOpen }: { library: ReadingLibraryOrch; onOpen: (source: ReadingMarkSourceBlock, at?: { id: string; mark: ReadingMarkBlock }) => void }) {
+  return (
+    <PageBarBlock title="Highlights" className="mx-auto w-full max-w-3xl px-5 py-8 max-sm:pt-0 sm:px-7">
+      <HeadingBlock level="page">Highlights</HeadingBlock>
+      {library.unread > 0 && (
+        <StateLineBlock kind="failed">Some highlights in {library.unread} {library.unread === 1 ? 'document' : 'documents'} could not be read just now.</StateLineBlock>
+      )}
+      {library.sources.length === 0 && library.unread === 0 && (
+        <EmptyStateBlock icon={Highlighter} title="No highlights yet" description="They appear here as you mark what you read." />
+      )}
+      {library.sources.map(({ source, marks }) => (
+        <section key={source.id} className="mb-8">
+          <button
+            type="button"
+            onClick={() => onOpen(source)}
+            className="ltm-touch-reach mb-3 flex w-full items-baseline justify-between gap-3 text-left"
+          >
+            <span className="truncate text-title font-semibold underline-offset-2 hover:underline">
+              {source.title || source.path}
+            </span>
+            <span className="shrink-0 text-label tabular-nums text-muted-foreground">{marks.length}</span>
+          </button>
+          <ul className={cn(panelClassBlock(), 'divide-y divide-border/60 overflow-hidden')}>
+            {listRowsOrch(marks).map(({ first: { id, mark }, rest }) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(source, { id, mark })}
+                  className="block w-full px-4 py-3.5 text-left transition-colors hover:bg-muted/50 active:bg-muted"
+                >
+                  <ReadingMarkCardBlock mark={mark} inkWith={rest} />
+                  {readingMarkWhereBlock(mark) && (
+                    <p className="mt-1.5 pl-4 text-label text-muted-foreground">{readingMarkWhereBlock(mark)}{rest.length > 0 && ' \u00B7 handwriting'}</p>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </PageBarBlock>
+  )
+}
+
 function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingPropsOrch) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const view: ReadingViewOrch = children
-    ? 'textbooks'
-    : params.get(VIEW_PARAM_ORCH) === 'highlights' ? 'highlights' : 'review'
+  const asked = params.get(VIEW_PARAM_ORCH)
+  const found = children ? undefined : READING_VIEWS_FOUND_BLOCK.find(entry => entry.id === asked)
+  const view = children ? 'textbooks' : found?.id ?? (asked === 'highlights' ? 'highlights' : 'review')
+  const isMarks = view === 'review' || view === 'highlights'
 
   /* The side menu can be put away with the top bar's button (or Cmd/Ctrl + \), as in the other tabs. */
   const location = useLocation()
@@ -185,16 +233,19 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
   const { continueReading, hasTextbooks } = useReadingStartBlock({ onIos, onOpen: openFile })
   // Until it is known, the phone's list waits; beside a page the row stands, so that nothing moves for who has some.
   const listTextbooks = textbooksAvailable && (hasTextbooks ?? !onIos)
+  const counts = useReadingViewCountsBlock(READING_VIEWS_FOUND_BLOCK)
   const items = useMemo<{ id: string; label: string; icon: LucideIcon; count?: number }[]>(() => [
     ...(listTextbooks ? [{ id: 'textbooks', label: 'AI Textbooks', icon: LibraryBig }] : []),
+    ...READING_VIEWS_FOUND_BLOCK.filter(({ id }) => id === view || (counts ? counts.get(id) !== 0 : !onIos))
+      .map(({ id, label, icon }) => ({ id, label, icon, count: counts?.get(id) ?? undefined })),
     { id: 'review', label: 'Review', icon: BookOpenCheck, count: review ? Math.max(0, review.items.length - answered) : undefined },
     { id: 'highlights', label: 'Highlights', icon: Highlighter, count: library?.total },
-  ], [answered, library?.total, listTextbooks, review])
+  ], [answered, counts, library?.total, listTextbooks, onIos, review, view])
 
   const { select } = shell
   const selectViewOrch = useCallback((id: string) => select(() => {
     if (id === 'textbooks') navigate('/textbooks')
-    else navigate(`/reading?${VIEW_PARAM_ORCH}=${id === 'highlights' ? 'highlights' : 'review'}`)
+    else navigate(`/reading?${VIEW_PARAM_ORCH}=${id}`)
   }), [navigate, select])
 
   const current = review?.items[answered] ?? null
@@ -230,8 +281,8 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
           }]}
         />
       )}
-      /* The textbooks' shelf and pages stand on white, and so does a drawing on them (it takes its ground from --background); the lists of marks keep the app's soft grey behind their white cards. */
-      paneGround={view === 'textbooks' ? 'bg-sheet [html:not(.dark):not([data-theme=dark])_&]:[--background:0_0%_100%]' : 'bg-ground'}
+      /* The textbooks' shelf and pages, and a found view, stand on white, and so does a drawing on them (it takes its ground from --background); the lists of marks keep the app's soft grey behind their white cards. */
+      paneGround={!isMarks ? 'bg-sheet [html:not(.dark):not([data-theme=dark])_&]:[--background:0_0%_100%]' : 'bg-ground'}
       paneClassName={cn(
         'flex flex-col',
         // The native dock floats over the web view; the last row needs room to scroll clear of it.
@@ -239,9 +290,10 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
       )}
     >
         {view === 'textbooks' && children}
+        {found && <ReadingFoundViewBlock key={found.id} view={found} />}
 
-        <NotReadOrch error={view === 'textbooks' ? null : error} reviewError={view === 'review' && !review ? reviewError : null} onRetry={() => void load()} />
-        {view !== 'textbooks' && !error && !library && (
+        <NotReadOrch error={isMarks ? error : null} reviewError={view === 'review' && !review ? reviewError : null} onRetry={() => void load()} />
+        {isMarks && !error && !library && (
           <LoadingStateBlock shape="pane" label="Reading your highlights" />
         )}
 
@@ -315,47 +367,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
           </PageBarBlock>
         )}
 
-        {view === 'highlights' && library && (
-          <PageBarBlock title="Highlights" className="mx-auto w-full max-w-3xl px-5 py-8 max-sm:pt-0 sm:px-7">
-            <HeadingBlock level="page">Highlights</HeadingBlock>
-            {library.unread > 0 && (
-              <StateLineBlock kind="failed">Some highlights in {library.unread} {library.unread === 1 ? 'document' : 'documents'} could not be read just now.</StateLineBlock>
-            )}
-            {library.sources.length === 0 && library.unread === 0 && (
-              <EmptyStateBlock icon={Highlighter} title="No highlights yet" description="They appear here as you mark what you read." />
-            )}
-            {library.sources.map(({ source, marks }) => (
-              <section key={source.id} className="mb-8">
-                <button
-                  type="button"
-                  onClick={() => openSourceOrch(navigate, source)}
-                  className="ltm-touch-reach mb-3 flex w-full items-baseline justify-between gap-3 text-left"
-                >
-                  <span className="truncate text-title font-semibold underline-offset-2 hover:underline">
-                    {source.title || source.path}
-                  </span>
-                  <span className="shrink-0 text-label tabular-nums text-muted-foreground">{marks.length}</span>
-                </button>
-                <ul className={cn(panelClassBlock(), 'divide-y divide-border/60 overflow-hidden')}>
-                  {listRowsOrch(marks).map(({ first: { id, mark }, rest }) => (
-                    <li key={id}>
-                      <button
-                        type="button"
-                        onClick={() => openSourceOrch(navigate, source, { id, mark })}
-                        className="block w-full px-4 py-3.5 text-left transition-colors hover:bg-muted/50 active:bg-muted"
-                      >
-                        <ReadingMarkCardBlock mark={mark} inkWith={rest} />
-                        {readingMarkWhereBlock(mark) && (
-                          <p className="mt-1.5 pl-4 text-label text-muted-foreground">{readingMarkWhereBlock(mark)}{rest.length > 0 && ' \u00B7 handwriting'}</p>
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </PageBarBlock>
-        )}
+        {view === 'highlights' && library && <HighlightsOrch library={library} onOpen={(source, at) => openSourceOrch(navigate, source, at)} />}
     </WorkspaceShellBlock>
   )
 }

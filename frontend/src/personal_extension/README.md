@@ -24,7 +24,7 @@ Public code reaches `thinkingspace-personal/` only through
 `frontend/src/components/lego_blocks/units/privateFolderBlock.ts`, which looks each entry file up on
 disk (`import.meta.glob`), through `personalTabsBlock.ts` (its tabs: `tabs/<id>/tab.tsx`, and `<id>.tab.tsx` for
 a tab older than the kit), and a few lookups by the end of a file's name (`*.feedFolder.ts`,
-`*.rssItemAnnotations.ts`, …). When the folder is absent the lookups find nothing and those
+`*.rssItemAnnotations.ts`, `*.readingView.tsx`, …). When the folder is absent the lookups find nothing and those
 views are simply left out, so the app starts without it.
 `frontend/tests/privateFolderSeam.test.ts` checks this. **Never import from `thinkingspace-personal/`
 directly**: that breaks the app for everyone who does not have the folder.

@@ -29,7 +29,9 @@ Part of the [key blocks reference](README.md). **Open when:** touching highlight
   - **Reading tab** (`/reading`, `ReadingOrch`): Review and Highlights, in the
     F9 / si-research sidebar layout. AI Textbooks is a view inside it but keeps
     its own address, `/textbooks`, because the private TextbooksOrch navigates
-    by that address; the route hands it to `ReadingOrch` as `children`. On a
+    by that address; the route hands it to `ReadingOrch` as `children`. A private
+    folder adds a view with a file named `*.readingView.tsx` (`readingViewsFoundBlock.ts`
+    says what it holds): a row with its count, at `/reading?view=<id>`. On a
     phone it opens on its rows with their counts, like every other place; an
     address with a query (`?view=`, `?book=`) names a page, so it opens that
     page (`opensOnPage` in `useWorkspaceShellBlock`). The
