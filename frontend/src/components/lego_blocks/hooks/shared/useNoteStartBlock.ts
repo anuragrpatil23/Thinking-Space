@@ -25,23 +25,31 @@ export function useNoteStartBlock({ text, saving, destination, targetPath, notic
    *  has, one a day per folder, so this looks for a name nothing has. */
   const [startingNewNote, setStartingNewNote] = useState(false)
   const startNewNote = (where?: string | null) => goToNote(where, folder => findFreeNoteFilenameBlock(folder, todayFilenameBlock()))
+  const hasUnsavedText = () => bufferHasUnsavedTextBlock(text.contentRef.current, text.savedRef.current)
+  /** False when it could not be saved: then nothing may be cleared. */
+  const saveWhatIsTyped = async (): Promise<boolean> => {
+    if (!hasUnsavedText()) return true
+    await saving.saveRef.current()
+    if (text.contentRef.current === text.savedRef.current) return true
+    // The save has given its reason. This says what was not done.
+    setMessage(null)
+    setError(current => current
+      ? `${current} — the current note was left open and nothing was cleared.`
+      : 'Could not save the current note, so it was left open and nothing was cleared.')
+    return false
+  }
   const goToNote = async (where: string | null | undefined, nameIn: (folder: string) => Promise<string | null>) => {
     const { folder, go } = destination.forNewNote(where)
     if (!folder) return setError('Pick a destination folder first.')
-    if (bufferHasUnsavedTextBlock(text.contentRef.current, text.savedRef.current)) {
-      await saving.saveRef.current()
-      if (text.contentRef.current !== text.savedRef.current) {
-        // The save has given its reason. This says what was not done.
-        setMessage(null)
-        setError(current => current
-          ? `${current} — the current note was left open and nothing was cleared.`
-          : 'Could not save the current note, so it was left open and nothing was cleared.')
-        return
-      }
-    }
+    if (!await saveWhatIsTyped()) return
     setStartingNewNote(true)
     try {
-      const free = await nameIn(folder)
+      let free = await nameIn(folder)
+      // Typed while the name was looked for: saved too, and that save may have taken the name.
+      while (free && hasUnsavedText()) {
+        if (!await saveWhatIsTyped()) return
+        free = await nameIn(folder)
+      }
       if (!free) {
         setError(`Could not find a free file name in ${folder}.`)
         return

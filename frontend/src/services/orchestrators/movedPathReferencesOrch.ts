@@ -124,12 +124,15 @@ async function moveOnCanvases(fs: VaultFS, { id, from, to }: Pick<MovedLinksBloc
   const missed: string[] = []
   let reason: unknown = null
   if (fs.readAside) return { missed, reason }
-  const canvases = (await getVaultAssetIndexPaths()).map(path => before(afterLastMoves(path))).filter(isCanvas)
+  const others = (await getVaultAssetIndexPaths()).map(path => before(afterLastMoves(path)))
+  const canvases = others.filter(isCanvas)
   const notes = canvases.length > 0 ? (await getVaultFileIndexPaths()).map(path => before(afterLastMoves(path))) : []
+  // A card's words name pictures too, as a note's do
+  const candidates = isNote(from) ? notes : [...new Set([...notes, ...others])]
   for (const path of new Set(canvases)) {
     try {
       const place = await placeNow(fs, remapPathAfterMoveBlock(path, from, to), id)
-      await changeFileBlock(place, now => now && moveOnCanvasBlock(now, from, to, text => rewriteMovedPathsInMarkdownBlock(text, path, from, to, notes)), fs)
+      await changeFileBlock(place, now => now && moveOnCanvasBlock(now, from, to, text => rewriteMovedPathsInMarkdownBlock(text, path, from, to, candidates)), fs)
     } catch (error) {
       missed.push(path)
       reason ??= error

@@ -6,6 +6,19 @@ import type { TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsB
 import { TABLE_COLUMN_MIN_WIDTH_BLOCK } from '@/services/lego_blocks/units/tableLayoutBlock'
 import { cn } from '@/lib/utils'
 
+/** Until the finger or button is let go, wherever the pointer is by then. */
+function followPointer(onMove: (event: PointerEvent) => void, onEnd: () => void) {
+  const end = () => {
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', end)
+    window.removeEventListener('pointercancel', end)
+    onEnd()
+  }
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', end)
+  window.addEventListener('pointercancel', end)
+}
+
 /** The words that sort. A real button's words cannot be selected with the mouse, so in a text they are a span that acts as one. */
 function SortWords({ inText, onSort, className, children }: { inText: boolean; onSort: () => void; className: string; children: ReactNode }) {
   if (!inText) return <button type="button" onClick={onSort} className={className}>{children}</button>
@@ -79,9 +92,6 @@ export function DataTableHeadBlock<T>({
       setMoving(now => (now?.before === before && now?.key === key ? now : { key, before: before ?? null }))
     }
     const onUp = () => {
-      window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointercancel', onUp)
       setMoving(null)
       if (before === undefined) return
       // The click that ends a move is not a click that sorts.
@@ -90,9 +100,7 @@ export function DataTableHeadBlock<T>({
       window.setTimeout(() => window.removeEventListener('click', swallow, true), 0)
       if (before !== key && columns[index + 1]?.key !== before) onMove(key, before)
     }
-    window.addEventListener('pointermove', onPointerMove)
-    window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', onUp)
+    followPointer(onPointerMove, onUp)
   }
 
   const startWiden = (event: ReactPointerEvent<HTMLElement>, index: number) => {
@@ -109,15 +117,10 @@ export function DataTableHeadBlock<T>({
     edge.dataset.pulled = ''
     const onPointerMove = (move: PointerEvent) => widening.to(Math.max(TABLE_COLUMN_MIN_WIDTH_BLOCK, Math.round(width + (move.clientX - from) / scale)))
     const onUp = () => {
-      window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointercancel', onUp)
       delete edge.dataset.pulled
       widening.end()
     }
-    window.addEventListener('pointermove', onPointerMove)
-    window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', onUp)
+    followPointer(onPointerMove, onUp)
   }
 
   return (

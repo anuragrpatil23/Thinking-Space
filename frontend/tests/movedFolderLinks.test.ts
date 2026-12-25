@@ -91,3 +91,17 @@ it("a note's card on Home follows it, and the other cards stay as they are", asy
   expect(JSON.parse(text(board)!).tiles).toEqual([card('1', 'notes/new/plan.md'), card('2', 'a.md')])
   expect(told).toEqual([])
 })
+
+it('a picture in the words of a canvas card follows its new name, and one canvas that cannot be read stops no other', async () => {
+  const canvas = (name: string) => `{"nodes":[{"id":"1","type":"file","file":"pics/${name}"},{"id":"2","type":"text","text":"![[${name}]] ![[pics/${name}]]"}]}`
+  vault = createMemoryVaultFsBlock({ 'A.canvas': canvas('boat.png'), 'B.canvas': canvas('boat.png'), 'pics/ship.png': '' })
+  setVaultFSInstance(vault.fs)
+  const { read } = vault.fs
+  vault.fs.read = async path => { if (path === 'A.canvas') throw new Error('not just now'); return read.call(vault.fs, path) }
+  await replaceVaultFileIndex([])
+  await replaceVaultAssetIndex(['A.canvas', 'B.canvas', 'pics/boat.png'].map(path => ({ path, size: 1, mtime: 1 })))
+  await clearAllLinks()
+  await rewriteMovedPathReferencesOrch('pics/boat.png', 'pics/ship.png')
+  expect(text('B.canvas')).toBe(canvas('ship.png'))
+  expect(told.join()).toContain('A.canvas')
+})

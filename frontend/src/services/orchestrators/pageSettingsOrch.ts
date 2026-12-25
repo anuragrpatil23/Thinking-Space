@@ -252,6 +252,9 @@ export function followSettingsOfOtherWindowsOrch(): () => void {
   }
   // Fires for whatever another window keeps, often several at once: looked at once, a moment later.
   const onStorage = () => { waiting ??= window.setTimeout(look, 50) }
+  // What this window changed itself: known before the person can undo it in another, or the undoing looks like no change.
+  const onBlur = () => { if (waiting === undefined) known = allSettings() }
   window.addEventListener('storage', onStorage)
-  return () => { window.clearTimeout(waiting); window.removeEventListener('storage', onStorage) }
+  window.addEventListener('blur', onBlur)
+  return () => { window.clearTimeout(waiting); window.removeEventListener('storage', onStorage); window.removeEventListener('blur', onBlur) }
 }
