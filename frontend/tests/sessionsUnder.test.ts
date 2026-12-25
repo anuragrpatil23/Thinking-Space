@@ -44,6 +44,27 @@ it('takes the last sign of life from the file, and reads again only for one it d
   expect(await loadSessionsUnderOrch('lead', SINCE)).toBeNull()
 })
 
+it('reads once for a transcript that is no session, and again when it was written to', async () => {
+  const look = () => loadSessionsUnderOrch('lead', SINCE)
+  seen.listed = [file('a', 5), file('e', 6)]
+  seen.cached = [parsed('a', { sessionName: 'lead' })]
+  // Read a moment ago: the same comes back, which says nothing about the new one, so it is asked for again.
+  seen.loaded = seen.cached
+  await look(); await look()
+  expect(seen.load).toBe(2)
+  seen.loaded = [...seen.cached]
+  await look()
+  seen.cached = seen.loaded
+  await look(); await look()
+  // Another night, begun later, does not know of it and does not make this one forget.
+  await loadSessionsUnderOrch('lead', '2026-12-17T22:06:30Z'); await look()
+  expect(seen.load).toBe(3)
+  seen.listed = [file('a', 9), file('e', 8)]
+  seen.loaded = [...seen.cached, parsed('e', { spawnedBy: 'lead' })]
+  expect(ids((await look())!)).toEqual([ID('a'), ID('e')])
+  expect(seen.load).toBe(4)
+})
+
 it('reads who wrote something since a moment out of the transcripts themselves', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'transcripts-'))
   try {

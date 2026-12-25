@@ -13,9 +13,15 @@ export interface SessionUnderBlock extends StartedSessionBlock {
 const TRANSCRIPT = /^claude\/[^/]+\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jsonl$/
 
 /**
+ * Transcripts a whole read left out, by when they were written then: one in which nobody said anything is no
+ * session to the AI activity. Without this each look would read everything again for it, all night.
+ */
+const leftOut = new Map<string, number>()
+
+/**
  * The sessions of this name, and everyone who was started under it since `since`, those that wrote
  * something since then. Null where this device cannot say. Transcripts are listed each time and read
- * again only when one is there that is not known yet.
+ * again only when one is there that is not known yet, or was left out and has been written to since.
  */
 export async function loadSessionsUnderOrch(lead: string, since: string): Promise<SessionUnderBlock[] | null> {
   const listed = await listNativeAiSessions()
@@ -27,9 +33,18 @@ export async function loadSessionsUnderOrch(lead: string, since: string): Promis
   }))
   const transcriptOf = (session: ParsedSession) => session.path.split('#')[0]
   const known = getCachedSnapshot()?.sessions ?? []
-  const paths = new Set(known.map(transcriptOf))
-  const isAllKnown = [...written.keys()].every(path => paths.has(path))
-  const sessions = isAllKnown ? known : (await loadAiActivity(getVaultFS())).sessions
+  const unknownIn = (sessions: readonly ParsedSession[]) => {
+    const paths = new Set(sessions.map(transcriptOf))
+    return [...written].filter(([path]) => !paths.has(path))
+  }
+  const isNew = unknownIn(known).some(([path, at]) => leftOut.get(path) !== at)
+  const sessions = isNew ? (await loadAiActivity(getVaultFS())).sessions : known
+  // What it gave back unread, because it had read a moment ago, says nothing about them.
+  if (sessions !== known) {
+    // Not emptied: two looks from different moments must not make each other forget. Only what is a session now goes.
+    for (const session of sessions) leftOut.delete(transcriptOf(session))
+    for (const [path, at] of unknownIn(sessions)) leftOut.set(path, at)
+  }
 
   const found = new Map<string, SessionUnderBlock>()
   for (const session of sessions) {
