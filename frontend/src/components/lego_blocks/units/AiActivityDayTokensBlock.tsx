@@ -27,7 +27,7 @@ export default function AiActivityDayTokensBlock({ totals, chainCount, folded }:
       </span>
       {totals.chainsWithTokens < chainCount && (
         <span className="text-muted-foreground">
-          (across {totals.chainsWithTokens} of {chainCount} chains)
+          (across {totals.chainsWithTokens} of {chainCount} pieces of work)
         </span>
       )}
       {totals.unpricedSessions > 0 && (

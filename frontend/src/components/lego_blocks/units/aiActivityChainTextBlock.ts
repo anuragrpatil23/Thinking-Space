@@ -131,7 +131,7 @@ export function chainsMarkdownBlock(
   }
   lines.push('')
   lines.push(
-    `**Totals:** ${formatTabCountBlock(chains.length, 'chain')} · ${formatTabCountBlock(totalMsgs, 'message')} · ${formatTokens(
+    `**Totals:** ${formatTabCountBlock(chains.length, 'piece of work', 'pieces of work')} · ${formatTabCountBlock(totalMsgs, 'message')} · ${formatTokens(
       totalFresh,
     )} new + ${formatTokens(totalCached)} reused tokens · about ${formatUsd(
       totalCost,
