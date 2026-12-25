@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useRssFeedsBlock } from '@/components/lego_blocks/hooks/shared/useRssFeedsBlock'
+import { rssDaysUntilBlock, rssFeedsUntilBlock, useRssDaysReachedBlock } from '@/components/lego_blocks/hooks/shared/useRssDaysReachedBlock'
 import type { useRssListChoicesBlock } from '@/components/lego_blocks/hooks/shared/useRssListChoicesBlock'
 import { identityMemoBlock } from '@/services/lego_blocks/units/identityMemoBlock'
 import { rssItemReadableBlock, rssReaderFeedsBlock } from '@/services/lego_blocks/units/rssFeedBlock'
@@ -10,7 +11,7 @@ import { loadRssTopicsOrch, readRssTopicsOrch, subscribeRssTopicsOrch } from '@/
 
 /**
  * What the feed panel lists: the store's articles narrowed by the choices made (Readable or Other, Unread, some
- * sources, one day), sorted into days with one row for each story.
+ * sources, one day), sorted into days with one row for each story. Of all days it holds those one has scrolled to.
  */
 export function useRssPanelListBlock({ reading, day, removing, choices }: {
   /** The desktop's look, with its column of sources; else the phone's. */
@@ -58,14 +59,17 @@ export function useRssPanelListBlock({ reading, day, removing, choices }: {
   // Grouping every day's stories is the costly step; deferred so a backlog
   // still streaming in never holds up scrolling or the keyboard.
   const deferredInboxFeeds = useDeferredValue(filteredInboxFeeds)
+  // While read articles are being picked every one that would go shows
+  const reached = useRssDaysReachedBlock(filteredInboxFeeds, { isGradual: day === null && !removing, key: `${readableTab}|${sourceFilter.join(',')}` })
+  const { until } = reached
   // Remembered across visits, keyed on the store snapshot and the filters that
   // shape it, so returning to the list does not regroup every story
   const sourceInbox = useMemo<RssDayInboxBlock[]>(
     // An inbox by day across every source, sources inside each day, one row per story.
     // The day is a key too: without it, picking another day kept the last day's list
-    () => identityMemoBlock('rss-day-inbox', [allFeeds, preferences, readableTab, unreadOnly, sessionReadIds, sourceFilter.join(','), day ?? '', deferredInboxFeeds === filteredInboxFeeds], () =>
-        buildRssDayInboxBlock({ feeds: deferredInboxFeeds, configs: preferences?.feeds ?? [], unreadOnly, sessionReadIds })),
-    [deferredInboxFeeds, filteredInboxFeeds, allFeeds, preferences, readableTab, unreadOnly, sessionReadIds, sourceFilter, day],
+    () => identityMemoBlock('rss-day-inbox', [allFeeds, preferences, readableTab, unreadOnly, sessionReadIds, sourceFilter.join(','), day ?? '', until ?? '', deferredInboxFeeds === filteredInboxFeeds], () =>
+        rssDaysUntilBlock(buildRssDayInboxBlock({ feeds: rssFeedsUntilBlock(deferredInboxFeeds, until), configs: preferences?.feeds ?? [], unreadOnly, sessionReadIds }), until)),
+    [deferredInboxFeeds, filteredInboxFeeds, allFeeds, preferences, readableTab, unreadOnly, sessionReadIds, sourceFilter, day, until],
   )
   const byTheme = groupBy === 'themes'
   // The days' topics, read from the vault once each; a sorting pass redraws the list
@@ -86,19 +90,21 @@ export function useRssPanelListBlock({ reading, day, removing, choices }: {
   const totalsFilter = (reading ? chosenSources : sourceFilter).join(',')
   const dayTotals = useMemo(() => {
     if (!unreadOnly) return null
-    return identityMemoBlock('rss-day-totals', [allFeeds, preferences, readableTab, totalsFilter], () => {
+    return identityMemoBlock('rss-day-totals', [allFeeds, preferences, readableTab, totalsFilter, until ?? ''], () => {
       const tabFeeds = allFeeds.map(feed => ({ ...feed, items: feed.items.filter(item => rssItemReadableBlock(item) === (readableTab === 'readable')) }))
       let base = rssReaderFeedsBlock(tabFeeds, preferences, { keepTeasers: readableTab === 'other' })
       const chosen = new Set(totalsFilter ? totalsFilter.split(',') : [])
       if (chosen.size > 0 && base.some(feed => chosen.has(feed.feedId))) base = base.filter(feed => chosen.has(feed.feedId))
-      return new Map(buildRssDayInboxBlock({ feeds: base, configs: preferences?.feeds ?? [] }).map(day => [day.day, { stories: day.storyCount, unread: day.unreadCount }]))
+      return new Map(buildRssDayInboxBlock({ feeds: rssFeedsUntilBlock(base, until), configs: preferences?.feeds ?? [] }).map(day => [day.day, { stories: day.storyCount, unread: day.unreadCount }]))
     })
-  }, [unreadOnly, allFeeds, preferences, readableTab, totalsFilter])
+  }, [unreadOnly, allFeeds, preferences, readableTab, totalsFilter, until])
 
   return {
     unreadOnly, byTheme,
     /** The narrowed feeds; those of the merged views; those of them from the chosen sources. */
     feeds, inboxFeeds, filteredInboxFeeds,
     columnSources, chosenSources, dayInbox, dayTotals, listed,
+    /** How far down the days go, and how to go further. */
+    reached,
   }
 }

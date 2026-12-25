@@ -54,12 +54,13 @@
 
 - **Months** (`isTime`) always stand; names are left out where there is no room.
 - **Too many**: give the first ones and one last row with `isRest` ("275 others") that `onPick` opens. It runs off the end when it is longer than the scale, so that it presses nothing flat. The shared table's chart does all this by itself.
-- **Quiet words** after a name (`more`: "3 packets"), rows under one heading (`group`), a total that is not the sum (`total`, for averages).
+- **Quiet words** after a name (`more`: "3 packets"), rows under one heading (`group`), a total that is not the sum (`total`, for averages, or two things in one hour): the box says it, and nothing stands over the bar, whose height is another amount.
 - **Whole things** (`measure.isWhole`): no half a packet on the axis.
 - **Colours** come by themselves, seven of them; `isQuiet` is the grey of the rest. For a colour with a meaning: `color: chartSurfaceBlock(CHART_HUES_BLOCK.emerald)`: one meaning, one colour, in every chart of a page.
 - **Your own words** under the pointer: `tip`. Another place that lights a colour up: `lit`.
 
 - **Not in yet** (`isExpected`): hatched. **Held against an amount**: `mark` on a row (`value`, `words`), a short upright line, and `marks` says once over the first what they are.
+- **Bars that stand, over days**: `picked` is the key of the row picked on the page (a soft band), `guides` are upright lines through a row (a day of rest), `spans` put rows together (a week: `from`, `to`, `label`, every other one `isShaded`). A series with `isHatched` is striped: the part of the one below it that is of another kind.
 - **In your words**: `said` in place of the amount ("≥ 40"), `note` quietly at the far end of a bar that lies. `isLying` lays them down also where they could stand.
 
 ## Over days

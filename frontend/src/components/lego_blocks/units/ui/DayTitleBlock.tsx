@@ -115,6 +115,11 @@ export function DayInViewTitleBlock({ title, ...props }: InViewProps & { title: 
   return <DayTitleBlock title={title} isSteady {...dayPickIn(useDayInViewBlock(props.inView), props)} />
 }
 
+/** The same as a line under a phone's title. */
+export function DayInViewLineBlock({ label, ...props }: InViewProps & { label: string }) {
+  return <DayLineBlock label={label} {...dayPickIn(useDayInViewBlock(props.inView), props)} />
+}
+
 export type DayViewBlock = 'all' | 'day'
 export const DAY_VIEWS_BLOCK = ['all', 'day'] as const
 

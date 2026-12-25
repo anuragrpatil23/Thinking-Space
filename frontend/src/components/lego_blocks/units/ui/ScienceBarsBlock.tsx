@@ -9,10 +9,10 @@ import type { ScienceBarRowBlock, ScienceBarsBlock as Props } from '@/components
 import { chartColorBlock, chartPieceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import { chartWordsWidthBlock } from '@/services/lego_blocks/units/chartNamesBlock'
 import { chartRoomBlock, chartScaleBlock, type ChartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
-import { scienceBarPiecesBlock, scienceBarsPlanBlock, scienceMarkWordsFitBlock, scienceBarTotalBlock, type ScienceBarPanelBlock, type ScienceBarPlacedBlock, type ScienceBarsPlanBlock } from '@/services/lego_blocks/units/scienceBarsReadBlock'
+import { scienceBarPiecesBlock, scienceBarsPlanBlock, scienceMarkWordsFitBlock, scienceBarAddsUpBlock, scienceBarTotalBlock, type ScienceBarPanelBlock, type ScienceBarPlacedBlock, type ScienceBarsPlanBlock } from '@/services/lego_blocks/units/scienceBarsReadBlock'
 
 /** What every part is drawn with. */
-interface Look { plan: ScienceBarsPlanBlock; layout: Props['layout']; colors: readonly string[]; faded: readonly boolean[]; say: (value: number) => string; /** By the row's key, where it has a colour of its own. */ own: ReadonlyMap<string, string>; hatch: string; mark?: string }
+interface Look { plan: ScienceBarsPlanBlock; layout: Props['layout']; colors: readonly string[]; faded: readonly boolean[]; say: (value: number) => string; /** By the row's key, where it has a colour of its own. */ own: ReadonlyMap<string, string>; hatch: string; mark?: string; /** By series: striped in its colour. */ striped: readonly boolean[] }
 
 /** A row's key as part of an id that a style can point to. */
 const keyId = (key: string) => key.replace(/[^\w-]/g, letter => `_${letter.codePointAt(0)}`)
@@ -53,6 +53,7 @@ function Bar({ placed: { row, at }, panel, scale, look, isWords = false }: { pla
   const past = (value: number) => (isLying ? scale(value) > end + 1 : scale(value) < end - 1)
   const pieces = scienceBarPiecesBlock(row, panel.series, layout)
   const isPast = pieces.some(piece => past(piece.to))
+  const fillOf = (series: number) => (look.striped[series] && !row.isRest ? `url(#${hatch}-series-${series})` : colorOf(series))
   const colorOf = (series: number) => (row.isRest && layout === 'stack' ? 'var(--science-base-soft)' : own.get(row.key) ?? colors[series])
   const at0 = row.mark ? scale(row.mark.value) : null
   if (isWords) return endsOf(row, panel, layout, colors.length).map(({ value, to, lane }) => {
@@ -70,7 +71,7 @@ function Bar({ placed: { row, at }, panel, scale, look, isWords = false }: { pla
         if (past(piece.from)) return null
         // A hair of the card between two pieces of one pile.
         const gap = !piece.isEnd && Math.abs(to - from) > 3 ? Math.sign(to - from) : 0
-        return <path key={piece.series} className="science-bar" d={barPath(isLying, from, to - gap, start + piece.lane * thick, lanes > 1 ? thick - 1.5 : thick, piece.isEnd && !isPast)} style={{ fill: row.isExpected ? `url(#${hatch}-${keyId(row.key)})` : colorOf(piece.series), stroke: row.isExpected ? colorOf(piece.series) : undefined, strokeWidth: 1, opacity: faded[piece.series] ? 0.22 : 1 }} />
+        return <path key={piece.series} className="science-bar" d={barPath(isLying, from, to - gap, start + piece.lane * thick, lanes > 1 ? thick - 1.5 : thick, piece.isEnd && !isPast)} style={{ fill: row.isExpected ? `url(#${hatch}-${keyId(row.key)})` : fillOf(piece.series), stroke: row.isExpected ? colorOf(piece.series) : undefined, strokeWidth: 1, opacity: faded[piece.series] ? 0.22 : 1 }} />
       })}
       {isPast && <path d={isLying ? `M${end - 13} ${start - 3}l-5 ${thick * lanes + 6}m9 0l5 ${-thick * lanes - 6}` : `M${start - 3} ${end + 13}l${thick * lanes + 6} -5m0 9l${-thick * lanes - 6} 5`} style={{ stroke: 'var(--science-ground)', strokeWidth: 3, fill: 'none' }} />}
       {row.isExpected && <defs><ScienceHatchBlock id={`${hatch}-${keyId(row.key)}`} color={colorOf(0)} /></defs>}
@@ -163,7 +164,7 @@ function answerOf({ placed: { row, at }, on, look: { plan, layout, colors, own, 
   const away = (range: readonly [number, number]) => Math.max(Math.min(...range) - over, over - Math.max(...range), 0)
   const panel = panels.reduce((best, one, place) => (away(one.range) < away(panels[best].range) ? place : best), 0)
   const ends = endsOf(row, panels[panel], layout, colors.length)
-  if (ends.length === 0) return null
+  if (ends.length === 0 || (layout === 'stack' && !scienceBarAddsUpBlock(row))) return null
   const gap = (lane: number) => Math.abs(start + (lane + 0.5) * thick - along)
   const near = ends.reduce((best, one) => (gap(one.lane) < gap(best.lane) ? one : best))
   const [low, high] = scales[panel].range
@@ -187,7 +188,7 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
   const rowColors = useMemo(() => new Map(rows.flatMap(row => (row.color ? [[row.key, chartColorBlock(row.color, isDark)] as const] : []))), [rows, isDark])
   const hatch = useId().replace(/:/g, '')
   const mark = marks && chartColorBlock(marks.color, isDark)
-  const look = useMemo((): Look => ({ plan, layout, colors, say, own: rowColors, hatch, mark, faded: series.map(one => near !== null && near !== one.key) }), [plan, layout, colors, say, series, near, rowColors, hatch, mark])
+  const look = useMemo((): Look => ({ plan, layout, colors, say, own: rowColors, hatch, mark, striped: series.map(one => one.isHatched === true), faded: series.map(one => near !== null && near !== one.key) }), [plan, layout, colors, say, series, near, rowColors, hatch, mark])
   const { isLying, isOver, slot, top, length, panels } = plan
   const pointed = plan.rows.find(placed => placed.row.key === on?.key) ?? null
   const bottom = isLying ? top + length : panels[panels.length - 1].range[0]
@@ -230,7 +231,7 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
     <div ref={hostRef} className="relative">
       {legend && series.length > 1 && panels.length === 1 && (
         <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-label" onPointerLeave={() => setOwn(null)}>
-          {series.map((one, at) => <span key={one.key} className="flex items-center gap-1.5" onPointerEnter={() => setOwn(one.key)}><i aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={{ background: colors[at] }} />{one.name}</span>)}
+          {series.map((one, at) => <span key={one.key} className="flex items-center gap-1.5" onPointerEnter={() => setOwn(one.key)}><i aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: colors[at] }} />{one.name}</span>)}
         </div>
       )}
       <div className="relative">
@@ -242,6 +243,8 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
           onClick={() => { if (pointed) onPick?.(pointed.row) }}
         >
           {pointed && <rect x={isLying ? -6 : pointed.at - slot / 2} y={isLying ? pointed.at - slot / 2 - (isOver ? 9 : 0) : top - 6} width={isLying ? width + 12 : slot} height={isLying ? slot : bottom - top + 6} rx={6} style={{ fill: 'color-mix(in srgb, var(--science-ink) 5%, transparent)' }} />}
+          {!isLying && <Behind plan={plan} bottom={bottom} isDark={isDark} props={props} />}
+          {series.some(one => one.isHatched) && <defs>{series.map((one, at) => one.isHatched && <ScienceHatchBlock key={one.key} id={`${hatch}-series-${at}`} color={colors[at]} />)}</defs>}
           {marks && isLying && <MarksWords marks={marks} plan={plan} scale={scales[0]} color={mark!} width={width} />}
           <Axes plan={plan} scales={scales} axis={layout === 'share' ? { name: 'Share', format: percent } : measure} width={width} bottom={bottom} answer={answer} />
           <g className={moves}><Still look={look} scales={scales} width={width} isTime={isTime} /></g>
@@ -252,6 +255,31 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
     </div>
   )
 }
+
+/** Behind upright bars: the weeks they belong to, the one that is picked, and the days that are marked. */
+const Behind = memo(function Behind({ plan, bottom, isDark, props: { picked, guides = [], spans = [] } }: { plan: ScienceBarsPlanBlock; bottom: number; isDark: boolean; props: Pick<Props, 'picked' | 'guides' | 'spans'> }) {
+  const { slot, top } = plan
+  const at = new Map(plan.rows.map(placed => [placed.row.key, placed.at]))
+  const chosen = picked ? at.get(picked) : undefined
+  // Around its bar, not over half the picture where there are few.
+  const band = Math.min(slot, plan.thick * plan.lanes + 64)
+  return (
+    <g pointerEvents="none">
+      {spans.map((span) => {
+        const [from, to] = [at.get(span.from), at.get(span.to)]
+        if (from === undefined || to === undefined) return null
+        return (
+          <g key={span.from}>
+            {span.isShaded && <rect x={from - slot / 2} y={top - 6} width={to - from + slot} height={bottom - top + 6} style={{ fill: 'color-mix(in srgb, var(--science-ink) 4.5%, transparent)' }} />}
+            {span.label && <text className="science-number" x={(from + to) / 2} y={top - 27} textAnchor="middle">{span.label}</text>}
+          </g>
+        )
+      })}
+      {chosen !== undefined && <rect x={chosen - band / 2} y={top - 24} width={band} height={bottom - top + 24} rx={Math.min(6, slot / 4)} style={{ fill: 'color-mix(in srgb, hsl(var(--info)) 11%, transparent)' }} />}
+      {guides.map(guide => at.has(guide.row) && <path key={`${guide.row}${guide.isDashed ? '-' : ''}`} d={`M${at.get(guide.row)} ${top - 6}V${bottom}`} style={{ stroke: chartColorBlock(guide.color, isDark), strokeWidth: 1, strokeDasharray: guide.isDashed ? '3 3' : undefined }} />)}
+    </g>
+  )
+})
 
 /** Over the first mark, its words, with a thread down to it. */
 function MarksWords({ marks, plan, scale, color, width }: { marks: NonNullable<Props['marks']>; plan: ScienceBarsPlanBlock; scale: ChartScaleBlock; color: string; width: number }) {

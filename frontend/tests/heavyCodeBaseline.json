@@ -29,9 +29,6 @@
  "components/lego_blocks/units/AiActivityHeatmapBlock.tsx": {
   "motion without an end": 1
  },
- "components/lego_blocks/units/AiPlanUsageChartBlock.tsx": {
-  "a cache without an end": 1
- },
  "components/lego_blocks/units/CanvasEdgeGlowBlock.tsx": {
   "motion without an end": 2
  },

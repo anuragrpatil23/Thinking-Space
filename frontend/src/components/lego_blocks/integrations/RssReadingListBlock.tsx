@@ -16,6 +16,8 @@ import type { RssColumnSourceBlock } from '@/services/lego_blocks/units/rssSourc
 import { rssCopiesGoingBlock, rssStoriesGoingBlock } from '@/services/lego_blocks/units/rssRemovalBlock'
 import { rssDayLabelBlock, rssOutletNameBlock, rssStoryOthersLabelBlock, type RssDayInboxBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
+import { useHeldDaysBlock, type DaysInViewBlock } from '@/components/lego_blocks/hooks/shared/useDaysInViewBlock'
+import { NearEndBlock } from '@/components/lego_blocks/units/ui/NearEndBlock'
 import { cn } from '@/lib/utils'
 import TagLabelBlock from '@/components/lego_blocks/units/TagLabelBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -80,11 +82,15 @@ function DayHeading({ day, folded, stories, unread, going, onToggle }: { day: st
 const countBlock = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export function RssReadingListBlock({
-  days, dayTotals, byTheme, empty, foldedDays, toggleDayFolded, foldedSources, toggleSourceFolded, onSourceFilter,
+  days, inView, onNearEnd, dayTotals, byTheme, empty, foldedDays, toggleDayFolded, foldedSources, toggleSourceFolded, onSourceFilter,
   selectedItemId, pendingDeleteIds, handleItemClick, onItemKeyDown, registerItemButton, tagColors,
   onOpenDigest, onDigestKeyDown, activeDigestKey, scrollKey, articleOpen,
 }: {
   days: RssDayInboxBlock[]
+  /** The page's title says the day at the top: each then stands on a ground of its own. */
+  inView?: DaysInViewBlock | null
+  /** There are older days, drawn when the end is near. */
+  onNearEnd?: () => void
   /** The day's whole counts when Unread hides some rows */
   dayTotals: Map<string, { stories: number; unread: number }> | null
   /** Grouped by theme, so each row names its source */
@@ -113,6 +119,7 @@ export function RssReadingListBlock({
   articleOpen: boolean
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  useHeldDaysBlock(inView, scrollRef)
   const oneStop = useOneTabStopBlock(scrollRef, { paused: articleOpen })
   const shownKeyRef = useRef(scrollKey)
   useEffect(() => {
@@ -131,7 +138,7 @@ export function RssReadingListBlock({
         let idx = 0
         const goingToday = removing ? day.sources.reduce((n, source) => n + rssStoriesGoingBlock(source.stories, pendingDeleteIds), 0) : 0
         return (
-          <section key={day.day}>
+          <section key={day.day} data-day-part={day.day === 'undated' ? undefined : day.day} className={inView ? 'mx-2 mb-2 overflow-clip rounded-xl bg-paper [--paper:var(--muted)]' : undefined}>
             <DayHeading day={day.day} folded={folded} stories={stories} unread={unread} going={removing ? goingToday : null} onToggle={() => toggleDayFolded(day.day)} />
             {!folded && day.sources.map(source => {
               const key = `${day.day}|${source.feedId}`
@@ -215,6 +222,7 @@ export function RssReadingListBlock({
           </section>
         )
       })}
+      {onNearEnd && <NearEndBlock onNear={onNearEnd} />}
     </div>
   )
 }

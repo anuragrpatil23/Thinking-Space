@@ -3,7 +3,8 @@
 // does). One observer looks at the days as they cross the line under the head of the
 // scroller; nothing runs for each frame of scrolling. The day is not React state: only
 // what shows it is drawn again (`useDayInViewBlock`), never the list.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from 'react'
+import { scrollParentBlock } from '@/components/lego_blocks/units/scrollParentBlock'
 
 /** This far under the head a day counts as the one at the top. */
 const LINE_PX = 24
@@ -18,15 +19,15 @@ export interface DaysInViewBlock {
   current: () => string | null
 }
 
-function scrollerOf(element: HTMLElement): HTMLElement {
-  for (let at: HTMLElement | null = element; at; at = at.parentElement) if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return at
-  return document.documentElement
-}
+const scrollerOf = (element: HTMLElement): HTMLElement =>
+  (/auto|scroll/.test(getComputedStyle(element).overflowY) ? element : scrollParentBlock(element) ?? document.documentElement)
 
 const partsIn = (element: HTMLElement): HTMLElement[] => [...element.querySelectorAll<HTMLElement>('[data-day-part]')]
 
-/** `drawn`: the days whose elements are there, in their order. */
-export function useDaysInViewBlock(drawn: readonly string[]): DaysInViewBlock {
+/** `drawn`: the days whose elements are there, in their order. `isWhole`: no older one is still to be drawn. */
+export function useDaysInViewBlock(drawn: readonly string[], isWhole = true): DaysInViewBlock {
+  const whole = useRef(isWhole)
+  whole.current = isWhole
   const holder = useRef<HTMLElement | null>(null)
   const shown = useRef<string | null>(null)
   /** Gone to and not there yet; and the last one gone to, which near the end of the list cannot reach the top. */
@@ -42,9 +43,17 @@ export function useDaysInViewBlock(drawn: readonly string[]): DaysInViewBlock {
   }, [])
 
   const arrive = useCallback(() => {
-    const day = pending.current
-    const part = day && holder.current && partsIn(holder.current).find(element => element.dataset.dayPart === day)
-    if (!part) return
+    const asked = pending.current
+    if (!asked || !holder.current) return
+    // Drawn from the newest on: once an older one is there and this one is not, there is nothing on it.
+    // With everything drawn and none as old, the oldest there is.
+    const parts = partsIn(holder.current)
+    const part = parts.find(element => element.dataset.dayPart! <= asked) ?? (whole.current ? parts[parts.length - 1] : undefined)
+    if (!part) {
+      if (whole.current) pending.current = null
+      return
+    }
+    const day = part.dataset.dayPart!
     pending.current = null
     goneTo.current = day
     part.scrollIntoView({ block: 'start' })
@@ -91,6 +100,15 @@ export function useDaysInViewBlock(drawn: readonly string[]): DaysInViewBlock {
     subscribe: (listener) => { listeners.current.add(listener); return () => { listeners.current.delete(listener) } },
     current: () => shown.current,
   }), [arrive, observe])
+}
+
+/** For an element that has a ref of its own already, and a list whose days are told only sometimes. */
+export function useHeldDaysBlock(inView: DaysInViewBlock | null | undefined, holder: RefObject<HTMLElement | null>): void {
+  const hold = inView?.ref
+  useEffect(() => {
+    hold?.(holder.current)
+    return () => hold?.(null)
+  }, [hold, holder])
 }
 
 export const useDayInViewBlock = (inView: DaysInViewBlock): string | null => useSyncExternalStore(inView.subscribe, inView.current)

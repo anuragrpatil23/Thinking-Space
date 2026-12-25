@@ -171,7 +171,7 @@ describe('the rows themselves, drawn', () => {
   })
 
   it('spreads an amount by a column, all together by the one that names the rows, and says how many are left out', () => {
-    expect(tableChartSpreadBlock(PLANTS, kg, field('bed'), 'plants')).toEqual({ groups: [{ name: 'North', values: [4, 3] }, { name: 'South', values: [1] }], left: 0 })
+    expect(tableChartSpreadBlock(PLANTS, kg, field('bed'), 'plants')).toEqual({ groups: [{ name: 'North', values: [4, 3] }, { name: 'South', values: [1] }], left: 0, without: 1 })
     expect(tableChartSpreadBlock(PLANTS, kg, field('name'), 'plants').groups).toEqual([{ name: 'All plants', values: [4, 1, 3] }])
     const many = Array.from({ length: 30 }, (_, at): Plant => ({ ...PLANTS[0], bed: `Bed ${at % 10}`, kg: at }))
     expect(tableChartSpreadBlock(many, kg, field('bed'), 'plants')).toMatchObject({ left: 2 })

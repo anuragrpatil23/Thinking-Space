@@ -32,7 +32,7 @@ let inView: DaysInViewBlock
 const drawn = vi.fn()
 function Page({ days = DAYS }: { days?: string[] }) {
   drawn()
-  inView = useDaysInViewBlock(days)
+  inView = useDaysInViewBlock(days, days.length === DAYS.length)
   return <div ref={inView.ref} style={{ overflowY: 'auto' }}><h1><DayInViewTitleBlock title="Notes" inView={inView} days={DAYS} onGo={inView.goTo} /></h1>{days.map(day => <DayPartBlock key={day} day={day}>x</DayPartBlock>)}</div>
 }
 const title = () => screen.getByRole('heading', { level: 1 }).textContent
@@ -65,6 +65,16 @@ it('goes to a day once it is drawn', () => {
   expect(scrolled).toBe(0)
   rerender(<Page />)
   expect([scrolled, title()]).toEqual([500, 'NotesforDec17'])
+})
+
+it('goes to the oldest day there is when the one asked for turns out to have nothing, and follows the scrolling again', () => {
+  const { rerender } = render(<Page days={DAYS.slice(0, 2)} />)
+  act(() => inView.goTo('2026-12-10'))
+  expect(title()).toBe('NotesforDec18')
+  rerender(<Page />)
+  expect(title()).toBe('NotesforDec14')
+  scroll(100)
+  expect(title()).toBe('NotesforDec18')
 })
 
 it('leads from a day with nothing to the nearest older one, and never back to where one is', () => {

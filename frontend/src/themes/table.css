@@ -205,6 +205,10 @@ td[data-edit]:hover { background-color: hsl(var(--muted)); }
 .ltm-table-fact > :last-child :is(div, p, .block) { display: inline; }
 .ltm-table-fact > :last-child :is(div, p, .block) + :is(div, p, .block)::before { content: ' · '; }
 .ltm-table-fact:has(> :last-child:empty) { display: none; }
+/* Lines that are each pressed (a button in each) stay lines, one under another, over the card's width. */
+.ltm-table-fact:has(div + div > button) { flex: 1 0 100%; }
+.ltm-table-fact > :last-child :is(div, p, .block):has(> button) { display: block; }
+.ltm-table-fact > :last-child :is(div, p, .block) + :is(div, p, .block):has(> button)::before { content: none; }
 
 /* A table in a text (a note) reads as the text does: its words are in the note's size and grow with it
    (14px in a note of 16), its rows are close, and its headings may be sentences and take the lines they need. */
