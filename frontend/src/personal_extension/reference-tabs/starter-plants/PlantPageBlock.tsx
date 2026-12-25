@@ -79,7 +79,8 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
   const addEntry = async () => {
     setSaving(true)
     if (await care.append(entry, entryDay ?? today)) {
-      setEntry('')
+      // Only what was saved: the next words may have been begun meanwhile.
+      setEntry(now => (now === entry ? '' : now))
       setEntryDay(today)
     }
     setSaving(false)
