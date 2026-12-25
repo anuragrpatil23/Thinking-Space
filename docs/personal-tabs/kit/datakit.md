@@ -48,7 +48,7 @@ Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 
 ## Files of any kind
 
-For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): drop it in an inbox folder, read it, file it away. Every path is vault-relative and must be inside the tab's own `personal-tabs/<id>` or a folder in its `dataFolders`; anything else is refused with an error that says so. There is no delete, only the system's Trash.
+For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): drop it in an inbox folder, read it, file it away. Every path is vault-relative and must be inside the tab's own `personal-tabs/<id>` or a folder in its `dataFolders`; anything else is refused. There is no delete, only the system's Trash.
 
 | Piece | What it does |
 |---|---|
