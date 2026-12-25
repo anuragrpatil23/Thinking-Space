@@ -10,17 +10,24 @@ const NEAR = '800px'
 export function useNearScreenBlock(): { isNear: boolean; watch: (element: Element | null) => void } {
   const [isNear, setNear] = useState(() => typeof IntersectionObserver === 'undefined')
   const observer = useRef<IntersectionObserver | null>(null)
+  const watched = useRef<Element | null>(null)
   const watch = useCallback((element: Element | null) => {
+    watched.current = element
     observer.current?.disconnect()
+    observer.current = null
     if (!element || typeof IntersectionObserver === 'undefined') return
-    observer.current = new IntersectionObserver((entries) => {
+    const mine = observer.current = new IntersectionObserver((entries) => {
       if (!entries.some(entry => entry.isIntersecting)) return
-      observer.current?.disconnect()
+      mine.disconnect()
       setNear(true)
     // `scrollMargin` counts in a box that scrolls, `rootMargin` only at the window's edge; where it is not known it loads as it comes in sight.
     }, { rootMargin: NEAR, scrollMargin: NEAR } as IntersectionObserverInit)
-    observer.current.observe(element)
+    mine.observe(element)
   }, [])
-  useEffect(() => () => observer.current?.disconnect(), [])
+  useEffect(() => {
+    // In development React runs this end once and begins again, and does not hand the element over a second time.
+    if (watched.current && !observer.current) watch(watched.current)
+    return () => { observer.current?.disconnect(); observer.current = null }
+  }, [watch])
   return { isNear, watch }
 }
