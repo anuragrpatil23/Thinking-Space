@@ -6,6 +6,7 @@ import { enforceIPhoneViewportNoZoomBlock } from './services/lego_blocks/units/i
 import { requestPersistentStorageBlock } from './services/lego_blocks/units/persistentStorageBlock'
 import { installKeyboardNavBlock } from './services/lego_blocks/units/keyboardNavBlock'
 import { startTickHapticsBlock } from './services/lego_blocks/units/hapticBlock'
+import { startAppZoomBlock } from './services/lego_blocks/units/appZoomBlock'
 import { startPinchMagnifyBlock } from './services/lego_blocks/units/pinchMagnifyBlock'
 import { startHoverNamesBlock } from './components/lego_blocks/units/hoverNamesBlock'
 import { installReadingTraceConsoleBlock } from './services/lego_blocks/units/readingTraceBlock'
@@ -13,6 +14,7 @@ import { drainReadingJournalOrch } from './services/orchestrators/readingJournal
 import { drainReadingMarkJournalOrch } from '@/services/orchestrators/readingMarksOrch'
 import { moveSavedKeysOrch } from '@/services/orchestrators/savedKeysMoveOrch'
 
+startAppZoomBlock()
 installConsoleNoiseFilterBlock()
 installKeyboardNavBlock()
 startHoverNamesBlock()
