@@ -124,3 +124,11 @@ it('stories a failed batch set aside are sorted when a person asks again', async
   await run()
   expect(create).toHaveBeenCalledTimes(2)
 })
+
+it('gives Claude Code the time the asker allows, and a minute when none is said', async () => {
+  const chat = vi.fn(async (_id: string, _ask: { timeoutMs: number }) => ({ ok: true, content: 'Read.' }))
+  vi.stubGlobal('window', Object.assign(window, { electronAPI: { claudeCliProbe: async () => ({ available: true, version: '2' }), claudeCliChat: chat } }))
+  await runContract(words as never, 'a whole call' as never, { provider: 'claude-cli', timeoutMs: 600_000 })
+  await runContract(words as never, 'a title' as never, { provider: 'claude-cli' })
+  expect(chat.mock.calls.map(([, ask]) => ask.timeoutMs)).toEqual([600_000, 60_000])
+})

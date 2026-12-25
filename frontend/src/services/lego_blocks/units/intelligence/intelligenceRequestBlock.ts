@@ -36,6 +36,8 @@ export interface IntelligenceRequest {
    *  deaths be pinned on the same input. */
   requestId?: string
   jobId?: string
+  /** How long the asker waits, when it said so: for a provider with a limit of its own. */
+  timeoutMs?: number
   /** It must not leave this computer: the local provider checks that as it sends; no other one is asked. */
   onlyThisComputer?: boolean
 }

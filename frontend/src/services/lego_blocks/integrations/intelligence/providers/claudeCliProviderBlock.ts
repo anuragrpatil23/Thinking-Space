@@ -105,9 +105,9 @@ export class ClaudeCliProviderBlock implements IntelligenceProvider {
       throw new Error('claude-cli: bridge not available (running outside Electron?)')
     }
     const requestId = newRequestIdBlock()
-    // Wall-clock budget — `claude -p` can be slow to warm up. 60s is plenty
-    // for the digest/title-shaped inputs this provider is designed for.
-    const timeoutMs = 60_000
+    // `claude -p` can be slow to warm up; a minute is plenty for a digest or a title. Who asks about
+    // more (a whole earnings call) says how long: stopped at a minute, it would be paid for in vain.
+    const timeoutMs = request.timeoutMs ?? 60_000
 
     signal.throwIfAborted()
     signal.addEventListener('abort', () => {
