@@ -1,3 +1,4 @@
+import { webviewWaitBlock } from '@/services/lego_blocks/units/webviewWaitBlock'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -76,15 +77,9 @@ function encodeHtmlAsDataUrl(html: string): string {
   return `data:text/html;charset=utf-8;base64,${btoa(binary)}`
 }
 
-export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTopic, onWebview, allowPopups, className = 'h-full w-full', waiting = null }: LiveHtmlPagePropsBlock) {
-  const electron = isElectron()
-  // undefined = still asking main for the served address; null = none, so the page runs alone.
+/** The page's address in its own served folder. undefined = still asking main; null = none, so the page runs alone. */
+function useServedPageUrlBlock(electron: boolean, path?: string): string | null | undefined {
   const [pageUrl, setPageUrl] = useState<string | null | undefined>(electron ? undefined : null)
-  const speaks = !!drawing && !!html && pageSpeaksDrawingBlock(html)
-  // The page opens at the step and theme it was asked for; later changes go through the handshake, without a reload.
-  const start = useRef({ step: drawing?.step, theme: drawing?.theme })
-  const startHash = speaks ? drawingStartHashBlock(start.current) : ''
-
   useEffect(() => {
     if (!electron) return
     const root = getStoredVaultRoot()
@@ -96,6 +91,16 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTo
     mint(root, path).then(url => { if (live) setPageUrl(url) }).catch(() => { if (live) setPageUrl(null) })
     return () => { live = false }
   }, [electron, path])
+  return pageUrl
+}
+
+export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTopic, onWebview, allowPopups, className = 'h-full w-full', waiting = null }: LiveHtmlPagePropsBlock) {
+  const electron = isElectron()
+  const pageUrl = useServedPageUrlBlock(electron, path)
+  const speaks = !!drawing && !!html && pageSpeaksDrawingBlock(html)
+  // The page opens at the step and theme it was asked for; later changes go through the handshake, without a reload.
+  const start = useRef({ step: drawing?.step, theme: drawing?.theme })
+  const startHash = speaks ? drawingStartHashBlock(start.current) : ''
 
   const dataUrl = useMemo(() => (electron && pageUrl === null && html ? encodeHtmlAsDataUrl(html) + startHash : null), [electron, pageUrl, html, startHash])
   const webviewSrc = pageUrl ? pageUrl + startHash : dataUrl
@@ -124,11 +129,12 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTo
   useEffect(() => {
     if (!speaks || !webview) return
     let generation = 0
+    const wait = webviewWaitBlock(webview)
     const listen = async (mine: number) => {
       let last = '', hosted = false, lastShown = '', lastNow = -1
       setSeen(null)
       while (mine === generation) {
-        const raw = await webview.executeJavaScript?.(drawingWaitScriptBlock(last))
+        const raw = await wait.ask(drawingWaitScriptBlock(last))
         if (mine !== generation) return
         const report = parseDrawingReportBlock(raw)
         if (!report || typeof raw !== 'string') return
@@ -148,7 +154,7 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTo
     }
     const onReady = () => { generation += 1; listen(generation).catch(() => { /* the page navigated or went away; the next load listens again */ }) }
     webview.addEventListener('dom-ready', onReady)
-    return () => { generation = -1; webview.removeEventListener('dom-ready', onReady) }
+    return () => { generation = -1; wait.stop(); webview.removeEventListener('dom-ready', onReady) }
   }, [speaks, webview, ask])
 
   useEffect(() => {

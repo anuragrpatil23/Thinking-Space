@@ -1,3 +1,4 @@
+import { webviewWaitBlock } from '@/services/lego_blocks/units/webviewWaitBlock'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Minus, Plus } from 'lucide-react'
@@ -43,6 +44,29 @@ interface HtmlDocumentBlockProps {
 type HtmlPageWebviewElementBlock = FindableWebviewElementBlock & LiveHtmlWebviewBlock
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
 
+/** Tells when the page is scrolled so that the header should go or come back. `start` at each page load. */
+function watchPageChromeBlock(webview: LiveHtmlWebviewBlock, onHidden: (hidden: boolean) => void) {
+  // Each page load gets its own generation, so a watch left over from the
+  // previous load can never report into this one.
+  let generation = 0
+  const wait = webviewWaitBlock(webview)
+  const watch = async (mine: number) => {
+    // What the app currently shows; a fresh load starts with the header up.
+    let known = false
+    while (mine === generation) {
+      const hidden: unknown = await wait.ask(buildHtmlPageChromeHiddenWaitScriptBlock(known))
+      if (mine !== generation || typeof hidden !== 'boolean') return
+      known = hidden
+      onHidden(hidden)
+    }
+  }
+  return {
+    // The page navigated or the guest went away: the next load re-arms.
+    start: () => { generation += 1; watch(generation).catch(() => undefined) },
+    stop: () => { generation = -1; wait.stop() },
+  }
+}
+
 export default function HtmlDocumentBlock({
   html,
   path,
@@ -76,31 +100,16 @@ export default function HtmlDocumentBlock({
   useEffect(() => {
     if (!webview) return
     guestReadyRef.current = false
-    // Each page load gets its own generation, so a watch left over from the
-    // previous load can never report into this one.
-    let generation = 0
-    const watchChromeHidden = async (mine: number) => {
-      // What the app currently shows; a fresh load starts with the header up.
-      let known = false
-      while (mine === generation) {
-        const hidden: unknown = await webview.executeJavaScript?.(buildHtmlPageChromeHiddenWaitScriptBlock(known))
-        if (mine !== generation || typeof hidden !== 'boolean') return
-        known = hidden
-        onChromeHiddenChangeRef.current?.(hidden)
-      }
-    }
+    const chrome = watchPageChromeBlock(webview, hidden => onChromeHiddenChangeRef.current?.(hidden))
     const onReady = () => {
       guestReadyRef.current = true
-      generation += 1
       // A fresh load starts at the top, whatever the last one reported.
       onChromeHiddenChangeRef.current?.(false)
       webview.insertCSS?.(HTML_PAGE_SCROLLBAR_CSS_BLOCK).catch(() => { /* guest went away */ })
       webview.executeJavaScript?.(HTML_PAGE_OUTLINE_SCRIPT_BLOCK)
         .then((value) => setOutlineMarkdown(buildHtmlPageOutlineMarkdownBlock(parseHtmlPageHeadingsBlock(value))))
         .catch(() => setOutlineMarkdown(''))
-      watchChromeHidden(generation).catch(() => {
-        // The page navigated or the guest went away; the next load re-arms.
-      })
+      chrome.start()
       // Chromium keeps zoom per origin; re-assert ours so the control and the
       // page never disagree after a reload or a remount.
       try {
@@ -115,7 +124,7 @@ export default function HtmlDocumentBlock({
     return () => {
       stopMagnifier()
       stopShortcutRelay()
-      generation = -1
+      chrome.stop()
       webview.removeEventListener('dom-ready', onReady)
       onChromeHiddenChangeRef.current?.(false)
     }
