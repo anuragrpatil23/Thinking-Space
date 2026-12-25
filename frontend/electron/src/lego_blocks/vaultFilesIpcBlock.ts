@@ -132,9 +132,7 @@ export function registerVaultFilesIpcBlock(myCapacitorApp: Pick<ElectronCapacito
       size: st.size,
       mtime: st.mtimeMs / 1000,
       ctime: st.birthtimeMs / 1000,
-      isDirectory: st.isDirectory(),
-      // The rest is of what a link points at; only that it is one is told, not where it leads
-      isLink: (await fsPromises.lstat(full)).isSymbolicLink(),
+      isDirectory: st.isDirectory(), isLink: (await fsPromises.lstat(full)).isSymbolicLink(), // that it is a link, not where it leads
     };
   });
 
