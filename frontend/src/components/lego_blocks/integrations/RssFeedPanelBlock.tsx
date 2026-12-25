@@ -7,6 +7,7 @@ import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowM
 import { EmptyStateBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { useRssListChoicesBlock } from '@/components/lego_blocks/hooks/shared/useRssListChoicesBlock'
 import { useRssPanelFocusBlock } from '@/components/lego_blocks/hooks/shared/useRssPanelFocusBlock'
+import { useRssPanelDaysBlock, type RssPanelDaysBlock } from '@/components/lego_blocks/hooks/shared/useRssPanelDaysBlock'
 import { useRssPanelFoldsBlock } from '@/components/lego_blocks/hooks/shared/useRssPanelFoldsBlock'
 import { useRssPanelListBlock } from '@/components/lego_blocks/hooks/shared/useRssPanelListBlock'
 import { useRssPanelRowsBlock } from '@/components/lego_blocks/hooks/shared/useRssPanelRowsBlock'
@@ -60,6 +61,10 @@ interface RssFeedPanelBlockProps {
   className?: string
   /** Only the articles that arrived on this day (YYYY-MM-DD, local). */
   day?: string | null
+  /** Every day under one another in place of `day`, where the panel stands as a list; cards keep to `day`. */
+  allDays?: boolean
+  /** With `allDays`: the days, for the page's title, whenever they change. It stays the same function. */
+  onDays?: (days: RssPanelDaysBlock | null) => void
   /**
    * An article opened from elsewhere (the Overview's topics). The list
    * groups by theme, opens its day and its group, marks it, and scrolls to it.
@@ -86,7 +91,9 @@ export default function RssFeedPanelBlock({
   articleOpen,
   className,
   appearance,
-  day = null,
+  day: oneDay = null,
+  allDays = false,
+  onDays,
   focus = null,
   onOpenDigest,
   activeDigestKey = null,
@@ -95,6 +102,7 @@ export default function RssFeedPanelBlock({
   const reading = appearance === 'reading'
   const view = useRssPanelViewBlock({ phone: !reading, articleOpen: Boolean(articleOpen) })
   const { cycleViewMode, reelsFullBleed } = view
+  const day = allDays && view.viewMode === 'compact' ? null : oneDay
   // Feed data, read state and every article mutation live in one module-level
   // store shared by every RSS surface — see useRssFeedsBlock.
   const { preferences, loading, refreshing, loadingFeedIds, hasFeedsConfigured, configError, refresh } = useRssFeedsBlock()
@@ -108,8 +116,9 @@ export default function RssFeedPanelBlock({
   const viewMode = deleteMode ? 'compact' : view.viewMode
   const list = useRssPanelListBlock({ reading, day, removing: deleteMode, choices })
   const { unreadOnly, byTheme, feeds, inboxFeeds, filteredInboxFeeds, columnSources, chosenSources, dayInbox, dayTotals, listed } = list
-  const folds = useRssPanelFoldsBlock(dayInbox)
+  const folds = useRssPanelFoldsBlock(dayInbox, list.reached.later)
   const { foldedSources, toggleSourceFolded, foldedDays, toggleDayFolded, anythingExpanded, toggleExpandAll } = folds
+  const ofDays = useRssPanelDaysBlock({ isAll: allDays && day === null, list, folds, onDays })
 
   const { picks: pendingDeleteIds, toggle: togglePick } = useRssRemovalPicksBlock(removal, listed)
   const confirmRemoval = () => {
@@ -117,10 +126,7 @@ export default function RssFeedPanelBlock({
     removal.end()
   }
 
-  // Memoised so the rows' click handler keeps a stable identity: a fresh `[]`
-  // each render re-rendered the whole list.
-  const presetTags = useMemo(() => preferences?.presetTags ?? [], [preferences])
-  const tagColors = useMemo(() => preferences?.tagColors ?? {}, [preferences])
+  const { presetTags, tagColors } = useTagChoices(preferences)
 
   const replaceWithStory = useRssStoryCopiesBlock(dayInbox)
   const openArticle = useCallback((item: RssFeedItemBlock, onGone: () => void) => onOpenArticle(
@@ -163,9 +169,6 @@ export default function RssFeedPanelBlock({
     // With one source there is nothing to choose: what is wrong with it is why there is nothing here.
     const only = chosenSources.length === 1 ? chosenSources[0] : columnSources.length === 1 ? columnSources[0].feedId : null
     const failed = columnSources.find(source => source.feedId === only && source.error)
-    const empty = failed ? `${failed.name} is not loading: ${failed.error}`
-      : loadingFeedIds.size > 0 ? 'Fetching the stories…'
-        : unreadOnly ? 'Nothing unread here. Turn Unread off to see what you have read.' : 'No stories here.'
     return (
       <div className={cn('grid h-full min-h-0 grid-cols-[minmax(160px,196px)_minmax(320px,1fr)] [@container(max-width:700px)]:grid-cols-[minmax(0,1fr)]', className)}>
         <RssReadingSourcesBlock sources={columnSources} chosen={chosenSources} onChange={chooseSourceFilter} />
@@ -191,9 +194,10 @@ export default function RssFeedPanelBlock({
           {viewMode === 'timeline' ? timeline(filteredInboxFeeds) : (
             <RssReadingListBlock
               days={dayInbox}
+              {...ofDays}
               dayTotals={dayTotals}
               byTheme={byTheme}
-              empty={empty}
+              empty={emptyWords(failed, loadingFeedIds.size > 0, unreadOnly)}
               foldedDays={foldedDays}
               toggleDayFolded={toggleDayFolded}
               foldedSources={foldedSources}
@@ -224,6 +228,7 @@ export default function RssFeedPanelBlock({
       <div className={cn('h-full min-h-0', className)}>
         <RssPhoneListBlock
           days={dayInbox}
+          {...ofDays}
           byTheme={byTheme}
           title={phoneTitle.title}
           compactTitle={phoneTitle.compactTitle}
@@ -271,6 +276,17 @@ export default function RssFeedPanelBlock({
     </div>
   )
 }
+
+/** Memoised so the rows' click handler keeps a stable identity: a fresh `[]` each render re-rendered the whole list. */
+function useTagChoices(preferences: ReturnType<typeof useRssFeedsBlock>['preferences']) {
+  return useMemo(() => ({ presetTags: preferences?.presetTags ?? [], tagColors: preferences?.tagColors ?? {} }), [preferences])
+}
+
+/** What a list without a story says. */
+const emptyWords = (failed: { name: string; error?: string | null } | undefined, isFetching: boolean, isUnreadOnly: boolean): string =>
+  (failed ? `${failed.name} is not loading: ${failed.error}`
+    : isFetching ? 'Fetching the stories…'
+      : isUnreadOnly ? 'Nothing unread here. Turn Unread off to see what you have read.' : 'No stories here.')
 
 /** Nothing is followed yet, with the field to follow the first one; or the feeds could not be read, which is not the same. */
 function NoFeeds({ title, error, onRetry, className }: { /** The iPhone's large title. */ title: ReactNode; error: string | null; onRetry: () => void; className?: string }) {

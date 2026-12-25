@@ -17,6 +17,8 @@ import { rssRowIdBlock } from '@/services/lego_blocks/units/rssRowsBlock'
 import type { RssDayInboxBlock, RssStoryBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { rssDayLabelBlock, rssStoryOthersLabelBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { hasTagBlock } from '@/services/lego_blocks/units/tagBlock'
+import { useHeldDaysBlock, type DaysInViewBlock } from '@/components/lego_blocks/hooks/shared/useDaysInViewBlock'
+import { NearEndBlock } from '@/components/lego_blocks/units/ui/NearEndBlock'
 import { cn } from '@/lib/utils'
 import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
@@ -33,6 +35,10 @@ export interface RssPhoneSourceChipBlock { feedId: string; title: string; unread
 
 interface Props {
   days: RssDayInboxBlock[]
+  /** The page's title says the day at the top. */
+  inView?: DaysInViewBlock | null
+  /** There are older days, drawn when the end is near. */
+  onNearEnd?: () => void
   /** Grouped by the AI's themes: the themes stay as headings; otherwise a day's stories run newest first */
   byTheme: boolean
   /** The large title and what goes under it, from the page (F9's sections menu and day) */
@@ -60,8 +66,9 @@ const timeOf = (item: RssFeedItemBlock) => (item.pubDate ? Date.parse(item.pubDa
 const clock = (item: RssFeedItemBlock) => (item.pubDate ? new Date(item.pubDate).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' }) : '')
 
 export default function RssPhoneListBlock(props: Props) {
-  const { days, byTheme, chips, chosen, onChoose, filterEntries, filterOn, onOpen, presetTags, onRefresh, refreshing, loading, removal, onOpenDigest } = props
+  const { days, inView, onNearEnd, byTheme, chips, chosen, onChoose, filterEntries, filterOn, onOpen, presetTags, onRefresh, refreshing, loading, removal, onOpenDigest } = props
   const scrollerRef = useRef<HTMLDivElement | null>(null)
+  useHeldDaysBlock(inView, scrollerRef)
   const { pull } = usePullToRefreshBlock(scrollerRef, onRefresh, !refreshing)
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
@@ -152,7 +159,7 @@ export default function RssPhoneListBlock(props: Props) {
             : <APP_ICONS.refresh className="h-5 w-5 text-muted-foreground" style={{ opacity: pull, transform: `rotate(${pull * 270}deg)` }} />}
         </div>
       )}
-      <div ref={scrollerRef} className="h-full overflow-y-auto overscroll-contain bg-background pb-[calc(var(--ltm-safe-bottom,0px)+7rem)]">
+      <div ref={scrollerRef} className="h-full scroll-pt-28 overflow-y-auto overscroll-contain bg-background pb-[calc(var(--ltm-safe-bottom,0px)+7rem)]">
         <PhoneLargeTitleBlock
           title={props.title}
           compactTitle={props.compactTitle}
@@ -177,11 +184,8 @@ export default function RssPhoneListBlock(props: Props) {
           ? <LoadingStateBlock bare rows={8} label="Fetching the stories" />
           : <p role="status" className="px-4 py-10 text-center text-section text-muted-foreground">No stories here.</p>)}
         {sections.map(section => (
-          <section key={section.day}>
-            <div className="flex items-baseline justify-between px-4 pb-1.5 pt-3.5 text-body font-semibold text-muted-foreground">
-              <span>{rssDayLabelBlock(section.day, now)}</span>
-              {section.unread > 0 && <span className="font-normal tabular-nums">{section.unread} unread</span>}
-            </div>
+          <section key={section.day} data-day-part={section.day === 'undated' ? undefined : section.day}>
+            <DayHeadBlock day={section.day} unread={section.unread} now={now} />
             {section.groups.map(group => (
               <div key={group.key}>
                 {group.heading && <div className="px-4 pb-1 pt-3 text-body font-semibold text-foreground">{group.heading}</div>}
@@ -222,6 +226,7 @@ export default function RssPhoneListBlock(props: Props) {
             ))}
           </section>
         ))}
+        {onNearEnd && <NearEndBlock onNear={onNearEnd} />}
       </div>
 
       {/* Select, and "Remove read articles": their answers at the bottom, over the list and clear of the tab bar */}
@@ -256,6 +261,13 @@ export default function RssPhoneListBlock(props: Props) {
     </div>
   )
 }
+
+const DayHeadBlock = ({ day, unread, now }: { day: string; unread: number; now: Date }) => (
+  <div className="flex items-baseline justify-between px-4 pb-1.5 pt-3.5 text-body font-semibold text-muted-foreground">
+    <span>{rssDayLabelBlock(day, now)}</span>
+    {unread > 0 && <span className="font-normal tabular-nums">{unread} unread</span>}
+  </div>
+)
 
 function SourceChipBlock({ label, count, on, onTap, onHold }: { label: string; count: number; on: boolean; onTap: () => void; onHold?: () => void }) {
   const timer = useRef<number | null>(null)
