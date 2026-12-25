@@ -69,6 +69,8 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
     reads: view.reads,
     shownKeys,
     rows: view.counted,
+    all: view.all,
+    rowKey,
     rowWord: chartWord,
     formatOf: key => given.find(column => column.key === key)?.formatValue,
   })
