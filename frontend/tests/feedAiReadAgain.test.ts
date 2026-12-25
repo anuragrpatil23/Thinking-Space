@@ -5,13 +5,14 @@ import type { RssFeedPreferencesBlock, RssFeedResultBlock } from '@/services/leg
 import { runFeedAiNextOrch } from '@/services/orchestrators/rssAiReadOrch'
 
 const runContract = vi.hoisted(() => vi.fn())
+const topicsAgain = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('@/services/orchestrators/intelligenceOrch', () => ({ runContract }))
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({ isElectron: () => true }))
 vi.mock('@/services/lego_blocks/integrations/feedAiReaderSettingBlock', () => ({ readFeedAiReaderBlock: () => ({ on: true }), subscribeFeedAiReaderBlock: () => () => {} }))
 vi.mock('@/services/lego_blocks/integrations/intelligence/providerRegistryBlock', () => ({ resolveProviderBlock: () => ({ id: 'claude-cli' }) }))
 vi.mock('@/services/orchestrators/rssFeedOrch', () => ({ setRssItemAiSummaryOrch: async () => {} }))
 vi.mock('@/services/orchestrators/rssTopicOrch', () => ({
-  loadRssTopicsOrch: async () => {}, readAskedRssTopicsDayOrch: () => null, rssOutsideItemsOrch: () => [],
+  askRssTopicsAgainOrch: topicsAgain, loadRssTopicsOrch: async () => {}, readAskedRssTopicsDayOrch: () => null, rssOutsideItemsOrch: () => [],
   rssTopicsWorkOrch: () => ({ unsorted: [], themes: [], outside: [], cards: [], notes: 0 }),
 }))
 
@@ -26,10 +27,13 @@ it('is not asked for again by itself, and is when a person presses, as theirs', 
   await runFeedAiNextOrch(feeds, preferences, onRead)
   await runFeedAiNextOrch(feeds, preferences, onRead)
   expect(runContract).toHaveBeenCalledTimes(1)
+  expect(topicsAgain).not.toHaveBeenCalled()
   runContract.mockResolvedValue({ ok: true, value: { text: 'High tide at noon' }, model: 'haiku' })
   await runFeedAiNextOrch(feeds, preferences, onRead, true)
   expect(runContract).toHaveBeenCalledTimes(2)
   // What was useless before is only asked anew for a person (intelligenceOrch, uselessAnswers)
   expect(runContract.mock.lastCall![2]).toMatchObject({ priority: 'interactive' })
   expect(onRead).toHaveBeenCalledTimes(1)
+  // And the stories a batch of topics had set aside
+  expect(topicsAgain).toHaveBeenCalledTimes(1)
 })

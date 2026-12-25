@@ -170,6 +170,19 @@ async function changeRssTopicsBlock(day: string, change: (state: RssTopicsDayBlo
   setTopicsBlock(next)
 }
 
+/** Stories a person asked for again: what the model made nothing of is only asked anew for a person. */
+const askedAgain = new Set<string>()
+
+/** The stories of a day that were set aside, because a batch failed or left them out, wait to be sorted again. */
+export async function askRssTopicsAgainOrch(day: string = todayBlock()): Promise<void> {
+  if (readRssTopicsOrch(day).skipped.length === 0) return
+  await changeRssTopicsBlock(day, state => {
+    for (const id of state.skipped) askedAgain.add(id)
+    return { ...state, skipped: [] }
+  })
+  notifyBlock()
+}
+
 /** Sort a past day's news into topics, after today's: called when that day is opened. */
 export function askRssTopicsForDayOrch(day: string | null): void {
   const next = day && day !== todayBlock() ? day : null
@@ -358,6 +371,7 @@ export async function runRssTopicSortPassOrch(
   for (const [i, batch] of batches.entries()) {
     mark(i, 'working')
     const current = readRssTopicsOrch(day)
+    const isAskedAgain = batch.filter(item => askedAgain.delete(item.id)).length > 0
     const result = await runContract(feedTopicsContract, {
       batchId: batch.map(item => item.id).join(','),
       topics: current.topics.map(t => ({ name: t.name, kind: t.kind })),
@@ -366,7 +380,7 @@ export async function runRssTopicSortPassOrch(
         story: item.aiSummary?.storyKey ?? '',
         point: (item.aiSummary?.text.split('\n').find(Boolean) ?? '').replace(/^-\s*/, ''),
       })),
-    }, { provider, scope: 'feed' })
+    }, { provider, scope: 'feed', ...(isAskedAgain ? { priority: 'interactive' as const } : {}) })
     if (result.ok && result.value) {
       // runContract types the value from the schema (a string); finalize made it this
       const answers = result.value as unknown as FeedTopicsOutputBlock

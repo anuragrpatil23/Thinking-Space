@@ -106,3 +106,21 @@ it('what Claude said before it declined is not its answer', async () => {
   const result = await runContract(words as never, 'declined' as never, { provider: 'anthropic' })
   expect(result.ok ? result.value : [result.error.kind, isAiAwayBlock(result.error)]).toEqual(['empty-content', false])
 })
+
+it('stories a failed batch set aside are sorted when a person asks again', async () => {
+  const day = '2026-01-06'
+  const vault = createMemoryVaultFsBlock()
+  setVaultFSInstance(vault.fs)
+  const kept = () => JSON.parse(vault.files.get(`.thinking-space/rss-topics/${day}.json`) ?? '{}')
+  const run = () => topics.runRssTopicSortPassOrch([story('tide')], anthropicProvider.id, () => {}, day)
+  // Half an answer, which would come back from what is remembered as useless
+  create.mockResolvedValue({ ...said('Tides: 1'), stop_reason: 'max_tokens' })
+  await run()
+  expect(kept().skipped).toEqual(['tide'])
+  await run()
+  expect(create).toHaveBeenCalledTimes(1)
+  await topics.askRssTopicsAgainOrch(day)
+  expect(kept().skipped).toEqual([])
+  await run()
+  expect(create).toHaveBeenCalledTimes(2)
+})
