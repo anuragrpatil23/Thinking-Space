@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # ─── release-build.sh ─────────────────────────────────────────────────────────
-# The Mac downloads for a GitHub release: one DMG for Apple Silicon, one for Intel,
-# and their SHA-256 list, in frontend/electron/dist-release/<version>/.
+# The downloads for a GitHub release: a DMG for Apple Silicon, one for Intel, the Windows
+# installer (x64), and their SHA-256 list, in frontend/electron/dist-release/<version>/.
 #
 #   ./scripts/release-build.sh
 #
@@ -22,7 +22,7 @@ say()  { echo "  $*"; }
 fail() { echo "  ✗ $*" >&2; exit 1; }
 
 cd "$ROOT_DIR"
-[ "$(uname -s)" = Darwin ] || fail "Mac apps are built on a Mac"
+[ "$(uname -s)" = Darwin ] || fail "Mac apps are built on a Mac, and the Windows one beside them"
 [ -z "$(git status --porcelain)" ] || fail "commit first: only what is committed is built"
 SHA="$(git rev-parse --short HEAD)"
 VERSION="$(node -p "require('./frontend/electron/package.json').version")"
@@ -88,19 +88,35 @@ build_arch() {
   npx electron-builder build --mac dmg "--$arch" --prepackaged "$app" --publish never -c.directories.output="$out" \
     -c.mac.artifactName='Thinking.Space-${version}-${arch}.${ext}' -c electron-builder.config.cjs
 }
+# Windows, from the same built pages. Not signed: Windows warns, and the notes say so.
+build_win() {
+  local out="$WORK/out-win" file kind
+  npx electron-builder build --win nsis --x64 --publish never -c.npmRebuild=false -c.directories.output="$out" \
+    -c.win.artifactName='Thinking.Space.Setup.${version}-${arch}.${ext}' -c electron-builder.config.cjs || return 1
+  # Every program and library in it must be Windows's own, for x64. Two may differ: the installer's
+  # elevate.exe is 32-bit on every machine, and fsevents is only ever loaded on a Mac.
+  while IFS= read -r file; do
+    case "$file" in */elevate.exe | */fsevents/*) continue ;; esac
+    kind="$(file -b "$file")"
+    case "$kind" in PE32+*x86-64*) ;; *) echo "not for Windows x64 ($kind): $file"; return 1 ;; esac
+  done < <(find "$out/win-unpacked" -type f \( -name '*.exe' -o -name '*.dll' -o -name '*.node' \))
+  [ -f "$out/win-unpacked/Thinking Space.exe" ]
+}
 build_arch arm64 arm64 >"$WORK/arm64.log" 2>&1 & ARM=$!
 build_arch x64 x86_64 >"$WORK/x64.log" 2>&1 & INTEL=$!
+build_win >"$WORK/win.log" 2>&1 & WIN=$!
 FAILED=""
 wait $ARM || FAILED="arm64"
 wait $INTEL || FAILED="$FAILED x64"
-cat "$WORK/arm64.log" "$WORK/x64.log" >>"$LOG"
+wait $WIN || FAILED="$FAILED windows"
+cat "$WORK/arm64.log" "$WORK/x64.log" "$WORK/win.log" >>"$LOG"
 [ -z "$FAILED" ] || fail "packing failed for: $FAILED (log: $LOG)"
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
-mv "$WORK"/out-*/*.dmg "$OUT/"
+mv "$WORK"/out-*/*.dmg "$WORK"/out-win/*.exe "$OUT/"
 cd "$OUT"
-shasum -a 256 -- *.dmg >SHA256SUMS.txt
+shasum -a 256 -- *.dmg *.exe >SHA256SUMS.txt
 say "✓ $OUT (commit $SHA)"
 ls -lh "$OUT" | awk 'NR > 1 { print "    " $5 "  " $9 }'
 say "Not uploaded. Next: docs/workflows/make-a-release.md"

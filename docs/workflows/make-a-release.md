@@ -1,4 +1,4 @@
-# Make a release (the Mac downloads)
+# Make a release (the Mac and Windows downloads)
 
 **Use when:** the person who owns the app wants a new version on GitHub Releases for other people to
 download. To put a change in their own installed app, use [ship-a-checkpoint.md](ship-a-checkpoint.md).
@@ -21,6 +21,7 @@ It takes a few minutes at most and leaves this in `frontend/electron/dist-releas
 |---|---|
 | `Thinking.Space-<version>-arm64.dmg` | Apple Silicon (M1 and later) |
 | `Thinking.Space-<version>-x64.dmg` | Intel |
+| `Thinking.Space.Setup.<version>-x64.exe` | Windows, x64 |
 | `SHA256SUMS.txt` | checking a download |
 
 What to know about it:
@@ -32,11 +33,13 @@ What to know about it:
   so everybody would download about twice that to save one choice on the page.
 - **Signed as a ship is** (Apple Development, else this Mac's own certificate), and not notarized. The
   certificate's name, with the Apple ID's email address, can be read in every copy.
+- **The Windows installer is made on the Mac too**, from the same copy (electron-builder brings its own NSIS). Never publish what
+  `npm run electron:make:win` makes: it packs the folder as it stands, private tabs included. It is not signed.
 - `dist-release/` and not `dist/`: a ship empties `dist/`.
 - It stops when a program in the app is not for the processor the app is for. Keep it so: a new package
   with an arm64-only binary would otherwise be found by somebody with an Intel Mac.
 
-## 2. Check both
+## 2. Check them
 
 Open each DMG without showing it, and let the hidden test copy run the app that is in it, on a made-up vault:
 
@@ -54,6 +57,9 @@ types slower than the app saves, and the check expects the whole sentence to be 
 
 Rosetta does not show how fast the app is on a real Intel Mac, how its graphics chip draws, or whether an
 older macOS opens it. Say so in the report, and ask somebody with an Intel Mac to try it before calling it tested there.
+
+**Nothing here runs Windows.** The script only proves that the installer was made and that every program in it is for
+Windows x64. Whether it installs, opens and saves is not known until somebody tries it on a PC: say so in the report, and ask for that before calling it tested.
 
 ## 3. Which Macs
 
@@ -79,12 +85,14 @@ person who uses the app would use:
 
 - **Mac with Apple Silicon (M1 and later):** `Thinking.Space-X.Y.Z-arm64.dmg`
 - **Mac with an Intel processor:** `Thinking.Space-X.Y.Z-x64.dmg`
+- **Windows 10 or 11 (x64):** `Thinking.Space.Setup.X.Y.Z-x64.exe`
+- **In your browser:** https://anuragrpatil23.github.io/Thinking-Space/ (no install, no AI)
 
 **You need macOS 12 (Monterey) or later.** To see your version, open Apple menu > About This Mac. If it is below 12, check in Software Update whether Apple offers a newer macOS for that Mac; if not, sorry, the app cannot run there.
 
 Not sure which download is yours? In the same window, "Chip" means Apple Silicon and "Processor" means Intel.
 
-### The first time you open it
+### The first time you open it on a Mac
 
 Apple has not checked this app (it is not notarized), so macOS stops it the first time.
 
@@ -95,7 +103,11 @@ Apple has not checked this app (it is not notarized), so macOS stops it the firs
 
 You do this once for each version you download. On macOS 12 to 14 you can instead right-click the app and choose Open.
 
-`SHA256SUMS.txt` lists the checksums: `shasum -a 256 <file>` should print the same.
+### On Windows
+
+The installer is not signed, so Windows may say "Windows protected your PC". Click **More info**, then **Run anyway**.
+
+`SHA256SUMS.txt` lists the checksums: `shasum -a 256 <file>` (Windows: `certutil -hashfile <file> SHA256`) should print the same.
 ```
 
 Right-click, Open stopped working for such apps in macOS 15
@@ -105,7 +117,7 @@ Only notarizing takes the warning away, and that needs a paid Apple Developer me
 ## 5. Publish (the person)
 
 On GitHub: Releases > Draft a new release > new tag `vX.Y.Z` on the commit that was built (the script prints
-it; it must be pushed) > paste the notes > drop in the two DMGs and `SHA256SUMS.txt` > Publish.
+it; it must be pushed) > paste the notes > drop in the two DMGs, the `.exe` and `SHA256SUMS.txt` > Publish.
 
 The new `v…` tag also puts the web app on GitHub Pages again (`.github/workflows/pages.yml`).
 
