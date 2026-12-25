@@ -1,20 +1,11 @@
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
-import { NOTICE_PLACE_CLASS_BLOCK, NoticeLineBlock } from '@/components/lego_blocks/units/ui/NoticeLineBlock'
-import { createPortal } from 'react-dom'
+import type { ReactNode } from 'react'
 import { PageBarBlock } from '@/components/lego_blocks/units/ui/PageBarBlock'
 import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { ActionBarBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { usePageOpensAtTopBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
-import {
-  dismissTabNoticeBlock,
-  getTabNoticesBlock,
-  subscribeTabNoticesBlock,
-  type TabNoticeBlock,
-} from '@/services/lego_blocks/units/tabNoticeBlock'
 import { cn } from '@/lib/utils'
-import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 // One page of a workspace tab, in the shape F9's pages have: a large title
 // with one line under it, the page's actions on the right, then the content,
@@ -120,34 +111,4 @@ export function TabSectionBlock({
   )
 }
 
-/** How much longer a notice stays whose Undo is about to be pressed. */
-const NOTICE_IN_HAND_MS = 2000
-
-function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
-  const own = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    // With the pointer on it, or the focus in it, it does not go away under the person's hand.
-    const end = () => {
-      if (own.current?.contains(document.activeElement) || own.current?.matches(':hover')) timer = window.setTimeout(end, NOTICE_IN_HAND_MS)
-      else dismissTabNoticeBlock(notice.id)
-    }
-    let timer = window.setTimeout(end, notice.durationMs)
-    return () => window.clearTimeout(timer)
-  }, [notice.id, notice.durationMs])
-  return <div ref={own} className="contents"><NoticeLineBlock text={notice.text} tone={notice.tone} action={notice.action} onDismiss={() => dismissTabNoticeBlock(notice.id)} /></div>
-}
-
-/** Draws the notices from `showTabNoticeBlock`. TabWorkspaceBlock includes it; a tab never adds one. */
-export function TabNoticeHostBlock() {
-  const notices = useSyncExternalStore(subscribeTabNoticesBlock, getTabNoticesBlock, getTabNoticesBlock)
-  // Every mounted tab has a host, and tabs stay mounted behind the others: only the tab in front draws them.
-  const shown = useRouteActivityBlock()
-  if (!shown || typeof document === 'undefined') return null
-  // The place stands there before a notice comes: a screen reader hears what is put into it, and not one that arrives with its words.
-  return createPortal(
-    <div aria-live="polite" className={NOTICE_PLACE_CLASS_BLOCK}>
-      {notices.map(notice => <TabNoticeItem key={notice.id} notice={notice} />)}
-    </div>,
-    document.body,
-  )
-}
+export { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabNoticeHostBlock'
