@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The AI goes away at the third of ten (a limit, a refused key, no network): nothing is set aside.
 import '@/services/orchestrators/intelligenceOrch'
+import '@/services/orchestrators/rssTopicOrch'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 import { installLocalStorageMock } from './helpers/localStorageMock'
