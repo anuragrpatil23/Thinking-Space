@@ -62,7 +62,7 @@ export const MENU_ROW_CLASS_BLOCK = 'context-menu-item flex w-full appearance-no
 
 /** The tick before the chosen one, in a column every row keeps. */
 export function MenuTickBlock({ on }: { on?: boolean }) {
-  return <span aria-hidden className="mr-1.5 w-3 shrink-0 text-center">{on ? '✓' : ''}</span>
+  return <span aria-hidden className="mr-1.5 w-[calc(0.75rem*var(--grow-text,1))] shrink-0 text-center">{on ? '✓' : ''}</span>
 }
 
 interface ContextMenuBlockProps {

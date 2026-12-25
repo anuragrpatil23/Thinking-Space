@@ -16,7 +16,7 @@ const ROW_CLASS = 'flex w-full items-center gap-3 px-3.5 py-2.5 text-left transi
 function RowTextBlock({ label, description }: { label: ReactNode; description?: ReactNode }) {
   return (
     <span className="min-w-0 flex-1 space-y-0.5">
-      <span className="block truncate text-body font-medium leading-tight text-foreground">{label}</span>
+      <span className="block truncate text-body font-medium leading-tight text-foreground large-text:whitespace-normal">{label}</span>
       {description && <span className="block text-label leading-snug max-sm:line-clamp-2 sm:truncate text-muted-foreground">{description}</span>}
     </span>
   )

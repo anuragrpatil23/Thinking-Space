@@ -57,6 +57,7 @@ import { benchAiActivity } from './aiActivityBench.mjs'
 import { checkSwap } from './swapCheck.mjs'
 import { loadedTwice } from './twiceLoaded.mjs'
 import { standInKeyboard, touchAudit } from './touchAudit.mjs'
+import { auditText } from './textAudit.mjs'
 import { auditNames } from './namesAudit.mjs'
 import { keyAudit } from './keyAudit.mjs'
 import { addedFiles, appAddress, assertAppAt, routeSteps, takeStep } from './steps.mjs'
@@ -376,7 +377,8 @@ async function shoot(opts) {
       await page.screenshot({ path: join(out, `${name}.png`), animations: opts.motion ? 'allow' : 'disabled', caret: 'hide' })
       console.log(`  ${name}.png`)
       if (opts.audit) {
-        for (const [kind, lines] of Object.entries(await touchAudit(page))) if (lines.length) console.log(`    ${kind} (${lines.length}):\n      ${lines.slice(0, 25).join('\n      ')}`)
+        const text = opts.text ? await page.evaluate(auditText) : {} // before the other, which scrolls
+        for (const [kind, lines] of Object.entries({ ...text, ...await touchAudit(page) })) if (lines.length) console.log(`    ${kind} (${lines.length}):\n      ${lines.slice(0, 25).join('\n      ')}`)
       }
       if (opts.names) {
         writeFileSync(join(out, `${name}.names.txt`), await page.locator('body').ariaSnapshot())

@@ -151,6 +151,8 @@ export function SettingsRowBlock({
         'flex gap-4 px-3.5 py-3',
         stacked ? 'flex-col' : 'items-center justify-between',
         stacksOnPhone && 'max-sm:flex-col max-sm:items-stretch max-sm:gap-2.5',
+        // Larger text: a control that leaves its words less than 10rem goes under them, and never over them.
+        !stacked && 'large-text:flex-wrap large-text:gap-y-2',
         className,
       )}
     >
@@ -158,7 +160,7 @@ export function SettingsRowBlock({
       {(label || description) && (
         // max-w keeps the secondary line at a readable measure as the pane widens,
         // instead of stretching one sentence across the whole row.
-        <div className={cn('min-w-0 max-w-[600px] space-y-0.5', !stacked && 'flex-1')}>
+        <div className={cn('min-w-0 max-w-[600px] space-y-0.5', !stacked && 'flex-1', !stacked && (stacksOnPhone ? 'sm:large-text:basis-40' : 'large-text:basis-40'))}>
           {label && <div className="text-body font-medium leading-tight text-foreground">{label}</div>}
           {description && (
             <div className="text-label leading-snug text-muted-foreground">{description}</div>
@@ -166,7 +168,7 @@ export function SettingsRowBlock({
         </div>
       )}
       {control && (
-        <div className={cn('flex shrink-0 items-center gap-2', stacksOnPhone && 'max-sm:[&>*]:flex-1')}>{control}</div>
+        <div className={cn('flex shrink-0 items-center gap-2 large-text:max-w-full', stacksOnPhone && 'max-sm:[&>*]:flex-1')}>{control}</div>
       )}
       {children}
     </Tag>

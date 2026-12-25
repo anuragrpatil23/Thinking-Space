@@ -67,6 +67,8 @@ interface Props {
 
 /** The figures at the end of a line. With larger text they go under a name that needs the whole line, together. */
 const NUMBERS_CLASS = 'contents large-text:flex large-text:items-center large-text:gap-3'
+/** The same beside words of another size: they stand on one line with them. */
+const NUMBERS_ON_LINE_CLASS = cn(NUMBERS_CLASS, 'large-text:items-baseline')
 
 /** A square for each day of the set, stronger the longer the day. */
 function DaySquares({ days, dayMs, maxDayMs, color }: { days: string[]; dayMs: Map<string, number>; maxDayMs: number; color: string }) {
@@ -202,7 +204,7 @@ export default function ProjectWorkRowBlock({
             {shownRows.map(row => (
               <div key={row.title}>
                 <div className="flex items-baseline gap-3 large-text:flex-wrap large-text:justify-end large-text:gap-y-0">
-                  <span className="mt-2.5 h-1 w-1 shrink-0 self-start rounded-full bg-foreground/25" />
+                  <span className="mt-[calc(0.75rem*var(--grow-line,1)-2px)] h-1 w-1 shrink-0 self-start rounded-full bg-foreground/25" />
                   <span
                     className={cn(
                       'min-w-0 flex-1 truncate text-body leading-6 large-text:flex-auto large-text:max-w-[calc(100%-1rem)]',
@@ -214,7 +216,7 @@ export default function ProjectWorkRowBlock({
                   {/* Same fixed columns as the project line above (time, %, chevron),
                       so every number in the card sits in one of two columns. A
                       theme's meta line ends where the times end. */}
-                  <span className={NUMBERS_CLASS}>
+                  <span className={NUMBERS_ON_LINE_CLASS}>
                     {row.meta ? (
                       <span className="shrink-0 text-right text-caption tabular-nums text-muted-foreground">
                         {row.meta}

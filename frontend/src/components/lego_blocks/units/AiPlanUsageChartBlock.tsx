@@ -1,3 +1,4 @@
+import { useActivityChartLookBlock } from '@/components/lego_blocks/hooks/shared/useActivityChartLookBlock'
 import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { memo, useEffect, useMemo, useState } from 'react'
@@ -21,7 +22,6 @@ import {
 import ChartAsTableBlock from '@/components/lego_blocks/units/ChartAsTableBlock'
 import { CHART_GUTTER_PX, LEGEND_TOP_PROJECTS, getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
-import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
@@ -116,7 +116,7 @@ function UsageLegendBlock({ rows, more, isDark }: { rows: Array<[string, number]
   if (rows.length === 0) return null
   return (
     <div data-activity-names="" className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-caption"
-      style={{ paddingLeft: CHART_GUTTER_PX }}>
+      style={{ paddingLeft: `calc(${CHART_GUTTER_PX}px * var(--grow-small, 1))` }}>
       {rows.map(([name, pct]) => (
         <span key={name} className="inline-flex items-baseline gap-1.5">
           <span
@@ -212,7 +212,7 @@ function AiPlanUsageChartBlock({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- asked once for each `shown`
   const grows = useMemo(() => animate.current, [shown])
 
-  const { hostRef, isDark } = useDarkModeClassBlock()
+  const { hostRef, isDark, grown, gutter } = useActivityChartLookBlock()
   const chart = chartPartsBlock(isDark)
   const partColor = (part: UsagePartBlock) =>
     part.project === null ? { fill: chart.rest, stroke: chart.rest } : getProjectColor(part.project, isDark)
@@ -239,7 +239,7 @@ function AiPlanUsageChartBlock({
   }
   /** The chart's width, 0 until it has a place to be drawn in. */
   const [width, setWidth] = useState(0)
-  const spans = useMemo(() => weekSpansBlock(days, weeks, width - 2 * CHART_GUTTER_PX), [days, weeks, width])
+  const spans = useMemo(() => weekSpansBlock(days, weeks, width - 2 * gutter), [days, weeks, width, gutter])
   useEffect(() => {
     const node = hostRef.current
     if (!node) return
@@ -265,12 +265,12 @@ function AiPlanUsageChartBlock({
           <ComposedChart
             data={data}
             aria-label="Plan use over time. The arrow keys move along it."
-            margin={{ top: spans.some(span => span.label) ? 22 : 8, right: CHART_GUTTER_PX, bottom: 0, left: 0 }}
+            margin={{ top: spans.some(span => span.label) ? 22 : 8, right: gutter, bottom: 0, left: 0 }}
           >
             <CartesianGrid stroke={chart.grid} vertical={false} />
             <XAxis
               dataKey="date"
-              tick={{ fontSize: 10, fill: chart.axis }}
+              tick={{ fontSize: 10 * grown, fill: chart.axis }}
               tickLine={false}
               axisLine={false}
               interval="preserveStartEnd"
@@ -279,12 +279,12 @@ function AiPlanUsageChartBlock({
             />
             <YAxis
               domain={[0, yMax]}
-              tick={{ fontSize: 10, fill: chart.axis }}
+              tick={{ fontSize: 10 * grown, fill: chart.axis }}
               tickLine={false}
               axisLine={false}
               // Same width as the Trend chart's axis, so the two plots' bars
               // sit on the same dates down the card.
-              width={CHART_GUTTER_PX}
+              width={gutter}
               allowDecimals={false}
               tickFormatter={(v: number) => `${v}%`}
             />

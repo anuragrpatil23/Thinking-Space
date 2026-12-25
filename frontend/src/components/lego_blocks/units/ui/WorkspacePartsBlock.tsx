@@ -108,6 +108,7 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
           <button
             key={option.value}
             type="button"
+            data-on-control=""
             aria-pressed={value === option.value}
             disabled={disabled}
             onClick={() => onChange(option.value)}

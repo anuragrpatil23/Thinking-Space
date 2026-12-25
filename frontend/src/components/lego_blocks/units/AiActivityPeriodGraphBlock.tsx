@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { useTextGrowthBlock } from '@/components/lego_blocks/hooks/shared/useTextGrowthBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
@@ -101,6 +102,7 @@ export default function AiActivityPeriodGraphBlock({ chains, granularity, curren
   onSelectRange?: (range: { startIso: string; endIso: string }) => void
 }) {
   const chart = chartPartsBlock(isDark)
+  const grown = useTextGrowthBlock().small
   // Hidden behind another place: a redraw from fresh data does not play the bars' animation.
   const animate = useRouteActivityListenerBlock(() => {})
 
@@ -166,17 +168,17 @@ export default function AiActivityPeriodGraphBlock({ chains, granularity, curren
               )}
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 10, fill: chart.axis }}
+              tick={{ fontSize: 10 * grown, fill: chart.axis }}
               tickLine={false}
               axisLine={false}
               interval="preserveStartEnd"
               minTickGap={24}
             />
             <YAxis
-              tick={{ fontSize: 10, fill: chart.axis }}
+              tick={{ fontSize: 10 * grown, fill: chart.axis }}
               tickLine={false}
               axisLine={false}
-              width={40}
+              width={40 * grown}
               allowDecimals={false}
               tickFormatter={(v: number) =>
                 metric === 'time' ? `${v}h` : metric === 'cost' ? `$${v}` : String(v)

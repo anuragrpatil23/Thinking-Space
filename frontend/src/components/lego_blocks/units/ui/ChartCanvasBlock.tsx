@@ -1,3 +1,4 @@
+import { useTextGrowthBlock } from '@/components/lego_blocks/hooks/shared/useTextGrowthBlock'
 import { chartFineDecimalsBlock, chartLineEndsBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { chartColorBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
@@ -89,6 +90,8 @@ interface ChartLook {
   isDark: boolean
   faint: string
   tick: { fontSize: number; fill: string }
+  /** How far the words have grown with the system's text size: the room beside the plot grows with them. */
+  grown: number
 }
 
 function drawMark(mark: ChartMarkBlock, index: number, { isDark, tick }: ChartLook): ReactNode {
@@ -217,14 +220,14 @@ function drawXAxis({ xKey, x = {}, formatX, bare }: Pick<ChartBlockProps, 'xKey'
   )
 }
 
-function drawYAxis({ y = {}, yDomain, formatValue }: Pick<ChartBlockProps, 'y' | 'yDomain'> & { formatValue: (value: number) => string }, anyBars: boolean, { tick }: ChartLook): ReactNode {
+function drawYAxis({ y = {}, yDomain, formatValue }: Pick<ChartBlockProps, 'y' | 'yDomain'> & { formatValue: (value: number) => string }, anyBars: boolean, { tick, grown }: ChartLook): ReactNode {
   return (
     <YAxis
       tickFormatter={(value: number) => (y.format ?? formatValue)(value)}
       tick={tick}
       tickLine={false}
       axisLine={false}
-      width={y.width ?? 44}
+      width={(y.width ?? 44) * grown}
       ticks={y.ticks}
       tickCount={y.tickCount}
       // A bar or an area shows an amount by its size, so it must stand on zero. A line shows
@@ -297,6 +300,7 @@ export default function ChartCanvasBlock({
   small = false,
 }: ChartBlockProps) {
   const { hostRef, isDark } = useDarkModeClassBlock<HTMLDivElement>()
+  const grown = useTextGrowthBlock().small
   /** The row the tooltip is about: what Enter opens, as a click does. */
   const rowNow = useRef<ChartRowBlock | null>(null)
   const [isNarrow, setNarrow] = useState(false)
@@ -307,7 +311,7 @@ export default function ChartCanvasBlock({
   const allBars = shown.every(({ item }) => drawOf(item) === 'bar')
   const anyBars = shown.some(({ item }) => drawOf(item) !== 'line' && drawOf(item) !== 'points')
   const faint = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)'
-  const look: ChartLook = { isDark, faint, tick: { fontSize: small ? 10 : 11, fill: INK } }
+  const look: ChartLook = { isDark, faint, tick: { fontSize: (small ? 10 : 11) * grown, fill: INK }, grown }
   const tint = isDark ? 'rgba(242,166,0,0.10)' : 'rgba(242,166,0,0.12)'
 
   const body = (

@@ -1,3 +1,4 @@
+import { useActivityChartLookBlock } from '@/components/lego_blocks/hooks/shared/useActivityChartLookBlock'
 import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { memo, useMemo, useEffect, useState } from 'react'
@@ -22,9 +23,8 @@ import {
   mergedDurationMsBlock,
 } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import ChartAsTableBlock from '@/components/lego_blocks/units/ChartAsTableBlock'
-import { CHART_GUTTER_PX, getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
+import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
-import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import {
   AI_ACTIVITY_REST_DAYS_EVENT,
   getAiActivityRestDays,
@@ -181,7 +181,7 @@ export default function AiActivityTrendChartBlock({
   const yMax = useMemo(() => topOfScale(data, visibleProjects), [data, visibleProjects])
 
   // Dark scope drives the dark palette variant for project series colors.
-  const { hostRef, isDark } = useDarkModeClassBlock()
+  const { hostRef, isDark, grown, gutter } = useActivityChartLookBlock()
   const chart = chartPartsBlock(isDark)
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -209,7 +209,7 @@ export default function AiActivityTrendChartBlock({
           <ComposedChart
             data={data}
             aria-label="AI activity by day. The arrow keys move along it."
-            margin={{ top: 8, right: CHART_GUTTER_PX, bottom: 0, left: 0 }}
+            margin={{ top: 8, right: gutter, bottom: 0, left: 0 }}
             onClick={evt => {
               if (!onSelectDate) return
               // Recharts passes the active payload's row in `activeLabel`. Toggle:
@@ -224,7 +224,7 @@ export default function AiActivityTrendChartBlock({
             <CartesianGrid stroke={chart.grid} vertical={false} />
             <XAxis
               dataKey="date"
-              tick={{ fontSize: 10, fill: chart.axis }}
+              tick={{ fontSize: 10 * grown, fill: chart.axis }}
               tickLine={false}
               axisLine={false}
               interval="preserveStartEnd"
@@ -233,10 +233,10 @@ export default function AiActivityTrendChartBlock({
             />
             <YAxis
               domain={[0, yMax]}
-              tick={{ fontSize: 10, fill: chart.axis }}
+              tick={{ fontSize: 10 * grown, fill: chart.axis }}
               tickLine={false}
               axisLine={false}
-              width={CHART_GUTTER_PX}
+              width={gutter}
               tickFormatter={(v: number) => `${v}h`}
             />
             <Tooltip
