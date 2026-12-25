@@ -57,6 +57,11 @@ table[data-shared-table] > thead + tbody > tr:first-child > td { border-top-widt
 td[data-edit]:hover { background-color: hsl(var(--muted)); }
 .ltm-table-name .text-muted-foreground, tr[data-table-card] .font-semibold .text-muted-foreground { font-weight: 400; }
 
+/* A table that holds its widths: what does not fit a cell ends at its edge and never lies over the next one (its title
+   says all of it, titleCutCellBlock). A pinned cell is cut a little later: its shade lies past its edge. */
+.ltm-table-held td[data-col]:not(.ltm-table-pin-edge) { overflow-x: clip; text-overflow: ellipsis; }
+.ltm-table-held td.ltm-table-pin-edge { clip-path: inset(0 -9px 0 0); }
+
 /* The bar over the card (DataTableToolsBlock): up to three tabs that are part of it. The card comes after them and draws
    its line over their feet. What gives way where it is narrow is measured and marked in data-room
    (useTableBarRoomBlock): the words that have an icon, the views' own counts, then two lines across the card, last
