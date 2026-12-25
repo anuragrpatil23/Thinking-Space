@@ -166,9 +166,9 @@ export default function ReadingListTabOrch() {
           others={records.filter(book => book.id !== editedBook?.id)}
           startStatus={panel.mode === 'new' ? panel.status : 'to-read'}
           onClose={() => setPanel({ mode: 'closed' })}
-          onSave={async (values) => {
+          onSave={async (values, changed) => {
             if (editedBook) {
-              await update(editedBook.id, values)
+              await update(editedBook.id, changed)
             } else {
               const added = await add(values)
               if (!added) return

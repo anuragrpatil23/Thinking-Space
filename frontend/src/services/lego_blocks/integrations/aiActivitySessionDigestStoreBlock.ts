@@ -97,6 +97,19 @@ async function writeToCache(digest: ProjectSessionDigest): Promise<void> {
   })
 }
 
+/** This device's copy of a record that is no longer there says nothing from now on: it would be written to the file again. */
+async function forgetInCache(digest: ProjectSessionDigest, projectId: string): Promise<void> {
+  if (!intelligenceCacheAvailableBlock()) return
+  await writeIntelligenceCacheBlock({
+    taskId: AI_ACTIVITY_SESSION_DIGEST_CACHE_TASK_ID,
+    cacheKey: sessionDigestCacheKeyBlock(projectId, digest.sessionId),
+    providerId: 'ai-activity-session-digest',
+    model: digest.model || 'unknown',
+    generatedAt: digest.generatedAt,
+    valueJson: 'null',
+  })
+}
+
 export async function getProjectSessionDigestBlock(
   projectId: string,
   sessionId: string,
@@ -182,6 +195,47 @@ export async function patchSessionUndertakingBlock(
   digestFiles.forget(getVaultFS(), relPath)
   await writeToCache(next)
   return next
+}
+
+/**
+ * Put a session's record under another project: one record, in one place. The new file is written and
+ * read back before the old one goes, and `takeAway` moves that to the Trash. Throws, with the old one
+ * where it was, when any of it is not certain; done again, it goes on from there.
+ */
+export async function moveProjectSessionDigestBlock(
+  fromProjectId: string,
+  sessionId: string,
+  toProjectId: string,
+  takeAway: (relPath: string) => Promise<unknown>,
+): Promise<void> {
+  const from = sessionDigestVaultRelPathBlock(fromProjectId, sessionId)
+  const to = sessionDigestVaultRelPathBlock(toProjectId, sessionId)
+  // By the files: two spellings of a project can name one folder.
+  if (from === to) throw new Error(`This session is under ${toProjectId} already.`)
+  const fs = getVaultFS()
+  const text = await readIfThereBlock(fs, from)
+  const known = text === null ? await readFromCache(fromProjectId, sessionId) : parseProjectSessionDigestMarkdownBlock(text)
+  if (!known) throw new Error(`Session not found: ${sessionId}`)
+
+  let written = ''
+  let next = { ...known, projectId: toProjectId }
+  // Written whatever the preference for mirroring says, as an assignment is: the person asked for it.
+  await changeFileBlock(to, (now) => {
+    const filed = now === null ? null : parseProjectSessionDigestMarkdownBlock(now)
+    next = { ...known, projectId: toProjectId, undertaking: [...new Set([...(filed?.undertaking ?? []), ...known.undertaking])] }
+    written = stringifyProjectSessionDigestMarkdownBlock(next)
+    return written
+  })
+  digestFiles.forget(fs, to)
+  if (await readIfThereBlock(fs, to) !== written) throw new Error('The record under the new project could not be read back, so the old one was left.')
+  await writeToCache(next)
+
+  if (text !== null) {
+    if (await readIfThereBlock(fs, from) !== text) throw new Error('The old record was changed meanwhile, so it was left. Move the session again.')
+    await takeAway(from)
+    digestFiles.forget(fs, from)
+  }
+  await forgetInCache(known, fromProjectId)
 }
 
 /**

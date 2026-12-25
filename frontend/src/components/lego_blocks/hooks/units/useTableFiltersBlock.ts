@@ -3,9 +3,9 @@ import type { useTableViewBlock } from '@/components/lego_blocks/hooks/units/use
 import type { TableFilterPartBlock } from '@/components/lego_blocks/units/ui/DataTableFilterPartBlock'
 import type { TableFilterSaidBlock } from '@/components/lego_blocks/units/ui/DataTableFiltersOnBlock'
 import { filterTableRowsBlock, isTableFilterAllBlock, setTableFilterBlock, TABLE_FILTER_ALL_BLOCK, tableFilterChoicesBlock, tableFilterWordsBlock, type TableRangeBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
-import { tableColumnNameBlock, type TableColumnReadBlock, type TableValueColumnBlock } from '@/services/lego_blocks/units/tableValuesBlock'
+import { isTableShareBlock, tableColumnNameBlock, tablePercentBlock, type TableColumnReadBlock, type TableValueColumnBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
-type Column<T> = TableValueColumnBlock<T> & { filterBy?: string; filterLabel?: (value: string) => string; filterValue?: unknown }
+type Column<T> = TableValueColumnBlock<T> & { formatValue?: (value: number) => string; filterBy?: string; filterLabel?: (value: string) => string; filterValue?: unknown }
 
 /**
  * The shared table's filters as its menus and its line of filters need them:
@@ -37,16 +37,18 @@ export function useTableFiltersBlock<T>({ view, columns, readOf, hasRanges, open
 
   const nameOf = (column: Column<T>) => column.filterBy ?? tableColumnNameBlock(column)
   const sayValue = (key: string) => tableFilterWordsBlock(columns.find(entry => entry.key === key), readOf.get(key)?.kind)
+  const isShare = (key: string) => isTableShareBlock(columns.find(entry => entry.key === key)?.formatValue)
   const isRanged = (key: string) => hasRanges && readOf.get(key)?.kind === 'number' && !filterColumns.some(column => column.key === key)
   const setFilter = (key: string, ticked: string[] | null) => view.setFilters(before => setTableFilterBlock(before, key, ticked, tableFilterChoicesBlock(all, filterColumns, {}, key).map(choice => choice.value)))
   const setRange = (key: string, range: TableRangeBlock | null) => view.setRanges(({ [key]: _, ...others }) => (range && (range.more !== undefined || range.less !== undefined) ? { ...others, [key]: range } : others))
   const said = columns.flatMap((column): TableFilterSaidBlock[] => {
     const ticked = filters[column.key]
     const range = ranges[column.key]
+    const amount = (value: number) => (isShare(column.key) ? `${tablePercentBlock(value).toLocaleString()}%` : value.toLocaleString())
     const words = [
       isTableFilterAllBlock(ticked) ? 'All' : ticked && (ticked.length > 3 ? `${ticked.length} values` : ticked.map(value => (value === '' ? '(Blanks)' : sayValue(column.key)(value))).join(', ')),
-      range?.more !== undefined && `more than ${range.more.toLocaleString()}`,
-      range?.less !== undefined && `less than ${range.less.toLocaleString()}`,
+      range?.more !== undefined && `more than ${amount(range.more)}`,
+      range?.less !== undefined && `less than ${amount(range.less)}`,
     ].filter(Boolean)
     return words.length ? [{ key: column.key, name: nameOf(column), words: words.join(', ') }] : []
   })
@@ -57,6 +59,7 @@ export function useTableFiltersBlock<T>({ view, columns, readOf, hasRanges, open
     onTick: ticked => setFilter(key, ticked),
     all: { on: isTableFilterAllBlock(filters[key]), count: choicesTotal, onChange: on => setFilter(key, on ? [TABLE_FILTER_ALL_BLOCK] : null) },
     range: ranges[key],
+    isShare: isShare(key),
     onRange: isRanged(key) ? range => setRange(key, range) : undefined,
   })
   return { nameOf, sayValue, setFilter, said, partOf, filterableKeys, clear: (key: string) => { setFilter(key, null); setRange(key, null) } }

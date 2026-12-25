@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTabTaskBlock, DateFieldBlock, FieldRowBlock, FormActionsBlock, NumberFieldBlock, SelectFieldBlock, SidePanelBlock, TextAreaFieldBlock, TextFieldBlock } from '@/kit/UIKit'
-import { FileDropBlock } from '@/kit/DataKit'
+import { FileDropBlock, changedValuesBlock } from '@/kit/DataKit'
 import { topicFor } from './addPaperOrch'
 import { FILES, TAB, codeOf, type Course, type Question } from './papersBlock'
 import type { Studying } from './studyingBlock'
@@ -23,7 +23,7 @@ export function QuestionPanelBlock({ studying, paper, question, onClose }: { stu
     if (topic === NEW && !on) return
     const { marks, page, lecture_page } = draft
     const values = { name: draft.name.trim(), text: draft.text.trim(), marks, page, lecture_page, topic: on ?? '' }
-    if (question) await save.questions.update(question.id, values)
+    if (question) await save.questions.update(question.id, changedValuesBlock(question, values))
     else {
       const number = Math.max(0, ...questions.filter(entry => entry.paper === paper).map(entry => entry.number ?? 0)) + 1
       await save.questions.append({ code: codeOf(paper, number), paper, number, ...values })
@@ -48,6 +48,8 @@ export function QuestionPanelBlock({ studying, paper, question, onClose }: { stu
 
 export function CoursePanelBlock({ studying, course, onClose, onAdded }: { studying: Studying; course?: Course; onClose: () => void; onAdded: (id: string) => void }) {
   const { save } = studying
+  // As it was when the form opened: `course` follows its file.
+  const [was] = useState(course)
   const [draft, setDraft] = useState({
     title: course?.title ?? '', exam: course?.exam ?? null, goal: course?.goal ?? 70, pass: course?.pass ?? 40,
     evening: course?.evening ?? 60, lectures: course?.lectures ?? '',
@@ -56,7 +58,7 @@ export function CoursePanelBlock({ studying, course, onClose, onAdded }: { study
   const ready = Boolean(draft.title.trim())
   const saving = useTabTaskBlock(async () => {
     const values = { ...draft, title: draft.title.trim() }
-    if (course) await save.courses.update(course.id, values)
+    if (course) await save.courses.update(course.id, changedValuesBlock(was ?? {}, values))
     else {
       const added = await save.courses.add(values)
       if (!added) return

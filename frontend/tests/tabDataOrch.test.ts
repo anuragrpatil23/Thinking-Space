@@ -255,6 +255,33 @@ describe('a note as another program wrote it', () => {
   })
 })
 
+describe('what a spreadsheet or a hand wrote', () => {
+  it('a tick is a tick after Excel has saved the file, which writes TRUE', async () => {
+    const list = defineTabLogOrch({ tab: 'shop', name: 'list', columns: { item: tabField.text(), got: tabField.boolean() } })
+    vault.files.set(list.path, 'id,item,got\r\na,Milk,TRUE\r\nb,Eggs,FALSE\r\nc,Salt,Yes\r\n')
+    expect((await loadTabLogOrch(list)).rows.map(row => row.got)).toEqual([true, false, true])
+  })
+
+  it('days and amounts that Excel wrote its own way are said, and stay in the file', async () => {
+    const paid = defineTabLogOrch({ tab: 'flat', name: 'paid', columns: { day: tabField.date(), eur: tabField.number(), note: tabField.text() } })
+    vault.files.set(paid.path, 'id,day,eur,note\r\na,12/1/26,"1,234.50",\r\nb,2026-12-02,12,tap\r\nc,,,later\r\n')
+    const { rows, unreadable } = await loadTabLogOrch(paid)
+    expect(rows.map(row => row.eur)).toEqual([null, 12, null])
+    expect(unreadable).toEqual([{ path: paid.path, reason: 'day "12/1/26" should be like 2026-12-01 (2 such values)' }])
+    await updateTabLogRowOrch(paid, 'a', { note: 'tiles' })
+    expect(vault.files.get(paid.path)).toContain('a,12/1/26,"1,234.50",tiles')
+  })
+
+  it('a thing whose folder has a name no id can have is said, not left out', async () => {
+    const plants = defineTabThingsOrch({ tab: 'garden', name: 'plants', fields: {} })
+    vault.files.set('personal-tabs/garden/plants/Boston Fern/Boston Fern.md', '---\ntitle: Boston Fern\n---\n')
+    vault.files.set('personal-tabs/garden/plants/My photos/a.txt', 'no thing')
+    const { records, unreadable } = await loadTabRecordsOrch(plants)
+    expect(records).toEqual([])
+    expect(unreadable).toEqual([{ path: 'personal-tabs/garden/plants/Boston Fern/Boston Fern.md', reason: expect.stringContaining('boston-fern') }])
+  })
+})
+
 describe('things: a folder per item', () => {
   const plants = defineTabThingsOrch({ tab: 'garden', name: 'plants', fields: { room: tabField.text() } })
 

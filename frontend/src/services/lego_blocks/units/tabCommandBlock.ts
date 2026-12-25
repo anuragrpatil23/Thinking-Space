@@ -86,7 +86,11 @@ export const tabCapabilitiesBlock = (): Array<{ name: string; description: strin
 const helpOf = <T>(pick: (part: TabCommandPartBlock) => T | undefined): Record<string, T> =>
   Object.fromEntries([...byName].flatMap(([name, { part }]) => { const found = pick(part); return found ? [[name, found]] : [] }))
 export const tabCommandExamplesBlock = () => helpOf(({ examples }) => examples && [...examples])
-export const tabCommandFieldsBlock = () => helpOf(({ fields }) => fields && [...fields])
+/** Also what the tab names only as a word or a switch: the command line refuses a flag that is not here. */
+export const tabCommandFieldsBlock = () => helpOf(({ fields = [], positions = [], switches = [] }) => {
+  const others = [...positions, ...switches.map(name => name.replace(/^--/, ''))].filter(name => !fields.some(({ flag }) => flag === name))
+  return [...fields, ...others.map((flag): TabCommandFieldBlock => ({ flag, required: false }))]
+})
 
 /** Words without a flag, put under theirs. */
 export function tabCommandArgsBlock(name: string, args: string[]): string[] {

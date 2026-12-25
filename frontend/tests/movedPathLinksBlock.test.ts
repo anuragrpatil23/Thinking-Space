@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { rewriteMovedPathsInMarkdownBlock } from '@/services/lego_blocks/integrations/movedPathLinksBlock'
+import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
 import { joinLinkPathBlock, normalizeLinkPathBlock, relativeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
 
 const FILES = ['notes/home.md', 'notes/old/plan.md', 'notes/old/pic.png', 'other/plan-b.md']
@@ -22,10 +23,19 @@ describe('links after a move', () => {
 
   it('keeps the bar of a table cell, which is written \\|', () => {
     expect(after('| [[notes/old/plan\\|the plan]] | ![[notes/old/pic.png\\|200]] |')).toBe('| [[archive/new/plan\\|the plan]] | ![[archive/new/pic.png\\|200]] |')
+    // A bare name stays one: it leads to the note wherever that is
+    expect(after('| [[plan\\|x]] |')).toBe('| [[plan\\|x]] |')
   })
 
   it('writes a % of the new name so that the link can be read', () => {
     expect(after('[p](old/plan.md)', 'notes/old/plan.md', 'notes/old/50% of it.md')).toBe('[p](old/50%25%20of%20it.md)')
+  })
+
+  it('knows a file by its name however its accents are kept', () => {
+    const file = 'notes/Cafe\u0301.md' // as macOS and its archives had it
+    const words = '[[Caf\u00e9]] [x](notes/Caf%C3%A9.md) [y](notes/Caf\u00e9.md)'
+    expect(extractLinksFromContentBlock(words, 'a.md', [file]).map(link => link.targetFilePath)).toEqual([file, file, file])
+    expect(rewriteMovedPathsInMarkdownBlock(words, 'a.md', file, 'notes/Tea.md', [file])).toBe('[[Tea]] [x](notes/Tea.md) [y](notes/Tea.md)')
   })
 
   it('follows markdown links, with their heading, title and brackets', () => {

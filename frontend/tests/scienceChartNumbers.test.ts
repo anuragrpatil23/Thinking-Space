@@ -134,6 +134,15 @@ describe('what is drawn of what was given', () => {
     expect(own.map(one => one.isDifferent)).toEqual([false, true, false, false])
     expect(scienceComparedBlock([{ key: 'n', name: 'Not run', value: null }], null, false)[0]).toMatchObject({ amount: null, difference: null })
   })
+  it('does not call one run each, or two bare amounts, a difference it is sure of', () => {
+    const told = (base: object, other: object, isPaired = false) => scienceComparedBlock([{ key: 'a', name: 'Base', ...base }, { key: 'b', name: 'New', ...other }], 'Base', isPaired)[1]
+    for (const own of [told({ runs: [1] }, { runs: [2] }, true), told({ runs: [1] }, { runs: [2, 2.1, 2.2] }), told({ value: 1 }, { value: 2 })]) {
+      expect(own).toMatchObject({ isDifferent: false, hasInterval: false })
+      expect(own.difference!.value).toBeCloseTo(own.amount!.value - 1)
+    }
+    expect(told({ runs: [1, 1, 1] }, { runs: [2, 2, 2] })).toMatchObject({ isDifferent: true, hasInterval: true })
+    expect(told({ value: 1 }, { value: 2, low: 1.8, high: 2.2 })).toMatchObject({ isDifferent: true, hasInterval: true })
+  })
   it('writes as many decimals as the interval is worth', () => {
     expect(scienceDecimalsBlock([{ value: 0.7025, low: 0.689, high: 0.716 }])).toBe(3)
     expect(scienceDecimalsBlock([{ value: 1200, low: 1100, high: 1300 }])).toBe(0)

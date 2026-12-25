@@ -62,11 +62,11 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 |---|---|
 | offer several actions | an `actions` list (`TabActionBlock[]`), drawn by `ActionBarBlock` |
 | offer a single action | `Button`, or `IconButtonBlock` when it is only an icon |
-| let a name or a few words in a sentence, a list or a grid open something | `TextLinkBlock` |
+| let a few words in a sentence, a list or a grid open something | `TextLinkBlock` |
 | show several things side by side as small tiles, each opening one | `TileBlock` |
 | take typed input | the fields: `TextFieldBlock`, `NumberFieldBlock`, `DateFieldBlock`, … (a time of day: a `TextFieldBlock`, kept as `19:30` in a `text()` field) |
-| show text that is written over by clicking it (a summary, a description) | `TextInPlaceBlock` |
-| let the person weigh one thing against another (a slider) | `SliderFieldBlock` with `ends` |
+| show text that is written over by clicking it (a summary) | `TextInPlaceBlock` |
+| weigh one thing against another (a slider) | `SliderFieldBlock` with `ends` |
 
 ### UIKit: asking and floating: [open its page](kit/uikit-asking.md)
 
@@ -163,16 +163,17 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | keep dated entries that are only added to | `defineTabJournalOrch` + `useTabJournalBlock`; on the page UIKit's `ComposerBlock` to write one, `TimelineBlock` to read them (as in `starter-plants`) |
 | keep the tab's own choices | `useTabSettingsBlock` |
 | save what is typed or drawn as it happens, with no Save button | `useTabDraftBlock` |
+| save an edit form, and only what was changed in it | `changedValuesBlock` |
 | remember how the person likes to look at something, on this device (table or board, what is folded) | `useTabChoiceBlock` |
 | remember something else for this visit only (a draft, what is folded) | `useSessionStateBlock` |
 | load anything else a page shows, and follow it when it changes | `useTabLoadBlock` |
-| keep something slow to work out (totals over every record, a chart's series) so the tab opens with it | `useTabCachedBlock` |
+| keep something slow to work out (totals over every record) so the tab opens with it | `useTabCachedBlock` |
 | read a file or a download once for many rows, or keep a download between visits | `defineTabReadCacheBlock` |
 | let the person add a photo of a thing; any other file | `TabPhotoDialogBlock`; `FileDropBlock` |
 | keep original files (PDFs, statements): take them in, list, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `moveTabFileOrch` |
 | read, list or change any text file in the vault (notes, another program's CSV) | `readTabVaultNoteOrch`, `readTabVaultTextOrch`, `listTabVaultFilesOrch`, `writeTabVaultTextOrch`, `changeTabVaultTextOrch` |
 | open a file in its own program | `openTabFileOrch` |
-| let the person delete files they ticked (to the Trash, after the app asks them) | `trashTabFilesOrch` |
+| let the person delete files they ticked (to the Trash) | `trashTabFilesOrch` |
 | let the person ask the tab's tables in SQL | `useTabSqlBlock` + `SqlQueryFieldBlock`, the answer in a `DataTableBlock` (UIKit) |
 | find or open the person's notes | `searchTabVaultOrch`; from DocumentKit `useReadVaultFileBlock` (over your page), `useOpenVaultFileBlock` (goes to it) |
 

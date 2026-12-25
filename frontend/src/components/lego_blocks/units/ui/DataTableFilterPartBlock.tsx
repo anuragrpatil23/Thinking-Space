@@ -2,6 +2,8 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { CheckboxBlock, SearchFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import type { TableFilterChoiceBlock, TableRangeBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
+import { readTabNumberBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { tablePercentBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { cn } from '@/lib/utils'
 
 /** More values than this are not listed at once: the search finds the rest. */
@@ -12,9 +14,10 @@ const NO_SEARCH = 10
 /** A row of the shared table's menus. */
 export const TABLE_MENU_ROW_CLASS_BLOCK = 'flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-body text-foreground hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:text-muted-foreground/70 disabled:hover:bg-transparent [@media(pointer:coarse)]:min-h-11'
 
-/** "More than" and "less than" for a column of numbers. */
-function RangeFields({ range, onRange }: { range: TableRangeBlock; onRange: (next: TableRangeBlock) => void }) {
-  const [typed, setTyped] = useState({ more: range.more?.toString() ?? '', less: range.less?.toString() ?? '' })
+/** "More than" and "less than" for a column of numbers; in one that shows 0.4 as 40%, in percent. */
+function RangeFields({ range, isShare, onRange }: { range: TableRangeBlock; isShare: boolean; onRange: (next: TableRangeBlock) => void }) {
+  const said = (value?: number) => (value === undefined ? '' : isShare ? `${tablePercentBlock(value)}%` : value.toString())
+  const [typed, setTyped] = useState({ more: said(range.more), less: said(range.less) })
   const field = (side: 'more' | 'less', label: string) => (
     <label className="flex items-center justify-between gap-3 px-2.5 py-1 text-body">
       {label}
@@ -25,8 +28,8 @@ function RangeFields({ range, onRange }: { range: TableRangeBlock; onRange: (nex
         onChange={(event) => {
           const words = event.target.value
           setTyped(before => ({ ...before, [side]: words }))
-          const value = Number(words.replace(/[,\s$€£%]/g, ''))
-          if (words.trim() === '' || Number.isFinite(value)) onRange({ ...range, [side]: words.trim() === '' ? undefined : value })
+          const value = readTabNumberBlock(words.replace(/[$€£%]/g, ''))
+          if (words.trim() === '' || value !== null) onRange({ ...range, [side]: value === null ? undefined : isShare ? value / 100 : value })
         }}
       />
     </label>
@@ -47,6 +50,8 @@ export interface TableFilterPartBlock {
   /** Offers "All" at the top: every value ticked, with how many rows that is. */
   all?: { on: boolean; count: number; onChange: (on: boolean) => void }
   range?: TableRangeBlock
+  /** The column keeps 0.4 and shows 40%: what is typed is in percent. */
+  isShare?: boolean
   onRange?: (next: TableRangeBlock | null) => void
   clearLabel?: string
 }
@@ -56,7 +61,7 @@ export interface TableFilterPartBlock {
  * each has, or "More than" and "Less than". What is ticked holds at once, and
  * the menu it is in stays open. In a column that scrolls by itself.
  */
-export function DataTableFilterPartBlock({ choices, ticked, label, color, onTick, all, range, onRange, clearLabel = 'Clear filter', asSheet, onDone }: TableFilterPartBlock & { asSheet: boolean; onDone: () => void }) {
+export function DataTableFilterPartBlock({ choices, ticked, label, color, onTick, all, range, isShare = false, onRange, clearLabel = 'Clear filter', asSheet, onDone }: TableFilterPartBlock & { asSheet: boolean; onDone: () => void }) {
   const [words, setWords] = useState('')
   const named = (value: string) => (value === '' ? '(Blanks)' : label(value))
   const visible = useMemo(() => {
@@ -78,7 +83,7 @@ export function DataTableFilterPartBlock({ choices, ticked, label, color, onTick
   const isFiltered = ticked !== null || range?.more !== undefined || range?.less !== undefined
   return (
     <>
-      {onRange && <RangeFields range={range ?? {}} onRange={onRange} />}
+      {onRange && <RangeFields range={range ?? {}} isShare={isShare} onRange={onRange} />}
       {choices && choices.length > NO_SEARCH && (
         <div className="px-1 pb-1"><SearchFieldBlock value={words} onChange={setWords} placeholder="Search" autoFocus={!asSheet} className="max-w-none" /></div>
       )}

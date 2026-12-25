@@ -1,5 +1,5 @@
-import { beforeEach, expect, it, vi } from 'vitest'
-import { getProjectSessionDigestBlock, listProjectSessionDigestsBlock, patchSessionUndertakingBlock, putProjectSessionDigestBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getProjectSessionDigestBlock, listProjectSessionDigestsBlock, moveProjectSessionDigestBlock, patchSessionUndertakingBlock, putProjectSessionDigestBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
 
 const RECORD = (title: string) => `---
 schemaVersion: 1
@@ -27,12 +27,17 @@ title: ${title}
 `
 const PATH = 'ai-activity/sessions/P/s1.md'
 const files = new Map<string, { text: string; mtimeMs: number }>()
-const read = vi.fn(async (path: string) => files.get(path)!.text)
+const read = vi.fn(async (path: string) => {
+  const file = files.get(path)
+  if (!file) throw new Error(`ENOENT: no such file or directory, open '${path}'`)
+  return file.text
+})
 const fs = {
   read,
   write: async (path: string, text: string) => { files.set(path, { text, mtimeMs: files.get(path)?.mtimeMs ?? 0 }) },
   exists: async (path: string) => files.has(path),
   mkdir: async () => undefined,
+  list: async () => ({ files: [...files.keys()], folders: [] }),
   listFileStats: async () => [...files].map(([path, { text, mtimeMs }]) => ({ name: path.split('/').pop()!, mtimeMs, size: text.length })),
 }
 vi.mock('@/services/lego_blocks/integrations/fsBlock', async original => ({ ...await original<object>(), getVaultFS: () => fs }))
@@ -95,4 +100,48 @@ it('writes over no record that is there and cannot be read', async () => {
   read.mockRejectedValueOnce(new Error('not downloaded'))
   await expect(patchSessionUndertakingBlock('P', 's1', ['mine'])).rejects.toThrow('not downloaded')
   expect(files.get(PATH)!.text).toBe(filed)
+})
+
+describe('a session moved to another project', () => {
+  const THERE = 'ai-activity/sessions/Q/s1.md'
+  const trashed: string[] = []
+  const toTrash = async (path: string) => { trashed.push(path); files.delete(path) }
+  const move = (to = 'Q') => moveProjectSessionDigestBlock('P', 's1', to, toTrash)
+  const underLine = (title: string, line: string) => RECORD(title).replace(`title: ${title}`, `title: ${title}\nundertaking:\n  - ${line}`)
+  beforeEach(() => { trashed.length = 0; files.set(PATH, { text: underLine('One', 'a'), mtimeMs: 1 }) })
+
+  it('is one record in one place, with its line', async () => {
+    await getProjectSessionDigestBlock('P', 's1')
+    await move()
+    expect([...files.keys()]).toEqual([THERE])
+    expect(trashed).toEqual([PATH])
+    expect(await getProjectSessionDigestBlock('Q', 's1')).toMatchObject({ projectId: 'Q', title: 'One', undertaking: ['a'] })
+    // This device's own copy would otherwise write the old one again.
+    expect(await getProjectSessionDigestBlock('P', 's1')).toBeNull()
+  })
+
+  it('keeps the lines of a record that was there already, as after a move that was cut short', async () => {
+    files.set(THERE, { text: underLine('One', 'b').replace('projectId: P', 'projectId: Q'), mtimeMs: 1 })
+    await move()
+    expect((await getProjectSessionDigestBlock('Q', 's1'))?.undertaking).toEqual(['b', 'a'])
+  })
+
+  it('leaves the old one when the new one cannot be read back', async () => {
+    const { write } = fs
+    fs.write = async (path, text) => { if (path !== THERE) await write(path, text) }
+    await expect(move()).rejects.toThrow()
+    fs.write = write
+    expect(trashed).toEqual([])
+    expect(files.has(PATH)).toBe(true)
+  })
+
+  it('leaves the old one when it was changed meanwhile, and never takes away the only one', async () => {
+    const { write } = fs
+    fs.write = async (path, text) => { await write(path, text); files.set(PATH, { text: underLine('One', 'theirs'), mtimeMs: 2 }) }
+    await expect(move()).rejects.toThrow(/changed/)
+    fs.write = write
+    await expect(move('P')).rejects.toThrow(/already/)
+    expect(trashed).toEqual([])
+    expect(files.has(PATH)).toBe(true)
+  })
 })

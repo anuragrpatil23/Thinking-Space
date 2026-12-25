@@ -126,4 +126,17 @@ describe('a setting changed in another window', () => {
     stop()
     window.removeEventListener(SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK, told)
   })
+
+  it('is told also when it only puts back what this window has changed', async () => {
+    const told = vi.fn()
+    window.addEventListener(SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK, told)
+    const stop = followSettingsOfOtherWindowsOrch()
+    // Changed here; then the person goes to the other window and undoes it there.
+    localStorage.setItem(STORAGE_KEYS.markdownEditorSettings, JSON.stringify({ documentFontFamily: 'mono' }))
+    window.dispatchEvent(new Event('blur'))
+    otherWindow(STORAGE_KEYS.markdownEditorSettings, {})
+    await vi.waitFor(() => expect(told).toHaveBeenCalledTimes(1))
+    stop()
+    window.removeEventListener(SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK, told)
+  })
 })

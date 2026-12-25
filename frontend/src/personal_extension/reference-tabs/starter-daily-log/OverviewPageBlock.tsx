@@ -42,6 +42,7 @@ export default function OverviewPageBlock({
   const [day, setDay] = useState<string | null>(toTabDayBlock())
   const [weight, setWeight] = useState<number | null>(null)
   const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
 
   const inRange = range === 'all' ? entries : entries.filter(entry => entry.day >= daysAgo(Number(range)))
   const latest = entries[entries.length - 1] ?? null
@@ -54,12 +55,16 @@ export default function OverviewPageBlock({
   const changeIsGood = change === null || goalKg === null || !first ? null : (change < 0) === (goalKg < first.kg)
 
   const addEntry = async () => {
-    if (weight === null || !day) return
+    // A second press while the first is on its way would be a second entry.
+    if (weight === null || !day || saving) return
+    setSaving(true)
     const added = await log.append({ day, kg: weight, note: note.trim() })
+    setSaving(false)
     if (added) {
       showTabNoticeBlock({ text: `Added ${kg(weight)}`, tone: 'good', action: { label: 'Undo', onClick: () => log.remove(added.id) } })
-      setWeight(null)
-      setNote('')
+      // Only what was saved: the next may have been begun meanwhile.
+      setWeight(now => (now === weight ? null : now))
+      setNote(now => (now === note ? '' : now))
       setDay(toTabDayBlock())
     }
   }
@@ -108,7 +113,7 @@ export default function OverviewPageBlock({
               <DateFieldBlock label="Day" value={day} onChange={setDay} max={toTabDayBlock()} />
             </FieldRowBlock>
             <TextFieldBlock label="Note" value={note} onChange={setNote} placeholder="Optional" />
-            <FormActionsBlock submitLabel="Add entry" disabled={weight === null || !day} />
+            <FormActionsBlock submitLabel="Add entry" busy={saving} disabled={weight === null || !day} />
           </FormBlock>
         </WorkspacePanelBlock>
       </TabSectionBlock>

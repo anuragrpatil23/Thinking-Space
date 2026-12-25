@@ -13,6 +13,8 @@ import {
   fieldNameProblemBlock,
   isTabNameBlock,
   isTabRecordIdBlock,
+  isUnreadBlock,
+  slugifyTabTitleBlock,
   type TabFieldNamesBlock,
   type TabFieldsBlock,
   type TabRecordBlock,
@@ -189,6 +191,11 @@ export async function loadTabRecordsOrch<F extends TabFieldsBlock>(collection: T
       } catch (error) {
         unreadable.push({ path, reason: reasonOf(error) })
       }
+    }))
+    // One named by hand has its note all the same: said, or it would seem never to have been written.
+    await Promise.all(listed.folders.filter(name => !isTabRecordIdBlock(name) && !name.startsWith('_') && !name.startsWith('.')).map(async (name) => {
+      const path = `${collection.folder}/${name}/${name}.md`
+      if (await fs.exists(path).catch(() => false)) unreadable.push({ path, reason: `Its folder and its note need a name of lowercase letters, digits and dashes, such as "${slugifyTabTitleBlock(name)}".` })
     }))
     records.sort((a, b) => a.title.localeCompare(b.title))
     unreadable.sort((a, b) => a.path.localeCompare(b.path))
@@ -471,11 +478,22 @@ function logFrom<F extends TabFieldsBlock>(log: TabLogBlock<F>, text: string | n
   return raw
 }
 
-/** Every row, in the file's order (oldest first), or the file reported as unreadable. */
+/** Days and numbers no reader understands, as a spreadsheet leaves them ("12/1/26", "1,234.50"): a total is without them, so they are said. */
+function unreadCellsOf<F extends TabFieldsBlock>(log: TabLogBlock<F>, rows: RawLog['rows']): string | null {
+  const unread = Object.entries(log.columns)
+    .filter(([, field]) => field.kind === 'date' || field.kind === 'number')
+    .flatMap(([name, field]) => rows.filter(row => isUnreadBlock(field, row[name]?.trim())).map(row => ({ name, field, text: row[name] })))
+  if (unread.length === 0) return null
+  const [{ name, field, text }] = unread
+  return `${name} "${text}" should be like ${field.kind === 'date' ? '2026-12-01' : '1234.5'}${unread.length > 1 ? ` (${unread.length} such values)` : ''}`
+}
+
+/** Every row, in the file's order (oldest first). The file is reported as unreadable when it is, or when days or numbers in it are. */
 export async function loadTabLogOrch<F extends TabFieldsBlock>(log: TabLogBlock<F>): Promise<TabLogLoadBlock<F>> {
   try {
     const { rows } = logFrom(log, await readIfThereBlock(getVaultFS(), log.path))
-    return { rows: rows.map(raw => rowOf(log, raw)), unreadable: [] }
+    const unread = unreadCellsOf(log, rows)
+    return { rows: rows.map(raw => rowOf(log, raw)), unreadable: unread ? [{ path: log.path, reason: unread }] : [] }
   } catch (error) {
     return { rows: [], unreadable: [{ path: log.path, reason: reasonOf(error) }] }
   }

@@ -57,6 +57,9 @@ export function tableLinesBlock<T, G extends { id: string }>({ rows, rowKey, chi
       if (list) list.push(row)
       else members.set(id, [row])
     }
+    // A row of no group there is stands above the first heading: out of sight it would still be counted.
+    const known = new Set(groups.map(group => group.id))
+    add(rows.filter(row => !known.has(groupOf(row))))
     const order = groupsFollowRows ? [...members.keys()].flatMap(id => groups.find(group => group.id === id) ?? []) : groups
     for (const group of order) {
       const own = members.get(group.id)

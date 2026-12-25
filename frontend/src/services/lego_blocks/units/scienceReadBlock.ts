@@ -103,6 +103,15 @@ export interface ScienceComparedRowBlock {
   difference: ChartEstimateBlock | null
   /** The interval of the difference leaves out zero. */
   isDifferent: boolean
+  /** How far off the difference may be is known: not from a single run, nor from two bare amounts. */
+  hasInterval: boolean
+}
+
+type ComparedAmount = NonNullable<ScienceComparedRowBlock['amount']>
+/** A single run says nothing of its spread; its interval of no width is not certainty. */
+function knowsSpread(one: ComparedAmount, from: ComparedAmount): boolean {
+  if (one.runs?.length === 1 || from.runs?.length === 1) return false
+  return [one, from].some(amount => (amount.runs?.length ?? 0) > 1 || amount.high > amount.low)
 }
 
 /** Each row's amount and its difference from the row called `base`, in its own group. */
@@ -114,7 +123,9 @@ export function scienceComparedBlock(rows: readonly ScienceRowBlock[], base: str
   return rows.map((row, at) => {
     const from = rows.findIndex(one => one.name === base && one.group === row.group)
     const isBase = from === at
-    const difference = !isBase && from >= 0 && amounts[at] && amounts[from] ? chartDifferenceBlock(amounts[at], amounts[from], isPaired) : null
-    return { row, amount: amounts[at], isBase, difference, isDifferent: difference !== null && (difference.low > 0 || difference.high < 0) }
+    const [one, other] = [amounts[at], amounts[from]]
+    const difference = !isBase && one && other ? chartDifferenceBlock(one, other, isPaired) : null
+    const hasInterval = difference !== null && knowsSpread(one!, other!)
+    return { row, amount: one, isBase, difference, hasInterval, isDifferent: hasInterval && (difference!.low > 0 || difference!.high < 0) }
   })
 }

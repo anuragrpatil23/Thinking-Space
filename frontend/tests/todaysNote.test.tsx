@@ -134,3 +134,26 @@ it('left open past midnight, New Note begins the new day\'s note', async () => {
   expect(vault.files.get('thoughts/2026-12-18.md')).toContain('A new day')
   expect(vault.files.get(TODAY)).toBe('The half moon')
 })
+
+it('words typed while New Note looks for a free name are saved before the page is cleared', async () => {
+  const { result } = await composer({ [TODAY]: 'The half moon' })
+  const { list } = vault.fs
+  let answer = () => {}
+  let isAsked = false
+  const slow = new Promise<void>(resolve => { answer = resolve })
+  const slowly = <A extends unknown[], R>(call: (...args: A) => Promise<R>) => async (...args: A) => { isAsked = true; await slow; return call(...args) }
+  vault.fs.list = slowly(list)
+  vault.fs.exists = slowly(vault.fs.exists.bind(vault.fs))
+  if (vault.fs.stat) vault.fs.stat = slowly(vault.fs.stat.bind(vault.fs))
+  let going: Promise<void> | void
+  act(() => { going = result.current.startNewNote() })
+  await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+  expect(isAsked).toBe(true)
+  act(() => result.current.setEditorBody('The half moon rose'))
+  answer()
+  await act(async () => { await going })
+  await settle()
+  expect(vault.files.get(TODAY)).toContain('rose')
+  expect(result.current.targetPath).not.toBe(TODAY)
+  expect(result.current.editorBody.trim()).toBe('')
+})
