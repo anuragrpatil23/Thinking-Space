@@ -262,6 +262,16 @@ describe('what a spreadsheet or a hand wrote', () => {
     expect((await loadTabLogOrch(list)).rows.map(row => row.got)).toEqual([true, false, true])
   })
 
+  it('days and amounts that Excel wrote its own way are said, and stay in the file', async () => {
+    const paid = defineTabLogOrch({ tab: 'flat', name: 'paid', columns: { day: tabField.date(), eur: tabField.number(), note: tabField.text() } })
+    vault.files.set(paid.path, 'id,day,eur,note\r\na,12/1/26,"1,234.50",\r\nb,2026-12-02,12,tap\r\nc,,,later\r\n')
+    const { rows, unreadable } = await loadTabLogOrch(paid)
+    expect(rows.map(row => row.eur)).toEqual([null, 12, null])
+    expect(unreadable).toEqual([{ path: paid.path, reason: 'day "12/1/26" should be like 2026-12-01 (2 such values)' }])
+    await updateTabLogRowOrch(paid, 'a', { note: 'tiles' })
+    expect(vault.files.get(paid.path)).toContain('a,12/1/26,"1,234.50",tiles')
+  })
+
   it('a thing whose folder has a name no id can have is said, not left out', async () => {
     const plants = defineTabThingsOrch({ tab: 'garden', name: 'plants', fields: {} })
     vault.files.set('personal-tabs/garden/plants/Boston Fern/Boston Fern.md', '---\ntitle: Boston Fern\n---\n')
