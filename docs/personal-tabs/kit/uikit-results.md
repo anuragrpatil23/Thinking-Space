@@ -83,6 +83,8 @@ The words along the days and at the edge find their own places and leave out wha
 
 A line's colour with a meaning: `chartLineBlock(CHART_HUES_BLOCK.orange)`; a surface's: `chartSurfaceBlock(…)`. One meaning, one colour, on the whole page.
 
+Under the pointer the axis says the bar's amount; the box comes only where there is more to say. The bars grow once, as the chart opens, and slide when the page's choice changes: keep each row's `key`.
+
 ## Parts of a whole
 
 Each upright bar is a whole, in grey, and its parts stand inside it: a share is seen with what it is a share of. Any whole that falls into parts: answers right, wrong and not given; tasks by how they ended.

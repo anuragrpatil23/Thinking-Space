@@ -199,4 +199,41 @@ describe('ScienceChartBlock', () => {
     await show({ ...TIME, lines: [{ key: 'price', name: 'Price', points: DAYS.map(({ at }, day) => ({ at, value: day - 5 })) }] } as ScienceChartPropsBlock)
     expect(screen.queryByRole('button', { name: /scale/ })).toBeNull()
   })
+
+  it('says on the axis how much a bar comes to, and needs no box where its name stands beside it', async () => {
+    const container = await show({ kind: 'bars', title: 'Sold', measure: { name: 'Sold' }, layout: 'stack', series: [{ key: 'a', name: 'Sold' }], rows: [{ key: 'n', name: 'North', values: [41] }, { key: 's', name: 'South', values: [23] }] })
+    fireEvent.keyDown(container.querySelector('.ltm-science svg[role=group]')!, { key: 'ArrowRight' })
+    expect(container.querySelector('.science-pill')?.textContent).toBe('41')
+    expect(container.querySelector('.bg-popover')).toBeNull()
+  })
+
+  it('keeps the line of a group clear of the years over it', async () => {
+    const rows = [2023, 2024, 2025, 2026].map(year => ({ key: `${year}`, name: `${year}`, group: year < 2025 ? 'Before' : 'After', values: [year - 2020] }))
+    const container = await show({ kind: 'bars', isTime: true, measure: { name: 'Sold' }, layout: 'stack', series: [{ key: 'a', name: 'Sold' }], rows })
+    const year = [...container.querySelectorAll('text')].find(text => text.textContent === '2023')!
+    const line = container.querySelector('path.science-hair[d*="H"][style*="science-mark"]')!
+    expect(Number(line.getAttribute('d')!.match(/ ([\d.]+)H/)![1])).toBeGreaterThan(Number(year.getAttribute('y')) + 6)
+  })
+
+  it('does not join a point that stands apart in small charts either', async () => {
+    const chart = (name: string, apart?: string) => ({ name, lines: [{ name: 'Sold', points: [1, 2, 3].map(x => ({ x, runs: [x], ...(x === 3 && apart ? { apart } : {}) })) }] })
+    const container = await show({ kind: 'many', x: { name: 'Year' }, y: { name: 'Sold' }, charts: [chart('Whole'), chart('Short', 'three months only')] })
+    const ends = [...container.querySelectorAll('path.science-line')].map(path => path.getAttribute('d')!.match(/[\d.]+/g)!.slice(-2)[0])
+    const starts = [...container.querySelectorAll('path.science-line')].map(path => path.getAttribute('d')!.match(/[\d.]+/g)![0])
+    expect(Number(ends[1]) - Number(starts[1])).toBeCloseTo((Number(ends[0]) - Number(starts[0])) / 2, 0)
+  })
+
+  it('says the share of each group in a stretch that is dragged over', async () => {
+    const container = await show({ kind: 'spread', measure: { name: 'Time', range: [0, 100] }, groups: [{ name: 'Fast', values: [10, 20, 30, 40] }, { name: 'Slow', values: [60, 70, 80, 90] }] })
+    const chart = container.querySelector('.ltm-science svg[role=group]')!
+    const [from, to] = [200, 330]
+    fireEvent.pointerDown(chart, { clientX: from, clientY: 40, pointerType: 'mouse' })
+    fireEvent.pointerMove(chart, { clientX: to, clientY: 40, pointerType: 'mouse' })
+    fireEvent.pointerUp(chart, { clientX: to, clientY: 40, pointerType: 'mouse' })
+    expect(container.querySelectorAll('.science-pill').length).toBeGreaterThan(0)
+    expect([...container.querySelectorAll('.science-key')].map(one => one.textContent)).toContain('0%')
+    fireEvent.pointerDown(chart, { clientX: from, clientY: 40, pointerType: 'mouse' })
+    fireEvent.pointerUp(chart, { clientX: from, clientY: 40, pointerType: 'mouse' })
+    expect([...container.querySelectorAll('.science-key')].map(one => one.textContent)).not.toContain('0%')
+  })
 })

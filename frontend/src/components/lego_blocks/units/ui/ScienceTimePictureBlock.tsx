@@ -181,7 +181,7 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
         >
           <ScienceTimeBehindBlock props={props} plot={plot} />
           <ScienceAxisXBlock scale={x} axis={below.axis} ruler={below.ruler} place={place} isLog={false} read={on !== null ? [x(on)] : part ? part.map(at => x(at)) : undefined} readRoom={on === null && !part ? undefined : sciencePillWidthBlock(sayAt(on ?? part![0])) / 2 + 4} />
-          <ScienceAxisYBlock scale={y} axis={yAxis} place={place} nameAt={yAxis.isInTitle ? null : 12} count={count} isLog={isLog} read={nearest ? [nearest.y] : undefined} onSwitch={canLog ? () => { clearNow(); setIsLogAsked(was => !was) } : undefined} />
+          <ScienceAxisYBlock scale={y} axis={yAxis} place={place} nameAt={yAxis.isInTitle ? null : 12} isNameHidden={part !== null} count={count} isLog={isLog} read={nearest ? [nearest.y] : undefined} onSwitch={canLog ? () => { clearNow(); setIsLogAsked(was => !was) } : undefined} />
           <ScienceTimeFrontBlock props={props} plot={plot} words={words} colors={colors} near={isMany && nearest ? nearest.line : null} isPart={isPart} stripAt={height - 34} onItem={setItem} />
           {part && <Stretch part={part} plot={plot} changes={changes} sayAt={sayAt} />}
           {on !== null && <SciencePointedBlock at={x(on)} dots={read} near={near < 0 ? null : near} xAxis={{ scale: x, marks: below.ruler }} yAxis={{ scale: y, count }} place={place} words={sayAt(on)} width={width} />}
