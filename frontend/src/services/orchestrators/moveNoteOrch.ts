@@ -58,13 +58,15 @@ export async function moveNoteOrch({ content, folder, filename, kind, emotions, 
 }) {
   const chosen = await findFreeNoteFilenameBlock(folder, filename)
   if (!chosen) throw new Error(`Could not find a free file name in ${folder}.`)
+  // The capability writes a frontmatter of its own; of the old one only what a person put there travels.
+  const { frontmatter, body } = splitNoteFrontmatterBlock(content)
   const { output_path: path } = await invokeCapabilityOrThrow({
     capability: 'thoughts.create',
     input: {
       folder_path: folder,
       filename: chosen,
-      // The capability writes its own frontmatter, so only the body travels.
-      content: splitNoteFrontmatterBlock(content).body,
+      content: body,
+      header_before: frontmatter,
       title: null,
       date_header: false,
       emotions,

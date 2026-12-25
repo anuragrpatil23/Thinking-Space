@@ -41,3 +41,13 @@ export function joinPropertyLinesBlock(base: string, theirs: string, mine: strin
   const added = [...isThere].flatMap(([key, text]) => (!isHere.has(key) && theyChanged(key) ? [text] : []))
   return [...lines, ...added].join('\n')
 }
+
+/** `note` with the properties of `header` (with its lines of dashes) that it lacks, as they were written; not those in `without`. */
+export function withPropertiesOfBlock(note: string, header: string, without: ReadonlySet<string>): string {
+  const inside = (text: string) => /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)?.[1] ?? null
+  const [has, from] = [inside(note), inside(header)]
+  if (has === null || from === null) return note
+  const known = new Set(propertyLinesBlock(has).map(({ key }) => key))
+  const added = propertyLinesBlock(from.replace(/\r\n/g, '\n')).flatMap(({ key, lines }) => (key === null || known.has(key) || without.has(key) ? [] : lines))
+  return added.length === 0 ? note : note.replace(has, () => `${has}\n${added.join('\n')}`)
+}

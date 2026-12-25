@@ -21,6 +21,8 @@ export interface CaptureCapabilityInputs {
     /** Note kind, written as a tag. Optional so existing callers (and agents)
      *  keep the historical 'thought' behaviour. */
     note_kind?: 'thought' | 'meeting' | 'none'
+    /** The header of the note this one takes the place of, for what a person wrote there. */
+    header_before?: string
   }
   'daily.log_insight': {
     insights: string[]

@@ -3,6 +3,8 @@ import { getNodeByKey } from '@/services/lego_blocks/integrations/dbBlock'
 import { parseMarkdownFrontmatterBlock, splitMarkdownFrontmatterBlock } from '@/services/lego_blocks/units/markdownFrontmatterBlock'
 import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 import { splitNoteContentExactBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { GENERATED_FRONTMATTER_KEYS_BLOCK } from '@/services/lego_blocks/units/noteHuskBlock'
+import { withPropertiesOfBlock } from '@/services/lego_blocks/units/propertyLinesBlock'
 import { createNote, generateKey, stringifyNote, type YAMLNote } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { syncSingleFile } from './vaultSyncOrch'
 import {
@@ -32,6 +34,9 @@ export async function saveThoughtEdit(params: {
 
 export { MarkdownDocumentConflictError as ThoughtConflictError }
 
+/** Made for each file anew, or chosen on the page: nobody's own words. */
+const GENERATED_PROPERTIES: ReadonlySet<string> = new Set([...GENERATED_FRONTMATTER_KEYS_BLOCK, 'emotions'])
+
 export async function createThought(params: {
   folder_path: string
   filename: string
@@ -52,6 +57,8 @@ export async function createThought(params: {
    *  carries to what it came from (a highlight, say). Never overrides a field
    *  this function sets. */
   extra_frontmatter?: Record<string, string>
+  /** The header of the note this one takes the place of: what a person wrote there comes along as it is. */
+  header_before?: string
 }): Promise<{ output_path: string }> {
   const fs = getVaultFS()
   const outputPath = `${params.folder_path}/${params.filename}`
@@ -98,7 +105,8 @@ export async function createThought(params: {
 
   await fs.mkdir(params.folder_path)
   const whole = bodyParts.length === 1 ? withOwnHeaderBlock(params.content, note, [...freeformTags, ...emotions.map(emotionToTag)]) : null
-  await fs.create(outputPath, whole ?? stringifyNote(note))
+  const text = whole ?? stringifyNote(note)
+  await fs.create(outputPath, params.header_before ? withPropertiesOfBlock(text, params.header_before, GENERATED_PROPERTIES) : text)
   await syncSingleFile(outputPath, fs)
   return { output_path: outputPath }
 }
