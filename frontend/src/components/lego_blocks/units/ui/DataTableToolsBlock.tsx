@@ -83,7 +83,7 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
         </div>
       )}
       {middle && (
-        <div className={cn('ltm-table-middle mx-auto flex min-w-0 items-center gap-0.5', isBare ? 'pb-1' : cn(TAB, 'min-h-9 pb-1', !hasTab && 'ltm-table-middle-last'))}>{middle}</div>
+        <div className={cn('ltm-table-middle mx-auto flex min-w-0 items-center gap-0.5', isBare ? 'pb-1' : cn(TAB, 'min-h-9', !hasTab && 'ltm-table-middle-last'))}>{middle}</div>
       )}
       {hasTab && (
         <div data-finding={isPhone && isFinding ? '' : undefined} className={cn('ltm-table-tab flex min-w-0 max-w-full items-center gap-0.5 text-muted-foreground', !middle && 'ml-auto', isBare ? 'pb-1' : cn(TAB, (hasLeft || middle) && 'min-h-9'))}>

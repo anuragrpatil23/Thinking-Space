@@ -24,7 +24,11 @@ export function useIndexReadingBlock<T>(read: () => Promise<T>, ifFails: T): T |
     })
   }, [read])
   const activeRef = useRouteActivityListenerBlock(active => { if (active) readNow() })
-  useEffect(readNow, [readNow])
+  useEffect(() => {
+    readNow()
+    // An answer that comes after the page has gone, or after the question changed, is for nobody.
+    return () => { latestRef.current += 1 }
+  }, [readNow])
   useEffect(() => {
     const stopWritten = onCacheTablesWrittenBlock(['files', 'nodes', 'assets'], () => { isOutdatedRef.current = true })
     const stopChanged = onVaultIndexChangedBlock(() => { if (isOutdatedRef.current && activeRef.current) readNow() })
