@@ -85,16 +85,30 @@ async function resolveWriteTargetBlock(targetFullPath: string): Promise<string> 
   }
 }
 
-/** Preserve the target's permission bits across the replacement.
+/** What the target is, for the new file to take over.
  *
- *  `writeFile` on an existing file keeps its mode; rename installs the temp's
- *  mode instead. Without this, every save would quietly reset a file the user
- *  had chmod'd. */
-async function existingModeBlock(targetFullPath: string): Promise<number | null> {
+ *  `writeFile` on an existing file keeps its mode and its creation date; rename
+ *  installs the temp's instead. Without this, every save would quietly reset a
+ *  file the user had chmod'd, and a note of last year was "created" today. */
+async function existingFileBlock(targetFullPath: string): Promise<{ mode: number; bornMs: number } | null> {
   try {
-    return (await fsPromises.stat(targetFullPath)).mode & 0o777;
+    const { mode, birthtimeMs } = await fsPromises.stat(targetFullPath);
+    return { mode: mode & 0o777, bornMs: birthtimeMs };
   } catch {
     return null;
+  }
+}
+
+/** Gives a new file the creation date of the one it replaces. No call sets that date, but macOS moves it back to
+ *  a "changed" date that is before it; elsewhere this does nothing. A date is not worth a save: failure is ignored. */
+async function keepBirthBlock(handle: fsPromises.FileHandle, bornMs: number): Promise<void> {
+  if (process.platform !== 'darwin' || !(bornMs > 0)) return;
+  try {
+    const { atimeMs, mtimeMs, birthtimeMs } = await handle.stat();
+    if (bornMs >= birthtimeMs) return;
+    try { await handle.utimes(atimeMs / 1000, bornMs / 1000); } finally { await handle.utimes(atimeMs / 1000, mtimeMs / 1000); }
+  } catch {
+    // Ignored on purpose — see above.
   }
 }
 
@@ -143,7 +157,8 @@ async function writeAtomicBlock(
     await sweepAtomicTempsBlock(dir);
   }
 
-  const mode = givenMode ?? await existingModeBlock(resolvedTarget);
+  const existing = await existingFileBlock(resolvedTarget);
+  const mode = givenMode ?? existing?.mode ?? null;
   const tempPath = atomicTempPathBlock(resolvedTarget);
 
   let handle: fsPromises.FileHandle | null = null;
@@ -154,6 +169,7 @@ async function writeAtomicBlock(
     } else {
       await handle.writeFile(data);
     }
+    if (existing) await keepBirthBlock(handle, existing.bornMs);
     // The whole point. Without this the rename can land before the bytes do,
     // and a power loss leaves a correctly-named, empty or partial file — the
     // exact failure atomicity was supposed to remove.

@@ -31,8 +31,9 @@ interface AiActivityDayTimelineBlockProps {
 }
 
 /** Floor for an hour's width. The strip stretches its hours to fill the card,
- *  so this only bites on a card too narrow for that — where it scrolls. */
-const MIN_PIXELS_PER_HOUR = 32
+ *  so this only bites on a card too narrow for that — where it scrolls. At 32 an upright
+ *  iPad was 8px short of the day, and an arrow lay over the last hour for them. */
+const MIN_PIXELS_PER_HOUR = 28
 /** The floor when fitting a phone: low enough that a long day still fits a
  *  ~350px strip without scrolling. Hour labels thin out to stay legible. */
 const MIN_PIXELS_PER_HOUR_FIT = 12
@@ -200,9 +201,12 @@ function HourLabels({ ticks, startHour, pxPerHour, marginTop }: { ticks: number[
   // run into each other on a squeezed strip.
   const labelStep = Math.max(1, Math.ceil(HOUR_LABEL_MIN_PX / pxPerHour))
   return (
-    <div className="relative" style={{ height: grownSizeBlock(12, 'small'), marginTop }}>
+    <div className="relative" style={{ height: grownSizeBlock(16, 'small'), marginTop }}>
       {ticks.map((h, i) => {
         if (i % labelStep !== 0) return null
+        // The two at the ends hang inward, towards the next one, which needs that much more room
+        const isNextToEnd = i === labelStep || i === ticks.length - 1 - labelStep
+        if (isNextToEnd && ticks.length > 3 * labelStep && pxPerHour * labelStep < HOUR_LABEL_MIN_PX * 1.5) return null
         const x = (h - startHour) * pxPerHour
         const isMidnight = h % 24 === 0 && h !== 0
         return (

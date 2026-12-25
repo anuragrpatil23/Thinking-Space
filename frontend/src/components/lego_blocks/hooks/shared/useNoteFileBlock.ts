@@ -7,7 +7,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNoteAsideBlock } from '@/components/lego_blocks/hooks/shared/useNoteAsideBlock'
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { computeDraftRemainderBlock, mergeDraftBlock, splitNoteFrontmatterBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { lastWordsAreInBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { getThoughtForEdit } from '@/services/orchestrators/thoughtsOrch'
 
 /** A file as it was read. */
@@ -55,7 +57,10 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
   const letGo = useCallback(() => {
     knownRef.current = null
     setKnown(null)
+    // Read anew also when the page was not drawn with the old one yet: without a file it was never saved
+    setLetGoTurn(turn => turn + 1)
   }, [])
+  const [letGoTurn, setLetGoTurn] = useState(0)
 
   /** The same file, at another place. */
   const follow = useCallback((path: string) => {
@@ -76,7 +81,7 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
     if (knownRef.current) arrive(knownRef.current.path, null, splitNoteFrontmatterBlock(contentRef.current).body)
   }, [arrive, contentRef])
 
-  const { asideNoteRef, asideTasksRef, tasksWereSent, followAside, deleteAside } = useNoteAsideBlock(text)
+  const { isTextOf, asideNoteRef, asideTasksRef, tasksWereSent, followAside, deleteAside } = useNoteAsideBlock(text)
   const knownPath = known?.path ?? null
   useEffect(() => {
     if (isTodo) {
@@ -120,9 +125,15 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
     onError(null)
     void (async () => {
       try {
+        await lastWordsAreInBlock(targetPath)
+        if (isOver()) return
         const exists = await getVaultFS().exists(targetPath)
         if (isOver()) return
-        const onDisk = exists ? await getThoughtForEdit(targetPath) : null
+        const onDisk = exists ? await getThoughtForEdit(targetPath).catch(async (error: unknown) => {
+          // Renamed or deleted since the look above: then there is no file
+          if (await isCertainlyMissingBlock(getVaultFS(), targetPath)) return null
+          throw error
+        }) : null
         if (isOver()) return
         arrive(targetPath, onDisk, mergeDraftBlock(onDisk?.content ?? '', typed()))
       } catch (error) {
@@ -134,7 +145,7 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
       }
     })()
     return () => { cancelled = true }
-  }, [arrive, asideNoteRef, asideTasksRef, contentRef, isTodo, knownPath, onError, putContent, savedRef, targetPath])
+  }, [arrive, asideNoteRef, asideTasksRef, contentRef, isTodo, knownPath, letGoTurn, onError, putContent, savedRef, targetPath])
 
   const isRead = isTodo || (targetPath !== null && targetPath === knownPath)
   return {
@@ -151,6 +162,7 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
     arrive,
     startAnew,
     letGo,
+    isTextOf,
     tasksWereSent,
     follow,
     followAside,

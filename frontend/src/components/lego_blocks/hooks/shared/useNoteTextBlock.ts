@@ -28,8 +28,6 @@ export function useNoteTextBlock({ savedRef, everyKey }: {
   /** The text came here without properties, so the editor shows all of it: ones typed at its top stay in sight. */
   const [isWhole, setIsWhole] = useState(true)
   const isWholeRef = useRef(true)
-  /** `contentRef` has keys in it that `content` has not. */
-  const aheadRef = useRef(false)
   const restRef = useRef<number | undefined>(undefined)
   const lastKeyAtRef = useRef(0)
   /** Called at every key, for the journal. */
@@ -44,7 +42,6 @@ export function useNoteTextBlock({ savedRef, everyKey }: {
   /** Tells the page the text as it is now. */
   const showContent = useCallback(() => {
     window.clearTimeout(restRef.current)
-    aheadRef.current = false
     setContent(contentRef.current)
   }, [])
   useEffect(() => () => window.clearTimeout(restRef.current), [])
@@ -84,20 +81,17 @@ export function useNoteTextBlock({ savedRef, everyKey }: {
       return
     }
     contentRef.current = next
-    aheadRef.current = true
     onKeyRef.current()
     const { content, hasWords, everyKey } = told.current
     const saved = savedRef.current
     const decidesOtherwise = (next === saved) !== (content === saved)
       || (nextBody.trim() !== '') !== hasWords
-    if (everyKey || decidesOtherwise) { showContent(); return }
+    // `was`: the editor takes the page's text at its next draw, so that has this key in it. It took the text from before
+    // the key, and the next key wrote that back (2026-12-25).
+    if (everyKey || decidesOtherwise || was !== undefined) { showContent(); return }
     window.clearTimeout(restRef.current)
     restRef.current = window.setTimeout(showContent, TYPING_REST_MS)
   }, [putContent, savedRef, showContent])
 
-  /** The text for a save or the journal of this render: with the keys typed since, and without a text that
-   *  belongs to the next render (a note and its to-dos take turns in the one editor). */
-  const textNow = useCallback(() => (aheadRef.current ? contentRef.current : told.current.content), [])
-
-  return { content, contentRef, contentTurn, editorBody, lastKeyAtRef, onKeyRef, putContent, savedRef, setEditorBody, showContent, textNow }
+  return { content, contentRef, contentTurn, editorBody, lastKeyAtRef, onKeyRef, putContent, savedRef, setEditorBody, showContent }
 }

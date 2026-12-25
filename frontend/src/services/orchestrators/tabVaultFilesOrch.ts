@@ -1,6 +1,7 @@
 import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { isCertainlyMissingBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { writeCheckedBlock } from '@/services/lego_blocks/integrations/writeCheckedBlock'
 import { parseMarkdownFrontmatterBlock } from '@/services/lego_blocks/units/markdownFrontmatterBlock'
 import { cleanTabVaultPathBlock, TAB_FOLDER_GRANTS_ROOT_BLOCK } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
@@ -163,11 +164,10 @@ export async function writeTabVaultTextOrch(tab: string, path: string, text: str
     refuseUnlessText(now, path)
     const folder = parentOf(target)
     if (now === null && folder && !(await fs.exists(folder).catch(() => false))) await fs.mkdir(folder)
-    await fs.write(target, text, { expected: now }).catch(async (error: unknown) => {
+    await writeCheckedBlock(target, text, now, fs).catch(async (error: unknown) => {
       if (!(error instanceof VaultFileChangedError)) throw error
       throw new TabVaultFileChangedBlock(target, await textIfThere(fs, target))
     })
-    if ((await fs.read(target)) !== text) throw new Error(`"${path}" did not save correctly.`)
   })
   announceTabWriteBlock(tab)
 }

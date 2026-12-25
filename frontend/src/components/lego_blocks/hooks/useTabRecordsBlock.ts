@@ -38,7 +38,7 @@ export function useTabRecordsBlock<F extends TabFieldsBlock>(collection: TabColl
     const { records, unreadable } = await loadTabRecordsOrch(collection)
     return { value: records, unreadable }
   }, collection.folder, 'records')
-  const { setValue, reload } = loaded
+  const { setValue, showWhile, reload } = loaded
   // Changes whose save failed, by item: shown over what the vault says until they are in it.
   const [unsaved, setUnsaved] = useState<ReadonlyMap<string, TabRecordPatchBlock<F>>>(() => new Map())
   const unsavedRef = useRef(unsaved)
@@ -49,6 +49,9 @@ export function useTabRecordsBlock<F extends TabFieldsBlock>(collection: TabColl
     unsavedRef.current = next
     setUnsaved(next)
   }, [])
+  /** Which change set each field last: one that failed, and is told of it late, is not kept over what was written after it. */
+  const setBy = useRef(new Map<string, number>())
+  const changes = useRef(0)
   const records = useMemo(() => (unsaved.size === 0 ? loaded.value
     : loaded.value.map(record => (unsaved.has(record.id) ? { ...record, ...unsaved.get(record.id) } : record))), [loaded.value, unsaved])
 
@@ -63,16 +66,22 @@ export function useTabRecordsBlock<F extends TabFieldsBlock>(collection: TabColl
 
   const update = useCallback<UseTabRecordsBlock<F>['update']>(async (id, patch) => {
     const all = { ...unsavedRef.current.get(id), ...patch }
+    changes.current += 1
+    const mine = changes.current
+    for (const name of Object.keys(patch)) setBy.current.set(`${id} ${name}`, mine)
     if (unsavedRef.current.has(id)) noteUnsaved(id, all)
-    setValue(current => current.map(record => (record.id === id ? { ...record, ...patch } : record)))
     try {
-      await updateTabRecordOrch(collection, id, all)
+      await showWhile(
+        current => current.map(record => (record.id === id ? { ...record, ...patch } : record)),
+        () => updateTabRecordOrch(collection, id, all),
+      )
       // Only when nothing was added to it while this was on its way.
       const waiting = unsavedRef.current.get(id)
       if (waiting && Object.entries(waiting).every(([name, value]) => (all as Record<string, unknown>)[name] === value)) noteUnsaved(id, null)
       return true
     } catch (error) {
-      noteUnsaved(id, { ...all, ...unsavedRef.current.get(id) })
+      const still = Object.entries(all).filter(([name]) => (setBy.current.get(`${id} ${name}`) ?? 0) <= mine)
+      noteUnsaved(id, { ...Object.fromEntries(still) as TabRecordPatchBlock<F>, ...unsavedRef.current.get(id) })
       showTabNoticeBlock({
         text: `Not saved yet: ${error instanceof Error ? error.message : String(error)}`,
         tone: 'bad',
@@ -81,7 +90,7 @@ export function useTabRecordsBlock<F extends TabFieldsBlock>(collection: TabColl
       })
       return false
     }
-  }, [collection, noteUnsaved, setValue])
+  }, [collection, noteUnsaved, showWhile])
   const updateRef = useRef(update)
   updateRef.current = update
 

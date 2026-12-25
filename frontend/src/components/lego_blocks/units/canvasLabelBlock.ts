@@ -38,18 +38,25 @@ export function wrapLabelLines(
   return { lines: lines.length ? lines : [text], width }
 }
 
+/** The middle of something `half` wide to either side, moved so that it lies between two edges; what does not fit stands in their middle. */
+export function insideBlock(middle: number, half: number, from: number, to: number): number {
+  return to - from < 2 * half ? (from + to) / 2 : Math.min(to - half, Math.max(from + half, middle))
+}
+
 /** The edges of one cluster a name may stand at: above it, below it, or beside it. */
 export interface NameSpot { left: number; right: number; top: number; bottom: number }
 
 /** Puts each name once, at the first of its own spots where it lies on no dot: above, else below, else beside.
  *  With no such spot it takes the one with the fewest dots. A name that would cross another at every
- *  spot is left out, so give the most important name, and each name's best spot, first. */
+ *  spot is left out, so give the most important name, and each name's best spot, first. `within`: what is in
+ *  sight; a name by its edge moves in rather than being cut off. */
 export function placeNamesBlock(
   names: Array<{ name: string; spots: NameSpot[] }>,
   measure: (text: string) => { lines: string[]; width: number },
   lineHeight: number,
   pad: number,
   dotsUnder: (rect: LabelRect) => number,
+  within?: { from: { x: number; y: number }; to: { x: number; y: number } },
 ): Array<{ lines: string[]; x: number; rect: LabelRect }> {
   const placed: Array<{ lines: string[]; x: number; rect: LabelRect }> = []
   for (const { name, spots } of names) {
@@ -65,7 +72,9 @@ export function placeNamesBlock(
       ...spots.map(spot => ({ x: spot.left - half, y0: beside(spot) })),
     ]
     let best: { x: number; rect: LabelRect; dots: number } | null = null
-    for (const { x, y0 } of places) {
+    for (const place of places) {
+      const x = within ? insideBlock(place.x, half, within.from.x, within.to.x) : place.x
+      const y0 = within ? insideBlock(place.y0 + height / 2, height / 2, within.from.y, within.to.y) - height / 2 : place.y0
       const rect = { x0: x - half, x1: x + half, y0, y1: y0 + height }
       if (placed.some(other => rectsOverlap(rect, other.rect))) continue
       const dots = dotsUnder(rect)

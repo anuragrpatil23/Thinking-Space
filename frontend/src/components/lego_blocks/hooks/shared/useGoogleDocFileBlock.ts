@@ -134,7 +134,7 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
     },
     cancelEditing: () => {
       setIsEditing(false)
-      setDraft(document)
+      setDraft(documentNow.current)
       forgetOutcome()
     },
     takeLatest: conflict ? takeLatest : undefined,

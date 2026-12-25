@@ -106,3 +106,16 @@ describe('the app quitting', () => {
     delete bridge.electronAPI
   })
 })
+
+// Found by tests/tabDataWalk.test.tsx, seed 449: from then on nothing that was typed was saved, and nothing said so.
+it('goes on saving after words typed at the end of a slow save', async () => {
+  const kept: string[] = []
+  const { result } = renderHook(() => useTabDraftBlock<string>('', async (text) => { await new Promise(done => setTimeout(done, 500)); kept.push(text) }))
+  act(() => result.current[1]('one'))
+  await settle(1050) // being saved, until 1100
+  act(() => result.current[1]('one two'))
+  await settle(3000) // saved right after it: at its own turn, at 1650, there was nothing left to save
+  act(() => result.current[1]('one two three'))
+  await settle(3000)
+  expect(kept).toEqual(['one', 'one two', 'one two three'])
+})

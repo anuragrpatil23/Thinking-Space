@@ -17,6 +17,7 @@ vi.mock('@/services/lego_blocks/integrations/aiActivityRangeSummaryStoreBlock', 
   putProjectRangeSummaryBlock: async (record: { projectId: string }) => { stored.set(record.projectId, record) },
 }))
 import ThisWeekDigestBlock from '@/components/lego_blocks/integrations/ThisWeekDigestBlock'
+import { buildFallbackBodyBlock } from '@/services/lego_blocks/units/aiActivityRangeSummaryBlock'
 import { buildChains, inheritUnknownSessions, type ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { foldSubagentRowsBlock } from '@/services/lego_blocks/units/aiActivitySubagentRowsBlock'
 import { parseNativeAiSession } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
@@ -95,7 +96,8 @@ describe('What you worked on', () => {
     expect(times(row(/Owls/i))).toEqual([50, 30, 20]) // with the one of no project, the nearest in time
     // The week is Friday alone: Sunday's night is Sunday's, though the clock said Monday.
     expect(screen.queryByText('Sunday night')).toBeNull()
-    expect(screen.getAllByText('2h 50m')).toHaveLength(2)
+    // One week: its time stands once, on its own line.
+    expect(screen.getAllByText('2h 50m')).toHaveLength(1)
     // The squares hold what the line says.
     expect(within(row(/Garden/i)).getByTitle('Jun 12 · 2h 20m')).toBeTruthy()
   })
@@ -130,6 +132,19 @@ describe('What you worked on', () => {
     render(<ThisWeekDigestBlock />)
     await waitFor(() => expect(within(row(/Garden/i)).getAllByText('2 sessions on Jun 12')).toHaveLength(2))
     expect(within(row(/Garden/i)).queryByText(/~/)).toBeNull()
+  })
+
+  it('says who wrote the summaries only where there are some', () => {
+    activity.chains = []
+    render(<ThisWeekDigestBlock />)
+    expect(screen.getByText('No AI activity yet this week.')).toBeTruthy()
+    expect(screen.queryByText('Not written by AI')).toBeNull()
+  })
+
+  it('says the days of a list made without AI as the rest of the page does', () => {
+    const chain = (title: string, date: string) => ({ chainKey: title, title, date, msgCount: 1, spans: [[0, 1_200_000]] as Array<[number, number]> })
+    vi.setSystemTime(new Date('2026-06-13T10:00'))
+    expect(buildFallbackBodyBlock([chain('Beds', '2026-06-11'), chain('Beds', '2026-06-12'), chain('Paths', '2026-06-12')] as never).summary.split('\n').map(line => line.split(' — ')[1].split(',')[0])).toEqual(['Jun 11 → Jun 12', 'Jun 12'])
   })
 
   it('reckons the time of a theme Claude wrote from the sessions it names, not from the model\'s sum', () => {

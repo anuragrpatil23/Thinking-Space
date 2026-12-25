@@ -22,7 +22,7 @@ async function open() {
   const view = renderHook(() => useTabRecordsBlock(books))
   await waitFor(() => expect(view.result.current.records).toHaveLength(1))
   const write = vault.fs.write
-  return { ...view, id, file: () => vault.files.get(path)!, break: () => { vault.fs.write = async () => { throw new Error('disk full') } }, mend: () => { vault.fs.write = write } }
+  return { ...view, id, file: () => vault.files.get(path)!, break: () => { vault.fs.write = async () => { throw new Error('disk full') } }, mend: () => { vault.fs.write = write }, failNext: () => { vault.fs.write = async () => { vault.fs.write = write; throw new Error('disk busy') } } }
 }
 
 it('stays on screen, also after a reload, and is saved by trying again', async () => {
@@ -45,4 +45,17 @@ it('goes along with the next change to the same record', async () => {
   await act(async () => { await tab.result.current.update(tab.id, { author: 'someone' }) })
   expect(tab.file()).toContain('a long thought')
   expect(tab.file()).toContain('someone')
+})
+
+// Found by tests/tabDataWalk.test.tsx, seed 27.
+it('does not bring an older change back over a newer one, when the older one failed late', async () => {
+  const tab = await open()
+  tab.failNext()
+  await act(async () => {
+    void tab.result.current.update(tab.id, { author: 'first' })
+    await tab.result.current.update(tab.id, { author: 'second' })
+  })
+  expect(tab.result.current.records[0].author).toBe('second')
+  await act(async () => { await tab.result.current.update(tab.id, { pages: 12 }) })
+  expect(tab.file()).toContain('second')
 })

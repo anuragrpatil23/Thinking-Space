@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { CalendarDays, Rss } from 'lucide-react'
 import { useFocusHandedOverBlock } from '@/components/lego_blocks/hooks/shared/useFocusHandedOverBlock'
 import { useRssTimelineMarksBlock, useRssTimelineSelectionBlock } from '@/components/lego_blocks/hooks/shared/useRssTimelineMarksBlock'
@@ -15,6 +15,8 @@ import { collapseDuplicateRssEntriesBlock, rssAlsoInLabelBlock } from '@/service
 import type { RssFeedItemBlock, RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 
 interface RssTimelineBlockProps {
+  /** The sources stand in a list beside the timeline. */
+  sourcesListed?: boolean
   feeds: RssFeedResultBlock[]
   /** Feeds whose fetch is still outstanding — drives the skeleton and the
    *  "loading more sources" footer instead of a blank list. */
@@ -51,6 +53,35 @@ function useTimelineArticles(feeds: RssFeedResultBlock[], selectedSourceId: stri
   return { entries, filteredEntries, dayGroups }
 }
 
+/** The date and Select, level with each other whatever the tabs next to them measure. */
+function BarButtons({ daysButton, daysOpen, onDays, onSelect }: {
+  daysButton: RefObject<HTMLButtonElement>
+  daysOpen: boolean
+  onDays: () => void
+  onSelect: () => void
+}) {
+  return (
+    <div className="flex items-center gap-2 self-start">
+      <Button
+        type="button"
+        ref={daysButton}
+        onClick={onDays}
+        aria-label="Jump to a date"
+        aria-expanded={daysOpen}
+        title="Jump to a date"
+        square
+        className={cn(daysOpen && 'bg-muted text-foreground')}
+      >
+        <CalendarDays />
+      </Button>
+      {/* The word, as in iOS Mail: a list-and-ticks icon means a task elsewhere in the app */}
+      <Button type="button" onClick={onSelect} aria-label="Select articles" title="Select articles" variant="outline" size="sm">
+        Select
+      </Button>
+    </div>
+  )
+}
+
 /** A deliberately spacious, low-input RSS surface. It is a view over the same
  * feed model as the compact explorer—not a second reader implementation. */
 export default function RssTimelineBlock({
@@ -63,6 +94,7 @@ export default function RssTimelineBlock({
   onMarkRead,
   onUnmarkRead,
   onToggleSaved,
+  sourcesListed,
 }: RssTimelineBlockProps) {
   // Read once, at mount: this is where the reader was before it navigated away.
   const [initialPlace] = useState(readRssTimelinePlaceBlock)
@@ -117,30 +149,13 @@ export default function RssTimelineBlock({
           // Tabs and the select action share one row — the article count lived
           // here and cost a whole row for a number the panel header already shows.
           <div className="flex items-stretch gap-2 px-4 pt-2">
-            <RssTimelineSourceTabsBlock sources={sources} chosen={selectedSourceId} onChoose={changeSource} />
-            <Button
-              type="button"
-              ref={daysButton}
-              onClick={() => setDatePickerOpen(open => !open)}
-              aria-label="Jump to a date"
-              aria-expanded={datePickerOpen}
-              title="Jump to a date"
-              square
-              className={cn('-mt-0.5 self-start', datePickerOpen && 'bg-muted text-foreground')}
-            >
-              <CalendarDays />
-            </Button>
-            <Button
-              type="button"
-              onClick={startSelection}
-              aria-label="Select articles"
-              title="Select articles"
-              // The word, as in iOS Mail: a list-and-ticks icon means a task elsewhere in the app
-              variant="outline" size="sm"
-              className="self-start"
-            >
-              Select
-            </Button>
+            <RssTimelineSourceTabsBlock sources={sources} chosen={selectedSourceId} onChoose={changeSource} listed={sourcesListed} />
+            <BarButtons
+              daysButton={daysButton}
+              daysOpen={datePickerOpen}
+              onDays={() => setDatePickerOpen(open => !open)}
+              onSelect={startSelection}
+            />
           </div>
         )}
         {/* In the bar and not under it: both stick to the top, and the days lay over the button that puts them away. */}
@@ -213,7 +228,7 @@ export default function RssTimelineBlock({
 /** "Select" and the button that ends it take each other's place, both the last of the bar's row: the focus goes over with them. */
 function useSelectingFocusBlock(isSelecting: boolean) {
   const bar = useRef<HTMLDivElement>(null)
-  useFocusHandedOverBlock(isSelecting, () => bar.current?.firstElementChild?.querySelector<HTMLElement>(':scope > button:last-of-type'))
+  useFocusHandedOverBlock(isSelecting, () => bar.current?.firstElementChild?.querySelector<HTMLElement>('[aria-label="Select articles"], [aria-label="Leave selection mode"]'))
   return bar
 }
 

@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import { Info, Inbox } from 'lucide-react'
+import { useOffersInsteadBlock } from '@/components/lego_blocks/hooks/units/useOfferedByEmptyBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
@@ -51,6 +52,8 @@ export function EmptyStateBlock({
   /** In place of `action`, where the one way to add it is a field to type in. */
   children?: ReactNode
 }) {
+  // The page's header leaves out the same action while this is here.
+  useOffersInsteadBlock(compact || action?.quiet ? undefined : action?.label)
   const ActionIcon = action?.icon
   // At full size it is what the page is about.
   const Title = compact ? 'p' : 'h2'

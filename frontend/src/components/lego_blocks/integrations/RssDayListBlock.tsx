@@ -28,7 +28,7 @@ export function RssSourceFilterBlock({ options, chosen, onChange }: {
   const active = options.filter(option => chosenSet.has(option.feedId))
   const sorted = [...options].sort((a, b) => a.title.localeCompare(b.title))
   const toggle = (feedId: string) => onChange(chosenSet.has(feedId) ? chosen.filter(id => id !== feedId) : [...chosen, feedId])
-  const label = active.length === 0 ? 'Sources' : active.length === 1 ? active[0].title : `${active.length} sources`
+  const label = active.length === 0 ? 'All sources' : active.length === 1 ? active[0].title : `${active.length} sources`
   return (
     <div className="relative min-w-0">
       <ChipBlock

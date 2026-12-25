@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { placeNamesBlock, rectsOverlap, type LabelRect } from '@/components/lego_blocks/units/canvasLabelBlock'
+import { insideBlock, placeNamesBlock, rectsOverlap, type LabelRect } from '@/components/lego_blocks/units/canvasLabelBlock'
 
 const measure = (text: string) => ({ lines: [text], width: text.length * 8 })
 const spot = (x: number, top: number) => ({ left: x - 20, right: x + 20, top, bottom: top + 40 })
@@ -32,4 +32,12 @@ it('gives way when it would cross another name at every spot', () => {
   const placed = place(Array.from({ length: 14 }, (_, at) => ({ name: `Project ${at}`, spots: [spot(at * 15, (at % 3) * 9)] })))
   expect(placed.length).toBeLessThan(14)
   placed.forEach((one, i) => placed.slice(i + 1).forEach(other => expect(rectsOverlap(one.rect, other.rect)).toBe(false)))
+})
+
+it('a name by the edge of what is in sight moves in, and is not cut off', () => {
+  const within = { from: { x: 0, y: 0 }, to: { x: 200, y: 100 } }
+  const [name] = placeNamesBlock([{ name: 'Garden plan', spots: [spot(190, 5)] }], measure, 14, 3, () => 0, within)
+  expect(name.rect.x1).toBe(200)
+  expect(name.rect.y0).toBe(0)
+  expect(insideBlock(5, 80, 0, 100)).toBe(50)
 })

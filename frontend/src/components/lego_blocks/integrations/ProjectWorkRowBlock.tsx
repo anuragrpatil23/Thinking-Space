@@ -205,7 +205,7 @@ export default function ProjectWorkRowBlock({
                   <span className="mt-2.5 h-1 w-1 shrink-0 self-start rounded-full bg-foreground/25" />
                   <span
                     className={cn(
-                      'min-w-0 flex-1 truncate text-body leading-6 large-text:flex-auto large-text:max-w-[calc(100%-1.5rem)]',
+                      'min-w-0 flex-1 truncate text-body leading-6 large-text:flex-auto large-text:max-w-[calc(100%-1rem)]',
                       hasArcs ? 'text-foreground/85' : 'text-muted-foreground',
                     )}
                   >

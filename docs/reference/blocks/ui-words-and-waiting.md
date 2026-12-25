@@ -116,3 +116,5 @@ shared, add it to the store in one line and give it a note. The store holds only
 re-exports, so it adds nothing to startup; do not turn it into an object.
 `frontend/tests/appIcons.test.ts` fails when a place in the store is listed with another
 icon, or when two meanings share one icon without a note saying why.
+
+**A notice is seen on every page** (2026-12-25). A `TabNoticeHostBlock` draws what `showTabNoticeBlock` says for its own page; `AppNoticeHostBlock`, once in `AppRoutesBlock`, does it wherever the page in front has none (a new note, an open note, the graph, the Mac's file list, where "Moved to … Undo" was never seen). Never both. It stands at the foot, above the iPhone's dock and the keyboard, and under the bars while the line being typed is at the foot. `onShown` is for what must have been seen before it counts as said: the folder's new name.

@@ -393,7 +393,9 @@ export function SearchFieldBlock({
   list?: { id: string; markedId?: string }
 }) {
   return (
-    <div className={cn('relative w-full max-w-[280px]', className)}>
+    // A width of the caller's own is not held to the usual one: 340 was asked for, and the words in it were cut off.
+    // On a phone it is as wide as what stands under it
+    <div className={cn('relative w-full', /(^|\s)w-/.test(className ?? '') ? 'max-w-full' : 'sm:max-w-[280px]', className)}>
       <APP_ICONS.search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <InputBlock
         type="search"

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { usePageGroundBlock } from '@/components/lego_blocks/hooks/units/usePageGroundBlock'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { SlidersHorizontal } from 'lucide-react'
 import { useMarkdownViewer } from '@/components/lego_blocks/hooks/useMarkdownViewer'
@@ -34,9 +35,10 @@ const NOTHING = () => {}
 
 export default function FeedOrch() {
   const navigate = useNavigate()
+  const ground = usePageGroundBlock('bg-paper')
   const { layout } = useUILayoutBlock()
   const { openFile } = useMarkdownViewer()
-  const { feeds, preferences } = useRssFeedsBlock()
+  const { feeds, preferences, hasFeedsConfigured } = useRssFeedsBlock()
   const phone = layout.mode === 'phone'
   const [article, setArticle] = useState<OpenArticleBlock | null>(null)
   const [digest, setDigest] = useState<RssThemeDigestEntryBlock | null>(null)
@@ -118,19 +120,20 @@ export default function FeedOrch() {
       onNavStateChange={setNav}
       articleOpen={article !== null}
       onClose={() => setArticle(null)}
-      className="h-full"
+      // The bars of the list that stay in sight are paper, as the page is
+      className={cn('h-full', !phone && ground === 'bg-background' && '[--paper:var(--background)]')}
       onOpenDigest={openDigest}
       activeDigestKey={article ? null : digest?.key ?? null}
     />
   )
 
   return (
-    <div data-ltm-corner-paper={isReaderAlone ? undefined : 'page'} className={isReaderAlone ? 'ltm-page-push-in h-full min-h-0' : 'flex h-full min-h-0 flex-col bg-paper'}>
+    <div data-ltm-corner-paper={isReaderAlone ? undefined : 'page'} className={isReaderAlone ? 'ltm-page-push-in h-full min-h-0' : cn('flex h-full min-h-0 flex-col', ground)}>
       {!phone && <header className="flex min-h-[52px] shrink-0 items-center justify-between gap-x-4 border-b border-border py-2 pl-7 pr-5">
         <h1 className="min-w-0 text-heading font-bold leading-tight tracking-tight">Feed</h1>
         <Button variant="outline" onClick={() => navigate('/settings?tab=rss')}>
           <SlidersHorizontal />
-          Sources
+          Edit sources
         </Button>
       </header>}
       <div className={cn('min-h-0', isReaderAlone ? 'h-full' : 'flex-1', !phone && '[container-type:inline-size]')}>
@@ -139,7 +142,8 @@ export default function FeedOrch() {
           {/* An article can be a web page, which is square: it is cut here, where it stands. */}
           {(!phone || reader) && (
             <div data-ltm-corner-paper={phone ? undefined : 'page'} className={phone ? 'h-full min-h-0' : 'min-h-0 min-w-0 overflow-hidden border-l border-border'}>
-              {reader ?? <EmptyStateBlock fill icon={APP_ICONS.feed} title="Pick an article on the left" />}
+              {/* With nothing followed yet, the list's side says what to do. */}
+              {reader ?? ((hasFeedsConfigured || feeds.length > 0) && <EmptyStateBlock fill icon={APP_ICONS.feed} title="Pick an article on the left" />)}
             </div>
           )}
         </div>
