@@ -223,6 +223,14 @@ describe('what is done, and what was cut off', () => {
     ])
   })
 
+  it('finds a crash though another was closed on purpose since', async () => {
+    const { tools, open } = setUp()
+    open(3, 'w-closed')
+    await tools['sessions.close']({ names: 'w-closed' })
+    ended([{ session: 1, ago: 600 }, { session: 2, ago: 599, name: 'w-b' }, { session: 3, ago: 0, name: 'w-closed' }])
+    expect(read(await tools['sessions.restore']({}))).toEqual({ out: ['back: w-a', 'back: w-b'], err: [], exitCode: 0 })
+  })
+
   it('does not bring back what was closed on purpose', async () => {
     const { tools, open, opened } = setUp()
     open(1, 'w-one')
