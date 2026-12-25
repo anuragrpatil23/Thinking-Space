@@ -1,9 +1,12 @@
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
-import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { useDeletePathBlock } from '@/components/lego_blocks/hooks/shared/useDeletePathBlock'
 import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import {
+  canDeleteVaultPathsOrch,
   getAbsolutePathForClipboardOrch,
   getOpenInSystemLabelOrch,
+  isObsidianVaultOrch,
   openFileInNewTabOrch,
   openFileInNewWindowOrch,
   openVaultPathInSystemOrch,
@@ -13,12 +16,31 @@ import { buildObsidianOpenUrl } from '@/services/lego_blocks/integrations/obsidi
 import { isLinkedDocumentPathBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 
-/** The ⋯ menu of an open note's header: where else to open it, and its paths. Moved out of MarkdownDocumentBlock. */
-export function useMarkdownHeaderMenuEntriesBlock({ path, isIosPhone, setNavigationError }: {
+/** False until it is known, and for a file that is not in the folder. */
+function useIsInObsidianVault(isOwnFile: boolean): boolean {
+  const [isVault, setIsVault] = useState(false)
+  useEffect(() => {
+    if (!isOwnFile) return
+    let gone = false
+    void isObsidianVaultOrch().then((is) => { if (!gone) setIsVault(is) })
+    return () => { gone = true }
+  }, [isOwnFile])
+  return isOwnFile && isVault
+}
+
+/** The ⋯ menu of an open note's header: where else to open it, its paths, renaming and deleting it. Draw `confirmDialog` once. */
+export function useMarkdownHeaderMenuEntriesBlock({ path, isOwnFile, startRename, isIosPhone, setNavigationError }: {
   path: string
+  /** It lies in the person's folder: not in a linked one, nor outside. */
+  isOwnFile: boolean
+  /** Null: it cannot be renamed here. */
+  startRename: (() => void) | null
   isIosPhone: boolean
   setNavigationError: Dispatch<SetStateAction<string | null>>
-}): ContextMenuEntryBlock[] {
+}): { headerMenuEntries: ContextMenuEntryBlock[]; confirmDialog: ReactNode } {
+  const { deleteFile, confirmDialog } = useDeletePathBlock()
+  const canDelete = isOwnFile && canDeleteVaultPathsOrch()
+  const isInObsidianVault = useIsInObsidianVault(isOwnFile)
   const obsidianUrl = buildObsidianOpenUrl(path)
   const openInSystemLabel = getOpenInSystemLabelOrch()
   const canOpenInSystem = openInSystemLabel !== null && !isLinkedDocumentPathBlock(path)
@@ -30,12 +52,12 @@ export function useMarkdownHeaderMenuEntriesBlock({ path, isIosPhone, setNavigat
       setNavigationError(err instanceof Error ? err.message : 'Failed to open file in system file manager')
     })
   }, [canOpenInSystem, path, setNavigationError])
-  return useMemo<ContextMenuEntryBlock[]>(() => [
-    {
+  const headerMenuEntries = useMemo<ContextMenuEntryBlock[]>(() => [
+    ...(isInObsidianVault ? [{
       key: 'open-obsidian',
       label: 'Open in Obsidian',
       onClick: () => { window.location.assign(obsidianUrl) },
-    },
+    }] : []),
     {
       key: 'open-system',
       label: `Open in ${openInSystemButtonLabel}`,
@@ -79,5 +101,19 @@ export function useMarkdownHeaderMenuEntriesBlock({ path, isIosPhone, setNavigat
       label: 'Copy relative path',
       onClick: () => { void navigator.clipboard.writeText(normalizeVaultRelPathBlock(path)) },
     },
-  ], [obsidianUrl, openInSystemButtonLabel, canOpenInSystem, handleOpenInSystem, path, isIosPhone, setNavigationError])
+    ...(startRename || canDelete ? [{ key: 'sep-file', kind: 'separator' as const }] : []),
+    ...(startRename ? [{ key: 'rename', label: 'Rename', onClick: startRename }] : []),
+    ...(canDelete ? [{
+      key: 'delete',
+      label: 'Delete',
+      destructive: true,
+      onClick: () => {
+        setNavigationError(null)
+        void deleteFile(path).catch((err) => {
+          setNavigationError(err instanceof Error ? err.message : 'Not deleted')
+        })
+      },
+    }] : []),
+  ], [canDelete, deleteFile, isInObsidianVault, startRename, obsidianUrl, openInSystemButtonLabel, canOpenInSystem, handleOpenInSystem, path, isIosPhone, setNavigationError])
+  return { headerMenuEntries, confirmDialog }
 }

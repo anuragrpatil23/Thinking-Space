@@ -29,6 +29,8 @@ export function documentKindBlock(path: string) {
     isExternalDocument,
     /** In a folder that is linked, not kept: read only. */
     isLinkedDocument,
+    /** In the person's folder, so that it can be renamed and deleted from here. */
+    isOwnFile: !isExternalDocument && !isLinkedDocument,
     /** Drawings and HTML are edited only from the button. */
     canHoldToEdit: !isExcalidrawDoc && !isHtmlDocumentPathBlock(path),
     supportsMindmap: !isExcalidrawDoc && !isHtmlDoc && /\.md$/i.test(path) && !/\.excalidraw\.md$/i.test(path),
