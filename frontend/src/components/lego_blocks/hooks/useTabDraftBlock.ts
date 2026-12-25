@@ -33,7 +33,8 @@ export function useTabDraftBlock<T>(kept: T, save: (value: T) => Promise<unknown
   const flush = useCallback((): Promise<void> => {
     clearTimeout(timer.current)
     // One write at a time, so an older one can never land on top of a newer one.
-    running.current ??= (async () => {
+    if (running.current) return running.current
+    const run = (async () => {
       try {
         while (waiting.current) {
           const mine = waiting.current
@@ -53,11 +54,13 @@ export function useTabDraftBlock<T>(kept: T, save: (value: T) => Promise<unknown
             action: { label: 'Try again', run: async () => { await flushRef.current() } },
           })
         }
-      } finally {
-        running.current = null
       }
     })()
-    return running.current
+    // Taken off from out here: with nothing left to save the work is over before it is put down as running, and was then
+    // held to be running for good, so that nothing typed after it was saved (2026-12-25).
+    const mine = run.then(() => { running.current = null })
+    running.current = mine
+    return mine
   }, [])
   flushRef.current = flush
 
