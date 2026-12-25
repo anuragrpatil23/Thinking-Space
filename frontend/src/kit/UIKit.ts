@@ -30,7 +30,7 @@ export { Switch } from '@/components/lego_blocks/units/ui/switch'
 export { TabPageBlock, TabSectionBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 export { usePageOpensAtTopBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 export { WorkspacePanelBlock, panelClassBlock, WorkspaceSectionLabelBlock, WorkspaceSegmentedBlock, WorkspaceFactRowBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
-export { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+export { FOCUS_RING_CLASS_BLOCK, SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 export { HeadingBlock, type HeadingLevelBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 export { PageBarBlock, PageBarRowBlock } from '@/components/lego_blocks/units/ui/PageBarBlock'
 export { usePageBarHeadingBlock } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
@@ -229,7 +229,8 @@ export {
 export { ScienceChartBlock } from '@/components/lego_blocks/units/ui/ScienceChartBlock'
 export { ScienceHeadBlock, ScienceFootBlock, SCIENCE_CHOICE_UNDER_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/ScienceHeadBlock'
 export { createScienceTogetherBlock, type ScienceTogetherBlock } from '@/services/lego_blocks/units/scienceTogetherBlock'
-export { CHART_HUES_BLOCK, chartLineBlock, chartSurfaceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+export { CHART_HUES_BLOCK, chartColorBlock, chartLineBlock, chartSurfaceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+export { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 export type { ScienceChartPropsBlock, ScienceTimeBlock, ScienceTimeLineBlock, ScienceTimePieceBlock, ScienceTimeBandBlock, ScienceTimeEdgeBlock, ScienceTimeStripItemBlock, ScienceTurnBlock, ScienceBarsBlock, ScienceBarRowBlock, ScienceBarSeriesBlock, ScienceLineBlock, ScienceRowBlock, ScienceDotBlock, ScienceAxisBlock, SciencePartBlock, ScienceWholeBlock, ScienceShareBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 
 // ═════ boards (docs/personal-tabs/kit/uikit-boards.md) ═════

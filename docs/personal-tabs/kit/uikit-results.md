@@ -85,7 +85,7 @@
 
 The words along the days and at the edge find their own places and leave out what has no room; on a phone the edge's words stand inside. Under the pointer both axes answer with the nearest day and the exact amount of the nearest line (`say`, where the axis rounds). Several lines have a box with all of them; one line needs none. `tip` puts your own words in it: only what the axes do not say, and null on a day with nothing to add. The box finds the place where it covers least. A drag says how much each line changed over the stretch and zooms into it; ⌘ with the wheel or a pinch zooms too; a double-click goes back. Another range or measure slides over. A press on the amounts makes them a log scale where that tells something. None of it has to be asked for. `from` and `to` choose the stretch, `tall` the height, `onPick` opens a day, `lit` lights one line up.
 
-A line's colour with a meaning: `chartLineBlock(CHART_HUES_BLOCK.orange)`; a surface's: `chartSurfaceBlock(…)`. One meaning, one colour, on the whole page.
+A line's colour with a meaning: `chartLineBlock(CHART_HUES_BLOCK.orange)`; a surface's: `chartSurfaceBlock(…)`. One meaning, one colour, on the whole page. A dot or a name of your own in a chart's colour: `chartColorBlock(color, isDark)`, with `const { hostRef, isDark } = useDarkModeClassBlock()` and `hostRef` on an element around it.
 
 Under the pointer the axis says the bar's amount; the box comes only where there is more to say. The bars grow once, as the chart opens, and slide when the page's choice changes: keep each row's `key`.
 
