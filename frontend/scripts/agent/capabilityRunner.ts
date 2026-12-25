@@ -154,30 +154,12 @@ export async function runCapabilityRunnerCommand(
   // So Far is kept in files of its own and none of its commands asks the notes index, which took minutes
   // to load after many files had moved (2026-12-23)
   if (payload.request.capability.startsWith('ai_activity.')) return invokeCapabilityOrch(payload.request, { fs })
-  const isWrite = changesNodes(payload.request.capability)
-  // Hydrate the organizer DB for every other capability — reads included. Search,
-  // list, and get capabilities query IndexedDB, so skipping sync on reads
-  // silently returns empty results. Two-phase sync keeps this fast:
-  //   1. If a disk snapshot exists for this vault, hydrate the in-memory
-  //      DB from it and run an incremental mtime-based sync — typical
-  //      warm-run cost is < 1 s for an unchanged vault.
-  //   2. Otherwise (cold start, vault changed, or snapshot missing) do a
-  //      full sync. Scope it to the project root when the capability
-  //      input supplies one so we don't pay for unrelated files.
-  const projectRoot = extractProjectRootFromInput(payload.request.input)
-  const loaded = await tryLoadCliCache(payload.vaultRoot)
-  if (loaded) {
-    await incrementalSync(loaded.lastSyncTimestamp, fs)
-  } else {
-    await fullSync(fs, projectRoot ? { rootPath: projectRoot } : undefined)
-  }
+  // Every other capability asks the notes index, reads included. It is kept on disk between two runs, with each
+  // note's time and size, so only the notes that changed since are read; without one the whole vault is, once.
+  // Never only the project asked for: a parent in another one was not found, and nothing could be kept.
+  const changed = await loadNotesIndex(payload.vaultRoot, fs)
   const result = await invokeCapabilityOrch(payload.request, { fs })
-  // Persist the DB so the next CLI run starts warm: after writes, and after
-  // an unscoped cold sync (a projectRoot-scoped sync would persist a partial
-  // snapshot). Done after a successful invoke so errors don't corrupt the
-  // cache. Snapshot save failures only get logged — they shouldn't break the
-  // user-visible result.
-  if (isWrite || (!loaded && !projectRoot)) {
+  if (changed || changesNodes(payload.request.capability)) {
     await saveCliCache(payload.vaultRoot).catch((err) => {
       console.warn(`[cli-cache] save failed: ${err instanceof Error ? err.message : String(err)}`)
     })
@@ -185,15 +167,16 @@ export async function runCapabilityRunnerCommand(
   return result
 }
 
+/** Brings the notes index in step with the vault; says whether what is kept of it has to be kept anew. */
+async function loadNotesIndex(vaultRoot: string, fs: NodeVaultFS): Promise<boolean> {
+  const loaded = await tryLoadCliCache(vaultRoot)
+  const { parsedNodes, skippedFiles, deletedNodes } = loaded ? await incrementalSync(0, fs) : await fullSync(fs)
+  return !loaded || parsedNodes + skippedFiles + deletedNodes > 0
+}
+
 /** Whether it writes to the nodes the index holds, so that what is kept of the index has to be kept anew. */
 const changesNodes = (capability: string): boolean =>
   Object.entries({ ...ORGANIZER_CAPABILITIES, ...TASK_CAPABILITIES }).some(([name, { readOnly }]) => name === capability && !readOnly)
-
-function extractProjectRootFromInput(input: unknown): string | undefined {
-  if (!input || typeof input !== 'object') return undefined
-  const value = (input as Record<string, unknown>).projectRoot
-  return typeof value === 'string' && value.trim() ? value.trim() : undefined
-}
 
 async function parseInvokePayload(): Promise<InvokePayload> {
   const stdin = await readStdin()

@@ -103,6 +103,9 @@ function setVaultIndexTrustMarker(trusted: boolean): void {
   }
 }
 
+/** For a cache that was filled from a copy of a whole one, its list of files too (the command line's, kept between runs). */
+export const trustVaultIndexOrch = (): void => setVaultIndexTrustMarker(true)
+
 // The number goes up when every note has to be read again: 2, for links with a space in the name (2026-12-25).
 const NOTES_READ_ONCE_KEY = 'thinkingspace:notesReadOnce2'
 const ALL_NOTES_READ = 'done'
