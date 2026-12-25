@@ -4,6 +4,7 @@ import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { buildExplorerFolderColorCssBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { phoneTreeMenuEntriesBlock } from '@/components/lego_blocks/units/phoneFilesMenuBlock'
 import PhoneFilesBlock from '@/components/lego_blocks/integrations/PhoneFilesBlock'
 import { usePhoneFilesPlaceBlock } from '@/components/lego_blocks/hooks/shared/usePhoneFilesPlaceBlock'
@@ -56,6 +57,14 @@ describe('a folder', () => {
     expect(opened).toHaveBeenCalledWith('Projects/plan.md')
     fireEvent.click(screen.getByRole('button', { name: 'Back to Thinking Space' }))
     expect(await screen.findByRole('heading', { name: 'Thinking Space' })).toBeTruthy()
+  })
+
+  it('wears its project\'s colour, as on the Mac', async () => {
+    const css = buildExplorerFolderColorCssBlock([{ id: 'g', folderPath: 'Projects', color: 'rgb(1, 2, 3)', includeDescendants: true }])
+    render(<div className="ltm-app-shell"><style>{css}</style><Page /></div>, inRouter)
+    const icon = (await folderRow(/^Projects, 3 files$/)).querySelector('svg')!
+    expect(getComputedStyle(icon).color).toBe('rgb(1, 2, 3)')
+    expect(getComputedStyle((await folderRow(/^Books/)).querySelector('svg')!).color).not.toBe('rgb(1, 2, 3)')
   })
 
   it('is folded open by its arrow, as deep as one likes, with its folders only, and stays open', async () => {
@@ -220,6 +229,14 @@ describe('when, and under which heading', () => {
     expect(groups.map(group => group.heading)).toEqual([null, 'This week', expect.stringMatching(/^October$/), expect.stringMatching(/October.*2025/)])
     expect(phoneFileGroupsBlock(['a.md', 'b.md', 'x.md'], lines, [{ heading: 'Read first', paths: ['b.md', 'a.md'] }], today)).toEqual([{ heading: null, paths: ['x.md'] }, { heading: 'Read first', paths: ['b.md', 'a.md'] }])
   })
+})
+
+it('what is written for AI stands together at the end, unless the folder\'s map has a place for it', () => {
+  const lines = new Map(['CLAUDE.md', 'AGENTS.md', 'a.md'].map((path, at) => [path, { changedAt: Date.now() - at * 40 * 86_400_000, words: '' }]))
+  const paths = ['CLAUDE.md', 'AGENTS.md', 'a.md', 'my claude.md']
+  expect(phoneFileGroupsBlock(paths, lines, null).at(-1)).toEqual({ heading: 'For AI', paths: ['AGENTS.md', 'CLAUDE.md'], isForAi: true })
+  expect(phoneFileGroupsBlock(paths, lines, null).flatMap(group => group.paths).sort()).toEqual([...paths].sort())
+  expect(phoneFileGroupsBlock(['CLAUDE.md', 'a.md'], lines, [{ heading: 'Read first', paths: ['CLAUDE.md'] }])).toEqual([{ heading: null, paths: ['a.md'] }, { heading: 'Read first', paths: ['CLAUDE.md'] }])
 })
 
 describe('the three dots of the whole tree', () => {

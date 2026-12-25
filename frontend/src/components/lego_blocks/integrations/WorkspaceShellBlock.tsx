@@ -1,6 +1,8 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { SteppedIntoContext } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import type { WorkspaceShellStateBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
+import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { cn } from '@/lib/utils'
 
 // The frame of a workspace tab: a sidebar column on the left that folds away,
@@ -47,6 +49,9 @@ export function WorkspaceShellBlock({
   children: ReactNode
 }) {
   const { phoneListMode, phoneDetailMode, collapsed } = shell
+  // The iPhone's list lies over a page that stays loaded. Not told so, F9's Feed under it kept the whole screen: a dark
+  // dock, a white clock, and the list pushed up under it (2026-12-25).
+  const isPageInFront = useRouteActivityBlock() && !phoneListMode
   // On the iPhone the page runs up to the clock, whose strip is the app's own ground: one colour, no seam.
   const ground = paneGround ?? (phoneDetailMode ? 'bg-background' : 'bg-ground')
   const width = isSidebarWide ? 'w-[var(--sidebar-width-wide,300px)]' : 'w-[var(--sidebar-width,220px)]'
@@ -93,7 +98,9 @@ export function WorkspaceShellBlock({
           data-workspace-pane: a board that is the whole page (BoardPageBlock) lays itself over this pane, edge to edge. */}
       <div data-ltm-corner-paper={inspector ? 'none' : 'page'} className={cn('min-w-0', ground, phoneListMode ? 'hidden' : 'flex flex-1')}>
         <div data-workspace-pane="" {...paneProps} className={cn('relative min-w-0 flex-1 overflow-auto', paneClassName)}>
-          <SteppedIntoContext.Provider value={phoneDetailMode}>{children}</SteppedIntoContext.Provider>
+          <RouteActivityProviderBlock active={isPageInFront}>
+            <SteppedIntoContext.Provider value={phoneDetailMode}>{children}</SteppedIntoContext.Provider>
+          </RouteActivityProviderBlock>
         </div>
       </div>
       {!phoneListMode && inspector}

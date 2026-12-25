@@ -27,7 +27,7 @@
     color: var(--explorer-icon);
   }
 
-  .dark .ltm-explorer-row {
+  .dark :is(.ltm-explorer-row, .ltm-explorer-folder-row) {
     --ltm-folder-shade: white;
   }
 

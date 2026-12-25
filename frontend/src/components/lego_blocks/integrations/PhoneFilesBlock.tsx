@@ -12,7 +12,7 @@ import { FILES_PLACE_NAME_BLOCK } from '@/services/lego_blocks/units/appNameBloc
 import PhoneFilesHeaderBlock from '@/components/lego_blocks/integrations/PhoneFilesHeaderBlock'
 import PhoneFilesSearchBlock from '@/components/lego_blocks/integrations/PhoneFilesSearchBlock'
 import LatelyListBlock from '@/components/lego_blocks/units/LatelyListBlock'
-import { PhoneFileRowBlock, PhoneFolderRowBlock } from '@/components/lego_blocks/units/PhoneFileRowBlock'
+import { PhoneAiFileRowBlock, PhoneFileRowBlock, PhoneFolderRowBlock } from '@/components/lego_blocks/units/PhoneFileRowBlock'
 import { phoneFilesMenuEntriesBlock } from '@/components/lego_blocks/units/phoneFilesMenuBlock'
 import { PhoneListGroupBlock, PhoneListSectionHeaderBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import { getLeafName, joinPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
@@ -140,7 +140,7 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
                 {folders.map(({ path, depth }) => (
                   <PhoneFolderRowBlock
                     key={path} {...rowProps(path, 'folder')} depth={depth} tokens={NO_WORDS}
-                    count={facts ? facts.counts.get(path) ?? 0 : null}
+                    count={facts?.counts.get(path) ?? null} // no 0: it may hold files that are no notes, which are not counted
                     isOpen={openSet.has(path)}
                     onEnter={() => { void enter(path) }}
                     onFold={holdsFolders(path) ? () => fold(path) : undefined}
@@ -149,11 +149,13 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
               </PhoneListGroupBlock>
             </>
           )}
-          {drawn.map(({ heading, paths }, at) => (
+          {drawn.map(({ heading, paths, isForAi }, at) => (
             <div key={heading ?? `none-${at}`}>
               {heading ? <PhoneListSectionHeaderBlock>{heading}</PhoneListSectionHeaderBlock> : <div className="h-5" />}
               <PhoneListGroupBlock>
-                {paths.map(path => <PhoneFileRowBlock key={path} {...rowProps(path, 'file')} line={lines.get(path) ?? null} tokens={NO_WORDS} onOpen={() => onOpenFile(path)} />)}
+                {paths.map(path => (isForAi
+                  ? <PhoneAiFileRowBlock key={path} {...rowProps(path, 'file')} changedAt={lines.get(path)?.changedAt} onOpen={() => onOpenFile(path)} />
+                  : <PhoneFileRowBlock key={path} {...rowProps(path, 'file')} line={lines.get(path) ?? null} tokens={NO_WORDS} onOpen={() => onOpenFile(path)} />))}
               </PhoneListGroupBlock>
             </div>
           ))}
