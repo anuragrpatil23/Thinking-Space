@@ -40,8 +40,10 @@ export interface WorkspaceNavItemBlock {
   trailing?: ReactNode
   /** The same for the phone list, when it differs. */
   phoneTrailing?: ReactNode
-  /** A second, quiet line under the label: when a schedule runs, whose a thing is. */
-  detail?: string
+  /** A second, quiet line under the label: when a schedule runs, whose a thing is. Something drawn, such as a bar with its figures, takes the room it needs. */
+  detail?: ReactNode
+  /** On a quiet ground of its own: something under way now, over the list. */
+  isCard?: boolean
   /** A name that is read, not recognised (a question, an idea), goes on over a second line. */
   isLong?: boolean
   /** Hover text. */
@@ -178,6 +180,8 @@ function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; p
         // In a group, a thing (a mark before its name) sits tighter than a view (an icon before its name).
         place === 'view' ? 'h-8 gap-2.5 px-2.5' : Icon ? 'h-8 gap-2.5 pl-4 pr-2' : 'h-7 gap-2 pl-6 pr-2',
         (item.detail || item.isLong) && 'h-auto py-1.5',
+        item.isCard && 'py-2.5',
+        item.isCard && !item.active && 'bg-foreground/[0.05]',
         FOCUS_RING_CLASS_BLOCK,
         item.active ? SELECTED_ROW_CLASS_BLOCK : ROW_IDLE,
         dragging.id === item.id && 'opacity-40',
@@ -187,7 +191,7 @@ function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; p
       {Icon ? (item.active ? <Icon className="h-4 w-4 shrink-0 text-foreground" /> : tinted(item, <Icon className={cn('h-4 w-4 shrink-0', !item.project && 'text-muted-foreground')} />)) : item.leading}
       <span className={cn('min-w-0 flex-1', !item.isLong && 'truncate')}>
         {item.isLong ? <span className="line-clamp-2 leading-snug">{item.active ? item.label : tinted(item, item.label)}</span> : item.active ? item.label : tinted(item, item.drawnLabel ?? item.label)}
-        {item.detail && <span className={cn('block truncate text-caption', item.active ? 'font-normal text-foreground/75' : 'text-muted-foreground')}>{item.detail}</span>}
+        {item.detail && <span className={cn('block text-caption', typeof item.detail === 'string' ? 'truncate' : 'whitespace-normal', item.active ? 'font-normal text-foreground/75' : 'text-muted-foreground')}>{item.detail}</span>}
       </span>
       {item.trailing !== undefined && (
         <span className={cn(
@@ -252,7 +256,7 @@ function PhoneNavRowBlock({ item }: { item: WorkspaceNavItemBlock }) {
     <PhoneListRowBlock
       icon={item.phoneLeading ?? (Icon ? tinted(item, <Icon className={cn(PHONE_LIST_ICON_CLASS_BLOCK, item.project && 'text-inherit')} />) : item.leading)}
       label={item.detail
-        ? <>{tinted(item, item.drawnLabel ?? item.label)}<span className="block truncate text-body text-muted-foreground">{item.detail}</span></>
+        ? <>{tinted(item, item.drawnLabel ?? item.label)}<span className={cn('block text-body text-muted-foreground', typeof item.detail === 'string' ? 'truncate' : 'whitespace-normal')}>{item.detail}</span></>
         : tinted(item, item.drawnLabel ?? item.label)}
       trailing={item.phoneTrailing ?? item.trailing}
       onClick={item.onSelect}
