@@ -50,7 +50,6 @@
  "src/components/lego_blocks/units/StarfieldBlock.tsx › Starfield": 155,
  "src/components/lego_blocks/units/ui/DataTableHeadBlock.tsx › DataTableHeadBlock": 157,
  "src/components/lego_blocks/units/ui/InlineEditorSurfaceBlock.tsx › InlineEditorSurfaceBlock": 172,
- "src/components/lego_blocks/units/ui/NumberGridBlock.tsx › NumberGridBlock": 167,
  "src/components/lego_blocks/units/ui/SelectMenuBlock.tsx › SelectMenuBlock": 161,
  "src/components/lego_blocks/units/ui/WorkspaceSidebarBlock.tsx › WorkspaceSidebarBlock": 151,
  "src/components/orchestrators/CanvasSurfaceOrch.tsx › CanvasSurfaceOrch": 233,
