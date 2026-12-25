@@ -2,10 +2,12 @@ import { usePushedPageScrollBlock } from '@/components/lego_blocks/hooks/units/u
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
+import { usePageStepsBlock, type PageStepsBlock } from '@/components/lego_blocks/hooks/shared/usePageStepsBlock'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
+import { nativeStackBlock } from '@/services/lego_blocks/units/nativeStepsBlock'
 import type { SidebarChromeBlock } from '@/services/lego_blocks/units/sidebarChromeBlock'
 import {
   pushNativeWithForwardBlock,
@@ -36,9 +38,12 @@ export interface WorkspaceShellStateBlock {
   toggleCollapsed: () => void
   /**
    * Wrap every sidebar selection in this. On desktop it just runs the change;
-   * on the iPhone it also pushes from the list to the page, natively.
+   * on the iPhone it also pushes from the list to the page, natively. For a tab whose open page is
+   * not in its address, `undo` leads from a page opened by a link in another one back to that.
    */
-  select: (change: () => void) => void
+  select: (change: () => void, undo?: () => void) => void
+  /** For WorkspaceShellBlock: the pages opened one from another on the iPhone. */
+  pages?: PageStepsBlock
 }
 
 export function useWorkspaceShellBlock({
@@ -87,15 +92,22 @@ export function useWorkspaceShellBlock({
   const phoneListMode = hasSidebar && isIPhoneIosSurface && !phonePickedItem
   const phoneDetailMode = hasSidebar && isIPhoneIosSurface && phonePickedItem
   usePushedPageScrollBlock(phoneDetailMode, active)
+  const { pages, depth, count, back, stepInto } = usePageStepsBlock(isIPhoneIosSurface && !phoneListMode, active)
   useNativeBackHandlerBlock({
-    active: phoneDetailMode,
+    active: phoneDetailMode || depth > 0,
     route,
-    onBack: () => setPhonePickedItem(false),
+    steps: () => (phoneDetailMode ? 1 : 0) + count(),
+    // The page has said its address itself: `false` leaves it so
+    onBack: () => (back() ? false : setPhonePickedItem(false)),
   })
-  const select = useCallback((change: () => void) => {
+  const select = useCallback((choose: () => void, undo?: () => void) => {
     if (!isIPhoneIosSurface) {
-      change()
+      choose()
       return
+    }
+    const change = () => {
+      choose()
+      if (undo && phonePickedItem) stepInto(undo)
     }
     // The phone layout without the native shell (the dev server's iPhone look): no native stack to push.
     if (!isCapacitorNative()) {
@@ -105,7 +117,7 @@ export function useWorkspaceShellBlock({
     }
     void (async () => {
       try {
-        await setNativeNavigationStackBlock([route])
+        await setNativeNavigationStackBlock(phonePickedItem ? nativeStackBlock(route) : [route])
         await pushNativeWithForwardBlock(route, () => {
           change()
           setPhonePickedItem(true)
@@ -116,7 +128,7 @@ export function useWorkspaceShellBlock({
         setPhonePickedItem(true)
       }
     })()
-  }, [isIPhoneIosSurface, route])
+  }, [isIPhoneIosSurface, phonePickedItem, route, stepInto])
 
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -172,7 +184,7 @@ export function useWorkspaceShellBlock({
     onToggle: toggleCollapsed,
   })
 
-  return { phoneListMode, phoneDetailMode, collapsed: collapsed || !hasSidebar, toggleCollapsed, select }
+  return { phoneListMode, phoneDetailMode, collapsed: collapsed || !hasSidebar, toggleCollapsed, select, pages }
 }
 
 // `device` is the form every tab used first ('1' / '0' in localStorage);
