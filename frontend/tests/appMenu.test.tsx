@@ -54,6 +54,28 @@ describe("the top bar's menu", () => {
     expect(acts.setSyncPanelOpen).toHaveBeenCalledWith(false)
   })
 
+  it('has the app’s own zoom under Search, which stays open while it is pressed', () => {
+    let level = 0
+    vi.stubGlobal('electronAPI', { appZoomGet: () => level, appZoomSet: (next: number) => { level = next } })
+    const { setSyncPanelOpen } = draw()
+    const row = screen.getByRole('group', { name: 'Zoom' })
+    expect(row.previousElementSibling?.textContent).toContain('Search')
+    expect(row.textContent).toContain('100%')
+    fireEvent.click(screen.getByLabelText('Zoom: more'))
+    fireEvent.click(screen.getByLabelText('Zoom: more'))
+    expect([level, row.textContent]).toEqual([1, 'Zoom120%'])
+    // By the View menu, or ⌘-
+    level = -0.5
+    fireEvent(window, new Event('resize'))
+    expect(row.textContent).toContain('91%')
+    fireEvent.click(screen.getByLabelText('Zoom: 91%, back to the usual'))
+    expect([level, row.textContent]).toEqual([0, 'Zoom100%'])
+    for (let press = 0; press < 12; press += 1) fireEvent.click(screen.getByLabelText('Zoom: less'))
+    expect([level, (screen.getByLabelText('Zoom: less') as HTMLButtonElement).disabled]).toEqual([-4, true])
+    expect(setSyncPanelOpen).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
   it('says how the sync stands in one line, red when it went wrong', () => {
     draw(failed)
     expect(screen.getByText('1 file could not be synced').className).toContain('text-destructive')
