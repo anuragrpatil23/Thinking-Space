@@ -1,19 +1,22 @@
 // "Auto-commit and push" (Settings, Folder and sync): twice a day the open folder commits what changed and
 // pushes the branch it is on. Only a plain push: nothing is forced, pulled, or sent to another remote.
 import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
-import { changeAutoCommitBlock, onAutoCommitChangeBlock, readAutoCommitBlock } from '@/services/lego_blocks/integrations/autoCommitStateBlock'
+import { changeAutoCommitBlock, onAutoCommitChangeBlock, readAutoCommitBlock, type AutoCommitStateBlock } from '@/services/lego_blocks/integrations/autoCommitStateBlock'
 import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { isAppAtWorkBlock } from '@/services/lego_blocks/units/appAtWorkBlock'
 import {
-  HIDDEN_SECRET_NAMES_BLOCK, addGitignoreLineBlock, autoCommitTimesBlock, isKeptOutBlock, parseGitChangesBlock,
-  plainSnapshotMessageBlock, pushProblemBlock, whyHeldBlock, type GitChangeBlock, type HeldFileBlock,
+  HIDDEN_SECRET_NAMES_BLOCK, addGitignoreLineBlock, autoCommitTimesBlock, isKeptOutBlock, isNoConnectionBlock, parseGitChangesBlock,
+  plainSnapshotMessageBlock, pushProblemBlock, quietNeededBlock, whyHeldBlock, type GitChangeBlock, type HeldFileBlock,
 } from '@/services/lego_blocks/units/autoCommitRulesBlock'
 import { snapshotMessageContract } from '@/services/lego_blocks/units/intelligence/contracts/snapshotMessageContractBlock'
 import { gitCommitAllOrch, gitPushOrch, readGitChangesOrch } from '@/services/orchestrators/gitSyncToolsOrch'
 import { runContract } from '@/services/orchestrators/intelligenceOrch'
 
-/** Nothing in the folder saved for this long, by anybody. */
-const QUIET_MS = 5 * 60_000
+/** Between two looks while another git, or somebody in the app, is at work. */
+const LOOK_AGAIN_MS = 60_000
+/** No connection: the push alone is tried again. */
+const PUSH_AGAIN_MS = 30 * 60_000
 const MESSAGE_MS = 20_000
 /** A lock git left behind when it was ended: nobody is still at work with it. */
 const OLD_LOCK_MS = 60 * 60_000
@@ -66,18 +69,25 @@ async function readFiles(vaultRoot: string, fs: VaultFS, changes: GitChangeBlock
   return { held, savedAt }
 }
 
+/** What stands in the way of any commit or push here, or null. */
+async function problemOf(fs: VaultFS): Promise<string | null> {
+  if (!(await hasOwnRepositoryOrch(fs))) return 'Not pushed: this folder is not a git repository of its own'
+  if (!(await fs.read('.git/HEAD')).startsWith('ref: refs/heads/')) return 'Not pushed: git is not on a branch'
+  for (const sign of ['MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD', 'REVERT_HEAD']) {
+    if (await fs.exists(`.git/${sign}`)) return 'Not pushed: a merge or rebase is not finished'
+  }
+  return null
+}
+
 /** Reads how things stand, and changes nothing. */
 async function lookOrch(vaultRoot: string, fs: VaultFS, now: number): Promise<LookBlock> {
-  if (!(await hasOwnRepositoryOrch(fs))) return { say: 'problem', text: 'Not pushed: this folder is not a git repository of its own' }
-  if (!(await fs.read('.git/HEAD')).startsWith('ref: refs/heads/')) return { say: 'problem', text: 'Not pushed: git is not on a branch' }
-  for (const sign of ['MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD', 'REVERT_HEAD']) {
-    if (await fs.exists(`.git/${sign}`)) return { say: 'problem', text: 'Not pushed: a merge or rebase is not finished' }
-  }
+  const problem = await problemOf(fs)
+  if (problem) return { say: 'problem', text: problem }
   if (await fs.exists('.git/index.lock')) {
     const [lock] = await fileAt(fs, '.git/index.lock')
     return lock && now - lock.savedAt > OLD_LOCK_MS
       ? { say: 'problem', text: 'Not pushed: git was cut off and left .git/index.lock behind' }
-      : { say: 'wait', ms: QUIET_MS }
+      : { say: 'wait', ms: LOOK_AGAIN_MS }
   }
   const changes = parseGitChangesBlock(await readGitChangesOrch(vaultRoot))
   if (changes.some(change => change.isClash)) return { say: 'problem', text: 'Not pushed: a file has two versions that are not joined yet' }
@@ -86,7 +96,9 @@ async function lookOrch(vaultRoot: string, fs: VaultFS, now: number): Promise<Lo
   if (held.length > 0) return { say: 'held', files: held }
   // A date in the future (another computer's clock) must not hold it up for ever
   const quietFor = now - Math.min(savedAt, now)
-  return quietFor < QUIET_MS ? { say: 'wait', ms: QUIET_MS - quietFor } : { say: 'go', changes }
+  const needed = quietNeededBlock(now - (readAutoCommitBlock(vaultRoot).waitingSince ?? now))
+  if (needed && quietFor < needed.quiet) return { say: 'wait', ms: Math.min(Math.max(needed.quiet - quietFor, needed.atLeast), needed.until) }
+  return await isAppAtWorkBlock() ? { say: 'wait', ms: LOOK_AGAIN_MS } : { say: 'go', changes }
 }
 
 /** From names and counts only. A model that is slow, down or not there gives the plain words. */
@@ -111,13 +123,17 @@ const textOf = (error: unknown) => (error instanceof Error ? error.message : Str
 
 /** One snapshot. Gives how long to wait before it is worth another look, or null when it was seen to. */
 export async function autoCommitOrch(vaultRoot: string, fs: VaultFS = getVaultFS(), now: number = Date.now()): Promise<number | null> {
-  const seenTo = (change: Parameters<typeof changeAutoCommitBlock>[1]) => {
-    changeAutoCommitBlock(vaultRoot, { seenToAt: now, held: [], problem: null, ...change })
+  const seenTo = (change: Partial<AutoCommitStateBlock>) => {
+    changeAutoCommitBlock(vaultRoot, { seenToAt: now, waitingSince: null, held: [], problem: null, pushAgainAt: null, ...change })
     return null
+  }
+  const wait = (ms: number) => {
+    if (readAutoCommitBlock(vaultRoot).waitingSince === null) changeAutoCommitBlock(vaultRoot, { waitingSince: now })
+    return ms
   }
   const startedAt = Date.now()
   const first = await lookOrch(vaultRoot, fs, now)
-  if (first.say === 'wait') return first.ms
+  if (first.say === 'wait') return wait(first.ms)
   if (first.say === 'problem') return seenTo({ problem: first.text })
   if (first.say === 'held') return seenTo({ held: first.files })
   if (first.changes.length > 0) {
@@ -125,7 +141,7 @@ export async function autoCommitOrch(vaultRoot: string, fs: VaultFS = getVaultFS
     // The model took its time: somebody may have come back to work
     const again = await lookOrch(vaultRoot, fs, now + Date.now() - startedAt)
     if (!readAutoCommitBlock(vaultRoot).isOn) return null
-    if (again.say === 'wait') return again.ms
+    if (again.say === 'wait') return wait(again.ms)
     if (again.say === 'problem') return seenTo({ problem: again.text })
     if (again.say === 'held') return seenTo({ held: again.files })
     try {
@@ -136,17 +152,30 @@ export async function autoCommitOrch(vaultRoot: string, fs: VaultFS = getVaultFS
       })
     } catch (error) {
       if (error instanceof HeldError) return seenTo({ held: error.files })
-      if (/index\.lock/.test(textOf(error))) return QUIET_MS
+      if (/index\.lock/.test(textOf(error))) return wait(LOOK_AGAIN_MS)
       // Somebody else's snapshot came first: nothing is left to commit, and that is well
       if ((await readGitChangesOrch(vaultRoot)).trim()) return seenTo({ problem: `Not committed: ${textOf(error).split('\n')[0].slice(0, 90)}` })
     }
   }
+  return seenTo(await pushOrch(vaultRoot))
+}
+
+/** One push, and what it leaves to say. */
+async function pushOrch(vaultRoot: string): Promise<Partial<AutoCommitStateBlock>> {
   try {
     const { finishedAt } = await gitPushOrch(vaultRoot)
-    return seenTo({ pushedAt: finishedAt })
+    return { pushedAt: finishedAt, problem: null, pushAgainAt: null }
   } catch (error) {
-    return seenTo({ problem: pushProblemBlock(textOf(error)) })
+    const said = textOf(error)
+    return { problem: pushProblemBlock(said), pushAgainAt: isNoConnectionBlock(said) ? Date.now() + PUSH_AGAIN_MS : null }
   }
+}
+
+/** The push alone, for commits that found no connection. What was saved since waits for the next time. */
+export async function pushAgainOrch(vaultRoot: string, fs: VaultFS = getVaultFS()): Promise<null> {
+  const problem = await problemOf(fs)
+  changeAutoCommitBlock(vaultRoot, problem ? { problem, pushAgainAt: null } : await pushOrch(vaultRoot))
+  return null
 }
 
 /** The person said what to do with the first file that is held. With none left the snapshot is due at once. */
@@ -180,23 +209,24 @@ export function startAutoCommitOrch(vaultRoot: string): () => void {
   let quietAt = 0
   const plan = () => {
     clearTimeout(timer)
-    const { isOn, seenToAt } = readAutoCommitBlock(vaultRoot)
+    const { isOn, seenToAt, pushAgainAt } = readAutoCommitBlock(vaultRoot)
     if (isStopped || isRunning || !isOn) return
     const now = Date.now()
     const { last, next } = autoCommitTimesBlock(now)
-    const at = seenToAt < last ? Math.max(now, quietAt) : next
+    const at = Math.max(now, seenToAt < last ? quietAt : Math.min(next, pushAgainAt ?? next))
     timer = setTimeout(() => { void run() }, at - now)
   }
   const run = async () => {
-    const { last } = autoCommitTimesBlock(Date.now())
-    if (isRunning || readAutoCommitBlock(vaultRoot).seenToAt >= last) return plan()
+    const { seenToAt, pushAgainAt } = readAutoCommitBlock(vaultRoot)
+    const isDue = seenToAt < autoCommitTimesBlock(Date.now()).last
+    if (isRunning || (!isDue && (pushAgainAt === null || pushAgainAt > Date.now()))) return plan()
     isRunning = true
     try {
-      const wait = await inOneWindow(() => autoCommitOrch(vaultRoot))
+      const wait = await inOneWindow(() => (isDue ? autoCommitOrch(vaultRoot) : pushAgainOrch(vaultRoot)))
       quietAt = Date.now() + (wait === null ? 60_000 : Math.max(wait, 1000))
     } catch (error) {
       console.warn('[autoCommit] could not look', error)
-      changeAutoCommitBlock(vaultRoot, { seenToAt: Date.now(), problem: 'Not pushed: the folder could not be read' })
+      changeAutoCommitBlock(vaultRoot, { seenToAt: Date.now(), waitingSince: null, pushAgainAt: null, problem: 'Not pushed: the folder could not be read' })
     } finally {
       isRunning = false
       plan()

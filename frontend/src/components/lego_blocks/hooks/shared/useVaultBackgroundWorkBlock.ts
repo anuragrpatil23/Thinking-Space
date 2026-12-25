@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { onAutoCommitChangeBlock, readAutoCommitBlock } from '@/services/lego_blocks/integrations/autoCommitStateBlock'
+import { noticeTypingBlock } from '@/services/lego_blocks/units/appAtWorkBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { isGitSyncToolsSupportedOrch } from '@/services/orchestrators/gitSyncToolsOrch'
 import { followSettingsOfOtherWindowsOrch, keepSettingsInStepOrch } from '@/services/orchestrators/pageSettingsOrch'
@@ -50,6 +51,9 @@ export function useVaultBackgroundWorkBlock(isOn: boolean) {
     if (!isOn) return
     return startProjectsMirrorOrch()
   }, [isOn])
+
+  // In every window: the one that commits asks whether somebody types in any of them
+  useEffect(() => (isGitSyncToolsSupportedOrch() ? noticeTypingBlock() : undefined), [])
 
   // Commits and pushes the folder twice a day, where that is on. Its code is fetched when it is first turned on.
   useEffect(() => {

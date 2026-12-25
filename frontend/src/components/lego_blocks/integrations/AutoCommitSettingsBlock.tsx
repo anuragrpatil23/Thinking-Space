@@ -20,12 +20,12 @@ export default function AutoCommitSettingsBlock({ vaultRoot }: { vaultRoot: stri
     <SettingsRowBlock
       as="label"
       label="Auto-commit and push"
-      description={`Commits every change in this folder and pushes it, at ${autoCommitHoursBlock()}, once nothing was saved for 5 minutes.`}
+      description={`Commits every change in this folder and pushes it, at ${autoCommitHoursBlock()}, as soon as it is quiet.`}
       control={(
         <Switch
           checked={isOn}
           // Turned on, it begins with the next of the two times, not at once
-          onCheckedChange={next => changeAutoCommitBlock(vaultRoot, { isOn: next, seenToAt: Date.now(), problem: null, held: [] })}
+          onCheckedChange={next => changeAutoCommitBlock(vaultRoot, { isOn: next, seenToAt: Date.now(), waitingSince: null, pushAgainAt: null, problem: null, held: [] })}
           aria-label="Auto-commit and push"
         />
       )}

@@ -7,7 +7,11 @@ export interface AutoCommitStateBlock {
   isOn: boolean
   /** The last time it was seen to, whatever came of it. Due again when a time to do it has passed since. */
   seenToAt: number
+  /** Since when it has been due and waited for a quiet moment; null when it does not wait. */
+  waitingSince: number | null
   pushedAt: number | null
+  /** The commit is made and there was no connection: when to try the push alone again. */
+  pushAgainAt: number | null
   /** What went wrong, in a few words; gone after the next time that goes well. */
   problem: string | null
   /** New files that hold it back until a person says what to do with them. */
@@ -16,7 +20,7 @@ export interface AutoCommitStateBlock {
   allowed: string[]
 }
 
-const NEW: AutoCommitStateBlock = { isOn: false, seenToAt: 0, pushedAt: null, problem: null, held: [], allowed: [] }
+const NEW: AutoCommitStateBlock = { isOn: false, seenToAt: 0, waitingSince: null, pushedAt: null, pushAgainAt: null, problem: null, held: [], allowed: [] }
 const listeners = new Set<() => void>()
 
 const readAll = () => getJsonStorageItem<Record<string, Partial<AutoCommitStateBlock>>>(STORAGE_KEYS.autoCommitByVault, {}) ?? {}

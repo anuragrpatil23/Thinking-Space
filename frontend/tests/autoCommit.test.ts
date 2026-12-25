@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { changeAutoCommitBlock, readAutoCommitBlock } from '@/services/lego_blocks/integrations/autoCommitStateBlock'
 import { ElectronVaultFS } from '@/services/lego_blocks/integrations/electronVaultFsBlock'
+import { noticeTypingBlock, whileWritingBlock } from '@/services/lego_blocks/units/appAtWorkBlock'
 import { autoCommitOrch, keepOffGithubOrch, sendAnywayOrch, startAutoCommitOrch } from '@/services/orchestrators/autoCommitOrch'
 import { runVaultGitBlock } from '../electron/src/lego_blocks/vaultGitBlock'
 
@@ -244,5 +245,97 @@ describe('when', () => {
     await vi.advanceTimersByTimeAsync(0) // jsdom tells of a change to localStorage through a timer of its own
     expect(vi.getTimerCount()).toBe(0)
     stop()
+  })
+
+  const MINUTE = 60_000
+  const NOON = new Date(2026, 11, 25, 12).getTime()
+  const pushes = () => commands.filter(command => command === 'push').length
+  const clockAt = (time: number) => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: time })
+  const saveAt = (time: number) => { fs.writeFileSync(at('busy.md'), String(time)); fs.utimesSync(at('busy.md'), time / 1000, time / 1000) }
+  const look = (time: number) => { vi.setSystemTime(time); return autoCommitOrch(vault, vaultFs, time) }
+
+  it('is sent the same day in a folder that is written in all the time', async () => {
+    clockAt(NOON)
+    const secondsAgo = async (minutes: number, seconds: number) => { saveAt(NOON + minutes * MINUTE - seconds * 1000); return look(NOON + minutes * MINUTE) }
+    expect(await secondsAgo(0, 10)).toBeGreaterThan(4 * MINUTE)
+    // Not past the moment from which less is enough
+    expect(await secondsAgo(58, 90)).toBe(2 * MINUTE)
+    expect(await secondsAgo(61, 10)).toBe(2 * MINUTE)
+    expect(await secondsAgo(179, 1)).toBe(MINUTE)
+    expect(pushes()).toBe(0)
+    expect(await secondsAgo(180, 1)).toBeNull()
+    expect(pushes()).toBe(1)
+    expect(sent()).toContain('busy.md')
+    // The next time begins with five minutes again
+    expect(await secondsAgo(700, 90)).toBe(3.5 * MINUTE)
+  })
+
+  it('needs one quiet minute after an hour', async () => {
+    clockAt(NOON)
+    saveAt(NOON)
+    await look(NOON)
+    saveAt(NOON + 60 * MINUTE)
+    expect(await look(NOON + 61 * MINUTE)).toBeNull()
+    expect(pushes()).toBe(1)
+  })
+
+  it('never comes between somebody typing in the app, or a write of it, however long it waited', async () => {
+    clockAt(NOON)
+    changeAutoCommitBlock(vault, { waitingSince: NOON - 300 * MINUTE })
+    saveAt(NOON - 1000)
+    const stop = noticeTypingBlock()
+    window.dispatchEvent(new Event('keydown'))
+    expect(await look(NOON)).toBe(MINUTE)
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    let written = () => {}
+    const write = whileWritingBlock(() => new Promise<void>((resolve) => { written = resolve }))
+    expect(await look(NOON + MINUTE)).toBe(MINUTE)
+    expect(pushes()).toBe(0)
+    written()
+    await write
+    expect(await look(NOON + 2 * MINUTE)).toBeNull()
+    expect(pushes()).toBe(1)
+    stop()
+  })
+
+  it('tries the push alone every 30 minutes while there is no connection, and only then', async () => {
+    clockAt(NOON + MINUTE)
+    changeAutoCommitBlock(vault, { seenToAt: NOON - MINUTE })
+    saveAt(NOON - 10 * MINUTE)
+    const bridge = window.electronAPI!
+    const real = bridge.git
+    let says: string | null = "fatal: unable to access 'x': Could not resolve host: example.com"
+    bridge.git = async (root, args) => { if (args[0] === 'push' && says) { commands.push('push'); throw new Error(says) } return real(root, args) }
+    const settled = async (count: number) => {
+      await vi.waitFor(() => { expect(pushes()).toBe(count) }, { interval: 5 })
+      await vi.waitFor(() => { expect(vi.getTimerCount()).toBe(1) }, { interval: 5 })
+    }
+    const stop = startAutoCommitOrch(vault)
+    await vi.advanceTimersByTimeAsync(0)
+    await settled(1)
+    expect(state().problem).toMatch('no connection')
+    await vi.advanceTimersByTimeAsync(29 * MINUTE)
+    expect(pushes()).toBe(1)
+    await vi.advanceTimersByTimeAsync(2 * MINUTE)
+    await settled(2)
+    expect(state().problem).toMatch('no connection')
+    says = null
+    await vi.advanceTimersByTimeAsync(31 * MINUTE)
+    await settled(3)
+    await vi.waitFor(() => expect(state()).toMatchObject({ problem: null, pushAgainAt: null }), { interval: 5 })
+    expect(sent()).toContain('busy.md')
+    expect(commands.filter(command => command.startsWith('commit'))).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(120 * MINUTE)
+    expect(pushes()).toBe(3)
+    stop()
+  })
+
+  it('does not try again by itself after any other problem', async () => {
+    const bridge = window.electronAPI!
+    const real = bridge.git
+    bridge.git = async (root, args) => { if (args[0] === 'push') throw new Error('git@example.com: Permission denied (publickey).'); return real(root, args) }
+    put('two.md')
+    await run()
+    expect(state()).toMatchObject({ problem: 'Not pushed: the sign-in was not accepted', pushAgainAt: null })
   })
 })

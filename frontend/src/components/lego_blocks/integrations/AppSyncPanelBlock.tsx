@@ -21,7 +21,7 @@ function autoCommitEntriesBlock(vaultRoot: string): ContextMenuEntryBlock[] {
     try {
       await work(await import('@/services/orchestrators/autoCommitOrch'))
       const next = readAutoCommitBlock(vaultRoot).held[0]
-      showTabNoticeBlock({ text: next ? `${said} Next: ${next.path.split('/').pop()}, in the … menu.` : `${said} The push follows once nothing was saved for 5 minutes.` })
+      showTabNoticeBlock({ text: next ? `${said} Next: ${next.path.split('/').pop()}, in the … menu.` : `${said} The push follows as soon as the folder is quiet.` })
     } catch (error) {
       showTabNoticeBlock({ text: `.gitignore could not be changed: ${error instanceof Error ? error.message : String(error)}` })
     }

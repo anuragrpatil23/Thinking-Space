@@ -39,7 +39,8 @@ describe('the rules of a snapshot', () => {
 
   it('says it in few words', () => {
     expect(heldLineBlock([{ path: 'a/film.mov', why: 'large', bytes: 120 * 1024 * 1024 }, { path: 'x', why: 'secret', bytes: 1 }])).toBe('Nothing pushed: film.mov is 120 MB, and 1 more file')
-    expect(pushProblemBlock("fatal: unable to access 'x': Could not resolve host: github.com")).toBe('Not pushed: no connection')
+    expect(pushProblemBlock("fatal: unable to access 'x': Could not resolve host: github.com")).toMatch('no connection')
+    expect(pushProblemBlock("fatal: unable to access 'x': The requested URL returned error: 403")).toMatch('sign-in')
     expect(pushProblemBlock('remote: something odd\nmore')).toBe('Not pushed: something odd')
   })
 })

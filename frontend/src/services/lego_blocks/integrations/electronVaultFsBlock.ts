@@ -7,6 +7,7 @@ import { base64ToBytesBlock, bytesToBase64Block, utf8ToBytesBlock, bytesToUtf8Bl
 import type { ElectronAPI } from '@/services/lego_blocks/units/electronApiBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, parseLinkedDocumentPathBlock, plainLinkedErrorBlock, type LinkedDocumentKindBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
+import { whileWritingBlock } from '@/services/lego_blocks/units/appAtWorkBlock'
 import { recordSelfWriteBlock } from '@/services/lego_blocks/units/selfWriteTrackerBlock'
 import { isWindowsFolderBlock, withAppSlashesBlock } from '@/services/lego_blocks/units/windowsPathBlock'
 import { VaultFileChangedError, type VaultWriteBaseBlock } from '@/services/lego_blocks/units/vaultFileChangedBlock'
@@ -71,7 +72,7 @@ export class ElectronVaultFS implements VaultFS {
     }
     const safePath = assertValidVaultPathBlock('write', path)
     await this.refuseWhenGone()
-    await this.api.write(this.vaultRoot, safePath, data, expected).catch((error: unknown) => throwWriteRefusedBlock(error, path, expected))
+    await whileWritingBlock(() => this.api.write(this.vaultRoot, safePath, data, expected)).catch((error: unknown) => throwWriteRefusedBlock(error, path, expected))
     recordSelfWriteBlock(safePath)
   }
 
@@ -96,7 +97,7 @@ export class ElectronVaultFS implements VaultFS {
     const safePath = assertValidVaultPathBlock('writeBytes', path)
     if (this.api.writeBytesBase64) {
       await this.refuseWhenGone()
-      await this.api.writeBytesBase64(this.vaultRoot, safePath, bytesToBase64Block(data), expected && bytesToBase64Block(expected))
+      await whileWritingBlock(() => this.api.writeBytesBase64!(this.vaultRoot, safePath, bytesToBase64Block(data), expected && bytesToBase64Block(expected)))
         .catch((error: unknown) => throwWriteRefusedBlock(error, path, expected))
       recordSelfWriteBlock(safePath)
       return

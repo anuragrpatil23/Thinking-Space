@@ -125,12 +125,28 @@ export const autoCommitHoursBlock = (): string => HOURS
 
 export const plainSnapshotMessageBlock = (now: number): string => `Snapshot, ${new Date(now).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
 
+/** The one problem that passes by itself. Git says "unable to access" of a refused sign-in too, so that alone does not count. */
+export const isNoConnectionBlock = (said: string): boolean =>
+  !/error: 40[13]|permission denied/i.test(said) && /could not resolve|(failed|couldn't|could not) (to )?connect|timed out|network is|no route to host|connection (refused|reset|closed)/i.test(said)
+
+const MINUTE = 60_000
+
+/**
+ * How long the folder must have been quiet, after waiting this long: sessions can write in it for hours on end,
+ * and it still has to be sent the same day. `atLeast` is the time between two looks. Null when it no longer counts.
+ */
+export function quietNeededBlock(waitedMs: number): { quiet: number; atLeast: number; until: number } | null {
+  if (waitedMs < 60 * MINUTE) return { quiet: 5 * MINUTE, atLeast: MINUTE, until: 60 * MINUTE - waitedMs }
+  if (waitedMs < 180 * MINUTE) return { quiet: MINUTE, atLeast: 2 * MINUTE, until: 180 * MINUTE - waitedMs }
+  return null
+}
+
 /** What git said of a push that did not go through, in a few words. */
 export function pushProblemBlock(said: string): string {
   if (/non-fast-forward|fetch first|\[rejected\]/i.test(said)) return 'Not pushed: the other side has newer commits. Pull them first.'
-  if (/could not resolve|unable to access|timed out|network is|connection (refused|reset|closed)/i.test(said)) return 'Not pushed: no connection'
   if (/no upstream|no configured push|does not appear to be a git repository/i.test(said)) return 'Not pushed: this branch is not linked to a remote'
-  if (/permission denied|authentication|could not read username|403/i.test(said)) return 'Not pushed: the sign-in was not accepted'
+  if (/permission denied|authentication|could not read username|error: 40[13]/i.test(said)) return 'Not pushed: the sign-in was not accepted'
+  if (isNoConnectionBlock(said)) return 'Not pushed: no connection. It tries again by itself.'
   return `Not pushed: ${(said.split('\n').find(line => /^(error|fatal|remote):/.test(line)) ?? said.split('\n')[0]).replace(/^(error|fatal|remote):\s*/, '').slice(0, 90)}`
 }
 
