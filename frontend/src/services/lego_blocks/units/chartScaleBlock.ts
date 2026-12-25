@@ -84,14 +84,32 @@ export const chartRoomBlock = ({ range }: ChartScaleBlock, each: number): number
 export const chartFineDecimalsBlock = (value: number, usual: number): number =>
   (value === 0 || Math.abs(value) >= 1 || !Number.isFinite(value) ? usual : Math.max(usual, Math.min(12, 1 - Math.floor(Math.log10(Math.abs(value))))))
 
-/** The ends of a line chart's own scale: about whole amounts with a little air, or, where all of it lies within less than 1, the round amounts around it. */
-export function chartLineEndsBlock([low, high]: readonly [number, number]): [number, number] {
+/** The step Recharts takes over a scale whose ends are given: whole up to 10, then to the half of its power of ten. */
+function lineStep(raw: number): number {
+  if (raw <= 1) return raw <= 0.5 ? 0.5 : 1
+  const half = raw < 10 ? 1 : 10 ** Math.floor(Math.log10(raw)) / 2
+  return Math.ceil(raw / half - 1e-9) * half
+}
+
+/**
+ * The ends of a line chart's own scale: about whole amounts with a little air, or, where all of it lies within less
+ * than 1, the round amounts around it. The ends lie a whole number of steps apart: Recharts counts up from the low
+ * one and writes the high one whatever is left, so 69 to 74 read 69, 71, 73, 74.
+ */
+export function chartLineEndsBlock([low, high]: readonly [number, number], count = 5): [number, number] {
   if (high > low && high - low < 1) {
     const step = chartStepBlock(high - low, 4)
     return [Number((Math.floor(low / step + 1e-6) * step).toPrecision(12)), Number((Math.ceil(high / step - 1e-6) * step).toPrecision(12))]
   }
   const air = (value: number) => Math.max(Math.abs(value) * 0.01, 0.5)
-  return [Math.floor(low - air(low)), Math.ceil(high + air(high))]
+  // Amounts that are never below zero do not get a scale that is.
+  const least = low >= 0 ? 0 : -Infinity
+  const ends = [Math.max(least, Math.floor(low - air(low))), Math.ceil(high + air(high))]
+  const span = ends[1] - ends[0]
+  const step = lineStep(span / Math.max(1, count - 1))
+  const over = Math.ceil(span / step - 1e-9) * step - span
+  const under = Math.min(Math.floor(over / 2), ends[0] - least)
+  return [ends[0] - under, ends[1] + over - under]
 }
 
 /** How many decimals it takes to tell these amounts apart. */
