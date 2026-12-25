@@ -4,6 +4,7 @@
 // See docs/contracts/DURABILITY.md.
 
 import { buildLineDiffOpsBlock } from '@/services/lego_blocks/units/lineDiffBlock'
+import { joinPropertyLinesBlock } from '@/services/lego_blocks/units/propertyLinesBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 
 /** The lines `from` to `to` (not with it) of the common text became `lines`. */
@@ -145,7 +146,7 @@ function joinLinesBlock(base: string[], theirs: string[], mine: string[]): strin
   }
 }
 
-/** A header or a drawing can be one of the two only. The one on screen, when both changed it. */
+/** A drawing can be one of the two only. The one on screen, when both changed it. */
 const oneBlock = <T,>(base: T, theirs: T, mine: T): T => (mine === base ? theirs : mine)
 
 /** Properties at the top; without any, the whole text is the body. */
@@ -153,12 +154,21 @@ function headerBlock(text: string): string {
   return /^---\r?\n(?:[^\n]*\n)*?---\r?(?:\n|$)/.exec(text)?.[0] ?? ''
 }
 
+/** Both changed the properties. Null when one of the three has none. */
+function bothHeadersBlock(...headers: [base: string, theirs: string, mine: string]): string | null {
+  if (headers.some(header => !header || header.includes('\r'))) return null
+  const [base, theirs, mine] = headers.map(header => header.replace(/^---\n/, '').replace(/\n?---\n?$/, ''))
+  const joined = joinPropertyLinesBlock(base, theirs, mine)
+  return joined === null ? null : `---\n${joined}\n---\n`
+}
+
 /** The time of the last save is the file's, not the page's. */
 const UPDATED = /^updated_at:.*$/m
 function headerJoinedBlock(base: string, theirs: string, mine: string): string {
   const time = UPDATED.exec(theirs)?.[0]
   const plain = (header: string) => header.replace(UPDATED, 'updated_at:')
-  const joined = plain(mine) === plain(base) ? theirs : oneBlock(plain(base), theirs, mine)
+  const joined = plain(mine) === plain(base) ? theirs
+    : plain(theirs) === plain(base) ? mine : bothHeadersBlock(base, theirs, mine) ?? mine
   return time ? joined.replace(UPDATED, () => time) : joined
 }
 

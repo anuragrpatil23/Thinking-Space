@@ -5,14 +5,10 @@
 import yaml from 'js-yaml'
 
 import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
+import { propertyLinesBlock } from '@/services/lego_blocks/units/propertyLinesBlock'
 import { parseNote, stringifyNote, type YAMLNote } from '@/services/lego_blocks/units/yamlNoteBlock'
 
 type Fields = Record<string, unknown>
-
-/** A property with the lines it takes, or lines between two of them (key null): a comment, an empty one. */
-interface Piece { key: string | null; lines: string[] }
-
-const KEY_LINE = /^(?:"((?:[^"\\]|\\.)*)"|'((?:[^']|'')*)'|([^\s#"'\-[\]{},&*!|>%@`?][^\n]*?|[-?][^\s][^\n]*?))[ \t]*:(?:[ \t]|$)/
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const dumped = (fields: Fields) => yaml.dump(fields, { lineWidth: -1, noRefs: true, sortKeys: false, quotingType: '"' }).trimEnd()
@@ -26,24 +22,6 @@ function readFields(text: string): Fields | null {
   }
 }
 
-function piecesOf(text: string): Piece[] {
-  const pieces: Piece[] = []
-  for (const line of text.split('\n')) {
-    const key = KEY_LINE.exec(line)
-    if (key) {
-      pieces.push({ key: key[1] ?? key[2]?.replace(/''/g, "'") ?? key[3], lines: [line] })
-    } else if (line.trim() === '' || line.startsWith('#') || pieces.length === 0) {
-      pieces.push({ key: null, lines: [line] })
-    } else {
-      // More of the property above, with the empty lines that stand inside it
-      let at = pieces.length - 1
-      while (at > 0 && pieces[at].key === null) at -= 1
-      pieces[at].lines.push(...pieces.splice(at + 1).flatMap(piece => piece.lines), line)
-    }
-  }
-  return pieces
-}
-
 /**
  * `text` (YAML, without its lines of dashes) with the properties that differ between `before` and
  * `after` written anew: in their own place, new ones at the end. Null when the text is written in a
@@ -52,7 +30,7 @@ function piecesOf(text: string): Piece[] {
 export function changedPropertiesTextBlock(text: string, before: Fields, after: Fields): string | null {
   const own = readFields(text)
   if (!own) return null
-  const pieces = piecesOf(text.replace(/\n+$/, ''))
+  const pieces = propertyLinesBlock(text.replace(/\n+$/, ''))
   const keys = pieces.flatMap(({ key }) => (key === null ? [] : [key]))
   if (keys.length !== Object.keys(own).length || keys.some(key => !(key in own))) return null
 

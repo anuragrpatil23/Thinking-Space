@@ -4,6 +4,12 @@ Locked technical decision #11. No ProseMirror/Notion block model, ever — markd
 
 Related: the locked decision on one markdown orchestrator: markdown file interaction uses one shared orchestrator/provider (`frontend/src/components/orchestrators/MarkdownViewerOrch.tsx`) for both view and edit; avoid page-specific editor overlays.
 
+## Changing a property of a note
+
+Never written from parsed YAML: that makes `2026-08-01` a moment, `1.10` 1.1, and drops comments. `rewriteNoteBlock` writes
+the lines of what changed and leaves the rest. When a page and something else both changed properties, each keeps its own
+(`joinEditsBlock`). Tests: `noteRewritten.test.ts`, `joinEdits.test.ts`.
+
 ## Decoration units
 
 - `markdownInlineImageExtensionBlock` — inline image widgets, dimension-cached.
