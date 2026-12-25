@@ -15,6 +15,7 @@ import { useExcalidrawDraftJournalBlock } from '@/components/lego_blocks/hooks/s
 import { useFilePlaceBlock } from '@/components/lego_blocks/hooks/shared/useFilePlaceBlock'
 import type { OpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
 import { useSaveByItselfBlock } from '@/components/lego_blocks/hooks/shared/useSaveByItselfBlock'
+import { useStateNowBlock } from '@/components/lego_blocks/hooks/shared/useStateNowBlock'
 import { yieldToNextFrame } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 import type { ExcalidrawSaveTriggerBlock } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
@@ -41,14 +42,14 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
   onSaved?: (result: { output_path: string; revision_path: string | null }) => void
 }) {
   const {
-    content, setContent, setDraft, baseMtime, setBaseMtime, setBaseCtime, baseHash, setBaseHash, setSizeBytes,
+    known, content, setContent, setDraft, baseMtime, setBaseMtime, setBaseCtime, setBaseHash, setSizeBytes,
     loading, error, saving, setSaving, setSaveError, conflict, setConflict, setLastSavedAt,
   } = file
   const place = useFilePlaceBlock(path)
   const sceneRef = useRef<ParsedExcalidrawScene | null>(null)
   const apiRef = useRef<ExcalidrawCanvasApiBlock | null>(null)
   const ignoreInitialChangeRef = useRef(true)
-  const [hasChanges, setHasChanges] = useState(false)
+  const [hasChanges, setHasChanges, hasChangesNow] = useStateNowBlock(false)
   /** Set when the shrink guard refuses an auto-save. Auto-save must not simply
    *  retry on its timer — the scene has not changed, so it would fail again
    *  every 2 seconds forever, burning a wakeup each time (ENERGY contract) and
@@ -89,7 +90,7 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
     // Trailing debounce inside — a stroke in progress keeps resetting it, so
     // this never runs mid-stroke.
     journal.noteSceneChanged()
-  }, [journal, isIosSurface])
+  }, [journal, isIosSurface, setHasChanges])
 
   const recovery = useAnnotationRecoveryBlock({
     path, isExcalidrawDoc, apiRef,
@@ -113,7 +114,9 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
   }, [noteCanvasApi])
 
   const save = async (trigger: ExcalidrawSaveTriggerBlock = 'explicit') => {
-    if (baseMtime === null || !isEditing || !hasChanges) return
+    // As they are now: a stroke, or a save that has just ended, may not be drawn yet
+    const { content, baseMtime, baseHash } = known()
+    if (baseMtime === null || !isEditing || !hasChangesNow.current) return
 
     let didSave = false
     setSaving(true)
@@ -213,7 +216,7 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
 
   /** Saves what is drawn and not in the file. False: some of it still is not. */
   const saveNow = async (): Promise<boolean> => {
-    if (!hasChanges) return true
+    if (!hasChangesNow.current) return true
     saveOkRef.current = false
     await saveRef.current('explicit')
     return saveOkRef.current
@@ -227,6 +230,8 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
 
   return {
     hasChanges,
+    /** Of this very moment, also before the page is drawn. */
+    hasChangesNow,
     /** The offer to put back strokes of a session that ended before its save, or null. */
     recovery,
     handleSceneChange,

@@ -56,7 +56,7 @@ export function useDocumentEditingBlock({ path, kind, active, initialMode, isIos
 
   useDocumentLoadBlock({
     path, initialMode, setMode, isEditing, isExcalidrawDoc, file,
-    hasChanges: () => isEditing && (isExcalidrawDoc ? drawing.hasChanges : file.known().hasTyped),
+    hasChanges: () => isEditing && (isExcalidrawDoc ? drawing.hasChangesNow.current : file.known().hasTyped),
     onLoad: () => {
       setNavigationError(null)
       setExcalidrawImmersive(false)
