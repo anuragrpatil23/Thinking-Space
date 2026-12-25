@@ -4,14 +4,16 @@
 import { useState } from 'react'
 
 import type { NoteDestinationBlock } from '@/components/lego_blocks/hooks/shared/useNoteDestinationBlock'
+import type { NoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
 import type { NoteNoticesBlock } from '@/components/lego_blocks/hooks/shared/useNoteNoticesBlock'
 import type { NoteSavingBlock } from '@/components/lego_blocks/hooks/shared/useNoteSavingBlock'
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
 import { THOUGHTS_FOLDER_BLOCK, bufferHasUnsavedTextBlock, todayFilenameBlock, todaysNotePathBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 
-export function useNoteStartBlock({ text, saving, destination, targetPath, notices, setFilename, clearTags }: {
+export function useNoteStartBlock({ text, file, saving, destination, targetPath, notices, setFilename, clearTags }: {
   text: NoteTextBlock
+  file: NoteFileBlock
   saving: NoteSavingBlock
   destination: NoteDestinationBlock
   targetPath: string | null
@@ -57,6 +59,7 @@ export function useNoteStartBlock({ text, saving, destination, targetPath, notic
       // Cleared before the path changes: text on screen is carried along to another file.
       text.putContent('')
       text.savedRef.current = ''
+      file.letGo()
       clearTags()
       go()
       setFilename(free)

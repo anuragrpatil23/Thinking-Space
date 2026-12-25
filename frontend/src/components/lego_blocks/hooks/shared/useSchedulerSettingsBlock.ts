@@ -1,6 +1,6 @@
 import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { useEffect, useMemo, useState } from 'react'
-import { useSettingsAutoSaveBlock } from '@/components/lego_blocks/hooks/shared/useSettingsAutoSaveBlock'
+import { useSettingsAutoSaveBlock, useSettingsDraftBlock } from '@/components/lego_blocks/hooks/shared/useSettingsAutoSaveBlock'
 import { getNextScheduledTaskRunAtOrch, SCHEDULED_TASK_ACTION_OPTIONS_BLOCK, SchedulerSettingsBlock, ScheduledTaskBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 
 function sanitizeTimeInputBlock(value: string): string | null {
@@ -19,8 +19,7 @@ export function useSchedulerSettingsBlock({
   onSchedulerSettingsChange: (nextSettings: SchedulerSettingsBlock) => Promise<void> | void
   schedulerSettings: SchedulerSettingsBlock
 }) {
-  const [schedulerSettingsDraft, setSchedulerSettingsDraft] = useState<SchedulerSettingsBlock>(() => schedulerSettings)
-  const [schedulerDirty, setSchedulerDirty] = useState(false)
+  const { draft: schedulerSettingsDraft, dirty: schedulerDirty, edit, wasSaved, follow } = useSettingsDraftBlock(schedulerSettings)
   const [schedulerNewTimeByTaskId, setSchedulerNewTimeByTaskId] = useState<Record<string, string>>({})
   const schedulerActionOptionById = useMemo(
     () => new Map(SCHEDULED_TASK_ACTION_OPTIONS_BLOCK.map((option) => [option.id, option])),
@@ -29,24 +28,20 @@ export function useSchedulerSettingsBlock({
   const schedulerNextRunByTaskId = useMemo(() => Object.fromEntries(
     schedulerSettingsDraft.tasks.map((task) => [task.id, getNextScheduledTaskRunAtOrch(task)]),
   ), [schedulerSettingsDraft])
-  useEffect(() => {
-    setSchedulerSettingsDraft(schedulerSettings)
-    setSchedulerDirty(false)
-  }, [schedulerSettings])
+  useEffect(() => { follow(schedulerSettings) }, [follow, schedulerSettings])
   const onUpdateScheduledTask = (taskId: string, patch: Partial<ScheduledTaskBlock>) => {
-    setSchedulerSettingsDraft((prev) => ({
+    edit((prev) => ({
       ...prev,
       tasks: prev.tasks.map((task) => (
         task.id === taskId ? { ...task, ...patch } : task
       )),
     }))
-    setSchedulerDirty(true)
   }
 
   const onAddScheduledTime = (taskId: string, time: string) => {
     const sanitized = sanitizeTimeInputBlock(time)
     if (!sanitized) return
-    setSchedulerSettingsDraft(prev => ({
+    edit(prev => ({
       ...prev,
       tasks: prev.tasks.map(t => {
         if (t.id !== taskId) return t
@@ -54,11 +49,10 @@ export function useSchedulerSettingsBlock({
         return { ...t, timesOfDay: [...t.timesOfDay, sanitized].sort() }
       }),
     }))
-    setSchedulerDirty(true)
   }
 
   const onRemoveScheduledTime = (taskId: string, time: string) => {
-    setSchedulerSettingsDraft(prev => ({
+    edit(prev => ({
       ...prev,
       tasks: prev.tasks.map(t => {
         if (t.id !== taskId) return t
@@ -66,13 +60,12 @@ export function useSchedulerSettingsBlock({
         return { ...t, timesOfDay: next.length > 0 ? next : t.timesOfDay }
       }),
     }))
-    setSchedulerDirty(true)
   }
 
   const onSaveSchedulerSettings = async () => {
     try {
       await onSchedulerSettingsChange(schedulerSettingsDraft)
-      setSchedulerDirty(false)
+      wasSaved(schedulerSettingsDraft)
     } catch (err) {
       showTabErrorNoticeBlock('Could not save scheduler settings', err)
       throw err
@@ -83,7 +76,7 @@ export function useSchedulerSettingsBlock({
     draft: schedulerSettingsDraft,
     dirty: schedulerDirty,
     save: onSaveSchedulerSettings,
-    restore: (settings) => { setSchedulerSettingsDraft(settings); setSchedulerDirty(true) },
+    restore: settings => edit(() => settings),
     saved: schedulerSettings,
     what: 'Sync times',
     delayMs: 300,

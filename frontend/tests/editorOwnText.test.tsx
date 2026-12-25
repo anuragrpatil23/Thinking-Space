@@ -15,6 +15,7 @@ import { useOpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenF
 import { useNoteComposerOrch } from '@/components/orchestrators/useNoteComposerOrch'
 import MarkdownRichEditorBlock from '@/components/lego_blocks/integrations/MarkdownRichEditorBlock'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
+import { tellFileSavedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
 const { default: MarkdownDocumentBlock } = await import('@/components/lego_blocks/integrations/MarkdownDocumentBlock')
@@ -133,6 +134,22 @@ describe('typing in an open note', () => {
     await wait(1700)
     type(' more')
     await waitFor(() => expect(vault.files.get(PATH)).toMatch(/first words more$/), { timeout: 5000 })
+    expect(screen.queryByText(/changed on disk/)).toBeNull()
+  })
+
+  it('takes in another version of the file, and saves what is typed onto it before the page is drawn', async () => {
+    const { vault } = await open('first')
+    await wait(400)
+    await act(async () => {
+      await vault.fs.write(PATH, vault.files.get(PATH)!.replace('first', 'theirs'))
+      tellFileSavedBlock(PATH)
+      await new Promise(done => setTimeout(done, 700))
+      window.dispatchEvent(new Event('pagehide'))
+      await new Promise(done => setTimeout(done, 300))
+    })
+    expect(screen.queryByText(/changed on disk/)).toBeNull()
+    type(' mine')
+    await waitFor(() => expect(vault.files.get(PATH)).toMatch(/theirs mine$/), { timeout: 5000 })
     expect(screen.queryByText(/changed on disk/)).toBeNull()
   })
 
