@@ -9,6 +9,7 @@ import { startTickHapticsBlock } from './services/lego_blocks/units/hapticBlock'
 import { startAppZoomBlock } from './services/lego_blocks/units/appZoomBlock'
 import { startPinchMagnifyBlock } from './services/lego_blocks/units/pinchMagnifyBlock'
 import { startHoverNamesBlock } from './components/lego_blocks/units/hoverNamesBlock'
+import { startNativeCaretBlock } from './components/lego_blocks/units/nativeCaretStartBlock'
 import { installReadingTraceConsoleBlock } from './services/lego_blocks/units/readingTraceBlock'
 import { drainReadingJournalOrch } from './services/orchestrators/readingJournalDrainOrch'
 import { drainReadingMarkJournalOrch } from '@/services/orchestrators/readingMarksOrch'
@@ -18,6 +19,7 @@ startAppZoomBlock()
 installConsoleNoiseFilterBlock()
 installKeyboardNavBlock()
 startHoverNamesBlock()
+startNativeCaretBlock()
 startTickHapticsBlock()
 enforceIPhoneViewportNoZoomBlock()
 startPinchMagnifyBlock()
