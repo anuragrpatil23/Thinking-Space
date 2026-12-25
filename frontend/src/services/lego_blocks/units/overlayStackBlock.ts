@@ -6,9 +6,12 @@
 //   dialog, whose own scrim decides.
 // - Tab goes round inside the top one, and comes into it from what opened it.
 // - What opens later is drawn above what it was opened from, whatever its usual layer.
+// - A screen reader does not hear the page behind a sheet or a dialog (pageBehindBlock).
 //
 // Each piece used to listen for itself on `window`. Listeners run oldest first, so Escape in a
 // menu reached the sheet beneath it too, and a menu's fixed layer put it behind the sheet.
+
+import { hidePageBehindBlock } from '@/services/lego_blocks/units/pageBehindBlock'
 
 export interface OverlayEntryBlock {
   /** Everything that counts as inside it. */
@@ -42,6 +45,18 @@ export function isCoveredByOverlayBlock(element: Element): boolean {
   })
 }
 
+/** The top sheet or dialog and the menus over it; nothing while none is open. */
+function inFront(): Element[] {
+  const from = stack.map(entry => entry.modal).lastIndexOf(true)
+  const scopes = from < 0 ? [] : stack.slice(from).map(entry => entry.scope())
+  return scopes[0] ? scopes.filter(scope => scope !== null) : []
+}
+
+function changed() {
+  hidePageBehindBlock(inFront())
+  listeners.forEach(listener => listener())
+}
+
 const STOPS = 'a[href], button, input, select, textarea, iframe, summary, [contenteditable="true"], [tabindex]'
 
 /** The layer for something opening now: its own, or just above what is open. */
@@ -60,12 +75,12 @@ export function openOverlayBlock(entry: OverlayEntryBlock): () => void {
   // By layer: of a sheet and a dialog drawn in one go, the dialog registers first but is on top
   const above = stack.findIndex((other) => other.layer > entry.layer)
   stack.splice(above < 0 ? stack.length : above, 0, entry)
-  listeners.forEach(listener => listener())
+  changed()
   return () => {
     const at = stack.indexOf(entry)
     if (at < 0) return
     stack.splice(at, 1)
-    listeners.forEach(listener => listener())
+    changed()
   }
 }
 
@@ -122,6 +137,8 @@ if (typeof document !== 'undefined') {
   window.addEventListener('pointerdown', (event) => pressed(event.target), { capture: true, passive: true })
   // A press inside an embedded page is not ours to hear, but it takes the focus
   window.addEventListener('blur', () => { if (document.activeElement instanceof HTMLIFrameElement) pressed(document.activeElement) })
+  // What holds the focus cannot be hidden, so it is looked at again as the focus moves
+  document.addEventListener('focusin', () => { const open = inFront(); if (open.length > 0) hidePageBehindBlock(open) })
   // On `document`: after the thing focused has had the key, before the page's own `window` shortcuts
   const onKey = (event: KeyboardEvent) => {
     const top = stack[stack.length - 1]
