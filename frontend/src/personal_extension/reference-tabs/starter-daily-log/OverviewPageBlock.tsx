@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Plus, Target } from 'lucide-react'
 import {
-  ChartBlock, DataStateBlock, DateFieldBlock, EmptyStateBlock, FieldRowBlock, FormActionsBlock, FormBlock,
+  DataStateBlock, DateFieldBlock, EmptyStateBlock, FieldRowBlock, FormActionsBlock, FormBlock,
   NumberFieldBlock, ProgressBarBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock, TextFieldBlock,
   WorkspacePanelBlock, WorkspaceSegmentedBlock, formatTabDayBlock, formatTabDayInSentenceBlock, formatTabNumberBlock,
-  shiftTabDayBlock, showTabNoticeBlock, toTabDayBlock,
+  shiftTabDayBlock, showTabNoticeBlock, toTabDayBlock, ScienceChartBlock,
 } from '@/kit/UIKit'
 import type { UseTabLogBlock } from '@/kit/DataKit'
 import type { WeightEntry, weightLog } from './weightLogBlock'
@@ -131,14 +131,11 @@ export default function OverviewPageBlock({
           // A choice between three things always in view is a segmented control, not a dropdown.
           trailing={<WorkspaceSegmentedBlock ariaLabel="Range" value={range} onChange={onRangeChange} options={RANGES} />}
         >
-          <ChartBlock
-            kind="line"
-            data={inRange.map(entry => ({ day: entry.day, kg: entry.kg }))}
-            xKey="day"
-            series={[{ key: 'kg', label: 'Weight' }]}
-            formatX={value => formatTabDayBlock(String(value))}
-            formatValue={value => formatTabNumberBlock(value, 1)}
-            height={260}
+          <ScienceChartBlock
+            kind="time"
+            tall={280}
+            y={{ name: 'Weight', unit: 'kg', format: value => formatTabNumberBlock(value, 1) }}
+            lines={[{ key: 'kg', name: 'Weight', points: inRange.map(entry => ({ at: Date.parse(entry.day), value: entry.kg })) }]}
           />
         </TabSectionBlock>
       </DataStateBlock>

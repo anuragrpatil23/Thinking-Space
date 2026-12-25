@@ -23,6 +23,13 @@ describe('names beside a chart', () => {
 })
 
 describe('where the bars stand', () => {
+  it('write every amount of bars beside each other or none, and leave a loss room for its own', () => {
+    const beds = [row('North', [12, -4]), row('South', [7, 30])]
+    const side = plan(beds, { layout: 'side' })
+    expect(side.hasTotals).toBe(true)
+    expect(side.domain[0]).toBeLessThan(-4)
+    expect(plan(beds, { layout: 'side', say: value => `${value} buckets of water` }).hasTotals).toBe(false)
+  })
   it('stand while every name fits under its bar, and lie as soon as one does not; time always stands', () => {
     expect(plan([row('North', [4]), row('South', [2])]).isLying).toBe(false)
     const long = Array.from({ length: 9 }, (_, at) => row(`A bed with a long name ${at}`, [at + 1]))
@@ -48,7 +55,10 @@ describe('where the bars stand', () => {
   })
 
   it('is not pressed flat by what all the others make together, nor by amounts below zero', () => {
-    expect(plan([row('a', [5]), row('b', [-2]), row('9 others', [900], { isRest: true })]).domain).toEqual([-2, 5])
+    // A little under the lowest, where its own words stand
+    expect(plan([row('a', [5]), row('b', [-2]), row('9 others', [900], { isRest: true })]).domain[0]).toBeLessThan(-2)
+    expect(plan([row('a', [5]), row('b', [-2]), row('9 others', [900], { isRest: true })]).domain[0]).toBeGreaterThan(-3)
+    expect(plan([row('a', [5]), row('b', [-2]), row('9 others', [900], { isRest: true })]).domain[1]).toBe(5)
   })
 })
 

@@ -28,12 +28,12 @@ export function ScienceChoiceBlock({ on, menu = false, onClick, children }: { on
   )
 }
 
-/** The two that turn a chart into rows and back, as over the shared table. */
+/** The two that turn a chart into rows and back, in the order they have over the shared table. */
 function PictureOrRowsBlock({ isRows, rows, onTurn }: { isRows: boolean; rows: string; onTurn: (isRows: boolean) => void }) {
   return (
     <>
-      <IconButtonBlock icon={ChartNoAxesColumn} label="Chart" aria-pressed={!isRows} onClick={() => onTurn(false)} className={ROUND} />
       <IconButtonBlock icon={Rows3} label={rows} aria-pressed={isRows} onClick={() => onTurn(true)} className={ROUND} />
+      <IconButtonBlock icon={ChartNoAxesColumn} label="Chart" aria-pressed={!isRows} onClick={() => onTurn(false)} className={ROUND} />
     </>
   )
 }
