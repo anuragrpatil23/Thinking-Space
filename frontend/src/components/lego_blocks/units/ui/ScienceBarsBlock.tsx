@@ -138,7 +138,7 @@ const Still = memo(function Still({ look, scales, width, isTime }: { look: Look;
           x={isLying ? 0 : Math.min(at, width - chartWordsWidthBlock(row.more ? `${name} ${row.more}` : name, 12.5) / 2)}
           y={isLying ? (isOver ? at - (plan.thick * plan.lanes) / 2 - 6 : at + 4.2) : bottom + (isTime ? 31 : 21)}
           textAnchor={isLying ? undefined : 'middle'}
-          style={{ fontSize: 12.5, fill: row.isRest ? 'var(--science-quiet)' : 'var(--science-ink)' }}
+          style={{ fontSize: 12.5, fill: row.isRest ? 'var(--science-quiet)' : isTime ? 'var(--science-number)' : 'var(--science-ink)' }}
         >
           {name}{row.more && <tspan dx={6} style={{ fill: 'var(--science-quiet)' }}>{row.more}</tspan>}
           {isShort && <title>{row.name}</title>}
