@@ -45,6 +45,7 @@ function msToLocalTime(ms: number): string {
   const d = new Date(ms)
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
+const wholeNumber = (typed: string): number => Math.max(0, parseInt(typed, 10) || 0)
 /** The date on which a time of day `dayIso` comes. A day runs from waking up to waking up: what is logged for it at
  *  half past midnight was after midnight, and on the day's own date it would count for the day before. */
 function dateInDay(dayIso: string, time: string): string {
@@ -141,11 +142,7 @@ export default function ManualSessionEditModalBlock({
     const ms = Date.parse(`${date}T${startTime}`)
     return Number.isFinite(ms) ? ms : null
   }, [date, startTime])
-  const durationMs = useMemo(() => {
-    const h = Math.max(0, parseInt(hours || '0', 10) || 0)
-    const m = Math.max(0, parseInt(minutes || '0', 10) || 0)
-    return (h * 60 + m) * 60_000
-  }, [hours, minutes])
+  const durationMs = (wholeNumber(hours) * 60 + wholeNumber(minutes)) * 60_000
 
   const isValid = !!project.trim() && startMs != null && durationMs >= 60_000
 
