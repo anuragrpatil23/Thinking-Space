@@ -6,6 +6,10 @@
 // other: read them, read one brief attached to one, comment, open one inside another, move one inside another,
 // close one, take a label off. See docs/contracts/SECURITY.md.
 //
+// Main runs it on the Mac (githubThreadsIpcBlock.ts). On the iPhone and iPad
+// the page does, with fewer of the six (src/services/lego_blocks/integrations/
+// githubThreadsPageBlock.ts), so nothing here may need Node or Electron.
+//
 // Reading: what was read last is kept here and, encrypted, on this computer, so
 // a page has something to show at once (`known`). `look` then asks only what is
 // new. GitHub's `updatedAt` says when a post or a title changed but not when an
@@ -21,8 +25,6 @@
 // must be private: a repository of that name can be public, and these are
 // conversations. The caller passes numbers and words,
 // each checked; never an address, a header or a token.
-
-import { createHash } from 'crypto';
 
 const API = 'https://api.github.com';
 const REPO = 'threads';
@@ -62,6 +64,8 @@ export interface GithubThreadsStateBlock { revision: number; issues: GithubThrea
 /** What was read last, as it is kept on this computer. `account` stands for the token it was read with, without holding it. */
 export interface GithubThreadsCopyBlock { account: string; since: string; issues: GithubThreadIssueBlock[] }
 export interface GithubThreadsCopyStoreBlock {
+  /** Stands for some words without holding them; what it gives is written beside the copy. */
+  hash: (text: string) => string;
   read: () => Promise<GithubThreadsCopyBlock | null>;
   write: (copy: GithubThreadsCopyBlock) => Promise<void>;
   drop: () => Promise<void>;
@@ -139,7 +143,7 @@ const isTooMany = (response: Response): boolean =>
 export function createGithubThreadsBlock(deps: {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
   token: () => Promise<string | null>;
-  copy: GithubThreadsCopyStoreBlock;
+  copy?: GithubThreadsCopyStoreBlock; // left out where nothing is kept between starts
   /** The repository chosen in Settings; null for the token's own `threads`. */
   repo?: () => ChosenRepo;
 }) {
@@ -159,7 +163,7 @@ export function createGithubThreadsBlock(deps: {
   let looking: Promise<unknown> = Promise.resolve();
 
   /** Stands for the token and the repository, so that what was read with another of either is never shown. */
-  const accountOf = (token: string) => createHash('sha256').update(chosen() ? `${token} ${called()}` : token).digest('hex');
+  const accountOf = (copy: GithubThreadsCopyStoreBlock, token: string) => copy.hash(chosen() ? `${token} ${called()}` : token);
 
   function keep(next: NonNullable<typeof known>): void {
     const isNew = !known || known.token !== next.token || !isSame(known.issues, next.issues);
@@ -167,7 +171,7 @@ export function createGithubThreadsBlock(deps: {
     known = next;
     if (isNew) revision += 1;
     // A copy that could not be written is only a slower start next time.
-    if (isNew || isLater) void deps.copy.write({ account: accountOf(next.token), since: next.since, issues: next.issues }).catch(() => undefined);
+    if (deps.copy && (isNew || isLater)) void deps.copy.write({ account: accountOf(deps.copy, next.token), since: next.since, issues: next.issues }).catch(() => undefined);
   }
 
   async function forget(): Promise<void> {
@@ -175,16 +179,16 @@ export function createGithubThreadsBlock(deps: {
     known = null;
     owner = null;
     writes += 1;
-    await deps.copy.drop().catch(() => undefined);
+    await deps.copy?.drop().catch(() => undefined);
   }
 
   /** Take up the copy kept on this computer, if it was read with this token; any other is dropped. */
   async function recall(token: string): Promise<void> {
     if (known?.token === token) return;
     const before = writes;
-    const copy = await deps.copy.read().catch(() => null);
+    const copy = await deps.copy?.read().catch(() => null) ?? null;
     if (before !== writes || known?.token === token) return;
-    if (known || (copy && copy.account !== accountOf(token))) { await forget(); return; }
+    if (known || (deps.copy && copy && copy.account !== accountOf(deps.copy, token))) { await forget(); return; }
     if (copy) { known = { token, since: copy.since, issues: copy.issues }; revision += 1; }
   }
 

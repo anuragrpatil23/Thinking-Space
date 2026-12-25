@@ -41,7 +41,7 @@ const USED_IN_A_PRIVATE_TAB = new Set(`
   RecordPanelTextBlock SessionTimelineBlock TabbedCardBlock TableBarBlock
   centreOnBoardBlock chartStepBlock changeTabVaultTextOrch defineTabReadCacheBlock findTabVaultFileOrch
   putTopicInSectionOrch readSoFarSectionsOrch SCIENCE_CHOICE_UNDER_CLASS_BLOCK sittingAtBlock useLeftSessionTabsBlock useNamedSessionsBlock useOpenSessionsBlock useOpenTabBlock
-  usePlanWeekBlock useReadVaultFileBlock useSessionStateBlock useSessionsUnderBlock useWeekShareUsedBlock
+  usePlanWeekBlock useReadVaultFileBlock useKeptTextBlock useSessionStateBlock useSessionsUnderBlock useWeekShareUsedBlock
 `.trim().split(/\s+/))
 
 const valuesOf = (kit: string) => [...kit.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').matchAll(/export\s*\{([^}]*)\}/g)]

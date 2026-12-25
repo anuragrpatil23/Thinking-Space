@@ -79,11 +79,12 @@ For what the person already keeps: their notes, a CSV another program writes, a 
 
 ## Kept for a while
 
-None of these is the person's data. They differ in how long they keep.
+None of these is the person's data.
 
 | Piece | What it does |
 |---|---|
-| `useSessionStateBlock` | Like `useState`, but survives leaving the tab and coming back during this visit. For a draft or what is folded; where the tab is goes in `useTabPlaceBlock`. Not for the person's data. |
+| `useKeptTextBlock` | `useState` for words not sent yet: `useKeptTextBlock('garden:reply:12')`. On this device, also after iOS ends the app. |
+| `useSessionStateBlock` | Like `useState`, but survives leaving the tab during this visit. For what is folded. |
 | `useTabChoiceBlock` | How the person likes to look at something, kept on this device: `const [view, setView] = useTabChoiceBlock('garden:view', 'table', ['table', 'board'])`. Like `useState`, for a word, a number or yes/no; with the list, anything else found under the key reads as the first value. Begin the key with the tab's id. One that should follow the person is a setting; anything they would miss is a record. |
 | `defineTabReadCacheBlock` | A read kept for a while, outside a component: `const fills = defineTabReadCacheBlock<Fill[]>({ tab, name: 'fills', maxAgeMs: 60_000 })` at the top of a file, then `fills.get(path, () => readFills(path))`. Asks made meanwhile share one read; a failed one is not kept; `atMost: 4` for large answers; `keepWhen` refuses an answer (a file not there yet); `forget(key)` after writing what it reads, `clear()` after a sync. `keep: 'device'` (with `maxAgeMs`, and `version` to raise when the shape changes) also keeps it between visits, for slow downloads that change seldom. Options: a `TabReadCacheOptionsBlock`; the result: a `TabReadCacheBlock`. |
 | `useTabCachedBlock` | Something slow worked out from the tab's data, kept on this device: `const { status, value } = useTabCachedBlock({ tab, name: 'totals', version: 1, inputs: status === 'ready' ? records : undefined, compute: totalsOf })`. Worked out again only when `inputs` or `version` change; raise `version` whenever `compute` changes what it gives back. `inputs` is everything the answer depends on, and `compute` gives back plain data. The options are a `TabCachedOptionsBlock`; `status` is `waiting`, `working`, `ready` or `error` (a `TabCachedStatusBlock`; the result is a `TabCachedBlock`). Only for what is slow: a quick sum is worked out when shown. |

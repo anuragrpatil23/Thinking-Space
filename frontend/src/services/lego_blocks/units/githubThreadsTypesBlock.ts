@@ -1,6 +1,6 @@
 import type { ThreadsSettingsApiBlock } from './threadsSettingsBlock'
 
-// What the desktop app answers about the person's own threads repository.
+// What the app answers about the person's own threads repository.
 // The same shapes as electron/src/lego_blocks/githubThreadsBlock.ts, which makes
 // the requests: change both together.
 
@@ -19,7 +19,7 @@ export interface GithubThreadIssueBlock {
 }
 
 /** No token saved, the token cannot see the repository or may only read it, the repository is public, or this
- *  is not the desktop app (which alone reaches GitHub for a tab; a page shows that calmly, not as a failure). */
+ *  is a browser (only the desktop, iPhone and iPad apps reach GitHub for a tab; a page shows that calmly, not as a failure). */
 export type GithubThreadsProblemBlock = 'no-token' | 'no-access' | 'read-only' | 'public' | 'not-desktop' | 'failed'
 /** The issues, and which state of them it is; `issues` is null when the caller has that state already. */
 export interface GithubThreadsStateBlock { revision: number; issues: GithubThreadIssueBlock[] | null }
