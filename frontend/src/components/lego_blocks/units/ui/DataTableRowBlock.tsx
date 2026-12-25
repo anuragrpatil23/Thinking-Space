@@ -124,7 +124,8 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
         onClick={onCell ? (event) => { event.stopPropagation(); onCell() } : opens ? event => pressTableRowBlock(event, onOpen!) : undefined}
         className={cn(
           pad,
-          column.align === 'right' && 'text-right tabular-nums',
+          // A figure stays on one line: a minus over its amount reads as two things.
+          column.align === 'right' && ['text-right tabular-nums', isPlain && 'whitespace-nowrap'],
           blank && 'text-muted-foreground/60',
           onCell && 'transition-colors hover:bg-muted/50',
           isName && 'ltm-table-name',

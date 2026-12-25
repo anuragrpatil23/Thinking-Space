@@ -17,6 +17,8 @@ export function createTableCellsCopyBlock({ box, store, latest }: TableCellsPart
       const values = latest.current.valuesAt(line, left, right)
       if (values) rows.push(values)
     }
+    // Set in under what? Alone, a name is only itself.
+    if (top === bottom && typeof rows[rows.length - 1]?.[0] === 'string') rows[rows.length - 1][0] = String(rows[rows.length - 1][0]).trimStart()
     return rows
   }
   const sizeOf = () => {

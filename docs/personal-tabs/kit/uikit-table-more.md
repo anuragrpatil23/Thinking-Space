@@ -38,7 +38,7 @@ The rest is off until asked for.
 | keep the left columns in view | `pinFirstColumn`, or `pinColumns={3}`: as many as leave half the width |
 | keep the headings in view | nothing: they stay while the page scrolls. `maxHeight` for a table that scrolls by itself |
 | show thousands of rows (a whole history of transactions) | nothing: past 150 lines only those on screen are drawn, and past 12 columns of a set px `width` only the columns on screen too. Numbers with `align: 'right'` line up in tabular figures. |
-| set how wide it is | `tableWidth="max(100%, 1100px)"`, or `naturalWidth` (each column as wide as its words) |
+| set how wide it is | `tableWidth="max(100%, 1100px)"`, or `naturalWidth` (as wide as its words, for cells that do not wrap: `tableWidth` cuts them) |
 | say something about a whole row | `rowTone` (a `DataTableRowToneBlock`: `info`, `good`, `warn`, `quiet`), `rowNote` (a line under it, as wide as is seen of the table; nothing where it draws nothing; told as its second word whether the row is unfolded), `rowTitle`, `rowClassName` |
 | say more about a cell | on the column: `tip` (a hover card), `cellTitle`, `headerTitle`, `className` (a string, or worked out from the row) |
 | change what a cell does | on the column: `onCellClick`, `span` (runs across the next ones), `blank` (in place of "—"), `sortFirst: 'desc'` |
@@ -91,7 +91,7 @@ A bed and its plants, a company and its positions, an experiment and its parts. 
 - `childrenOf(row, isOpen)` gives what is under a row; return some even when it is shut for rows that always show. `rowStartsOpen` says how it starts.
 - A click on a row that folds folds it. Where such a row also opens something, `foldsBy={() => 'arrow'}`: its arrow folds it, a click opens it.
 - A sort orders the top rows, and what is under each within it. Give `sortable={false}` where the order means something (stages, steps).
-- A copy sets a row in by four spaces for each step down. On the iPhone a card is set in under its parent's.
+- A copy of rows sets each in by four spaces for each step down. On the iPhone a card is set in under its parent's.
 - `rowActions` returns `[]` for rows that have none.
 
 **Rows under rows are all looked at.** Find, the filters and the chart take every row at any depth, folded or not. What matches is shown unfolded; the rows that only lead to it stay in sight, quiet, and are not counted; a row that matches keeps what is under it. Folded groups open while something is searched for, and are as before after it. Where a row's figures are the total of what is under it, say so with `isTotalRow={row => …}`: they are drawn and copied, but left out of the sum in the bar and of the chart, which says how many it left out. Nothing is then added up twice. Such a row is not in the number of rows either, unless it is a thing of its own as well (`countsTotalRows`). Where what is under a row is only a part of it (the steps of an experiment), `countsTopRows` counts the top rows alone: "4 experiments".
