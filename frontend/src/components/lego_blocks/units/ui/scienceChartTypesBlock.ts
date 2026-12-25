@@ -253,6 +253,8 @@ export interface ScienceBarsBlock extends Common {
   marks?: { color: ChartColorBlock; words: string; more?: string }
   /** How high upright bars may be. */
   tall?: number
+  /** One of several small charts in a row (`tall` some 90): round amounts only, no ruler, and what is measured is said by the page, once for all. Not for bars that lie. */
+  isSmall?: boolean
   /** `false` where the page has its own list of the colours. */
   legend?: boolean
   /** The series that is pointed at elsewhere: the others step back. */

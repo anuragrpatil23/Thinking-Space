@@ -63,6 +63,7 @@
 - **Not in yet** (`isExpected`): hatched. **Held against an amount**: `mark` on a row (`value`, `words`), a short upright line, and `marks` says once over the first what they are.
 - **Bars that stand, over days**: `picked` is the key of the row picked on the page (a soft band), `guides` are upright lines through a row (a day of rest), `spans` put rows together (a week: `from`, `to`, `label`, every other one `isShaded`). A series with `isHatched` is striped: the part of the one below it that is of another kind.
 - **In your words**: `said` in place of the amount ("≥ 40"), `note` quietly at the far end of a bar that lies. `isLying` lays them down also where they could stand.
+- **Several small ones in a row** (`isSmall`, with `tall` some 90): round amounts only, no ruler and no axis name; the page says once what is counted. With `legend={false}` where the page names the colours itself.
 
 ## Over days
 

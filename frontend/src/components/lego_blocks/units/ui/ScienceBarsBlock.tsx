@@ -90,7 +90,7 @@ function roundsOf({ isLying, panels }: ScienceBarsPlanBlock, scale: ChartScaleBl
 interface Answer { panel: number; at: number; words: string; color?: string; /** Where the thin line to the axis begins. */ from: number }
 
 /** The axis of every panel; the one that is read makes room for its answer. */
-function Axes({ plan, scales, axis, width, bottom, answer }: { plan: ScienceBarsPlanBlock; scales: readonly ChartScaleBlock[]; axis: Props['measure']; width: number; bottom: number; answer: Answer | null }) {
+function Axes({ plan, scales, axis, width, bottom, answer, isSmall }: { isSmall: boolean; plan: ScienceBarsPlanBlock; scales: readonly ChartScaleBlock[]; axis: Props['measure']; width: number; bottom: number; answer: Answer | null }) {
   const { isLying, isOver, left, top, panels } = plan
   return panels.map((_, at) => {
     const scale = scales[at]
@@ -101,7 +101,7 @@ function Axes({ plan, scales, axis, width, bottom, answer }: { plan: ScienceBars
     const own = isNamed ? axis : { ...axis, name: '', unit: undefined }
     return isLying
       ? <ScienceAxisXBlock key={at} {...rest} axis={own} hasLines={!isOver} readRoom={answer ? sciencePillWidthBlock(answer.words) / 2 + 4 : undefined} />
-      : <ScienceAxisYBlock key={at} {...rest} axis={own} nameAt={12} />
+      : <ScienceAxisYBlock key={at} {...rest} axis={own} nameAt={isSmall ? null : 12} hasRuler={!isSmall} />
   })
 }
 
@@ -175,13 +175,13 @@ function answerOf({ placed: { row, at }, on, look: { plan, layout, colors, own, 
 
 /** Bars for amounts: upright while each name fits under its bar, else lying with the names at the left, one line each. */
 export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: number; isNarrow: boolean; props: Props }) {
-  const { rows, series, layout, measure, isTime = false, tall, lit = null, tip, onPick, legend = true, isLying: mustLie, marks } = props
+  const { rows, series, layout, measure, isTime = false, tall, lit = null, tip, onPick, legend = true, isSmall = false, isLying: mustLie, marks } = props
   const { hostRef, isDark: isNight } = useDarkModeClassBlock<HTMLDivElement>()
   const isDark = useScienceLookBlock() === 'night' || isNight
   const [on, setOn] = useState<{ key: string; x: number; y: number } | null>(null)
   const [own, setOwn] = useState<string | null>(null)
   const say = props.say ?? measure.format ?? usual
-  const plan = useMemo(() => scienceBarsPlanBlock({ rows, series, layout, isTime, isLying: mustLie, marks, tall, width, isNarrow, say }), [rows, series, layout, isTime, mustLie, marks, tall, width, isNarrow, say])
+  const plan = useMemo(() => scienceBarsPlanBlock({ rows, series, layout, isTime, isLying: mustLie, marks, tall, isSmall, width, isNarrow, say }), [rows, series, layout, isTime, mustLie, marks, tall, isSmall, width, isNarrow, say])
   const scales = useMemo(() => plan.panels.map(panel => chartScaleBlock(plan.domain, panel.range)), [plan])
   const near = own ?? lit
   const colors = useMemo(() => series.map((one, at) => chartColorBlock(one.color ?? chartPieceBlock(at, one.isQuiet), isDark)), [series, isDark])
@@ -246,7 +246,7 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
           {!isLying && <Behind plan={plan} bottom={bottom} isDark={isDark} props={props} />}
           {series.some(one => one.isHatched) && <defs>{series.map((one, at) => one.isHatched && <ScienceHatchBlock key={one.key} id={`${hatch}-series-${at}`} color={colors[at]} />)}</defs>}
           {marks && isLying && <MarksWords marks={marks} plan={plan} scale={scales[0]} color={mark!} width={width} />}
-          <Axes plan={plan} scales={scales} axis={layout === 'share' ? { name: 'Share', format: percent } : measure} width={width} bottom={bottom} answer={answer} />
+          <Axes plan={plan} scales={scales} axis={layout === 'share' ? { name: 'Share', format: percent } : measure} width={width} bottom={bottom} answer={answer} isSmall={isSmall} />
           <g className={moves}><Still look={look} scales={scales} width={width} isTime={isTime} /></g>
           {answer && <ScienceBarReadBlock isLying={isLying} at={answer.at} from={answer.from} edge={isLying ? bottom : plan.left} scale={scales[answer.panel]} count={roundsOf(plan, scales[answer.panel], measure.isWhole)} words={answer.words} color={answer.color} width={width} />}
         </svg>

@@ -124,7 +124,7 @@ export function ScienceAxisXBlock({ scale, axis, place, count = chartRoomBlock(s
   )
 }
 
-export function ScienceAxisYBlock({ scale, axis, place, count = chartRoomBlock(scale, SCIENCE_EACH_BLOCK.y), nameAt, isNameHidden, isLog, onSwitch, read = [] }: SwitchProps & {
+export function ScienceAxisYBlock({ scale, axis, place, count = chartRoomBlock(scale, SCIENCE_EACH_BLOCK.y), nameAt, isNameHidden, hasRuler = true, isLog, onSwitch, read = [] }: SwitchProps & {
   scale: ChartScaleBlock
   axis: ScienceAxisBlock
   place: SciencePlaceBlock
@@ -133,11 +133,13 @@ export function ScienceAxisYBlock({ scale, axis, place, count = chartRoomBlock(s
   nameAt?: number | null
   /** While something else stands where it is. */
   isNameHidden?: boolean
+  /** The marks between the round amounts. */
+  hasRuler?: boolean
 }) {
   const look = useScienceLookBlock()
   const [at, setAt] = useState<{ x: number; y: number } | null>(null)
   const round = scale.round(count)
-  const marks = wholeOnly(chartRulerBlock(scale, count), scale, axis)
+  const marks = hasRuler ? wholeOnly(chartRulerBlock(scale, count), scale, axis) : []
   const say = roundSaid(axis, round, scale.isLog)
   const { left, right } = place
   const [low, high] = scale.range

@@ -78,18 +78,19 @@ function headsOf(rows: readonly ScienceBarRowBlock[]) {
   return runs.some(run => run.name) ? runs : []
 }
 
-type Given = Pick<ScienceBarsBlock, 'rows' | 'series' | 'layout' | 'isTime' | 'isLying' | 'marks' | 'tall'> & { width: number; isNarrow: boolean; say: (value: number) => string }
+type Given = Pick<ScienceBarsBlock, 'rows' | 'series' | 'layout' | 'isTime' | 'isLying' | 'marks' | 'tall' | 'isSmall'> & { width: number; isNarrow: boolean; say: (value: number) => string }
 /** A bar in each row beside its neighbours is worth nothing thinner than this. */
 const THIN = 7
 
-function standingPlan({ rows, series, layout, isTime, tall, width, isNarrow, say }: Given): ScienceBarsPlanBlock {
+function standingPlan({ rows, series, layout, isTime, tall, isSmall, width, isNarrow, say }: Given): ScienceBarsPlanBlock {
   const all = series.map((_, at) => at)
   const left = isNarrow ? 48 : AXIS
   const slot = (width - left) / Math.max(rows.length, 1)
   const isSplit = layout === 'side' && (slot * 0.8) / all.length < THIN
   const lanes = layout === 'side' && !isSplit ? all.length : 1
   const thick = Math.max(1, Math.min(lanes > 1 ? 50 : 56, (slot * (slot < 8 ? 0.86 : 0.74)) / lanes))
-  const top = 46
+  // Over the bars the amount of the highest, and over that what is measured
+  const top = isSmall ? 22 : 46
   // Too thin beside each other: a small chart for each colour, one under the other over the same days.
   const each = isSplit ? Math.max(84, (tall ?? 366) / all.length) : tall ?? (isNarrow ? 240 : 366)
   const panels = isSplit

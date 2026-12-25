@@ -23,6 +23,12 @@ describe('names beside a chart', () => {
 })
 
 describe('where the bars stand', () => {
+  it('take less room over them where they are small', () => {
+    const beds = [row('North', [12]), row('South', [7])]
+    const [small, usual] = [plan(beds, { tall: 90, isSmall: true }), plan(beds, { tall: 90 })]
+    expect(small.height).toBeLessThan(usual.height)
+    expect(small.panels[0].range[0] - small.panels[0].range[1]).toBe(90)
+  })
   it('write every amount of bars beside each other or none, and leave a loss room for its own', () => {
     const beds = [row('North', [12, -4]), row('South', [7, 30])]
     const side = plan(beds, { layout: 'side' })
