@@ -281,7 +281,7 @@ const Behind = memo(function Behind({ plan, bottom, isDark, props: { picked, gui
   )
 })
 
-/** Over the first mark, its words, with a thread down to it. */
+/** Over the first mark, its words, with a thread down to it, as far as the row's own words. */
 function MarksWords({ marks, plan, scale, color, width }: { marks: NonNullable<Props['marks']>; plan: ScienceBarsPlanBlock; scale: ChartScaleBlock; color: string; width: number }) {
   const first = plan.rows.find(({ row }) => row.mark)
   if (!first) return null
@@ -293,7 +293,7 @@ function MarksWords({ marks, plan, scale, color, width }: { marks: NonNullable<P
     <g pointerEvents="none">
       <text className="science-name" x={start} y={12}>{marks.words}{isOneLine && marks.more && <tspan>{marks.more}</tspan>}</text>
       {under && <text x={start} y={28} style={{ fontSize: 12 }}>{under}</text>}
-      <path d={`M${x} ${under ? 34 : 18}V${first.at - (plan.thick * plan.lanes) / 2 - 6}`} style={{ stroke: color, strokeWidth: 1.25, strokeDasharray: '2 3' }} />
+      <path d={`M${x} ${under ? 34 : 18}V${first.at - (plan.thick * plan.lanes) / 2 - (plan.isOver ? 22 : 6)}`} style={{ stroke: color, strokeWidth: 1.25, strokeDasharray: '2 3' }} />
     </g>
   )
 }

@@ -148,12 +148,12 @@ function lyingPlan({ rows, series, layout, width: whole, isNarrow, say, marks }:
   const placed: ScienceBarPlacedBlock[] = []
   const heads: Array<ScienceBarsPlanBlock['heads'][number]> = []
   // Over its bar a name shares its line only with its own row's note.
-  const areWhole = isOver && rows.every(row => chartWordsWidthBlock(nameOf(row), SIZE) + (isNarrow && row.note ? chartWordsWidthBlock(row.note, SIZE) + 8 : 0) <= width)
-  const short = areWhole ? rows.map(row => row.name) : chartNamesShortBlock(rows.map(row => row.name), Math.max(40, room - (rows.some(row => row.more) ? Math.max(...rows.map(row => (row.more ? chartWordsWidthBlock(`  ${row.more}`, SIZE) : 0))) : 0)), SIZE)
+  const isWhole = (row: ScienceBarRowBlock) => isOver && chartWordsWidthBlock(nameOf(row), SIZE) + (isNarrow && row.note ? chartWordsWidthBlock(row.note, SIZE) + 8 : 0) <= width
+  const short = rows.every(isWhole) ? rows.map(row => row.name) : chartNamesShortBlock(rows.map(row => row.name), Math.max(40, room - (rows.some(row => row.more) ? Math.max(...rows.map(row => (row.more ? chartWordsWidthBlock(`  ${row.more}`, SIZE) : 0))) : 0)), SIZE)
   rows.forEach((row, at) => {
     const run = runs.find(one => one.from === at)
     if (run) { y += at > 0 ? 12 : 0; heads.push({ name: run.name, at: y + 15, from: y, to: y }); y += run.name ? 26 : 0 }
-    placed.push({ row, at: y + slot / 2 + (isOver ? 9 : 0), name: short[at], isShort: short[at] !== row.name, hasName: true })
+    placed.push({ row, at: y + slot / 2 + (isOver ? 9 : 0), name: isWhole(row) ? row.name : short[at], isShort: !isWhole(row) && short[at] !== row.name, hasName: true })
     y += slot
   })
   const domain = domainOf(rows, all, layout)

@@ -42,6 +42,11 @@ describe('where the bars stand', () => {
     expect(months.rows.filter(one => one.hasName).length).toBeLessThan(20)
   })
 
+  it('keeps a name whole where it fits beside its own note, though another one\'s does not', () => {
+    const rows = [row('2026, the first quarter of the year', [4], { note: 'a very long note about this one' }), row('2026, all that is expected', [9], { note: 'short' })]
+    expect(plan(rows, { isLying: true }, 311).rows.map(one => one.isShort)).toEqual([true, false])
+  })
+
   it('grows downwards with the rows', () => {
     const height = (count: number) => plan(Array.from({ length: count }, (_, at) => row(`A bed with a long name ${at}`, [at + 1]))).height
     expect(height(300)).toBeGreaterThan(height(40) * 6)

@@ -79,6 +79,6 @@ export function TableNameCellBlock({ name, over, under, mark, place, indent, str
       {under && <div className="text-caption font-normal text-muted-foreground">{under}</div>}
     </div>
   )
-  const cell = mark ? <div className={cn('flex gap-3', over || under ? 'items-center' : 'items-start')}><span className="flex shrink-0 items-center">{mark}</span>{words}</div> : words
+  const cell = mark ? <div className={cn('flex gap-3', over || under ? 'items-center' : 'items-start')}><span className="ltm-table-mark flex shrink-0 items-center">{mark}</span>{words}</div> : words
   return place ? <TableTreeCellBlock place={place} indent={indent}>{cell}</TableTreeCellBlock> : cell
 }

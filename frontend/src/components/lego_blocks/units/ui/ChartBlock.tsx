@@ -293,7 +293,7 @@ export function ChartLegendBlock({ items, className }: { items: ChartLegendItemB
         return (
           <span
             key={index}
-            className={cn('inline-flex items-center gap-1.5 whitespace-nowrap', typeof item.color !== 'string' && '[--mark:var(--mark-light)] dark:[--mark:var(--mark-dark)]')}
+            className={cn('inline-flex max-w-full items-center gap-1.5', typeof item.color !== 'string' && '[--mark:var(--mark-light)] dark:[--mark:var(--mark-dark)]')}
             style={typeof item.color === 'string' ? undefined : { '--mark-light': item.color.light, '--mark-dark': item.color.dark } as CSSProperties}
           >
             {isLine ? (
