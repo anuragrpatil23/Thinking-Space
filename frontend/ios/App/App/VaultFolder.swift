@@ -87,13 +87,22 @@ enum VaultFolder {
             }
             // Gone, or not permitted any more. Never made again: an empty folder in its place reads as a vault
             // whose every note was deleted, and is in the way when the real one comes back.
-            guard !isThrownAway(chosen), (try? FileManager.default.contentsOfDirectory(atPath: chosen.path)) != nil else {
+            guard !isThrownAway(chosen), canBeListed(chosen) else {
                 throw notReached
             }
             return chosen
         }
         // The app's own is made with its first file.
         return documents.appendingPathComponent(try clean(given), isDirectory: true)
+    }
+
+    /// As certain as listing it, by its first entry alone. This is asked before every file: with a thousand notes in
+    /// the folder itself the whole list took a hundred times as long as reading the note.
+    static func canBeListed(_ folder: URL) -> Bool {
+        guard let opened = opendir(folder.path) else { return false }
+        defer { closedir(opened) }
+        errno = 0
+        return readdir(opened) != nil || errno == 0
     }
 
     private static let notReached = Refused(says: "Your Thinking Space folder cannot be reached. It may have been moved, or iCloud Drive may be off.", code: "NO_FOLDER")
