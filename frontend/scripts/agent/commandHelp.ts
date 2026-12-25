@@ -43,7 +43,7 @@ export function renderRunnerHelp(): string {
     'Notes:',
     '  - Output defaults to text in terminals and json in non-interactive mode.',
     `    ${[...groupsInWords(), 'skill get', 'skill file'].join(', ')} and ai_activity.undertakings.list answer in words in both.`,
-    '  - Global output flags (--json, --text) must appear before the command.',
+    '  - Global output flags (--json, --text) must appear before the command; --json may also be the last word.',
     '  - Output verbosity flags (--brief, --full) must appear before the command.',
     '  - --extra-* is for custom metadata only (extraFields).',
     '  - For first-class fields use first-class flags (e.g., --comments, --description).',
