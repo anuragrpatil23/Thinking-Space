@@ -179,7 +179,16 @@ async function runScheduleListening(spec, origin) {
 
   try {
     if (toldToStop) return { ok: false, reason: 'told_to_stop' };
-    return await runScheduleLocked(spec, origin);
+    let result = await runScheduleLocked(spec, origin);
+    // The Mac slept past the end of this window and into the next. launchd does
+    // not start a schedule that still runs, so the next one is started here.
+    while (result.isNextWindowOpen && !toldToStop) {
+      const next = readSpec(key);
+      if (!next?.enabled || next.schedule?.kind !== 'window' || !openWindowEnd(next)) break;
+      logEvent({ kind: 'next_window', key, origin });
+      result = await runScheduleLocked(next, origin);
+    }
+    return result;
   } finally {
     releaseLock(lockPath);
   }
@@ -532,7 +541,8 @@ async function runScheduleLocked(spec, origin) {
       `Transcript: ${transcriptFilename ? `\`${transcriptFilename}\`` : 'could not be written'}`,
     ].join('\n'),
   });
-  return { ok: !failed, exitCode: result.exitCode, transcriptPath };
+  const isNextWindowOpen = isWindow && isLaunchd && stopReason === 'window end' && openWindowEnd(spec) !== null;
+  return { ok: !failed, exitCode: result.exitCode, transcriptPath, isNextWindowOpen };
 }
 
 // ---------- window stop ----------
@@ -540,6 +550,15 @@ async function runScheduleLocked(spec, origin) {
 // Read the running PID for a window schedule from state and send SIGTERM.
 // Idempotent: missing PID or already-dead process is logged and exits 0.
 async function stopSchedule(key) {
+  // On waking, launchd brings the end that was slept through together with the
+  // start of today: that end is not today's. The runner of an older run looks at
+  // the clock itself and ends it.
+  const spec = readSpec(key);
+  if (spec?.schedule?.kind === 'window' && openWindowEnd(spec, new Date(Date.now() + LAUNCHD_EARLY_MS))) {
+    logEvent({ kind: 'stop_skip', key, reason: 'window_open' });
+    console.log(JSON.stringify({ ok: true, reason: 'window_open' }));
+    return { ok: true };
+  }
   const state = readState();
   const sch = state.schedules?.[key];
   const pid = sch?.runningPid;
