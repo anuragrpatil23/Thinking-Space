@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataTableBlock, type DataTableColumnBlock } from '@/kit/UIKit'
 import { firstTableChartBlock, isInTableChartBarBlock, settledTableChartBlock, tableChartBarNamesBlock, TABLE_CHART_COUNT_BLOCK, tableChartDataBlock, whyNotTableChartBlock, type TableChartChoiceBlock, type TableChartFieldBlock, type TableChartMeasureBlock } from '@/services/lego_blocks/units/tableChartBlock'
+import { tableChartDotsBlock, tableChartSpreadBlock } from '@/services/lego_blocks/units/tableChartRowsBlock'
 import { untilDrawnBlock } from './helpers/untilDrawnBlock'
 // The chart's code is loaded when a chart is first opened. Here it is loaded with the test, whose waits are then for the chart alone.
 import '@/components/lego_blocks/units/ui/DataTableChartBlock'
@@ -156,5 +157,52 @@ describe('DataTableBlock: the chart on its other side', () => {
       expect(screen.queryByRole('button', { name: 'Chart this column' })).toBeNull()
       cleanup()
     }
+  })
+})
+
+describe('the rows themselves, drawn', () => {
+  const height: TableChartMeasureBlock<Plant> = { key: 'height', name: 'Height', of: plant => plant.name.length * 10, say: String }
+
+  it('has a dot for each row with both amounts, among the colours that are shown', () => {
+    const series = [{ key: 'Picked', label: 'Picked' }, { key: 'Growing', label: 'Growing' }]
+    const given = { rows: PLANTS, x: kg, y: height, name: field('name'), split: field('state'), series }
+    expect(tableChartDotsBlock({ ...given, off: new Set() }).map(dot => [dot.name, dot.group, dot.x, dot.y])).toEqual([['Tomato', 'Growing', 4, 60], ['Basil', 'Picked', 1, 50], ['Leek', 'Picked', 3, 40]])
+    expect(tableChartDotsBlock({ ...given, off: new Set(['Picked']) }).map(dot => dot.name)).toEqual(['Tomato'])
+  })
+
+  it('spreads an amount by a column, all together by the one that names the rows, and says how many are left out', () => {
+    expect(tableChartSpreadBlock(PLANTS, kg, field('bed'), 'plants')).toEqual({ groups: [{ name: 'North', values: [4, 3] }, { name: 'South', values: [1] }], left: 0 })
+    expect(tableChartSpreadBlock(PLANTS, kg, field('name'), 'plants').groups).toEqual([{ name: 'All plants', values: [4, 1, 3] }])
+    const many = Array.from({ length: 30 }, (_, at): Plant => ({ ...PLANTS[0], bed: `Bed ${at % 10}`, kg: at }))
+    expect(tableChartSpreadBlock(many, kg, field('bed'), 'plants')).toMatchObject({ left: 2 })
+  })
+
+  it('says why they make no sense, and falls back when the choices change', () => {
+    const why = (kind: TableChartChoiceBlock['kind'], patch: Partial<TableChartChoiceBlock>, isTime = false, rows = 50) => whyNotTableChartBlock(kind, { choice: { ...choice, ...patch }, isTime, hasNegative: false, rows })
+    expect(why('dots', {})).toContain('two amounts')
+    expect(why('dots', { y: ['kg', TABLE_CHART_COUNT_BLOCK] })).toContain('two amounts')
+    expect(why('dots', { y: ['kg', 'height'] })).toBeNull()
+    expect(why('dots', { y: ['kg', 'height'] }, false, 3000)).toContain('2,000')
+    expect(why('spread', {})).toBeNull()
+    expect(why('spread', {}, false, 4)).toContain('12 rows')
+    expect(why('many', { split: 'state' })).toContain('date')
+    expect(why('many', { split: 'state', how: 'average' }, true)).toBeNull()
+    expect(settledTableChartBlock({ ...choice, kind: 'dots' }, false, false, 50).kind).toBe('stack')
+    expect(settledTableChartBlock({ ...choice, kind: 'many' }, true, false, 50).kind).toBe('line')
+  })
+
+  it('draws dots in the table, and a pressed kind stays while it fits', async () => {
+    const rows = PLANTS.map((plant, at) => ({ ...plant, kg: at + 1, height: at * 10 }))
+    const columns: Array<DataTableColumnBlock<(typeof rows)[number]>> = [{ key: 'name', header: 'Plant' }, { key: 'bed', header: 'Bed' }, { key: 'kg', header: 'Harvest' }, { key: 'height', header: 'Height' }]
+    const { container } = render(<DataTableBlock rows={rows} columns={columns} rowKey={row => row.id} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Chart this column' }))
+    const drawnAs = await screen.findByRole('group', { name: 'Drawn as' })
+    fireEvent.click(within(screen.getByRole('group', { name: 'Y axis' })).getByText('Height'))
+    fireEvent.click(within(drawnAs).getByText('Dots'))
+    await waitFor(() => expect(container.querySelectorAll('.ltm-science svg circle').length).toBeGreaterThanOrEqual(4))
+    expect(screen.getByText('Height against harvest')).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Y axis' })).getByText('Height'))
+    expect(within(drawnAs).getByText('Bars').closest('button')!.getAttribute('aria-pressed')).toBe('true')
   })
 })

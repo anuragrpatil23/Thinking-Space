@@ -45,6 +45,8 @@ export interface SciencePointBlock extends ScienceAmountBlock {
 export interface ScienceLineBlock {
   name: string
   points: readonly SciencePointBlock[]
+  /** Its own colour, where the page gives each name one: `dash` breaks the line. Left out: the charts' three in their order. */
+  hue?: { color: string; dash?: string }
   /** What the others are compared with: grey, and "Difference from …" is offered where there are runs. */
   isBaseline?: boolean
 }
@@ -113,6 +115,10 @@ export interface ScienceRelationBlock extends Common {
   x: ScienceAxisBlock
   y: ScienceAxisBlock
   dots: readonly ScienceDotBlock[]
+  /** The colour of each group by its name, as CSS writes it, where the page gives them. */
+  hues?: Readonly<Record<string, string>>
+  /** `false` where the page has its own list of the groups. */
+  legend?: boolean
   onPick?: (dot: ScienceDotBlock) => void
 }
 

@@ -15,7 +15,7 @@ import {
   type TableChartMeasureBlock,
 } from '@/services/lego_blocks/units/tableChartBlock'
 import { TableChartChoicesBlock } from '@/components/lego_blocks/units/ui/TableChartChoicesBlock'
-import { TableChartPlotsBlock, type TableChartDrawnBlock } from '@/components/lego_blocks/units/ui/TableChartPlotsBlock'
+import { TableChartPlotsBlock, tableChartAxisWordsBlock, type TableChartDrawnBlock } from '@/components/lego_blocks/units/ui/TableChartPlotsBlock'
 import { cn } from '@/lib/utils'
 
 /** A table narrower than this has no room for the choices beside a chart: they go under it. */
@@ -116,7 +116,7 @@ export default function DataTableChartBlock<T>({ rows, rowWord, isPicked, totals
   const off = hidden.split === asked.split ? hidden.keys : NONE
   const data = useMemo(() => tableChartDataBlock({ rows, x, y, split, how: asked.how, off, hasAll }), [rows, x, y, split, asked.how, off, hasAll])
   const isTime = x.length === 1 && x[0].isDate
-  const choice = settledTableChartBlock(asked, isTime, data.hasNegative)
+  const choice = settledTableChartBlock(asked, isTime, data.hasNegative, rows.length)
 
   const toggle = (key: string) => {
     const keys = new Set(off)
@@ -131,14 +131,16 @@ export default function DataTableChartBlock<T>({ rows, rowWord, isPicked, totals
     const found = rows.filter(row => isInTableChartBarBlock(row, bar, x, split, data.series, off))
     if (found.length) onShowRows(found, labelOf(bar))
   }
-  const title = `${joined(y.map(measure => measure.name))} by ${joined(x.map(field => field.name.toLowerCase()))}`
-  const chart: TableChartDrawnBlock<T> = { x, y, split, choice, data, isTime, isNarrow, off, lit, spare, labelOf, showRows, rowWord, showAll: () => setAllOf(asked.x.join()) }
+  /** Drawn of the rows themselves, so nothing is summed or left out as a bar. */
+  const isOfRows = choice.kind === 'dots' || choice.kind === 'spread'
+  const title = choice.kind === 'dots' ? `${y[1].name} against ${y[0].name.toLowerCase()}` : choice.kind === 'spread' ? `${y[0].name}: how it is spread${x[0].isName ? '' : ` by ${x[0].name.toLowerCase()}`}` : `${joined(y.map(measure => measure.name))} by ${joined(x.map(field => field.name.toLowerCase()))}`
+  const chart: TableChartDrawnBlock<T> = { rows, name: fields.find(field => field.isName), axisWords: tableChartAxisWordsBlock, showRow: (row, label) => onShowRows([row], label), x, y, split, choice, data, isTime, isNarrow, off, lit, spare, labelOf, showRows, rowWord, showAll: () => setAllOf(asked.x.join()) }
 
   return (
     <div ref={box} data-not-text="" className={cn('flex', isNarrow ? 'flex-col-reverse' : 'flex-wrap')}>
       <div className={isNarrow ? 'min-w-0 border-t border-border/70 px-1.5 py-3' : 'w-max min-w-[204px] max-w-[260px] shrink-0 border-r border-border/70 px-2.5 py-4'}>
         <div ref={side} className={cn('flex flex-col', !isNarrow && 'gap-3.5')}>
-          <TableChartChoicesBlock fields={fields} measures={measures} choice={choice} onChoice={onChoice} isTime={isTime} hasNegative={data.hasNegative} hasSplit={split !== null} isNarrow={isNarrow} />
+          <TableChartChoicesBlock fields={fields} measures={measures} choice={choice} onChoice={onChoice} isTime={isTime} hasNegative={data.hasNegative} hasSplit={split !== null} rows={rows.length} isNarrow={isNarrow} />
         </div>
       </div>
       <div className={isNarrow ? 'min-w-0 px-3.5 py-3.5' : 'min-w-[min(100%,380px)] flex-1 px-5 py-4'}>
@@ -149,23 +151,23 @@ export default function DataTableChartBlock<T>({ rows, rowWord, isPicked, totals
             <p className="text-label text-muted-foreground">
               {isPicked ? `From the ${rows.length.toLocaleString()} ${rowWord} you selected` : `From all ${rows.length.toLocaleString()} ${rowWord} shown`}
               {totals > 0 && `, without ${totals.toLocaleString()} that ${totals === 1 ? 'totals' : 'total'} the rows under ${totals === 1 ? 'it' : 'them'}`}
-              {choice.how === 'average' && ', averages'}{choice.kind === 'share' && ', each as a share of its bar'}
-              {data.left > 0 && (isTime ? `. The latest ${data.bars.length}; ${data.left.toLocaleString()} more are left out` : `. The ${data.bars.length} largest, and ${sayTableChartOthersBlock(data.left)} in one bar`)}
+              {choice.how === 'average' && !isOfRows && ', averages'}{choice.kind === 'share' && ', each as a share of its bar'}
+              {data.left > 0 && !isOfRows && (isTime ? `. The latest ${data.bars.length}; ${data.left.toLocaleString()} more are left out` : `. The ${data.bars.length} largest, and ${sayTableChartOthersBlock(data.left)} in one bar`)}
             </p>
           </div>
-          {(hasAll ? data.bars.length > 30 : data.rest) && <Button variant="outline" size="sm" onClick={() => setAllOf(hasAll ? null : asked.x.join())}>{hasAll ? 'Largest only' : 'Show all'}</Button>}
+          {!isOfRows && (hasAll ? data.bars.length > 30 : data.rest) && <Button variant="outline" size="sm" onClick={() => setAllOf(hasAll ? null : asked.x.join())}>{hasAll ? 'Largest only' : 'Show all'}</Button>}
           {isPicked && <Button variant="outline" size="sm" onClick={onAllRows}>Use all rows</Button>}
         </div>
-        <Legend chart={chart} onToggle={toggle} onLit={setLit} />
+        {choice.kind !== 'spread' && <Legend chart={chart} onToggle={toggle} onLit={setLit} />}
         {rows.length === 0 ? <p className="py-20 text-center text-body text-muted-foreground">No rows to draw. Clear the search or the filter.</p> : (
           <div className="mt-2">
             <TableChartPlotsBlock chart={chart} />
             {/* What a click on a bar does, for the keyboard and a screen reader. */}
-            <ul aria-label={title} className="sr-only focus-within:not-sr-only focus-within:mt-3 focus-within:flex focus-within:flex-wrap focus-within:gap-1.5">
+            {!isOfRows && <ul aria-label={title} className="sr-only focus-within:not-sr-only focus-within:mt-3 focus-within:flex focus-within:flex-wrap focus-within:gap-1.5">
               {data.bars.map(bar => (
                 <li key={bar.id}><Button variant="outline" size="sm" onClick={() => showRows(bar)}>{labelOf(bar)}: {y.map((measure, at) => sayTableChartTotalBlock(measure, bar.totals[at])).join(', ')}</Button></li>
               ))}
-            </ul>
+            </ul>}
           </div>
         )}
         </div>

@@ -103,16 +103,20 @@ function useNames({ shown, drawn, y, from, to, top, bottom }: ScienceLinesPlotBl
   }, [shown, drawn, y, from, to, top, bottom])
 }
 
+/** Under the lines the names stand two beside each other, or one, where they and their amounts are too long for half the width. */
+export const scienceNameColumnsBlock = (width: number, lines: readonly ScienceLineBlock[]): 1 | 2 => (28 + Math.max(0, ...lines.map(line => line.name.length)) * 7.4 + 52 > width / 2 ? 1 : 2)
+
 /** The names, each with its amount at the end, or its change over the stretch that was dragged. Pressed, a name puts the others back. */
 export function ScienceLineNamesBlock({ plot, width, under, isNarrow, stretch, focus, onFocus }: { plot: ScienceLinesPlotBlock; width: number; /** Where the names stand when there is no room beside the lines. */ under: number; isNarrow: boolean; stretch: readonly number[] | null; focus: number | null; onFocus: (line: number | null) => void }) {
   const { lines, drawn, hues, places, x, right, isDifference, say } = plot
   const names = useNames(plot)
   const nameWidth = Math.max(...lines.map(each => each.name.length)) * 7.4
-  const wide = isNarrow ? width / 2 - 4 : width - right - 14
+  const columns = scienceNameColumnsBlock(width, lines)
+  const wide = isNarrow ? width / columns - 4 : width - right - 14
   return names.map(({ at, end, height, named }, one) => {
     const { color } = hues[at]
-    const nx = isNarrow ? (one % 2) * (width / 2) + 4 : right + 12
-    const ny = isNarrow ? under + Math.floor(one / 2) * 26 : named
+    const nx = isNarrow ? (one % columns) * (width / columns) + 4 : right + 12
+    const ny = isNarrow ? under + Math.floor(one / columns) * 26 : named
     const last = end === null ? null : drawn[at].amounts[end]
     const [a, b] = stretch ? stretch.map(place => drawn[at].amounts[place]) : [null, null]
     const change = a && b ? b.value - a.value : null
