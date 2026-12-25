@@ -231,6 +231,11 @@ export async function listPdfFiles(limit = 500): Promise<string[]> {
     .slice(0, limit)
 }
 
+/** Whether the path is only a link to a file or folder elsewhere. False where the platform does not tell. */
+export async function isLinkPathOrch(path: string): Promise<boolean> {
+  return getVaultFS().stat(path).then(stat => stat.isLink === true, () => false)
+}
+
 /** What is in a folder; nothing when it is not there. Throws when it is there and cannot be read: that is not an empty folder. */
 export async function listFolderEntries(path: string): Promise<FolderEntries> {
   const fs = getVaultFS()
