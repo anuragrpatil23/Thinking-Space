@@ -13,10 +13,14 @@ Legacy alias: `./ltm` forwards to `./thinkspc`.
 An older installer wrote a second copy to `/usr/local/bin/thinkspc` (with its own bundle and a 105 MB Node inside the app). It was retired on 2026-12-11 and the app no longer touches that file. One left on a machine stops working after the next app update; remove it with `sudo rm /usr/local/bin/thinkspc`.
 
 Wrapper defaults are token-efficient (`text` + `brief` output). Use `--full` for detailed text or `--json` for machine parsing.
-`thinkspc` without the wrapper prints JSON where no terminal reads it, except for what is read and not parsed: a tab's own commands print their report alone, `skill get` and `skill file` print the words, and `ai_activity.undertakings.list` prints So Far's sections with each line's key and title (`--json` before the command gives everything; for Thinking Space that is 380,000 characters against 3,400). Another command whose answer is read goes in `scripts/agent/plainAnswer.ts`.
+`thinkspc` without the wrapper prints JSON where no terminal reads it, except for what is read and not parsed, which comes as words alone: a tab's own commands, `list`, `skill get`, `skill file`, `settings list`, and `ai_activity.undertakings.list` (So Far's sections with each line's key and title: 3,400 characters for Thinking Space, against 380,000). Another command whose answer is read goes in `scripts/agent/plainAnswer.ts`.
+**JSON nobody asked for by name leaves out what says nothing** (`scripts/agent/leanAnswer.ts`): empty fields, the ids of the call, a note's text a second time (`raw`), what the caller has just written. `--json` before the command gives everything. `organizer.nodes.search` and `tools.*.list` say how many there are (`found`) beside the first `--limit`.
+A path may be given as the disk has it (`/Users/…/vault/notes/a.md`); one outside the vault is refused. So is a vault, a parent or a section that is not there.
+**The notes index** of `organizer.*`, `task.*`, `run.log`, `handoff.create` and `comment.add` is kept in `~/.thinking-space/cli-cache.json` with each note's time and size, so a command reads only what changed (`scripts/agent/notesIndexSnapshot.ts`). The other commands read their files and need none.
 Global output flags (`--json`, `--text`, `--brief`, `--full`) must appear before the command.
 Shortcuts are supported: `search`, `claim`, `comment`, `done`, `wip`, `ready`, `blocked`, `context`.
 CLI parsing supports both `--flag value` and `--flag=value`.
+A flag the command does not have, a value it does not know and one given twice are refused before anything is done. **What was refused ends with exit code 1**, its words in the answer (`error.message`); only `invoke` ends with 0 all the same, for whoever sends it a payload reads the answer.
 Long values can be loaded from files with `--<flag>-file` (for example `--text-file ./note.md`).
 
 ## Required fields for node creation (easy to forget, causes bugs)
@@ -75,7 +79,7 @@ Some jobs (parsing broker statements, say) are too brittle for the app to own. T
 - Skills live in `frontend/src/skills/<name>/` (public) and `frontend/src/personal_extension/thinkingspace-personal/skills/<name>/` (private), each with `SKILL.md` (standard Agent Skills frontmatter: `name`, `description`), `contract.json` and optional `reference/`. The folder is a valid skill on its own, so a user can copy it into their agent; we never install it. `scripts/bundle-cli.mjs` embeds them in the CLI bundle; rebuild the CLI after editing one. `./build.sh` packaging runs it (the "CLI bundle" step, added 2026-11-06: before that, `electron:pack` and so every checkpoint ship carried whatever runner was last bundled by hand, and the installed `thinkspc` validated skills against weeks-old contracts).
 - Contract rules (`skillContractBlock.ts`): `onlyFiles`, `files`, `csv` (exact columns, typed values), `monthsContiguous`.
 - **Thinking Space never edits a user's agent configuration** (CLAUDE.md, AGENTS.md, `.claude/`). Agents find skills through `skill.list` or a README in the folder the skill is about.
-- A failed validation comes back as `ok: false` listing each failing check; the exit code stays 0, like every other capability.
+- A failed validation comes back as `ok: false` listing each failing check, and ends with exit code 1.
 
 ## Drawings: 3D pages
 
@@ -99,8 +103,8 @@ A tab can bring a group of commands of its own, from a `command.ts` in its folde
 ## Settings: every one except a secret
 
 ```bash
-thinkspc settings list                              # each: value, what it may be, where it is kept, when a change shows
-thinkspc settings list projects                     # only names that start with this
+thinkspc settings list                              # every name with its value
+thinkspc settings list projects                     # those that start with this: also what each may be, where it is kept, when a change shows
 thinkspc settings get appearance.theme
 thinkspc settings set appearance.theme kraft        # on or off, a number, words, or JSON for a list
 thinkspc settings set home.sites --value-file sites.json
@@ -109,7 +113,7 @@ thinkspc settings set writing.textSize 18 --profile Work
 
 - **Kept in a file** (the vault or this Mac): written at once, and an open app is told to read it again. The command then looks at the file once more, and writes again if the app had just saved over it.
 - **Kept by the page** (theme, text size, which AI does what): an open app takes it before the command ends. A closed one takes it when it next opens, before it draws; until then `get` shows it as waiting.
-- `list` says which changes need a restart. A value that is not allowed changes nothing, and any refusal ends with exit code 1.
+- `list <first word>` says which changes need a restart. A value that is not allowed changes nothing, and any refusal ends with exit code 1.
 - A list is replaced whole: `get` it, change it, `set` it. `projects.new`, `projects.remove`, `profiles.new` and `tabs.<id>.choices` change only what they name.
 - Keys, sign-ins, a tab's own code and deleting a profile are the person's alone ([who-may-change-a-setting.md](../contracts/security/who-may-change-a-setting.md)). Ask them; never look for a way around it.
 - An iPhone or iPad follows what is kept in the vault. What such a device keeps itself is changed on it.

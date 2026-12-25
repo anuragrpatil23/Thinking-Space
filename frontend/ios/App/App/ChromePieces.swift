@@ -53,6 +53,9 @@ func resolvedKeyWindowSafeAreaTopInset() -> CGFloat {
 /// approximation: blur base, top specular highlight, and a gradient rim that
 /// catches light at the top and dissolves at the bottom.
 struct FloatingGlassCapsuleView: View {
+    /// The iPhone's dock: nothing of the page shows through it, as "Reduce transparency" draws it.
+    var solid = false
+
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -62,16 +65,20 @@ struct FloatingGlassCapsuleView: View {
         if #available(iOS 26.0, *) {
             Color.clear
                 .glassEffect(.regular.interactive(), in: Capsule())
+                .overlay { if solid { Capsule().fill(solidFill).padding(1).allowsHitTesting(false) } }
         } else {
             legacyGlassCapsule
         }
     }
 
+    /// The colours "Reduce transparency" gives the glass. Over it, so that only its rim and its shadow are seen: under it, it came out lighter.
+    private var solidFill: Color { Color(white: colorScheme == .dark ? 0.08 : 1) }
+
     @ViewBuilder
     private var legacyGlassCapsule: some View {
         let dark = colorScheme == .dark
         Capsule()
-            .fill(.ultraThinMaterial)
+            .fill(solid ? AnyShapeStyle(solidFill) : AnyShapeStyle(.ultraThinMaterial))
             .overlay {
                 // Top specular sheen — the "liquid" part of the glass.
                 Capsule()
@@ -110,8 +117,8 @@ struct FloatingGlassCapsuleView: View {
     }
 }
 
-func floatingChromeCapsule() -> some View {
-    FloatingGlassCapsuleView()
+func floatingChromeCapsule(solid: Bool = false) -> some View {
+    FloatingGlassCapsuleView(solid: solid)
 }
 
 // NOTE (2026-07-19): do NOT put `glassEffect` shapes inside a ScrollView
@@ -126,6 +133,7 @@ struct ChromeActions {
     let onBackTap: () -> Void
     let onSearchTap: () -> Void
     let onCreateTap: () -> Void
+    let onNewTabTap: () -> Void
     let onExpandTap: () -> Void
     let onTabSwitcherWillPresent: () -> Void
     let onSelectTab: (String) -> Void

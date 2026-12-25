@@ -8,6 +8,7 @@
 // thing opened beside a page now and then (ResizablePaneBlock).
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { keepOneTabStopBlock } from '@/components/lego_blocks/hooks/units/useOneTabStopBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { NUMBERED_STEP_PX, NumberedRowNameBlock } from '@/components/lego_blocks/units/ui/NumberedNameBlock'
@@ -101,11 +102,7 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
   }, [])
 
   // Tab goes into the list once and then out of it, as on a Mac: through every row it would leave the ring on one and the pick on another.
-  const keepOneStop = () => {
-    const rows = [...(pane.current?.querySelectorAll<HTMLElement>('[data-reading-row]') ?? [])]
-    const stop = rows.find(row => row === document.activeElement) ?? rows.find(row => row.hasAttribute('aria-current')) ?? rows[0]
-    for (const row of rows) row.tabIndex = row === stop ? 0 : -1
-  }
+  const keepOneStop = () => { keepOneTabStopBlock(pane.current, '[data-reading-row]') }
   useLayoutEffect(keepOneStop)
 
   const step = (event: KeyboardEvent<HTMLElement>) => {

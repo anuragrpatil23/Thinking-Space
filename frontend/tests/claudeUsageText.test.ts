@@ -58,6 +58,12 @@ describe('parseClaudeResetPhraseBlock', () => {
     expect(at).toBe(Date.parse('2027-01-02T21:00:00.000Z') / 1000)
   })
 
+  it('a reset some minutes past is past, not next year', () => {
+    const justAfter = Date.parse('2026-12-18T02:40:00.000Z')
+    const at = parseClaudeResetPhraseBlock('resets Dec 18 at 8am (Asia/Calcutta)', justAfter)
+    expect(at).toBe(Date.parse('2026-12-18T02:30:00.000Z') / 1000)
+  })
+
   it('reads a bare time as the next time it comes round', () => {
     const at = parseClaudeResetPhraseBlock('resets 3am (UTC)', Date.parse('2026-12-18T05:00:00.000Z'))
     expect(at).toBe(Date.parse('2026-12-19T03:00:00.000Z') / 1000)

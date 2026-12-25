@@ -62,11 +62,11 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 |---|---|
 | offer several actions | an `actions` list (`TabActionBlock[]`), drawn by `ActionBarBlock` |
 | offer a single action | `Button`, or `IconButtonBlock` when it is only an icon |
-| let a name or a few words in a sentence, a list or a grid open something | `TextLinkBlock` |
+| let a few words in a sentence, a list or a grid open something | `TextLinkBlock` |
 | show several things side by side as small tiles, each opening one | `TileBlock` |
 | take typed input | the fields: `TextFieldBlock`, `NumberFieldBlock`, `DateFieldBlock`, … (a time of day: a `TextFieldBlock`, kept as `19:30` in a `text()` field) |
-| show text that is written over by clicking it (a summary, a description) | `TextInPlaceBlock` |
-| let the person weigh one thing against another (a slider) | `SliderFieldBlock` with `ends` |
+| show text that is written over by clicking it (a summary) | `TextInPlaceBlock` |
+| weigh one thing against another (a slider) | `SliderFieldBlock` with `ends` |
 
 ### UIKit: asking and floating: [open its page](kit/uikit-asking.md)
 
@@ -122,9 +122,10 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | show a small grid of figures, nothing to sort or open | `NumberGridBlock` |
 | show two or three things side by side, with photos, lists or buttons | `NumberGridBlock`, a thing a column |
 | show names with one detail | `ListGroupBlock` + `ListRowBlock` |
-| tick several of a list (songs to play), or give each one an answer (coming, can't, no answer) | `ListRowBlock`s with a `CheckboxBlock` in `leading`, or a `WorkspaceSegmentedBlock` in `trailing` |
+| tick several of a list, or give each one an answer (coming, can't) | `ListRowBlock`s with a `CheckboxBlock` in `leading`, or a `WorkspaceSegmentedBlock` in `trailing` |
 | show things by sight | `CardGridBlock` + `InfoCardBlock` |
 | read each thing of a list beside it, as in a mail app | `ListAndReadingBlock` |
+| make a long list one stop of the Tab key | `useOneTabStopBlock` |
 | mark a thing with no picture | `InitialMarkBlock` |
 | show who said something | `InitialMarkBlock` with `kind="speaker"` |
 | show a conversation, with who, when and what, and a place to answer | `ConversationBlock` |

@@ -136,6 +136,12 @@ final class RootShellViewController: UIViewController {
                         shell.takePictureOnTap()
                     }
                 },
+                onNewTabTap: { [weak self] in
+                    self?.onFreePage { shell in
+                        shell.chromePlugin?.emitNewTabTap()
+                        shell.takePictureOnTap()
+                    }
+                },
                 onExpandTap: { [weak self] in self?.onFreePage { $0.chromePlugin?.emitExpandBottomTap() } },
                 onTabSwitcherWillPresent: { [weak self] in
                     // The cards are the shell's own and wait for nothing; the drawer took the picture as it opened.
@@ -185,6 +191,8 @@ final class RootShellViewController: UIViewController {
     private lazy var leftEdgeGestureRecognizer: UIScreenEdgePanGestureRecognizer = {
         let r = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(handleLeftEdgePan(_:)))
         r.edges = .left
+        // Every touch but a pencil's: a line drawn from the paper's edge is a line.
+        r.allowedTouchTypes = [UITouch.TouchType.direct, .indirect, .indirectPointer].map { NSNumber(value: $0.rawValue) }
         // WKWebView's internal scroll recognizers win the gesture race and
         // the edge pan never fires over web content — simultaneous
         // recognition (via the delegate below) lets it track anyway.
@@ -473,9 +481,7 @@ final class RootShellViewController: UIViewController {
         view.bringSubviewToFront(bottomChromeContainerView)
 
         // --- Gestures ---
-        // Edge-pan on left edge opens drawer. NOTE: in task #7 this will be
-        // routed conditionally: if nav stack has >1 page, edge-pan goes to
-        // the swipe-back interaction; otherwise it opens the rail.
+        // The left edge goes back where there is a step back, and else opens the drawer.
         view.addGestureRecognizer(leftEdgeGestureRecognizer)
         // A swipe on the strip beside the open drawer closes it. On the shield, which lies over the page then:
         // on the page itself it was never felt.
@@ -488,6 +494,7 @@ final class RootShellViewController: UIViewController {
             mainShellView: mainShellContainerView,
             containerView: view,
             topSiblingView: bottomChromeContainerView,
+            ground: { [weak self] in self?.chromeState.topScrimColor.map { UIColor($0) } ?? .systemBackground },
             bridge: stubNavBridge
         )
         // Mirror canPop into chromeState so the BottomChromeView's

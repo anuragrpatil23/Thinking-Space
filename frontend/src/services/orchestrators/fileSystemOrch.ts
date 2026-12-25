@@ -141,6 +141,11 @@ export function canDeleteVaultPathsOrch(): boolean {
   return isElectron() || Boolean(getVaultFS().trash)
 }
 
+/** Whether Obsidian has this folder as a vault: it then keeps its settings in it. Not known is no. */
+export function isObsidianVaultOrch(): Promise<boolean> {
+  return getVaultFS().exists('.obsidian').catch(() => false)
+}
+
 /** Two names a Mac's disk takes for one have the same here. */
 const asOneName = (name: string) => name.normalize('NFC').toLowerCase()
 

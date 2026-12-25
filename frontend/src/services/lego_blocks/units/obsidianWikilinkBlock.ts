@@ -1,4 +1,4 @@
-import { dirnameLinkPathBlock, hasExplicitExtensionBlock, joinLinkPathBlock, leafLinkPathBlock, normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
+import { dirnameLinkPathBlock, foundByBlock, hasExplicitExtensionBlock, joinLinkPathBlock, leafLinkPathBlock, normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
 import { fuzzyMatchScoreBlock } from '@/services/lego_blocks/units/fuzzySearchBlock'
 
 const WIKILINK_TOKEN_PATTERN = /(!)?\[\[([^[\]]+?)\]\]/g
@@ -69,7 +69,7 @@ type CandidateLookup = Map<string, string | Set<string>>
 
 function addLookupKey(map: CandidateLookup, key: string, path: string): void {
   // A piece of a tidied path is tidy, but for what is left of "folder/.md": tidying each again was a third of the work.
-  const normalizedKey = (key.endsWith('/') ? normalizeLinkPathBlock(key) : key).toLowerCase()
+  const normalizedKey = foundByBlock(key.endsWith('/') ? normalizeLinkPathBlock(key) : key)
   if (!normalizedKey) return
   const existing = map.get(normalizedKey)
   if (existing === undefined) map.set(normalizedKey, path)
@@ -143,7 +143,8 @@ function splitTargetAndAlias(rawInner: string): { target: string; alias: string 
   if (pipeIdx < 0) {
     return { target: rawInner.trim(), alias: null }
   }
-  const target = rawInner.slice(0, pipeIdx).trim()
+  // In a table the bar is written \|: that \ is no part of the name, nor a folder's slash.
+  const target = rawInner.slice(0, pipeIdx).replace(/\\$/, '').trim()
   const alias = rawInner.slice(pipeIdx + 1).trim()
   return { target, alias: alias || null }
 }
@@ -327,7 +328,7 @@ export function resolveWikilinkPathBlock(
   const pathQueries: string[] = []
   const appendVariants = (basePath: string) => {
     for (const variant of extensionVariants(basePath)) {
-      pathQueries.push(variant.toLowerCase())
+      pathQueries.push(foundByBlock(variant))
     }
   }
 

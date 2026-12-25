@@ -1,9 +1,9 @@
-import { memo, useCallback, useRef, type FocusEvent, type ReactNode } from 'react'
+import { Suspense, memo, useCallback, useRef, type FocusEvent, type ReactNode } from 'react'
 import { isMovingByKeyboardBlock } from '@/services/lego_blocks/units/keyboardNavBlock'
 import MoonSceneFitBlock from '@/components/lego_blocks/units/MoonSceneFitBlock'
 import SkyBackdropBlock from '@/components/lego_blocks/units/SkyBackdropBlock'
 import HomeWelcomeBlock from '@/components/lego_blocks/integrations/HomeWelcomeBlock'
-import AiActivityPanelUnmemoBlock from '@/components/lego_blocks/integrations/AiActivityPanelBlock'
+import { AiActivityPanelPreloadableBlock } from '@/components/lego_blocks/integrations/AiActivityPanelPreloadableBlock'
 import { HOME_TILE_SHADOW_BLOCK } from '@/components/lego_blocks/units/HomeTileBlock'
 import AiActivityHomeTileBlock from '@/components/lego_blocks/integrations/AiActivityHomeTileBlock'
 import { feedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
@@ -32,7 +32,7 @@ import type { CanvasThemeTokens } from '@/components/lego_blocks/hooks/shared/us
 
 // memo: Home redraws on every address change (useNavigate), and each redraw of the panel animated
 // every bar of its charts again (~870 bars, ~650 ms on each switch to or from Home).
-const AiActivityPanelBlock = memo(AiActivityPanelUnmemoBlock)
+const AiActivityPanelBlock = memo(AiActivityPanelPreloadableBlock)
 
 /**
  * The flat (non-spatial) frame for Home — the iOS/web presentation of the same
@@ -219,7 +219,7 @@ export default function HomeFlatOrch() {
         <div className="mt-14 space-y-6 sm:mt-16">
 
           <FlatPanel theme={theme}>
-            <AiActivityPanelBlock enableManualSessions />
+            <Suspense fallback={null}><AiActivityPanelBlock enableManualSessions /></Suspense>
           </FlatPanel>
 
           <FlatPanel theme={theme}>

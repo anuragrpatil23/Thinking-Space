@@ -1,7 +1,7 @@
 // The `organizer.*` capabilities: the hierarchy of nodes, read and changed.
 
 import { assertNonEmptyString, touchedNodeBlock, type CapabilityAreaBlock } from '@/services/lego_blocks/units/capabilityAreaBlock'
-import { ALLOWED_RECORD_KINDS, NODE_TYPES, type NodePriority, type NodeStatus, type NodeType, type YAMLCommentEntry, type YAMLFrontmatter } from '@/services/lego_blocks/units/yamlNoteBlock'
+import { ALLOWED_RECORD_KINDS, NODE_PRIORITIES, NODE_STATUSES, NODE_TYPES, type NodePriority, type NodeStatus, type NodeType, type YAMLCommentEntry, type YAMLFrontmatter } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { assertWritableProjectRootBlock } from '@/services/lego_blocks/integrations/capabilityPolicyBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import {
@@ -31,6 +31,7 @@ export interface OrganizerCapabilityInputs {
   'organizer.nodes.search': {
     query: string
     limit?: number
+    projectRoot?: string
   }
   'organizer.node.get': {
     uuid: string
@@ -93,6 +94,8 @@ export interface OrganizerCapabilityOutputs {
   }
   'organizer.nodes.search': {
     nodes: NodeRecord[]
+    /** How many there are, of which `nodes` are the first. */
+    found: number
   }
   'organizer.node.get': {
     node: NodeRecord | null
@@ -123,6 +126,8 @@ export interface OrganizerCapabilityOutputs {
   }
   'organizer.node.delete': {
     deleted: true
+    /** What became of the file, which is not deleted. */
+    note?: string
     preview?: {
       nodeUuid: string
       filePath?: string
@@ -181,7 +186,8 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     label: 'Searching organizer…',
     flags: [
       { flag: 'query', required: true },
-      { flag: 'limit', required: false, note: 'default 10' },
+      { flag: 'limit', required: false, note: 'default 20; `found` in the answer is how many there are' },
+      { flag: 'projectRoot', required: false, note: 'only nodes of this project' },
     ],
     examples: [
       'thinkspc organizer.nodes.search --query "status active" --limit 10',
@@ -189,8 +195,11 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     ],
     run: async input => {
       assertNonEmptyString(input.query, 'query')
-      const nodes = await searchYamlNodes(input.query, input.limit)
-      return { nodes }
+      const { limit = 20 } = input
+      if (!Number.isInteger(limit) || limit < 1) throw new Error('limit must be a whole number, 1 or more')
+      const all = await searchYamlNodes(input.query, Infinity)
+      const own = input.projectRoot ? all.filter(node => sameFolder(node.projectRoot, input.projectRoot)) : all
+      return { nodes: own.slice(0, limit), found: own.length }
     },
   },
   'organizer.node.get': {
@@ -240,8 +249,12 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
       { flag: 'type', required: true, note: 'e.g. task, epic, idea' },
       { flag: 'title', required: true },
       { flag: 'parentKey', required: false },
+      { flag: 'parentUuid', required: false },
+      { flag: 'parentType', required: false },
       { flag: 'projectRoot', required: false },
       { flag: 'description', required: false },
+      { flag: 'body', required: false, note: 'or use --body-file' },
+      { flag: 'comments', required: false, note: 'comma-separated or JSON array' },
       { flag: 'tags', required: false, note: 'comma-separated' },
       { flag: 'extra-record_kind', required: false, note: 'e.g. task, run, handoff' },
     ],
@@ -289,10 +302,14 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     label: 'Updating node…',
     flags: [
       { flag: 'uuid', required: true },
-      { flag: 'status', required: false },
-      { flag: 'priority', required: false },
+      { flag: 'title', required: false },
+      { flag: 'type', required: false },
+      { flag: 'status', required: false, note: NODE_STATUSES.join(', ') },
+      { flag: 'priority', required: false, note: NODE_PRIORITIES.join(', ') },
       { flag: 'description', required: false },
-      { flag: 'tags', required: false, note: 'comma-separated' },
+      { flag: 'comments', required: false, note: 'takes the place of all there are; to add one, comment.add' },
+      { flag: 'tags', required: false, note: 'comma-separated; takes the place of all there are' },
+      { flag: 'projectPresetTags', required: false, note: 'comma-separated' },
     ],
     examples: [
       'thinkspc organizer.node.update --uuid "abc-123" --status active --priority high',
@@ -302,6 +319,8 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     run: async (input, fs) => {
       assertNonEmptyString(input.uuid, 'uuid')
       if (input.updates.type !== undefined) assertValidNodeType(input.updates.type)
+      assertOneOf('status', input.updates.status, NODE_STATUSES)
+      assertOneOf('priority', input.updates.priority, NODE_PRIORITIES)
       assertValidRecordKind(input.updates.extraFields?.record_kind)
       const existing = await getYamlNode(input.uuid)
       if (!existing) throw new Error(`Node not found: ${input.uuid}`)
@@ -385,7 +404,7 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     },
   },
   'organizer.node.delete': {
-    description: 'Delete a node from cache/source of truth workflow.',
+    description: 'Take a node out of the index until the vault is next read. Its note stays where it is: nothing here deletes a file.',
     readOnly: false,
     destructive: true,
     label: 'Deleting node…',
@@ -407,6 +426,7 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
       })
       return {
         deleted: true,
+        note: existing ? `Only out of the index: ${existing.filePath} stays, and the node is back when the vault is read next.` : 'There was no such node.',
         preview: existing
           ? {
             nodeUuid: existing.uuid,
@@ -446,6 +466,13 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
       }
     },
   },
+}
+
+const sameFolder = (a = '', b = ''): boolean => a.replace(/^\/+|\/+$/g, '') === b.replace(/^\/+|\/+$/g, '')
+
+/** A word the app does not know was written into the note, and read back as another one. */
+function assertOneOf(field: string, value: string | undefined, known: readonly string[]): void {
+  if (value !== undefined && !known.includes(value)) throw new Error(`Invalid ${field}: ${value}. It is one of ${known.join(', ')}.`)
 }
 
 function assertValidRecordKind(recordKind: unknown): void {

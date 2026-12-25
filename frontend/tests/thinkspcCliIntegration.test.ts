@@ -105,17 +105,15 @@ describe('thinkspc CLI integration', () => {
       '--overwrite', 'false',
     ])
 
-    const secondWrite = await runThinkspc(repoRoot, callerCwd, vaultRoot, [
+    // Refused, so it ends with 1 too: the command after an `&&` is not to go on
+    await expect(runThinkspc(repoRoot, callerCwd, vaultRoot, [
       '--json',
       'write_note',
       '--path', 'notes/existing.md',
       '--frontmatter-file', './frontmatter.json',
       '--body-file', './body.md',
       '--overwrite', 'false',
-    ])
-
-    expect(secondWrite.ok).toBe(false)
-    expect(secondWrite.error.message).toContain('File already exists: notes/existing.md')
+    ])).rejects.toThrow(/code=1 [\s\S]*File already exists: notes\/existing\.md/)
   })
 
   it('creates AI synthesis scaffolds with kebab-case flags and file-backed derived_from lists', async () => {

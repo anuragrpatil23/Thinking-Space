@@ -16,7 +16,7 @@ import {
   pushNativeWithForwardBlock,
   setNativeNavigationStackBlock,
 } from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
-import { onFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
+import { onFileDeletedBlock, onFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 
 const STAGE_ROUTE = '/thinking-space'
@@ -106,6 +106,26 @@ function useFollowMoves({ shown, isInFront, show, setShown, setDocuments }: {
     else setShown(next)
   }
   useEffect(() => onFileMovedBlock((from, to, edited) => followRef.current(from, to, edited)), [])
+}
+
+/** A file or folder was deleted, from the list or from the menu of the note itself: what was open of it closes. */
+function useCloseDeleted({ shown, isInFront, show, setShown, setDocuments, closeOnPhone }: Parameters<typeof useFollowMoves>[0] & {
+  /** The iPhone's way back to the list, which empties the stage itself. */
+  closeOnPhone: (() => void) | null
+}) {
+  const closeRef = useRef((_path: string) => {})
+  closeRef.current = (path) => {
+    const isShown = shown.file !== null && isSameOrInsideBlock(shown.file, path)
+    if (isShown && isInFront && closeOnPhone) {
+      closeOnPhone()
+      return
+    }
+    setDocuments(prev => unmountDocumentsBlock(prev, path))
+    if (!isShown) return
+    if (isInFront) show(NOTHING)
+    else setShown(NOTHING)
+  }
+  useEffect(() => onFileDeletedBlock(path => closeRef.current(path)), [])
 }
 
 /**
@@ -238,13 +258,10 @@ export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeO
     },
   })
 
-  useFollowMoves({ shown, isInFront: pathname === STAGE_ROUTE && sameShown(readShown(searchParams), shown), show, setShown, setDocuments })
+  const isInFront = pathname === STAGE_ROUTE && sameShown(readShown(searchParams), shown)
+  useFollowMoves({ shown, isInFront, show, setShown, setDocuments })
 
-  /** After a file or folder was deleted: what was open of it closes. */
-  const dropDeleted = useCallback((path: string) => {
-    setDocuments(prev => unmountDocumentsBlock(prev, path))
-    if (shown.file && isSameOrInsideBlock(shown.file, path)) show(NOTHING)
-  }, [show, shown.file])
+  useCloseDeleted({ shown, isInFront, show, setShown, setDocuments, closeOnPhone: isCapacitorNative() && onPhone ? closeFile : null })
 
   return {
     ...shown,
@@ -257,6 +274,5 @@ export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeO
     openRuledNotebook,
     closeFile,
     closeAll,
-    dropDeleted,
   }
 }

@@ -187,6 +187,9 @@ function parseClaudeJsonOutputBlock(stdout: string): ParsedClaudeResultBlock {
 }
 
 const runningProcesses = new Map<string, ChildProcess>();
+// An app that quits leaves its children running: the question went on, for an answer nobody reads, out of
+// the person's plan.
+process.once('exit', () => { for (const proc of runningProcesses.values()) proc.kill('SIGTERM'); });
 
 export async function invokeClaudeCliChatBlock(
   requestId: string,

@@ -34,7 +34,9 @@ export const NODE_STATUSES = [
 
 export type NodeStatus = (typeof NODE_STATUSES)[number]
 
-export type NodePriority = 'low' | 'medium' | 'high' | 'critical'
+export const NODE_PRIORITIES = ['low', 'medium', 'high', 'critical'] as const
+
+export type NodePriority = (typeof NODE_PRIORITIES)[number]
 
 /** Level mapping: program=0, epic=1, idea_bucket=2, idea=3, thought_bucket=4, thought/task/run/handoff=5 */
 export const NODE_TYPE_LEVEL: Record<NodeType, number> = {

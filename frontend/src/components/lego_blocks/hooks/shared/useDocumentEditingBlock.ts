@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useDocumentLoadBlock } from '@/components/lego_blocks/hooks/shared/useDocumentLoadBlock'
 import { useDocumentSaveBlock } from '@/components/lego_blocks/hooks/shared/useDocumentSaveBlock'
 import { useDrawingSaveBlock } from '@/components/lego_blocks/hooks/shared/useDrawingSaveBlock'
+import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { useOpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
 import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
@@ -121,6 +122,12 @@ export function useDocumentEditingBlock({ path, kind, active, initialMode, isIos
     setNavigationError(null)
     setExcalidrawImmersive(false)
   }
+
+  // The iPhone's Back out of a drawing being edited is its Done: saved first, and still open if it could not be.
+  useNativeBackHandlerBlock({
+    active: active && isEditing && isExcalidrawDoc, route: '/thinking-space',
+    onBack: async () => { await finishEditing(); return false as const },
+  })
 
   /** False while what was typed could not be put in the file. */
   const saveBeforeLeaving = async () => !isEditing || baseMtime === null || await flushEdits()

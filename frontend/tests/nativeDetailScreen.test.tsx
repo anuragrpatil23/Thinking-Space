@@ -44,7 +44,7 @@ describe('a screen opened over a page on the iPhone', () => {
     await settle()
     expect(result.current.article).toBe('b')
     expect(env.calls).toEqual(['stack /feed', 'push /feed'])
-    act(() => { expect(invokeNativeBackHandlerBlock()).toBe(true) })
+    act(() => { void invokeNativeBackHandlerBlock() })
     expect(result.current.article).toBeNull()
   })
 

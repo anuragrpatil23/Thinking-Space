@@ -28,6 +28,9 @@ const TASK_STATUS_ALIASES: Record<string, string> = {
   dropped: 'cancelled',
 }
 
+/** What a task can be; the words above are other names for these. */
+export const TASK_STATUSES: readonly string[] = ['ready', 'in_progress', 'blocked', 'done', 'cancelled']
+
 const TERMINAL_DONE = new Set(['done'])
 const TERMINAL_ARCHIVED = new Set(['cancelled'])
 const NON_TERMINAL_ACTIVE = new Set(['ready', 'in_progress', 'blocked'])

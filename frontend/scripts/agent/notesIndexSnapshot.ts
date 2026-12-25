@@ -11,21 +11,27 @@ import {
   clearAllLinks,
   getAllLinks,
   getAllNodes,
+  getVaultFileIndexRecords,
+  replaceVaultFileIndex,
   type LinkRecord,
   type NodeRecord,
+  type VaultFileRecord,
 } from '../../src/services/lego_blocks/integrations/dbBlock'
+import { trustVaultIndexOrch } from '../../src/services/orchestrators/vaultSyncOrch'
 
 interface CliCacheSnapshot {
   version: number
   vaultRoot: string
   savedAt: string
-  lastSyncTimestamp: number
+  /** Every note's time and size as it was read, so that only what changed since is read again. */
+  files: VaultFileRecord[]
   nodes: NodeRecord[]
   links: Omit<LinkRecord, 'id'>[]
 }
 
-/** 2: notes without a uuid have rows (2026-12-24); a snapshot from before lacks them, so it is made anew. */
-const CLI_CACHE_VERSION = 2
+/** 2: notes without a uuid have rows (2026-12-24); a snapshot from before lacks them, so it is made anew.
+ *  3: with the list of files (2026-12-25); without it every command read and wrote every note again. */
+const CLI_CACHE_VERSION = 3
 
 function getCliCachePath(): string {
   return path.join(homedir(), '.thinking-space', 'cli-cache.json')
@@ -48,7 +54,7 @@ export async function tryLoadCliCache(vaultRoot: string): Promise<CliCacheSnapsh
   }
   if (snapshot.version !== CLI_CACHE_VERSION) return null
   if (path.resolve(snapshot.vaultRoot) !== path.resolve(vaultRoot)) return null
-  if (!Array.isArray(snapshot.nodes) || !Array.isArray(snapshot.links)) return null
+  if (!Array.isArray(snapshot.nodes) || !Array.isArray(snapshot.links) || !Array.isArray(snapshot.files)) return null
 
   // Hydrate the in-memory DB. clearAll first to be safe — there should be
   // nothing in the fresh fake-indexeddb yet, but defensive against future
@@ -62,6 +68,8 @@ export async function tryLoadCliCache(vaultRoot: string): Promise<CliCacheSnapsh
   })
   await bulkUpsertNodes(nodes)
   await bulkUpsertLinks(snapshot.links)
+  await replaceVaultFileIndex(snapshot.files)
+  trustVaultIndexOrch()
   return snapshot
 }
 
@@ -76,7 +84,7 @@ export async function saveCliCache(vaultRoot: string): Promise<void> {
     version: CLI_CACHE_VERSION,
     vaultRoot: path.resolve(vaultRoot),
     savedAt: new Date().toISOString(),
-    lastSyncTimestamp: Math.floor(Date.now() / 1000),
+    files: await getVaultFileIndexRecords(),
     nodes,
     links,
   }
