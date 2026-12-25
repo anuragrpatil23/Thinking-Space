@@ -1,6 +1,7 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { SteppedIntoContext } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
+import { usePhoneStepScrollBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 import type { WorkspaceShellStateBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { cn } from '@/lib/utils'
@@ -49,6 +50,7 @@ export function WorkspaceShellBlock({
   children: ReactNode
 }) {
   const { phoneListMode, phoneDetailMode, collapsed } = shell
+  const scroll = usePhoneStepScrollBlock(phoneListMode, phoneDetailMode)
   // The iPhone's list lies over a page that stays loaded. Not told so, F9's Feed under it kept the whole screen: a dark
   // dock, a white clock, and the list pushed up under it (2026-12-25).
   const isPageInFront = useRouteActivityBlock() && !phoneListMode
@@ -74,7 +76,7 @@ export function WorkspaceShellBlock({
           aria-hidden={!phoneListMode && collapsed}
         >
           <div className={cn('flex h-full flex-col', phoneListMode ? 'w-full' : cn(width, SIDEBAR_COMES_IN_CLASS_BLOCK, collapsed && SIDEBAR_AWAY_CLASS_BLOCK, 'ltm-window-part border-r border-border/60'))}>
-            <div className={cn(
+            <div ref={scroll.list} onScroll={scroll.onListScroll} className={cn(
               'min-h-0 flex-1 overflow-y-auto px-3 py-4',
               // `overscroll-none`: WebKit rubber-bands a pane on a wheel gesture even when
               // its content fits, and the sidebar then reads as a scrolling web page.
@@ -97,7 +99,7 @@ export function WorkspaceShellBlock({
       {/* The paint is on a box that neither clips nor scrolls: it is round in the frame's corners (themes/page-corners.css).
           data-workspace-pane: a board that is the whole page (BoardPageBlock) lays itself over this pane, edge to edge. */}
       <div data-ltm-corner-paper={inspector ? 'none' : 'page'} className={cn('min-w-0', ground, phoneListMode ? 'hidden' : 'flex flex-1')}>
-        <div data-workspace-pane="" {...paneProps} className={cn('relative min-w-0 flex-1 overflow-auto', paneClassName)}>
+        <div ref={scroll.page} data-workspace-pane="" {...paneProps} className={cn('relative min-w-0 flex-1 overflow-auto', paneClassName)}>
           <RouteActivityProviderBlock active={isPageInFront}>
             <SteppedIntoContext.Provider value={phoneDetailMode}>{children}</SteppedIntoContext.Provider>
           </RouteActivityProviderBlock>

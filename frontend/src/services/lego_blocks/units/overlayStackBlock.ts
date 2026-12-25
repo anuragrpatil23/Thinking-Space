@@ -90,6 +90,9 @@ export function closeTopOverlayBlock(): boolean {
   return top !== undefined
 }
 
+/** Whether a sheet or a dialog covers the page. */
+export const isPageCoveredBlock = (): boolean => stack.some(entry => entry.modal)
+
 /** A press the page cannot hear, on the iPhone's and iPad's own bars: outside of everything in the page. */
 export function pressOutsidePageBlock(): void {
   pressed(document.documentElement)

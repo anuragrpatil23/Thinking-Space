@@ -138,6 +138,18 @@ it('Back closes the sheet over a page, and not the page; the address stays', asy
   expect(shell.stack).toEqual(['/tab/a', '/tab/a'])
 })
 
+it('a sheet over a page with no way back is one step, a menu none', async () => {
+  await act(async () => { render(<App />) })
+  await to('/')
+  const over = (modal: boolean) => openOverlayBlock({ scope: () => null, layer: 100, modal, onEscape: () => {} })
+  let gone = () => {}
+  await act(async () => { gone = over(true) })
+  expect(shell.stack).toEqual(['/', '/'])
+  await act(async () => { gone(); gone = over(false) })
+  expect(shell.stack).toEqual(['/'])
+  gone()
+})
+
 it('Back out of a file leads to the page it was opened from, and to the list when the list came first', async () => {
   let at = ''
   let navigate: ReturnType<typeof useNavigate> = () => {}

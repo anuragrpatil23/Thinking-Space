@@ -92,6 +92,11 @@ function boundsOfBlock(rects: readonly DOMRect[]): DOMRect {
   return new DOMRect(left, top, right - left, bottom - top)
 }
 
+function isInViewBlock(words: DOMRect, container: DOMRect): boolean {
+  return words.right > Math.max(0, container.left) && words.left < Math.min(window.innerWidth, container.right)
+    && words.bottom > Math.max(0, container.top) && words.top < Math.min(window.innerHeight, container.bottom)
+}
+
 interface CapturedSelectionBlock {
   rect: DOMRect | null
   rects: readonly DOMRect[]
@@ -143,6 +148,12 @@ export function useTextSelectionBlock(params: {
 
       const captured = captureSelectionBlock(range)
       if (captured.rects.length === 0) return
+      /* A finger held on blank paper selects the nearest words, which may be on the page before,
+         out of view: a colour tapped then marked what nobody saw. */
+      if (!isInViewBlock(boundsOfBlock(captured.rects), container.getBoundingClientRect())) {
+        dropBlock()
+        return
+      }
 
       setState({ rect: boundsOfBlock(captured.rects), rects: captured.rects, text: captured.text, range: range.cloneRange() })
     }
