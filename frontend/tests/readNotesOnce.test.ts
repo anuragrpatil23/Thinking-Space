@@ -7,7 +7,7 @@ import { fullSync, getNotesReadUpTo, setNotesReadUpTo, smartSync, syncSingleFile
 
 vi.mock('@/services/lego_blocks/units/debugLogBlock', async original => ({ ...await original<object>(), logError: () => undefined }))
 const app = vi.hoisted(() => ({ isPhone: false }))
-vi.mock('@/services/lego_blocks/integrations/fsBlock', async original => ({ ...await original<object>(), isCapacitorNative: () => app.isPhone }))
+vi.mock('@/services/lego_blocks/integrations/fsBlock', async original => ({ ...await original<object>(), getPlatformName: () => (app.isPhone ? 'ios' : 'electron') }))
 
 beforeEach(() => { resetVaultCacheBlock(); app.isPhone = false })
 afterEach(async () => { vi.useRealTimers(); await deleteDb() })
