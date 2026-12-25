@@ -70,7 +70,7 @@ function SourceTab({ active, label, onClick }: { active: boolean; label: string;
 export function RssTimelineSelectionBarBlock({ count, onMarkRead, onLeave }: { count: number; onMarkRead: () => void; onLeave: () => void }) {
   return (
     <div className="flex items-center gap-2 px-4 py-2">
-      <span className="min-w-0 flex-1 truncate text-body font-medium">
+      <span role="status" className="min-w-0 flex-1 truncate text-body font-medium">
         {count === 0 ? 'Select articles' : `${count} selected`}
       </span>
       <Button

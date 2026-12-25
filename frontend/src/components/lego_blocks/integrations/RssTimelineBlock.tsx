@@ -75,6 +75,7 @@ export default function RssTimelineBlock({
   const sources = useMemo(() => feeds.map(feed => ({ id: feed.feedId, title: feed.feedTitle })), [feeds])
   const { entries, filteredEntries, dayGroups } = useTimelineArticles(feeds, selectedSourceId, sessionHandledIds)
   const { selectionMode, startSelection, selectedIds, toggleSelection, selectedItems, leaveSelection } = useRssTimelineSelectionBlock(entries)
+  const bar = useSelectingFocusBlock(selectionMode)
   const { renderedCount, loadMoreRef, registerCardNode, registerDayHeader, handleScroll, startOver, jumpToDay } = useRssTimelinePlaceBlock({ scrollerRef, entries: filteredEntries, sourceId: selectedSourceId, initialPlace })
   const visibleEntries = filteredEntries.slice(0, renderedCount)
 
@@ -108,7 +109,7 @@ export default function RssTimelineBlock({
       className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-background pb-20 text-foreground"
     >
       <RssTimelinePullBlock distance={pullDistance} refreshing={refreshing} />
-      <div className="sticky top-0 z-10 border-b border-border/60 bg-background/85 backdrop-blur-xl">
+      <div ref={bar} className="sticky top-0 z-10 border-b border-border/60 bg-background/85 backdrop-blur-xl">
         {selectionMode ? (
           <RssTimelineSelectionBarBlock count={selectedItems.length} onMarkRead={markSelectedRead} onLeave={leaveSelection} />
         ) : (
@@ -206,6 +207,18 @@ export default function RssTimelineBlock({
       </div>
     </div>
   )
+}
+
+/** "Select" and the button that ends it take each other's place, both the last of the bar's row: the focus goes over with them. */
+function useSelectingFocusBlock(isSelecting: boolean) {
+  const bar = useRef<HTMLDivElement>(null)
+  const was = useRef(isSelecting)
+  useEffect(() => {
+    if (was.current === isSelecting) return
+    was.current = isSelecting
+    if (document.activeElement === document.body) [...bar.current?.firstElementChild?.querySelectorAll('button') ?? []].pop()?.focus({ preventScroll: true })
+  }, [isSelecting])
+  return bar
 }
 
 /** The days there are stories of: one brings the timeline to it. */

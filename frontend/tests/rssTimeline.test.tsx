@@ -117,6 +117,15 @@ it('Escape puts the days away and gives the focus back; the days stand in the ba
   expect(document.activeElement).toBe(button)
 })
 
+it('Select and the button that ends it hand each other the focus', () => {
+  show()
+  const press = (name: string) => { const button = screen.getByRole('button', { name }); button.focus(); fireEvent.click(button) }
+  press('Select articles')
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Leave selection mode')
+  press('Leave selection mode')
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Select articles')
+})
+
 it('remembers the article at the top, and opens there again, however far down', () => {
   const list = show()
   list.scrollTop = 330

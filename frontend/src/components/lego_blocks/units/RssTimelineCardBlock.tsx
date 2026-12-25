@@ -76,7 +76,7 @@ export default function RssTimelineCardBlock({
       </div>
 
       <div className="min-w-0 flex-1">
-        <button type="button" aria-labelledby={`${id}title`} aria-describedby={`${id}from ${id}text`} onClick={selectionMode ? onSelect : onOpen} className="block w-full text-left">
+        <button type="button" aria-pressed={selectionMode ? selected : undefined} aria-labelledby={`${id}title`} aria-describedby={`${id}from ${id}text`} onClick={selectionMode ? onSelect : onOpen} className="block w-full text-left">
           <CardSourceLineBlock id={`${id}from`} item={item} feedTitle={feedTitle} alsoInLabel={alsoInLabel} wasViewed={wasViewed} />
 
           <div className="mt-1 flex gap-3">
