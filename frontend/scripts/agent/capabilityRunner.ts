@@ -1,6 +1,7 @@
 // The entry of `thinkspc`: takes one command, carries it out through
 // capabilityRouterOrch and prints the answer.
 
+import './quickIndexedDb'
 import 'fake-indexeddb/auto'
 
 import { statSync } from 'node:fs'
