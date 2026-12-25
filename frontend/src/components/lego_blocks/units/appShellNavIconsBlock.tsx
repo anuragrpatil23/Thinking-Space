@@ -1,19 +1,9 @@
 // The app shell's rail icons and brand glyph, moved out of App.tsx unchanged (2026-12-18).
 import type { ComponentType } from 'react'
-import {
-  TreeView as PhosphorTreeView,
-  type Icon as PhosphorIcon,
-} from '@phosphor-icons/react'
 import treeOfLifeLogo from '@/assets/tree-of-life-logo.jpg'
 import { APP_ICON_URL_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 
 export type NavIcon = ComponentType<{ className?: string }>
-
-function phosphorNavIcon(Icon: PhosphorIcon): NavIcon {
-  return function PhosphorNavIcon({ className }: { className?: string }) {
-    return <Icon className={className} weight="regular" />
-  }
-}
 
 export function NewNoteNavIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
@@ -32,8 +22,6 @@ export function NewNoteNavIcon({ className = 'h-4 w-4' }: { className?: string }
     </svg>
   )
 }
-
-export const OrganizerNavIcon = phosphorNavIcon(PhosphorTreeView)
 
 /** A tab's `iconText` (`f9`), drawn where the others have a glyph. */
 export function TextNavIcon({ text, className = 'h-4 w-4' }: { text: string; className?: string }) {

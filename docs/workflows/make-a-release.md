@@ -119,7 +119,8 @@ Only notarizing takes the warning away, and that needs a paid Apple Developer me
 On GitHub: Releases > Draft a new release > new tag `vX.Y.Z` on the commit that was built (the script prints
 it; it must be pushed) > paste the notes > drop in the two DMGs, the `.exe` and `SHA256SUMS.txt` > Publish.
 
-The new `v…` tag also puts the web app on GitHub Pages again (`.github/workflows/pages.yml`).
+The new `v…` tag also puts the web app on GitHub Pages again, from `main` (`.github/workflows/pages.yml`): the tag's run starts a second one
+on `main`, since only `main` may deploy there. Look that the second one ended well: `gh run list --workflow pages.yml --limit 2`.
 
 Afterwards change the links under Download in the repository's `README.md`, and download one DMG from the page
 in a browser: only a downloaded file shows the warning the notes describe.

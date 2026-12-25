@@ -24,7 +24,6 @@ export type AppIconBlock = ComponentType<{ className?: string }>
 export { House as home } from 'lucide-react'
 export { Compass as explorer } from 'lucide-react'
 export { NewNoteNavIcon as newNote } from '@/components/lego_blocks/units/appShellNavIconsBlock'
-export { OrganizerNavIcon as organizer } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 export { LibraryBig as reading } from 'lucide-react'
 export { Waypoints as graph } from 'lucide-react'
 export { Settings as settings } from 'lucide-react'

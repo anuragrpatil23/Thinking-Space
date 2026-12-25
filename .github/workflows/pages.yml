@@ -6,6 +6,8 @@
 # it works under /<repo>/ and a refresh never asks Pages for a route.
 name: Deploy web app to GitHub Pages
 
+# A release's tag puts the site up again too. Only `main` may deploy to github-pages, so the
+# tag's own run does one thing: it starts this workflow on main.
 on:
   workflow_dispatch:
   push:
@@ -17,11 +19,22 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref_type }}
   cancel-in-progress: true
 
 jobs:
+  from-tag:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   build:
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     defaults:
       run:

@@ -62,3 +62,6 @@ frontend/tests/.model-diagram-check/
 
 # A person's own tabs: their own repository, cloned into this folder (docs/personal-tabs/README.md).
 frontend/src/personal_extension/my-tabs/
+
+# Working copies of Claude sessions: one was committed once, as a repository inside this one
+.claude/worktrees/
