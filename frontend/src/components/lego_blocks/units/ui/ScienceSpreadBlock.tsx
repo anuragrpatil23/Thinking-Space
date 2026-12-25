@@ -1,6 +1,6 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { useSlidingScalesBlock } from '@/components/lego_blocks/hooks/units/useSlidingScalesBlock'
-import { ScienceAxisXBlock, ScienceDotMarkBlock, ScienceNeedleBlock, scienceNumberBlock, SciencePillBlock, ScienceRiseBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
+import { ScienceAxisXBlock, ScienceDotMarkBlock, ScienceNeedleBlock, scienceNumberBlock, SciencePillBlock, sciencePillWidthBlock, ScienceRiseBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
 import type { ScienceSpreadBlock as Props } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartCurveBlock } from '@/services/lego_blocks/units/chartCurveBlock'
 import { chartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
@@ -17,6 +17,9 @@ export function ScienceSpreadPictureBlock({ width, isNarrow, props, state, chang
   const { hasDots } = state
   const clip = useId()
   const [at, setAt] = useState<number | null>(null)
+  /** A stretch that was dragged over; it stays until a press. */
+  const [part, setPart] = useState<readonly [number, number] | null>(null)
+  const down = useRef<{ x: number; moved: boolean } | null>(null)
   const sorted = useMemo(() => groups.map(group => ({ name: group.name, values: [...group.values].filter(value => Number.isFinite(value)).sort((a, b) => a - b) })).filter(group => group.values.length > 0), [groups])
   const isLog = state.isLog && sorted.every(group => group.values[0] > 0)
   const row = isNarrow ? 70 : 78
@@ -46,7 +49,17 @@ export function ScienceSpreadPictureBlock({ width, isNarrow, props, state, chang
     const line = chartCurveBlock(xs, kept.map(({ share }) => y - share * row * 0.5))
     return { y, line, area: `${line}L${xs[xs.length - 1].toFixed(1)} ${y}L${xs[0].toFixed(1)} ${y}Z` }
   })
-  const value = at === null ? null : x.back(at)
+  const value = at === null || part ? null : x.back(at)
+  /** From where to where the shapes are filled: up to the pointer, or over the stretch. */
+  const filled = part ? [x(part[0]), x(part[1])] as const : at === null ? null : [0, at] as const
+  const shareOf = (values: readonly number[]) => values.filter(each => (part ? each >= part[0] && each <= part[1] : value !== null && each <= value)).length / values.length
+  const read = part ? [x(part[0]), x(part[1])] : at === null ? [] : [at]
+  // Two figures too close to stand beside each other are said as one
+  const [first, second] = part ? [plain(part[0]), plain(part[1])] : ['', '']
+  const isClose = part !== null && read[1] - read[0] < (sciencePillWidthBlock(first) + sciencePillWidthBlock(second)) / 2 + 6
+  const pills = part ? (isClose ? [{ x: (read[0] + read[1]) / 2, words: `${first} to ${second}` }] : [{ x: read[0], words: first }, { x: read[1], words: second }]) : value === null ? [] : [{ x: at!, words: plain(value) }]
+  const placeOf = (event: PointerEvent<SVGSVGElement>) => { const own = event.currentTarget.getBoundingClientRect(); return [event.clientX - own.left, event.clientY - own.top] }
+  const held = (px: number) => Math.max(x.range[0], Math.min(x.range[1], px))
   return (
     <svg
       width={width}
@@ -56,38 +69,50 @@ export function ScienceSpreadPictureBlock({ width, isNarrow, props, state, chang
       aria-label={`${props.title ?? measure.name}. ${sorted.map((group, one) => `${group.name}: middle ${plain(shapes[one].middle)}${unit}`).join('; ')}.`}
       style={{ touchAction: 'pan-y' }}
       onPointerLeave={() => setAt(null)}
+      onPointerDown={(event) => {
+        const [px, py] = placeOf(event)
+        if (event.button || event.pointerType === 'touch' || px < x.range[0] - 4 || px > x.range[1] + 4 || py >= bottom) return
+        down.current = { x: px, moved: false }
+        event.currentTarget.setPointerCapture?.(event.pointerId)
+      }}
+      onPointerUp={() => { if (down.current && !down.current.moved) setPart(null); down.current = null }}
+      onPointerCancel={() => { down.current = null }}
       onPointerMove={(event) => {
-        const own = event.currentTarget.getBoundingClientRect()
-        const [px, py] = [event.clientX - own.left, event.clientY - own.top]
+        const [px, py] = placeOf(event)
+        if (down.current && (down.current.moved || Math.abs(px - down.current.x) > 4)) {
+          down.current.moved = true
+          const [a, b] = [held(Math.min(px, down.current.x)), held(Math.max(px, down.current.x))]
+          if (b > a) setPart([x.back(a), x.back(b)])
+          return
+        }
         setAt(px >= x.range[0] && px <= x.range[1] && py < bottom && x.target === undefined ? px : null)
       }}
     >
-      <defs><clipPath id={clip}><rect x={0} y={0} width={at ?? 0} height={bottom} /></clipPath></defs>
-      <ScienceAxisXBlock scale={x} axis={measure} place={{ left, right: width - right, top: top - 10, bottom }} count={count} hasLines isLog={isLog} read={at === null ? undefined : [at]} onSwitch={!measure.range && low > 0 && high / low >= 5 ? () => { setAt(null); change({ isLog: !isLog }) } : undefined} />
+      <defs><clipPath id={clip}><rect x={filled?.[0] ?? 0} y={0} width={filled ? filled[1] - filled[0] : 0} height={bottom} /></clipPath></defs>
+      <ScienceAxisXBlock scale={x} axis={measure} place={{ left, right: width - right, top: top - 10, bottom }} count={count} hasLines isLog={isLog} read={pills.length ? pills.map(one => one.x) : undefined} readRoom={pills.length ? Math.max(...pills.map(one => sciencePillWidthBlock(one.words))) / 2 + 4 : undefined} onSwitch={!measure.range && low > 0 && high / low >= 5 ? () => { setAt(null); change({ isLog: !isLog }) } : undefined} />
       {sorted.map((group, one) => {
         const { y, line, area } = paths[one]
         const { quarter, middle, three, every } = shapes[one]
-        const below = value === null ? 0 : group.values.filter(each => each <= value).length / group.values.length
+        const isRead = part !== null || value !== null
         const nx = width - right + (isNarrow ? 8 : 22)
         return (
           <g key={group.name} pointerEvents="none">
             <path d={area} style={{ fill: HUE, opacity: 0.15 }} />
-            {at !== null && <path d={area} clipPath={`url(#${clip})`} style={{ fill: HUE, opacity: 0.3 }} />}
+            {filled && <path d={area} clipPath={`url(#${clip})`} style={{ fill: HUE, opacity: 0.3 }} />}
             <path className="science-line" d={line} style={{ stroke: HUE, strokeWidth: 2 }} />
             {hasDots && group.values.map((each, place) => (place % every ? null : <circle key={place} cx={x(each)} cy={y + 15 + (((place * 37) % 11) - 5) * 0.9} r={2} style={{ fill: HUE, opacity: 0.42 }} />))}
             <path className="science-line" d={`M${x(quarter)} ${y + 3}H${x(three)}`} style={{ stroke: 'var(--science-ink)', strokeWidth: 3 }} />
             <ScienceDotMarkBlock x={x(middle)} y={y + 3} color="var(--science-ink)" />
             <text className="science-key" x={left - 14} y={y + 4} textAnchor="end" style={{ fontSize: 12.5 }}>{group.name}</text>
-            <text className="science-key" x={nx} y={y} style={{ fontSize: 15 }}>{value === null ? `${plain(middle)}${unit}` : `${Math.round(below * 100)}%`}</text>
-            <text x={nx} y={y + 16}>{value === null ? (isNarrow ? `${plain(quarter)}–${plain(three)}` : `middle half ${plain(quarter)} to ${plain(three)}`) : `below ${plain(value)}`}</text>
+            <text className="science-key" x={nx} y={y} style={{ fontSize: 15 }}>{isRead ? `${Math.round(shareOf(group.values) * 100)}%` : `${plain(middle)}${unit}`}</text>
+            <text x={nx} y={y + 16}>{part ? `${first} to ${second}` : value === null ? (isNarrow ? `${plain(quarter)}–${plain(three)}` : `middle half ${plain(quarter)} to ${plain(three)}`) : `below ${plain(value)}`}</text>
           </g>
         )
       })}
-      {at !== null && value !== null && (
+      {pills.length > 0 && (
         <g pointerEvents="none">
-          <ScienceNeedleBlock x={at} top={top - 10} bottom={bottom} />
-          <ScienceRiseBlock scale={x} axis="x" count={count} at={at} edge={bottom} />
-          <SciencePillBlock x={at} y={bottom + 27} words={plain(value)} />
+          {read.map((one, place) => <g key={place}><ScienceNeedleBlock x={one} top={top - 10} bottom={bottom} /><ScienceRiseBlock scale={x} axis="x" count={count} at={one} edge={bottom} /></g>)}
+          {pills.map((one, place) => <SciencePillBlock key={place} x={one.x} y={bottom + 27} words={one.words} />)}
         </g>
       )}
     </svg>

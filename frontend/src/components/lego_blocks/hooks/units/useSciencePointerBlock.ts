@@ -145,6 +145,6 @@ export function useSciencePointerBlock({ x, area: { left, right, top, bottom }, 
     part: inView,
     clearPart: () => setPart(null),
     stretch: inView && [near(x(inView[0])), near(x(inView[1]))],
-    on: { ref: setPicture, onPointerMove, onPointerDown, onPointerUp, onKeyDown, onPointerLeave: () => setNow(null), onBlur: () => setNow(null), onDoubleClick: () => { if (view) onView(null) } },
+    on: { ref: setPicture, onPointerMove, onPointerDown, onPointerUp, onPointerCancel: () => { down.current = null; setNow(null) }, onKeyDown, onPointerLeave: () => setNow(null), onBlur: () => setNow(null), onDoubleClick: () => { if (view) onView(null) } },
   }
 }

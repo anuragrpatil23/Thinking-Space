@@ -7,7 +7,7 @@ const WIDE = /[mwMW@%—…]/
 /** About how wide words are in the interface's letters, a few hundredths over: measured letter by letter, so that a plan needs no page. */
 export function chartWordsWidthBlock(words: string, size = 12): number {
   let units = 0
-  for (const letter of words) units += NARROW.test(letter) ? 0.27 : SLIM.test(letter) ? 0.33 : WIDE.test(letter) ? 0.8 : /[A-Z0-9$€£+−=×]/.test(letter) ? 0.63 : letter > '\u2e80' ? 1.02 : 0.54
+  for (const letter of words) units += NARROW.test(letter) ? 0.27 : SLIM.test(letter) ? 0.38 : WIDE.test(letter) ? 0.86 : /[A-Z0-9$€£+−=×]/.test(letter) ? 0.67 : letter > '\u2e80' ? 1.02 : 0.585
   return units * size
 }
 

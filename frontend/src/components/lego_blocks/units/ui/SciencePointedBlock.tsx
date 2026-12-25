@@ -39,3 +39,30 @@ export function SciencePointedBlock({ at, dots, near, xAxis, yAxis, place: { lef
     </g>
   )
 }
+
+/** The amount of the bar that is pointed at, on the axis it stands on: a thin line to it, its marks rising, the exact figure as a pill. */
+export function ScienceBarReadBlock({ isLying = false, at, from, edge, scale, count, words, color, width }: {
+  isLying?: boolean
+  /** Where the bar ends, along the axis. */
+  at: number
+  /** Where the line begins, at the bar. */
+  from: number
+  /** Where the axis stands. */
+  edge: number
+  scale: ChartScaleBlock
+  count?: number
+  words: string
+  /** The bar's; a pile of several has none. */
+  color?: string
+  width: number
+}) {
+  // A bar's colour is a light one: what is drawn in it is darkened towards the ink, and its pill has dark words
+  const ink = color ? `color-mix(in oklab, ${color} 55%, var(--science-ink))` : 'var(--science-ink)'
+  return (
+    <g pointerEvents="none">
+      <path d={isLying ? `M${at.toFixed(1)} ${from}V${edge}` : `M${edge + 2} ${at.toFixed(1)}H${from}`} style={{ stroke: ink, strokeWidth: 1.2, opacity: 0.55 }} />
+      <ScienceRiseBlock scale={scale} axis={isLying ? 'x' : 'y'} at={at} edge={edge} count={count} color={ink} />
+      {isLying ? <SciencePillBlock x={at} y={edge + 27} words={words} color={color} isSurface width={width} /> : <SciencePillBlock x={edge - 13} y={at} words={words} anchor="end" color={color} isSurface width={width} />}
+    </g>
+  )
+}

@@ -28,10 +28,10 @@ const roundSaid = (axis: ScienceAxisBlock, values: readonly number[], isLog: boo
 /** No mark between two whole things. */
 const wholeOnly = <M extends { at: number }>(marks: M[], scale: ChartScaleBlock, axis: ScienceAxisBlock) => (axis.isWhole ? marks.filter((mark) => { const value = scale.back(mark.at); return Math.abs(value - Math.round(value)) < 1e-6 * Math.max(1, Math.abs(value)) }) : marks)
 
-function Name({ axis, isLog, canSwitch, ...at }: { axis: ScienceAxisBlock; isLog: boolean; canSwitch: boolean; x: number; y: number; textAnchor?: 'end' }) {
+function Name({ axis, isLog, canSwitch, isHidden, ...at }: { axis: ScienceAxisBlock; isLog: boolean; canSwitch: boolean; isHidden?: boolean; x: number; y: number; textAnchor?: 'end' }) {
   const word = canSwitch || isLog ? (isLog ? 'log' : 'linear') : null
   return (
-    <text className="science-name" {...at}>
+    <text className="science-name science-fades" style={{ opacity: isHidden ? 0 : 1 }} {...at}>
       {axis.name}
       {axis.unit && <tspan dx={6}>{axis.unit}</tspan>}
       {word && axis.unit && <tspan dx={4}>·</tspan>}
@@ -123,13 +123,15 @@ export function ScienceAxisXBlock({ scale, axis, place, count = chartRoomBlock(s
   )
 }
 
-export function ScienceAxisYBlock({ scale, axis, place, count = chartRoomBlock(scale, SCIENCE_EACH_BLOCK.y), nameAt, isLog, onSwitch, read = [] }: SwitchProps & {
+export function ScienceAxisYBlock({ scale, axis, place, count = chartRoomBlock(scale, SCIENCE_EACH_BLOCK.y), nameAt, isNameHidden, isLog, onSwitch, read = [] }: SwitchProps & {
   scale: ChartScaleBlock
   axis: ScienceAxisBlock
   place: SciencePlaceBlock
   count?: number
   /** How high its name stands; over the plot when left out. */
   nameAt?: number | null
+  /** While something else stands where it is. */
+  isNameHidden?: boolean
 }) {
   const look = useScienceLookBlock()
   const [at, setAt] = useState<{ x: number; y: number } | null>(null)
@@ -145,7 +147,7 @@ export function ScienceAxisYBlock({ scale, axis, place, count = chartRoomBlock(s
       <path className="science-hair" d={round.map(value => `M${left} ${scale(value).toFixed(1)}H${right}`).join('')} style={look === 'paper' ? { stroke: 'var(--science-paper-strong)' } : undefined} />
       {marks.map((mark, at) => <path key={at} className={`science-mark${mark.size === 3 ? ' science-mark-strong' : ''}`} d={`M${left - OFF} ${mark.at.toFixed(2)}h${(-LONG[mark.size] * 0.72).toFixed(1)}`} />)}
       {round.map(value => <text key={value} className="science-number science-fades" textAnchor="end" x={left - 20} y={scale(value) + 4} style={{ opacity: read.some(at => Math.abs(at - scale(value)) < 16) ? 0 : 1 }}>{say(value)}</text>)}
-      {nameAt !== null && <Name axis={axis} isLog={isLog} canSwitch={Boolean(onSwitch)} x={0} y={nameAt ?? high - 26} />}
+      {nameAt !== null && <Name axis={axis} isLog={isLog} canSwitch={Boolean(onSwitch)} x={0} y={nameAt ?? high - 26} isHidden={isNameHidden} />}
       {onSwitch && (
         <rect
           className="science-hit"
@@ -193,14 +195,14 @@ export function ScienceRiseBlock({ scale, axis, at, edge, count = chartRoomBlock
 export const sciencePillWidthBlock = (words: string) => Math.ceil(chartWordsWidthBlock(words, 11.8)) + 14
 
 /** An amount read off an axis, whose own amounts there make room for it (`read`). */
-export function SciencePillBlock({ x, y, words, anchor = 'middle', color, width: whole }: { x: number; y: number; words: string; anchor?: 'middle' | 'end'; color?: string; /** It stays inside a picture this wide. */ width?: number }) {
+export function SciencePillBlock({ x, y, words, anchor = 'middle', color, isSurface = false, width: whole }: { x: number; y: number; words: string; anchor?: 'middle' | 'end'; color?: string; /** The colour is a light one, as of a bar: dark words on it as it is. */ isSurface?: boolean; /** It stays inside a picture this wide. */ width?: number }) {
   const width = sciencePillWidthBlock(words)
   const free = anchor === 'middle' ? x - width / 2 : x - width
   const left = whole === undefined ? free : Math.max(0, Math.min(whole - width, free))
   return (
     <>
-      <rect x={left} y={y - 10} width={width} height={20} rx={10} style={{ fill: color ? `color-mix(in srgb, ${color} var(--science-badge), black)` : 'var(--science-pill)' }} />
-      <text className="science-pill" x={left + width / 2} y={y + 4} style={{ fill: color ? 'var(--science-badge-ink)' : 'var(--science-pill-ink)' }}>{words}</text>
+      <rect x={left} y={y - 10} width={width} height={20} rx={10} style={{ fill: !color ? 'var(--science-pill)' : isSurface ? color : `color-mix(in srgb, ${color} var(--science-badge), black)` }} />
+      <text className="science-pill" x={left + width / 2} y={y + 4} style={{ fill: !color ? 'var(--science-pill-ink)' : isSurface ? '#1f242e' : 'var(--science-badge-ink)' }}>{words}</text>
     </>
   )
 }
