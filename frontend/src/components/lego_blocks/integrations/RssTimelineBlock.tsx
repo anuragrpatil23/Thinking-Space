@@ -15,6 +15,8 @@ import { collapseDuplicateRssEntriesBlock, rssAlsoInLabelBlock } from '@/service
 import type { RssFeedItemBlock, RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 
 interface RssTimelineBlockProps {
+  /** The sources stand in a list beside the timeline. */
+  sourcesListed?: boolean
   feeds: RssFeedResultBlock[]
   /** Feeds whose fetch is still outstanding — drives the skeleton and the
    *  "loading more sources" footer instead of a blank list. */
@@ -92,6 +94,7 @@ export default function RssTimelineBlock({
   onMarkRead,
   onUnmarkRead,
   onToggleSaved,
+  sourcesListed,
 }: RssTimelineBlockProps) {
   // Read once, at mount: this is where the reader was before it navigated away.
   const [initialPlace] = useState(readRssTimelinePlaceBlock)
@@ -146,7 +149,7 @@ export default function RssTimelineBlock({
           // Tabs and the select action share one row — the article count lived
           // here and cost a whole row for a number the panel header already shows.
           <div className="flex items-stretch gap-2 px-4 pt-2">
-            <RssTimelineSourceTabsBlock sources={sources} chosen={selectedSourceId} onChoose={changeSource} />
+            <RssTimelineSourceTabsBlock sources={sources} chosen={selectedSourceId} onChoose={changeSource} listed={sourcesListed} />
             <BarButtons
               daysButton={daysButton}
               daysOpen={datePickerOpen}
