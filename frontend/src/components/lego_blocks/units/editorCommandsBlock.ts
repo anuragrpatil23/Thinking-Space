@@ -407,3 +407,6 @@ export function flattenEditorCommandSectionsBlock(
 ): EditorCommandBlock[] {
   return sections.flatMap((section) => section.commands)
 }
+
+/** A command's row in the menu `id`: the editor points at it while its own caret keeps the focus. */
+export const editorSlashRowIdBlock = (id: string, commandId: string) => `${id}-${commandId}`

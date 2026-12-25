@@ -69,7 +69,7 @@ it('a list that redraws while a card is looked at, or was just marked, loses nei
   const view = render(list())
   see(0); wait(500); view.rerender(list()); wait(400)
   expect(calls.onViewed.mock.calls.map(([one]) => one.id)).toEqual(['alpha::0'])
-  const press = (n: number) => fireEvent.click(within(card(n)).getByRole('button', { name: 'Mark read' }))
+  const press = (n: number) => fireEvent.click(within(card(n)).getByRole('button', { name: /^Mark read/ }))
   press(3); wait(200); view.rerender(list()); wait(200)
   expect(calls.onMarkRead).toHaveBeenCalledTimes(1)
   press(4); view.unmount()
@@ -78,7 +78,7 @@ it('a list that redraws while a card is looked at, or was just marked, loses nei
 
 it('Mark read waits a moment, a second press takes it back, a later one makes it unread', () => {
   show()
-  const press = () => fireEvent.click(within(card(3)).getByRole('button', { name: /Mark read|^Read$/ }))
+  const press = () => fireEvent.click(within(card(3)).getByRole('button', { name: /^Mark read|^Read/ }))
   press(); wait(200); press(); wait(1000)
   expect(calls.onMarkRead).not.toHaveBeenCalled()
   press(); wait(400)
@@ -92,7 +92,7 @@ it('several are picked and marked read together', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Select articles' }))
   fireEvent.click(screen.getByText('alpha story 2')); fireEvent.click(screen.getByText('alpha story 4')); fireEvent.click(screen.getByText('alpha story 4')); fireEvent.click(screen.getByText('alpha story 5'))
   expect(screen.getByText('2 selected')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Mark read' }))
+  fireEvent.click(screen.getByRole('button', { name: /^Mark read/ }))
   expect(calls.onMarkRead.mock.calls[0][0].map((one: RssFeedItemBlock) => one.id)).toEqual(['alpha::2', 'alpha::5'])
   expect(calls.onOpen).not.toHaveBeenCalled()
   expect(screen.queryByText('2 selected')).toBeNull()
@@ -104,6 +104,17 @@ it('a day jumped to is drawn and scrolled to', () => {
   fireEvent.click(screen.getByRole('button', { name: /Dec 14 ?10$/ }))
   expect(titles()).toHaveLength(37)
   expect(list.scrollTop).toBe(2900)
+})
+
+it('Escape puts the days away and gives the focus back; the days stand in the bar, not over its buttons', () => {
+  show()
+  const button = screen.getByRole('button', { name: 'Jump to a date' })
+  fireEvent.click(button)
+  const days = screen.getByRole('group', { name: 'Days' })
+  expect(button.closest('.sticky')?.contains(days)).toBe(true)
+  fireEvent.keyDown(days.querySelector('button')!, { key: 'Escape' })
+  expect(screen.queryByRole('group', { name: 'Days' })).toBeNull()
+  expect(document.activeElement).toBe(button)
 })
 
 it('remembers the article at the top, and opens there again, however far down', () => {

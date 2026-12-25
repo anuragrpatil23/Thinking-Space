@@ -6,13 +6,14 @@ import { Prec } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 
 import {
+  editorSlashRowIdBlock,
   filterEditorCommandsBlock,
   flattenEditorCommandSectionsBlock,
   type EditorCommandBlock,
   type EditorPatchFactoryBlock,
 } from '@/components/lego_blocks/units/editorCommandsBlock'
 import { openSlashQueryBlock, slashCommandQueryBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
-import { editorSlashRowIdBlock, type EditorSlashMenuPositionBlock } from '@/components/lego_blocks/units/EditorSlashCommandMenuBlock'
+import type { EditorSlashMenuPositionBlock } from '@/components/lego_blocks/units/EditorSlashCommandMenuBlock'
 
 interface MenuKeys {
   isOpen: () => boolean

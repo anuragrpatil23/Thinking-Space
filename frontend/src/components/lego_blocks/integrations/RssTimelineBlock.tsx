@@ -9,7 +9,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import { EmptyStateBlock, StateLineBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
-import { buildRssTimelineDayGroupsBlock, rssItemDayKeyBlock } from '@/services/lego_blocks/units/rssDayBlock'
+import { buildRssTimelineDayGroupsBlock, rssItemDayKeyBlock, type RssTimelineDayGroupBlock } from '@/services/lego_blocks/units/rssDayBlock'
 import { collapseDuplicateRssEntriesBlock, rssAlsoInLabelBlock } from '@/services/lego_blocks/units/rssDuplicateBlock'
 import type { RssFeedItemBlock, RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 
@@ -67,6 +67,8 @@ export default function RssTimelineBlock({
   const [initialPlace] = useState(readRssTimelinePlaceBlock)
   const [selectedSourceId, setSelectedSourceId] = useState<string>(() => initialPlace?.sourceId ?? '__all__')
   const [datePickerOpen, setDatePickerOpen] = useState(false)
+  const daysButton = useRef<HTMLButtonElement>(null)
+  const closeDays = () => { setDatePickerOpen(false); daysButton.current?.focus({ preventScroll: true }) }
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const { pullDistance, pullHandlers } = useRssTimelinePullBlock(scrollerRef, onRefresh)
   const { sessionHandledIds, unmarkedIds, handleViewed, handleMarkRead, handleUnmarkRead } = useRssTimelineMarksBlock({ onViewed, onMarkRead, onUnmarkRead })
@@ -116,6 +118,7 @@ export default function RssTimelineBlock({
             <RssTimelineSourceTabsBlock sources={sources} chosen={selectedSourceId} onChoose={changeSource} />
             <Button
               type="button"
+              ref={daysButton}
               onClick={() => setDatePickerOpen(open => !open)}
               aria-label="Jump to a date"
               aria-expanded={datePickerOpen}
@@ -138,17 +141,9 @@ export default function RssTimelineBlock({
             </Button>
           </div>
         )}
+        {/* In the bar and not under it: both stick to the top, and the days lay over the button that puts them away. */}
+        {!selectionMode && datePickerOpen && dayGroups.length > 0 && <DayStripBlock groups={dayGroups} onPick={jumpToDay} onClose={closeDays} />}
       </div>
-
-      {datePickerOpen && dayGroups.length > 0 && (
-        <div className="sticky top-0 z-20 border-b border-border/60 bg-background">
-          <div className="flex gap-2 overflow-x-auto overscroll-x-contain px-4 py-2.5 touch-pan-x [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            {dayGroups.map(group => (
-              <ChipBlock key={group.key} count={group.count} onClick={() => { setDatePickerOpen(false); jumpToDay(group) }}>{group.label}</ChipBlock>
-            ))}
-          </div>
-        </div>
-      )}
 
       <div className="mx-auto max-w-2xl">
         <RssTimelineFailedFeedsBlock failedFeeds={failedFeeds} />
@@ -209,6 +204,20 @@ export default function RssTimelineBlock({
           <StateLineBlock kind="waiting" className="justify-center py-6">Fetching the other sources…</StateLineBlock>
         )}
       </div>
+    </div>
+  )
+}
+
+/** The days there are stories of: one brings the timeline to it. */
+function DayStripBlock({ groups, onPick, onClose }: { groups: RssTimelineDayGroupBlock[]; onPick: (group: RssTimelineDayGroupBlock) => void; onClose: () => void }) {
+  return (
+    <div
+      role="group"
+      aria-label="Days"
+      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose() } }}
+      className="flex gap-2 overflow-x-auto overscroll-x-contain border-t border-border/60 bg-background px-4 py-2.5 touch-pan-x [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+    >
+      {groups.map(group => <ChipBlock key={group.key} count={group.count} onClick={() => { onClose(); onPick(group) }}>{group.label}</ChipBlock>)}
     </div>
   )
 }
