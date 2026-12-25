@@ -35,7 +35,7 @@ const PRIVATE = join(SRC, 'personal_extension/thinkingspace-personal')
 const USED_IN_A_PRIVATE_TAB = new Set(`
   BOARD_BADGE_GREEN_BLOCK BOARD_BADGE_RED_BLOCK BOARD_MARK_PINK_BLOCK useAppWorkAttentionBlock
   ConversationPostBlock ConversationTimeBlock ConversationWordsBlock
-  DAY_VIEWS_BLOCK DayLineBlock DayPartBlock DayTitleBlock DayViewSwitchBlock
+  DAY_VIEWS_BLOCK DayInViewTitleBlock DayLineBlock DayPartBlock DayTitleBlock DayViewSwitchBlock useDaysInViewBlock
   ChecksBlock MarkdownTableBlock MoonStillBlock NumberMarkBlock NumberedNameBlock OpeningPageBlock PagePanelBlock
   ProjectColorAreaBlock RecordPanelLeadBlock
   RecordPanelTextBlock SessionTimelineBlock TabbedCardBlock TableBarBlock
