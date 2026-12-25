@@ -37,6 +37,18 @@ const copied = () => {
 }
 
 describe('rows that change while someone is at them', () => {
+  it('a menu that is open stays with its row, and goes when the row is gone', () => {
+    const onRowClick = vi.fn()
+    const { rerender } = render(table(PLANTS, { onRowClick }))
+    fireEvent.contextMenu(cell(1, 0))
+    rerender(table([NEW, ...PLANTS], { onRowClick }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Open/ }))
+    expect(onRowClick.mock.calls.map(([plant]) => plant.name)).toEqual(['Basil'])
+    fireEvent.contextMenu(cell(2, 0))
+    rerender(table([NEW, PLANTS[0], PLANTS[2]], { onRowClick }))
+    expect(screen.queryByRole('menuitem', { name: /^Open/ })).toBeNull()
+  })
+
   it('the chart of some selected rows follows them', async () => {
     const { rerender } = render(table(PLANTS, { tools: true }))
     fireEvent.pointerDown(cell(0, 3), { button: 0 })
