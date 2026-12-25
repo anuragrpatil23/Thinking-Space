@@ -222,6 +222,9 @@ function NoteTitleBar({
   )
 }
 
+// The editor scrolls itself here; the scroll bar's room is kept free, as in an open note (DocumentPaneFrameBlock)
+const EDITOR_CLASS = 'h-full rounded-none border-0 [&_.cm-scroller]:[scrollbar-gutter:stable]'
+
 // New Note view. All composer state — destination, filename, todo mode,
 // content, save — lives in `useNoteComposerOrch`; this file only decides how
 // it looks, and what is open.
@@ -293,7 +296,7 @@ export default function NewNoteOrch() {
       // controls to glyphs, which is what keeps them off the filename.
       compactMobile={isPhoneSurface}
       focusKeyboardInsetPx={layout.keyboardInset}
-      className="h-full rounded-none border-0"
+      className={EDITOR_CLASS}
     />
   )
 
