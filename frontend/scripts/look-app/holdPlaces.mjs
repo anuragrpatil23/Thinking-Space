@@ -61,8 +61,8 @@ function drawDot() {
     dot.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;background:#808080'
     document.body.append(dot)
     let frames = 0
-    const next = () => { dot.style.opacity = String(0.5 + (frames % 2) / 10); if (++frames < 10) requestAnimationFrame(next); else { dot.remove(); done() } }
-    requestAnimationFrame(next)
+    const next = () => { dot.style.opacity = String(0.5 + (frames % 2) / 10); if (++frames < 10) window.requestAnimationFrame(next); else { dot.remove(); done() } }
+    window.requestAnimationFrame(next)
   })
 }
 
