@@ -29,14 +29,11 @@ export async function toggleTodo(
     const m = line.trim().match(CHECKBOX_RE)
     if (!m) throw new Error(`Line ${lineNumber} is not a checkbox line`)
 
-    const leading = line.slice(0, line.length - line.trimStart().length)
     const wasChecked = m[1].toLowerCase() === 'x'
     resultText = m[2].trim()
     resultChecked = !wasChecked
 
-    lines[lineNumber - 1] = wasChecked
-      ? `${leading}- [ ] ${resultText}`
-      : `${leading}- [x] ${resultText}`
+    lines[lineNumber - 1] = line.replace(/\[[ xX]\]/, wasChecked ? '[ ]' : '[x]')
 
     return lines.join('\n')
   })
