@@ -56,3 +56,12 @@ it.each([['the Mac', false], ['the iPad', true]])('in an empty folder %s has one
   expect(first.requested).toEqual(['new-note'])
   expect(screen.getAllByRole('button')).toHaveLength(1)
 })
+
+it('with the list out of sight, the Mac offers to show it and does not speak of a list that is not there', () => {
+  first.isBefore = false
+  const onShowList = vi.fn()
+  render(<EmptyFilesStageBlock onIos={false} onOpenFile={() => {}} onShowList={onShowList} />)
+  expect(screen.queryByText(/from the list/)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Show files' }))
+  expect(onShowList).toHaveBeenCalledTimes(1)
+})

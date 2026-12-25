@@ -130,7 +130,7 @@ export default function FeedOrch() {
         <h1 className="min-w-0 text-heading font-bold leading-tight tracking-tight">Feed</h1>
         <Button variant="outline" onClick={() => navigate('/settings?tab=rss')}>
           <SlidersHorizontal />
-          Sources
+          Edit sources
         </Button>
       </header>}
       <div className={cn('min-h-0', isReaderAlone ? 'h-full' : 'flex-1', !phone && '[container-type:inline-size]')}>

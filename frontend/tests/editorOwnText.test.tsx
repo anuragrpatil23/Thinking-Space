@@ -137,6 +137,44 @@ describe('typing in an open note', () => {
     expect(screen.queryByText(/changed on disk/)).toBeNull()
   })
 
+  it('keeps a word typed just after Done, before the page is drawn', async () => {
+    const { vault } = await open('first')
+    const done = screen.getByTitle('Back to reading (Esc)')
+    await act(async () => {
+      done.click()
+      await new Promise(resolve => setTimeout(resolve, 50))
+      view().dispatch({ changes: { from: view().state.doc.length, insert: ' word' }, userEvent: 'input.type' })
+    })
+    await waitFor(() => expect(vault.files.get(PATH)).toBe('first word'), { timeout: 5000 })
+  })
+
+  it('shows what another wrote in the moment its own save ended', async () => {
+    const { vault } = await open('first')
+    const { stat } = vault.fs
+    type(' word')
+    // Between the write and the look at the date of what was written
+    vault.fs.stat = async (path) => {
+      if (path === PATH && vault.files.get(PATH) === 'first word') { vault.fs.stat = stat; await vault.fs.write(PATH, 'first word\ntheirs') }
+      return stat.call(vault.fs, path)
+    }
+    await waitFor(() => expect(vault.files.get(PATH)).toContain('theirs'), { timeout: 3000 })
+    await waitFor(() => expect(text()).toBe('first word\ntheirs'), { timeout: 3000 })
+  })
+
+  it('begins to edit from what is in the file now, also when that is not drawn yet', async () => {
+    const { vault } = await open('first')
+    await act(async () => { screen.getByTitle('Back to reading (Esc)').click() })
+    const edit = screen.getByLabelText('Edit file')
+    await act(async () => {
+      await vault.fs.write(PATH, 'first\ntheirs')
+      tellFileSavedBlock(PATH)
+      await new Promise(done => setTimeout(done, 500))
+      edit.click()
+    })
+    await wait(1500)
+    expect(vault.files.get(PATH)).toBe('first\ntheirs')
+  })
+
   it('takes in another version of the file, and saves what is typed onto it before the page is drawn', async () => {
     const { vault } = await open('first')
     await wait(400)

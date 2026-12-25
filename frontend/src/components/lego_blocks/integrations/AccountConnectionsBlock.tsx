@@ -85,7 +85,7 @@ export default function AccountConnectionsBlock() {
           name="GitHub"
           line={githubSaved
             ? `Token ending …${githubHint}${repoCount ? ` · reads ${plural(repoCount, 'repo')}` : ''}${github?.token.unmoved ? ' · not in the Keychain yet: it did not answer' : ''}`
-            : 'A token that can read your code repos. Make one at github.com/settings/tokens'}
+            : 'Reads your code repos with a token you make there'}
           status={githubStatus}
           addLabel="Add token"
           onOpen={() => setOpen('github')}

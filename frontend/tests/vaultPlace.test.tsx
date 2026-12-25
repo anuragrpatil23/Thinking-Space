@@ -23,11 +23,15 @@ const ROOT = `cap-picker:${DRIVE}/Notes`
 beforeEach(() => {
   localStorage.clear()
   notice.mockReset()
+  notice.mockImplementation(shown)
   vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
   setStoredVaultRoot(ROOT)
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
+/** The page draws it, which is when the person has been told. */
+const shown = ({ onShown }: { onShown?: () => void }) => { onShown?.() }
+const said = (text: string) => expect.objectContaining({ text })
 const comeBack = () => document.dispatchEvent(new Event('visibilitychange'))
 const settled = () => new Promise(done => setTimeout(done, 0))
 
@@ -38,7 +42,7 @@ it('is followed, and said once; the name everything is kept under stays', async 
   expect(notice).not.toHaveBeenCalled()
   phone.place = `${DRIVE}/My notes`
   comeBack()
-  await waitFor(() => expect(notice).toHaveBeenCalledWith({ text: 'Your folder is now “My notes”.' }))
+  await waitFor(() => expect(notice).toHaveBeenCalledWith(said('Your folder is now “My notes”.')))
   comeBack()
   await settled()
   expect(notice).toHaveBeenCalledTimes(1)
@@ -46,7 +50,24 @@ it('is followed, and said once; the name everything is kept under stays', async 
   expect(configuredVaultNameBlock()).toBe('My notes')
   phone.place = `${DRIVE}/Old/My notes`
   comeBack()
-  await waitFor(() => expect(notice).toHaveBeenLastCalledWith({ text: 'Your folder “My notes” was moved. It is still open here.' }))
+  await waitFor(() => expect(notice).toHaveBeenLastCalledWith(said('Your folder “My notes” was moved. It is still open here.')))
+})
+
+it('the app ended before it was on the screen: said at the next start, and not when the folder has its old name again', async () => {
+  notice.mockImplementation(() => {})
+  phone.place = `${DRIVE}/My notes`
+  const { unmount } = renderHook(() => useVaultSetupGateBlock())
+  await waitFor(() => expect(notice).toHaveBeenCalledTimes(1))
+  expect(configuredVaultNameBlock()).toBe('My notes')
+  unmount()
+  renderHook(() => useVaultSetupGateBlock())
+  await waitFor(() => expect(notice).toHaveBeenCalledTimes(2))
+  expect(notice).toHaveBeenLastCalledWith(said('Your folder is now “My notes”.'))
+  phone.place = `${DRIVE}/Notes`
+  comeBack()
+  await settled()
+  expect(notice).toHaveBeenCalledTimes(2)
+  expect(configuredVaultNameBlock()).toBe('Notes')
 })
 
 it('another folder that is chosen has its own place', async () => {

@@ -293,15 +293,15 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
           {providerBadge && (
             <span
               className={cn('block text-caption', providerBadge.className)}
-              title={`Range summaries in this card use "${provider}" (Settings → AI Activity → Range summary provider)`}
+              title="Who writes the summaries here is set in Settings, under AI"
             >
               {providerBadge.label}
             </span>
           )}
         </div>
-        {/* Just the combined time; chains and msgs were dropped as noise next
+        {/* Of two sets; of one week its own line says it. Just the combined time; chains and msgs were dropped as noise next
             to the per-set totals below. */}
-        {totalSummary.chains > 0 && (
+        {sections.length > 1 && totalSummary.chains > 0 && (
           // In the time column the set lines and project rows use, so all the
           // hours on the card sit right-aligned on one line.
           <span className="flex items-baseline gap-3">

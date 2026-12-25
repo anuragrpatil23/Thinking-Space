@@ -3,8 +3,8 @@ import { BROWSER_VAULT_ROOT_BLOCK, hasBrowserVaultFSBlock } from '@/services/leg
 import { isCapacitorNative, isElectron, setVaultRoot } from '@/services/lego_blocks/integrations/fsBlock'
 import { folderPickerPluginBlock } from '@/services/lego_blocks/units/folderPickerPluginBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
-import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
-import { vaultFoundAtBlock } from '@/services/lego_blocks/units/vaultPlaceBlock'
+import { getTabNoticesBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+import { vaultFoundAtBlock, vaultPlaceToldBlock } from '@/services/lego_blocks/units/vaultPlaceBlock'
 
 /**
  * Whether the app shows the setup screen instead of itself: there is no folder yet, the browser has to
@@ -47,7 +47,7 @@ export function useVaultSetupGateBlock() {
       if (document.visibilityState !== 'visible') return
       folderPickerPluginBlock.restoreBookmark().then(({ url }) => {
         const said = vaultFoundAtBlock(url)
-        if (said) showTabNoticeBlock({ text: said })
+        if (said && !getTabNoticesBlock().some(notice => notice.text === said)) showTabNoticeBlock({ text: said, onShown: () => vaultPlaceToldBlock(url) })
       }).catch(() => undefined)
     }
     open()

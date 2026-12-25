@@ -10,8 +10,11 @@ const NOTICE_TONE_CLASS: Record<TabNoticeToneBlock, string> = {
   bad: 'border-destructive-vivid/40 bg-card text-foreground',
 }
 
-/** Where such lines stand: over everything, at the foot of the window. */
-export const NOTICE_PLACE_CLASS_BLOCK = 'pointer-events-none fixed inset-x-0 bottom-[calc(var(--ltm-safe-bottom,0px)+1.25rem)] z-[140] flex flex-col items-center gap-2 px-4 max-sm:bottom-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]'
+const PLACE = 'pointer-events-none fixed inset-x-0 z-[140] flex flex-col items-center gap-2 px-4'
+/** Where such lines stand: over everything, at the foot of the window, above the iPhone's dock, or above the keyboard and the button that puts it away. */
+export const NOTICE_PLACE_CLASS_BLOCK = `${PLACE} [--notice-keys:calc(var(--ltm-keyboard-inset,0px)+min(var(--ltm-keyboard-inset,0px),4rem))] bottom-[max(calc(var(--ltm-safe-bottom,0px)+1.25rem),var(--notice-keys))] max-sm:bottom-[max(calc(var(--ltm-safe-bottom,0px)+5.5rem),var(--notice-keys))]`
+/** While the line being typed is at the foot: under the bars. */
+export const NOTICE_PLACE_TOP_CLASS_BLOCK = `${PLACE} top-[calc(var(--ltm-safe-top,0px)+6rem)] max-sm:top-[calc(var(--ltm-safe-top,0px)+3.5rem)]`
 
 /** One line at the foot of the window: what happened, one thing to do about it, and a way to put it away. Its place says it aloud. */
 export function NoticeLineBlock({ text, tone = 'plain', action, onDismiss }: {
