@@ -5,6 +5,7 @@ import { PageBarBlock } from '@/components/lego_blocks/units/ui/PageBarBlock'
 import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { ActionBarBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { usePageOpensAtTopBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import {
   dismissTabNoticeBlock,
@@ -62,8 +63,9 @@ export function TabPageBlock({
   children: ReactNode
 }) {
   const { isPhone } = useTabLayoutBlock()
+  const top = usePageOpensAtTopBlock()
   const header = (
-    <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+    <header ref={top} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div className="min-w-0">
         <HeadingBlock level="page" className="mb-0">{title}</HeadingBlock>
         {description && <p className="mt-0.5 text-body text-muted-foreground">{description}</p>}
