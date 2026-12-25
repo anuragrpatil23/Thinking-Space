@@ -6,6 +6,8 @@ import StatusPartBlock from '@/components/lego_blocks/units/StatusPartBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { WorkspaceFactRowBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { syncChangesTextBlock, type AppSyncStatusBlock } from '@/components/lego_blocks/units/appSyncStatusBlock'
+import { autoCommitLineBlock } from '@/components/lego_blocks/units/autoCommitLineBlock'
+import { readAutoCommitBlock } from '@/services/lego_blocks/integrations/autoCommitStateBlock'
 import { shortFolderPathBlock } from '@/services/lego_blocks/units/shortFolderPathBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
@@ -52,6 +54,9 @@ export default function AppSyncStatusDetailsBlock({
   const syncError = lastSyncSummary?.error?.trim()
   const unread = result?.errors ?? []
   const gitError = lastGitActionSummary?.error?.trim()
+  const vaultRoot = getStoredVaultRoot() ?? ''
+  const { held } = readAutoCommitBlock(vaultRoot)
+  const bySelf = autoCommitLineBlock(vaultRoot)
   const changes = lastSyncSummary && syncChangesTextBlock(lastSyncSummary)
   const syncedAt = lastSyncedAt * 1000
   // Said only when it adds something: the last try did not get through.
@@ -66,7 +71,7 @@ export default function AppSyncStatusDetailsBlock({
           </Button>
         )}
       >
-        <WorkspaceFactRowBlock dense label="Location" value={<FolderPathBlock root={getStoredVaultRoot() ?? ''} />} />
+        <WorkspaceFactRowBlock dense label="Location" value={<FolderPathBlock root={vaultRoot} />} />
         <WorkspaceFactRowBlock dense label="Last synced" value={<WhenBlock at={syncedAt} now={now} />} />
         {tried && <WorkspaceFactRowBlock dense label="Last tried" value={<WhenBlock at={lastSyncAttemptAt} now={now} />} />}
         {result && <WorkspaceFactRowBlock dense label="Files in the folder" value={result.totalFiles.toLocaleString()} />}
@@ -84,6 +89,7 @@ export default function AppSyncStatusDetailsBlock({
             <WorkspaceFactRowBlock dense label="Last commit" value={<WhenBlock at={lastGitCommitAt} now={now} />} />
             <WorkspaceFactRowBlock dense label="Last push" value={<WhenBlock at={lastGitPushAt} now={now} />} />
             {lastGitActionSummary?.message && <WorkspaceFactRowBlock dense label={lastGitActionSummary.mode === 'push' ? 'Push said' : 'Commit said'} value={lastGitActionSummary.message} />}
+            {bySelf?.isBad && <ProblemBlock><p>{bySelf.text}</p>{held[0] && <p>{held[0].path}{held[0].isAdded && '. Git was already told of it: git rm --cached takes it out again.'}</p>}</ProblemBlock>}
             {gitError && <ProblemBlock><p>{gitError}</p></ProblemBlock>}
           </>
         ) : <p className="text-muted-foreground">Git works in the desktop app.</p>}

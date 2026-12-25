@@ -33,6 +33,8 @@ export const STORAGE_KEYS = {
   schedulerTaskLastAttemptById: 'ltm-scheduler-task-last-attempt-by-id',
   userProfileCache: 'ltm-user-profile-cache',
   gitSyncActionsByVault: 'ltm-git-sync-actions-by-vault',
+  /** Which folders commit and push themselves on this computer, and how the last time went (autoCommitStateBlock). */
+  autoCommitByVault: 'ltm-auto-commit-by-vault',
   markdownSideSheetWidth: 'ltm-markdown-side-sheet-width',
   /** Prefix: each slide-over keeps its own width under `${prefix}${sheetId}`. */
   sheetWidthPrefix: 'ltm-sheet-width:',
