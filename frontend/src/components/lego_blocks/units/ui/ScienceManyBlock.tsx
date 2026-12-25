@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ScienceDotMarkBlock, ScienceNeedleBlock, scienceNumberBlock, SciencePillBlock, sciencePillWidthBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
 import type { ScienceManyBlock as Props } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartBandBlock, chartCurveBlock } from '@/services/lego_blocks/units/chartCurveBlock'
-import { chartWordsWidthBlock } from '@/services/lego_blocks/units/chartNamesBlock'
+import { chartNamesShortBlock, chartWordsWidthBlock } from '@/services/lego_blocks/units/chartNamesBlock'
 import { chartDecimalsBlock, chartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 import { scienceDrawnLinesBlock, scienceLineHuesBlock, sciencePlacesBlock } from '@/services/lego_blocks/units/scienceReadBlock'
 import { scienceWholeXBlock } from '@/components/lego_blocks/units/ui/ScienceLinesBlock'
@@ -31,6 +31,7 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
     const x = chartScaleBlock(scienceWholeXBlock(cell.places, false, xAxis.range), [left + 4, left + wide])
     return { ...cell, left, top, x, y }
   })
+  const shown = chartNamesShortBlock(charts.map(chart => chart.name), wide + 6, 13)
   const sayX = (value: number) => xAxis.format?.(value) ?? value.toLocaleString('en-US', { maximumSignificantDigits: 6 })
   const names = charts[0]?.lines.map(line => line.name) ?? []
   const hues = scienceLineHuesBlock(charts[0]?.lines ?? [])
@@ -89,7 +90,7 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
         return (
           <g key={chart.name} className="science-press" role="button" tabIndex={0} aria-label={`${chart.name}: open it large`} onClick={() => onOpen(chart.name)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen(chart.name) } }}>
             <rect className="science-wash" x={left - 8} y={top - 40} width={wide + 14} height={tall + 52} rx={9} />
-            <text className="science-key" x={left} y={top - 22} style={{ fontSize: 12.5 }}>{chart.name}</text>
+            <text className="science-key" x={left} y={top - 22} style={{ fontSize: 12.5 }}>{shown[one] !== chart.name && <title>{chart.name}</title>}{shown[one]}</text>
             {lines.map((line, place) => (
               <g key={line.line.name}>
                 <circle cx={left + 4 + place * (isNarrow ? 46 : 52)} cy={top - 11} r={3} style={{ fill: own[place].color }} />
@@ -112,6 +113,8 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
                 <g key={line.line.name} className="science-fades" style={{ opacity: focus === null || focus === line.line.name ? 1 : 0.15 }}>
                   <path d={chartBandBlock(xs, ys('high'), ys('low'))} style={{ fill: own[place].color, opacity: 'var(--science-wash)' }} />
                   <path className="science-line" d={chartCurveBlock(xs, ys('value'))} style={{ stroke: own[place].color, strokeWidth: line.line.isBaseline ? 1.6 : 2, strokeDasharray: own[place].dash }} />
+                  {/* One amount alone makes no line */}
+                  {joined.length === 1 && <ScienceDotMarkBlock x={xs[0]} y={ys('value')[0]} color={own[place].color} size={3.5} />}
                   {line.points.map((point, each) => point?.apart && line.amounts[each] && <ScienceDotMarkBlock key={each} x={x(places[each])} y={y(line.amounts[each]!.value)} color={own[place].color} size={3.5} isHollow />)}
                 </g>
               )

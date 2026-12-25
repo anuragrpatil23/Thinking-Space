@@ -3,11 +3,14 @@ import { useSlidingScalesBlock } from '@/components/lego_blocks/hooks/units/useS
 import { ScienceAxisXBlock, ScienceDotMarkBlock, ScienceNeedleBlock, scienceNumberBlock, SciencePillBlock, sciencePillWidthBlock, ScienceRiseBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
 import type { ScienceSpreadBlock as Props } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartCurveBlock } from '@/services/lego_blocks/units/chartCurveBlock'
+import { chartNamesShortBlock, chartWordsWidthBlock } from '@/services/lego_blocks/units/chartNamesBlock'
 import { chartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 import { chartDensityBlock, chartQuantileBlock } from '@/services/lego_blocks/units/chartStatsBlock'
 
 export interface ScienceSpreadStateBlock { hasDots: boolean; isLog: boolean }
 const HUE = 'var(--science-1)'
+/** A name's letters, which are heavier than those the widths were measured on. */
+const NAME = 13
 /** More dots than this are a smear, and slow: every so many is drawn. */
 const MOST = 400
 
@@ -24,11 +27,14 @@ export function ScienceSpreadPictureBlock({ width, isNarrow, props, state, chang
   const isLog = state.isLog && sorted.every(group => group.values[0] > 0)
   const row = isNarrow ? 70 : 78
   const top = 16
-  const left = Math.min(isNarrow ? 104 : 200, 26 + Math.max(...sorted.map(group => group.name.length)) * 7.2)
+  const names = chartNamesShortBlock(sorted.map(group => group.name), isNarrow ? 84 : 180, NAME)
+  const left = 20 + Math.max(...names.map(name => chartWordsWidthBlock(name, NAME)))
   const right = isNarrow ? 84 : 180
   const bottom = top + sorted.length * row + 4
   const [low, high] = [Math.min(...sorted.map(group => group.values[0])), Math.max(...sorted.map(group => group.values[group.values.length - 1]))]
-  const ends: [number, number] = measure.range ? [measure.range[0], measure.range[1]] : isLog ? [low / 1.15, high * 1.15] : [low >= 0 && low < high * 0.25 ? 0 : low - (high - low) * 0.05, high + (high - low) * 0.04]
+  // One value only: some room at both its sides, or there is no axis to read it on
+  const lone = high === low && !measure.range ? Math.abs(high) * 0.1 || 1 : 0
+  const ends: [number, number] = lone ? [low - lone, high + lone] : measure.range ? [measure.range[0], measure.range[1]] : isLog ? [low / 1.15, high * 1.15] : [low >= 0 && low < high * 0.25 ? 0 : low - (high - low) * 0.05, high + (high - low) * 0.04]
   const { x } = useSlidingScalesBlock({ x: chartScaleBlock(ends, [left + 12, width - right - 12], isLog) }, `${isLog}`)
   const count = isNarrow ? 3 : Math.max(3, Math.min(8, Math.round((width - left - right) / 90)))
   const decimals = Math.max(0, Math.min(12, 2 - Math.floor(Math.log10(high - low || 1))))
@@ -103,7 +109,7 @@ export function ScienceSpreadPictureBlock({ width, isNarrow, props, state, chang
             {hasDots && group.values.map((each, place) => (place % every ? null : <circle key={place} cx={x(each)} cy={y + 15 + (((place * 37) % 11) - 5) * 0.9} r={2} style={{ fill: HUE, opacity: 0.42 }} />))}
             <path className="science-line" d={`M${x(quarter)} ${y + 3}H${x(three)}`} style={{ stroke: 'var(--science-ink)', strokeWidth: 3 }} />
             <ScienceDotMarkBlock x={x(middle)} y={y + 3} color="var(--science-ink)" />
-            <text className="science-key" x={left - 14} y={y + 4} textAnchor="end" style={{ fontSize: 12.5 }}>{group.name}</text>
+            <text className="science-key" x={left - 14} y={y + 4} textAnchor="end" style={{ fontSize: 12.5 }}>{names[one] !== group.name && <title>{group.name}</title>}{names[one]}</text>
             <text className="science-key" x={nx} y={y} style={{ fontSize: 15 }}>{isRead ? `${Math.round(shareOf(group.values) * 100)}%` : `${plain(middle)}${unit}`}</text>
             <text x={nx} y={y + 16}>{part ? `${first} to ${second}` : value === null ? (isNarrow ? `${plain(quarter)}–${plain(three)}` : `middle half ${plain(quarter)} to ${plain(three)}`) : `below ${plain(value)}`}</text>
           </g>

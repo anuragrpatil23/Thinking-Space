@@ -230,7 +230,7 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
     <div ref={hostRef} className="relative">
       {legend && series.length > 1 && panels.length === 1 && (
         <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-label" onPointerLeave={() => setOwn(null)}>
-          {series.map((one, at) => <span key={one.key} className="flex items-center gap-1.5" onPointerEnter={() => setOwn(one.key)}><i aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={{ background: colors[at] }} />{one.name}</span>)}
+          {series.map((one, at) => <span key={one.key} className="flex items-center gap-1.5" onPointerEnter={() => setOwn(one.key)}><i aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: colors[at] }} />{one.name}</span>)}
         </div>
       )}
       <div className="relative">
