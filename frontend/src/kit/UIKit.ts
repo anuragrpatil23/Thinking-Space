@@ -176,6 +176,7 @@ export type { NumberGridPictureBlock, NumberGridBarGroupBlock, NumberGridBarBloc
 export { ListGroupBlock, ListRowBlock } from '@/components/lego_blocks/units/ui/ListBlock'
 export { CardGridBlock, InfoCardBlock, InitialMarkBlock } from '@/components/lego_blocks/units/ui/CardGridBlock'
 export { NumberedNameBlock, NumberMarkBlock } from '@/components/lego_blocks/units/ui/NumberedNameBlock'
+export { useOneTabStopBlock } from '@/components/lego_blocks/hooks/units/useOneTabStopBlock'
 export { ListAndReadingBlock, ReadingListGroupBlock, ReadingListRowBlock } from '@/components/lego_blocks/units/ui/ListAndReadingBlock'
 export { SwipeRowBlock, type SwipeActionBlock } from '@/components/lego_blocks/units/ui/SwipeRowBlock'
 export { usePullToRefreshBlock } from '@/components/lego_blocks/hooks/shared/usePullToRefreshBlock'

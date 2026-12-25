@@ -122,9 +122,10 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | show a small grid of figures, nothing to sort or open | `NumberGridBlock` |
 | show two or three things side by side, with photos, lists or buttons | `NumberGridBlock`, a thing a column |
 | show names with one detail | `ListGroupBlock` + `ListRowBlock` |
-| tick several of a list (songs to play), or give each one an answer (coming, can't, no answer) | `ListRowBlock`s with a `CheckboxBlock` in `leading`, or a `WorkspaceSegmentedBlock` in `trailing` |
+| tick several of a list, or give each one an answer (coming, can't) | `ListRowBlock`s with a `CheckboxBlock` in `leading`, or a `WorkspaceSegmentedBlock` in `trailing` |
 | show things by sight | `CardGridBlock` + `InfoCardBlock` |
 | read each thing of a list beside it, as in a mail app | `ListAndReadingBlock` |
+| make a long list one stop of the Tab key | `useOneTabStopBlock` |
 | mark a thing with no picture | `InitialMarkBlock` |
 | show who said something | `InitialMarkBlock` with `kind="speaker"` |
 | show a conversation, with who, when and what, and a place to answer | `ConversationBlock` |
@@ -172,7 +173,7 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | read, list or change any text file in the vault (notes, another program's CSV) | `readTabVaultNoteOrch`, `readTabVaultTextOrch`, `listTabVaultFilesOrch`, `writeTabVaultTextOrch`, `changeTabVaultTextOrch` |
 | open a file in its own program | `openTabFileOrch` |
 | let the person delete files they ticked (to the Trash, after the app asks them) | `trashTabFilesOrch` |
-| let the person ask the tab's tables in SQL (an Access-like query page) | `useTabSqlBlock` + `SqlQueryFieldBlock`, the answer in a `DataTableBlock` (UIKit) |
+| let the person ask the tab's tables in SQL | `useTabSqlBlock` + `SqlQueryFieldBlock`, the answer in a `DataTableBlock` (UIKit) |
 | find or open the person's notes | `searchTabVaultOrch`; from DocumentKit `useReadVaultFileBlock` (over your page), `useOpenVaultFileBlock` (goes to it) |
 
 ### DocumentKit: notes, handwriting, PDFs and spreadsheets: [open its page](kit/documentkit.md)

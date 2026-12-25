@@ -211,6 +211,7 @@ export default function RssFeedPanelBlock({
               onOpenDigest={onOpenDigest}
               onDigestKeyDown={handleDigestKeyDown}
               activeDigestKey={activeDigestKey}
+              articleOpen={Boolean(articleOpen)}
               scrollKey={`${day}|${readableTab}|${chosenSources.join(',')}`}
             />
           )}
