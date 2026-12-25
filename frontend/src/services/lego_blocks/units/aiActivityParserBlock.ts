@@ -43,6 +43,11 @@ export function isReadingSource(source: ActivitySource): boolean {
   return READING_SOURCES.has(source)
 }
 
+/** A talk with an AI: neither something read nor something logged by hand. Only these have a transcript. */
+export function isTalkBlock({ source }: { source: ActivitySource }): boolean {
+  return !isReadingSource(source) && !isManualSource(source)
+}
+
 /** A span where an agent was idle because something it started was running elsewhere (a background job, a download,
  *  another session). Drawn in the agent view, never counted as working time. */
 export interface AgentWaitSpan {
@@ -569,7 +574,7 @@ export function inheritUnknownSessions(sessions: ParsedSession[]): ParsedSession
     // Web-chat (ChatGPT/Grok) and reading/memorization (memorized, markdown,
     // excalidraw) sessions bucket under their own labels — those must
     // never bleed onto a nearby unknown coding session via temporal inheritance.
-    if (s.source === 'chatgpt' || s.source === 'grok' || isReadingSource(s.source) || isManualSource(s.source)) continue
+    if (s.source === 'chatgpt' || s.source === 'grok' || !isTalkBlock(s)) continue
     if (isInheritable(s.project)) {
       anchors.push({ t: Date.parse(s.startedIso), project: s.project })
     }
@@ -624,6 +629,8 @@ export interface ChainableBlock {
    *  person's sittings and the agents' never share a chain, so a chain's
    *  duration is always wholly one actor's. Absent = the person's. */
   actor?: 'agent'
+  /** Logged by hand: a row of its own, or it could be neither edited nor deleted. */
+  standsAlone?: boolean
   /** Stable tie-break for identical start instants. Must not depend on readdir
    *  order or the filesystem decides chain membership, differently per device. */
   chainSortKey: string
@@ -684,6 +691,10 @@ export function groupChainableBlock<T extends ChainableBlock>(items: T[]): T[][]
   for (const list of byProject.values()) {
     let open: OpenChain<T>[] = []
     for (const s of list) {
+      if (s.standsAlone) {
+        groups.push([s])
+        continue
+      }
       const sStartMs = Date.parse(s.startedIso)
       const sEndMs = Date.parse(s.endedIso ?? s.startedIso)
 
@@ -747,7 +758,7 @@ export function buildChains(sessions: ParsedSession[]): ActivityChain[] {
 
   // A session's tie-break is its path: the first session's path becomes the
   // chain's key, so this is what keeps that key from depending on readdir order.
-  const chainable = sessions.map(s => ({ session: s, ...s, chainSortKey: s.path }))
+  const chainable = sessions.map(s => ({ session: s, ...s, standsAlone: isManualSource(s.source), chainSortKey: s.path }))
 
   const chains = groupChainableBlock(chainable).map(group =>
     makeChain(group[0].project, group.map(g => g.session)),
