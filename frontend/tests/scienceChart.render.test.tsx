@@ -164,4 +164,39 @@ describe('ScienceChartBlock', () => {
     fireEvent.keyDown(own.querySelector('svg')!, { key: 'ArrowRight' })
     expect(own.querySelector('.bg-popover')?.textContent).toBe('reported')
   })
+
+  const drag = (svg: SVGSVGElement, from: number, to: number) => {
+    fireEvent.pointerDown(svg, { clientX: from, clientY: 150, pointerId: 1 })
+    fireEvent.pointerMove(svg, { clientX: (from + to) / 2, clientY: 150, pointerId: 1 })
+    fireEvent.pointerMove(svg, { clientX: to, clientY: 150, pointerId: 1 })
+    fireEvent.pointerUp(svg, { clientX: to, clientY: 150, pointerId: 1 })
+  }
+
+  it('over days a drag says the change and zooms in, a double-click goes back, and a drag is no press', async () => {
+    const onPick = vi.fn()
+    const container = await show({ ...TIME, onPick } as ScienceChartPropsBlock)
+    const svg = container.querySelector('svg')!
+    drag(svg, 300, 600)
+    expect(onPick).not.toHaveBeenCalled()
+    expect(container.textContent).toMatch(/Jan \d+ to Feb \d+, 2026/)
+    expect(container.textContent).toMatch(/\+\d+% \+\$\d+\.00/)
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    expect(svg.getAttribute('aria-label')).not.toContain('Jan 1, 2026')
+    fireEvent.doubleClick(svg)
+    expect(svg.getAttribute('aria-label')).toContain('Jan 1, 2026')
+    expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull()
+    fireEvent.pointerDown(svg, { clientX: 400, clientY: 150 })
+    fireEvent.pointerUp(svg, { clientX: 400, clientY: 150 })
+    expect(onPick).toHaveBeenCalledTimes(1)
+  })
+
+  it('over days a press on the amounts makes them a log scale, where every one is above zero and they differ enough', async () => {
+    const container = await show({ ...TIME, lines: [{ key: 'price', name: 'Price', points: DAYS.map(({ at }, day) => ({ at, value: 10 + day * 3 })) }] } as ScienceChartPropsBlock)
+    fireEvent.click(screen.getByRole('button', { name: /^Price: linear scale/ }))
+    expect(screen.getByRole('button', { name: /^Price: log scale/ })).toBeTruthy()
+    expect(container.querySelector('path')).toBeTruthy()
+    cleanup()
+    await show({ ...TIME, lines: [{ key: 'price', name: 'Price', points: DAYS.map(({ at }, day) => ({ at, value: day - 5 })) }] } as ScienceChartPropsBlock)
+    expect(screen.queryByRole('button', { name: /scale/ })).toBeNull()
+  })
 })

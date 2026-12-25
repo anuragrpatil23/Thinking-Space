@@ -1,6 +1,7 @@
-import { memo, useMemo } from 'react'
+import { memo, useMemo, type ReactNode } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { ScienceDotMarkBlock, scienceNumberBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
+import type { SciencePointerNowBlock } from '@/components/lego_blocks/hooks/units/useSciencePointerBlock'
 import { SciencePointedBlock } from '@/components/lego_blocks/units/ui/SciencePointedBlock'
 import { scienceTimeInTheWayBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
 import { ScienceTipBlock } from '@/components/lego_blocks/units/ui/ScienceFrameBlock'
@@ -54,7 +55,7 @@ function Levels({ plot: { lines, hues, y, left, right, top, bottom }, levels, fo
 }
 
 /** Everything that stays when the pointer moves. */
-export const ScienceStillLinesBlock = memo(function ScienceStillLinesBlock({ plot, clip, show, isSmooth, focus, levels }: { plot: ScienceLinesPlotBlock; clip: string; show: ScienceLinesShowBlock; isSmooth: boolean; focus: number | null; levels?: ScienceLinesBlock['levels'] }) {
+export const ScienceStillLinesBlock = memo(function ScienceStillLinesBlock({ plot, clip, show, isSmooth, focus, near, levels }: { plot: ScienceLinesPlotBlock; clip: string; show: ScienceLinesShowBlock; isSmooth: boolean; focus: number | null; /** The one that is read: a little thicker. */ near: number | null; levels?: ScienceLinesBlock['levels'] }) {
   const { lines, drawn, hues, shown, places, x, y, isDifference } = plot
   // One place past each edge, so that a line leaves the picture and does not end in it.
   const [first, last] = [Math.max(0, plot.from - 1), Math.min(places.length - 1, plot.to + 1)]
@@ -78,7 +79,7 @@ export const ScienceStillLinesBlock = memo(function ScienceStillLinesBlock({ plo
             {show === 'band' && isWide && joined.length > 1 && <path d={chartBandBlock(cx, curve(one => amounts[one]!.high), curve(one => amounts[one]!.low))} style={{ fill: color, opacity: 'var(--science-wash)' }} />}
             {show === 'runs' && runs?.map((run, one) => <path key={one} className="science-line" d={chartCurveBlock(cx, curve(place => run[place]))} style={{ stroke: color, strokeWidth: 1, opacity: 0.4 }} />)}
             {isSmooth && <path className="science-line" d={chartCurveBlock(cx, curve(one => raw[one]!.value))} style={{ stroke: color, strokeWidth: 1, opacity: 0.32 }} />}
-            <path className="science-line" d={chartCurveBlock(cx, curve(one => amounts[one]!.value))} style={{ stroke: color, strokeWidth: lines[at].isBaseline ? 1.75 : 2.25, strokeDasharray: dash }} />
+            <path className="science-line science-thickens" d={chartCurveBlock(cx, curve(one => amounts[one]!.value))} style={{ stroke: color, strokeWidth: (lines[at].isBaseline ? 1.75 : 2.25) + (at === near ? 0.75 : 0), strokeDasharray: dash }} />
             {joined.length <= 24 && joined.map(one => <ScienceDotMarkBlock key={one} x={x(places[one])} y={y(amounts[one]!.value)} color={color} size={4} />)}
             {points.map((point, one) => (point?.apart && amounts[one] && one >= first && one <= last ? <ScienceDotMarkBlock key={`#${one}`} x={x(places[one])} y={y(amounts[one]!.value)} color={color} isHollow /> : null))}
           </g>
@@ -146,11 +147,8 @@ export function ScienceLineNamesBlock({ plot, width, under, isNarrow, stretch, f
   })
 }
 
-/** Where the pointer or the keys are: a place, and the line nearest to it. */
-export interface ScienceLinesNowBlock { at: number; line: number | null }
-
 /** The needle, the dots it crosses, and both axes answering with the exact figures. */
-export function ScienceLinesPointedBlock({ plot, now, hasPlaces }: { plot: ScienceLinesPlotBlock; now: ScienceLinesNowBlock; hasPlaces: boolean }) {
+export function ScienceLinesPointedBlock({ plot, now, hasPlaces }: { plot: ScienceLinesPlotBlock; now: SciencePointerNowBlock; hasPlaces: boolean }) {
   const { drawn, hues, shown, places, x, y, left, top, bottom, say, sayX } = plot
   const { at: place, line } = now
   const over = shown.filter(at => drawn[at].amounts[place])
@@ -168,7 +166,7 @@ export function ScienceLinesPointedBlock({ plot, now, hasPlaces }: { plot: Scien
 }
 
 /** Every line at that place, the highest first. */
-export function ScienceLinesTipBlock({ plot, now, width, isNarrow, axis }: { plot: ScienceLinesPlotBlock; now: ScienceLinesNowBlock; width: number; /** The names stand under the picture, not beside it. */ isNarrow: boolean; axis: ScienceLinesBlock['x'] }) {
+export function ScienceLinesTipBlock({ plot, now, width, isNarrow, axis }: { plot: ScienceLinesPlotBlock; now: SciencePointerNowBlock; width: number; /** The names stand under the picture, not beside it. */ isNarrow: boolean; axis: ScienceLinesBlock['x'] }) {
   const { lines, drawn, hues, shown, places, x, y, left, right, top, bottom, say, sayX } = plot
   const { at: place, line } = now
   const way = useMemo(() => scienceTimeInTheWayBlock(shown.map(one => ({ points: places.map((at, own) => ({ at, value: drawn[one].amounts[own]?.value ?? null })) })), x, y), [shown, places, drawn, x, y])
@@ -197,11 +195,11 @@ export function ScienceLinesTipBlock({ plot, now, width, isNarrow, axis }: { plo
 }
 
 /** The stretch that was dragged, in words, and the way into it. */
-export function ScienceStretchBlock({ words, onZoom }: { words: string; onZoom?: () => void }) {
+export function ScienceStretchBlock({ words, said, onZoom }: { words: string; said: ReactNode; onZoom?: () => void }) {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-1.5 flex justify-center">
       <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-popover py-1 pl-4 pr-1 text-label tabular-nums text-popover-foreground shadow-lg">
-        <span className="pr-3"><b className="font-semibold">{words}</b> <span className="text-muted-foreground">the change is beside each name</span></span>
+        <span className="pr-3"><b className="font-semibold">{words}</b> <span className="text-muted-foreground">{said}</span></span>
         {onZoom && <Button type="button" size="sm" onClick={onZoom}>Zoom in</Button>}
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { useCallback, useId, useMemo } from 'react'
-import { useScienceLinesPointerBlock } from '@/components/lego_blocks/hooks/units/useScienceLinesPointerBlock'
+import { useSciencePointerBlock } from '@/components/lego_blocks/hooks/units/useSciencePointerBlock'
 import { useSlidingScalesBlock } from '@/components/lego_blocks/hooks/units/useSlidingScalesBlock'
 import { ScienceAxisXBlock, ScienceAxisYBlock, scienceNumberBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
 import { ScienceLineNamesBlock, ScienceLinesPointedBlock, ScienceLinesTipBlock, ScienceStillLinesBlock, ScienceStretchBlock, type ScienceLinesPlotBlock, type ScienceLinesShowBlock } from '@/components/lego_blocks/units/ui/ScienceLinesPartsBlock'
@@ -85,7 +85,11 @@ export function ScienceLinesPictureBlock(own: PictureProps) {
   const { plot, whole, xEnds, yLog, canLogY } = usePlot(own)
   const { shown, x, y, left, right, top, bottom, sayX } = plot
   const clip = useId()
-  const { focus, setFocus, now, clearNow, part, clearPart, stretch, on } = useScienceLinesPointerBlock({ plot, props, whole, ends: xEnds, isLog: xLog, view, onView: next => change({ view: next }) })
+  const { focus, setFocus, now, clearNow, part, clearPart, stretch, on } = useSciencePointerBlock({
+    x, area: plot, places, from: plot.from, to: plot.to, lines: shown, sees: 26, whole, ends: xEnds, view, onView: next => change({ view: next }), canZoom: !xAxis.places,
+    heightOf: (line, at) => { const amount = drawn[line].amounts[at]; return amount ? y(amount.value) : null },
+    onPress: (at, line) => { const point = line === null ? null : drawn[line].points[at]; if (point) props.onPick?.(lines[line!], point) },
+  })
   const under = bottom + 72 + (xAxis.places?.some(place => place.under) ? 15 : 0)
   const readY = now && now.line !== null ? drawn[now.line].amounts[now.at] : null
   const height = isNarrow ? under + Math.ceil(shown.length / 2) * 26 - 6 : under - 14
@@ -107,12 +111,12 @@ export function ScienceLinesPictureBlock(own: PictureProps) {
         <ScienceAxisXBlock scale={x} axis={xAxis} place={place} isLog={xLog} read={now && !xAxis.places ? [x(places[now.at])] : undefined} onSwitch={canLogX ? () => { clearNow(); change({ xLog: !xLog, view: null }) } : undefined} />
         <ScienceAxisYBlock scale={y} axis={isDifference ? { ...yAxis, name: `${yAxis.name} minus ${lines.find(one => one.isBaseline)?.name}` } : yAxis} place={place} isLog={yLog} read={readY ? [y(readY.value)] : undefined} onSwitch={canLogY ? () => { clearNow(); change({ yLog: !yLog }) } : undefined} />
         {part && <rect x={x(part[0])} y={top - 14} width={Math.max(1, x(part[1]) - x(part[0]))} height={bottom - top + 14} style={{ fill: 'hsl(var(--info))', opacity: 0.12, pointerEvents: 'none' }} />}
-        <ScienceStillLinesBlock plot={plot} clip={clip} show={state.show} isSmooth={state.smooth > 0} focus={focus} levels={levels} />
+        <ScienceStillLinesBlock plot={plot} clip={clip} show={state.show} isSmooth={state.smooth > 0} focus={focus} near={now?.line ?? null} levels={levels} />
         <ScienceLineNamesBlock plot={plot} width={width} under={under} isNarrow={isNarrow} stretch={stretch} focus={focus} onFocus={setFocus} />
         {now && <ScienceLinesPointedBlock plot={plot} now={now} hasPlaces={Boolean(xAxis.places)} />}
       </svg>
       {now && <ScienceLinesTipBlock plot={plot} now={now} width={width} isNarrow={isNarrow} axis={xAxis} />}
-      {part && <ScienceStretchBlock words={`${sayX(part[0])} to ${sayX(part[1])}`} onZoom={xAxis.places ? undefined : () => { change({ view: part }); clearPart() }} />}
+      {part && <ScienceStretchBlock words={`${sayX(part[0])} to ${sayX(part[1])}`} said="the change is beside each name" onZoom={xAxis.places ? undefined : () => { change({ view: part }); clearPart() }} />}
     </>
   )
 }

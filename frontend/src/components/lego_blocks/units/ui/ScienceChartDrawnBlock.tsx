@@ -10,7 +10,7 @@ import { ScienceManyPictureBlock } from '@/components/lego_blocks/units/ui/Scien
 import { ScienceSpreadPictureBlock, type ScienceSpreadStateBlock } from '@/components/lego_blocks/units/ui/ScienceSpreadBlock'
 import { SciencePartsPictureBlock } from '@/components/lego_blocks/units/ui/SciencePartsBlock'
 import { ScienceBarsPictureBlock } from '@/components/lego_blocks/units/ui/ScienceBarsBlock'
-import { ScienceTimePictureBlock } from '@/components/lego_blocks/units/ui/ScienceTimeBlock'
+import { ScienceTimePictureBlock } from '@/components/lego_blocks/units/ui/ScienceTimePictureBlock'
 import { scienceTimeDayBlock, scienceTimesBlock, scienceTimeValueBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
 import type { ScienceTimeBlock, ScienceBarsBlock, ScienceChartPropsBlock, ScienceCompareBlock, ScienceLinesBlock, ScienceManyBlock, SciencePartsBlock, ScienceRelationBlock, ScienceSpreadBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartQuantileBlock } from '@/services/lego_blocks/units/chartStatsBlock'
