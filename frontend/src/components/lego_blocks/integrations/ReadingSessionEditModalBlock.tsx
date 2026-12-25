@@ -1,8 +1,9 @@
 import { humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { isReadingSessionEditableBlock } from '@/components/lego_blocks/units/aiActivityChainTextBlock'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
-import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import type { ActivityChain, ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { editThinkingspaceReadingRecord } from '@/services/lego_blocks/integrations/thinkingspaceReadingBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { BannerBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
@@ -39,38 +40,22 @@ function localInputToMs(s: string): number | null {
   return Number.isFinite(ms) ? ms : null
 }
 
-/** Pick the most-recent underlying session in a chain. For reading chains
- *  this is the one our edit IPC targets — extending it absorbs the earlier
- *  fragments rather than the other way around. */
-function pickTargetSession(chain: ActivityChain) {
-  return [...chain.sessions].sort(
-    (a, b) => Date.parse(b.startedIso) - Date.parse(a.startedIso),
-  )[0] ?? chain.sessions[0]
+/** The record this form is about: the last document read in the row. A row holds all work on a
+ *  project, so also other documents and talks with an AI, which this form says nothing of. */
+function lastReadIn(chain: ActivityChain): ParsedSession | null {
+  return chain.sessions
+    .filter(s => isReadingSessionEditableBlock(s.source))
+    .reduce<ParsedSession | null>((last, s) => (!last || Date.parse(s.startedIso) >= Date.parse(last.startedIso) ? s : last), null)
 }
 
-/** Count chains in the day that would be absorbed if the user saved with
- *  [startMs, endMs]. Approximate — uses chain.project as a stand-in for
- *  documentId/filePath since same-doc records share a cleaned project name.
- *  The backend re-checks against the true id, so this preview can only
- *  over-count slightly (e.g. two different books with identical titles). */
-function countAbsorbedChains(
-  target: ActivityChain,
-  startMs: number,
-  endMs: number,
-  dayChains: ActivityChain[],
-): number {
-  const winStart = startMs - ABSORB_GRACE_MS
-  const winEnd = endMs + ABSORB_GRACE_MS
-  let n = 0
-  for (const c of dayChains) {
-    if (c.key === target.key) continue
-    if (c.source !== target.source) continue
-    if (c.project !== target.project) continue
-    const s = Date.parse(c.startedIso)
-    const e = Date.parse(c.endedIso)
-    if (s <= winEnd && e >= winStart) n += 1
-  }
-  return n
+/** How many other records of the same document, in the same row too, go into this one when it is saved with these times. */
+function countAbsorbed(target: ParsedSession, startMs: number, endMs: number, dayChains: ActivityChain[]): number {
+  return dayChains.flatMap(c => c.sessions).filter(s =>
+    s.sessionId !== target.sessionId
+    && s.source === target.source
+    && s.readingFilePath === target.readingFilePath
+    && Date.parse(s.startedIso) <= endMs + ABSORB_GRACE_MS
+    && Date.parse(s.endedIso ?? s.startedIso) >= startMs - ABSORB_GRACE_MS).length
 }
 
 export default function ReadingSessionEditModalBlock({
@@ -79,10 +64,10 @@ export default function ReadingSessionEditModalBlock({
   onClose,
   onSaved,
 }: Props) {
-  const target = useMemo(() => pickTargetSession(chain), [chain])
-  const initialStart = Date.parse(target.startedIso)
-  const initialEnd = Date.parse(target.endedIso ?? target.startedIso)
-  const initialPages = chain.msgCount
+  const target = useMemo(() => lastReadIn(chain), [chain])
+  const initialStart = Date.parse(target?.startedIso ?? chain.startedIso)
+  const initialEnd = Date.parse(target?.endedIso ?? target?.startedIso ?? chain.endedIso)
+  const initialPages = target?.userMsgCount ?? 1
 
   const [startStr, setStartStr] = useState(() => msToLocalInput(initialStart))
   const [endStr, setEndStr] = useState(() => msToLocalInput(initialEnd))
@@ -97,9 +82,9 @@ export default function ReadingSessionEditModalBlock({
   const isValid = startMs != null && endMs != null && endMs - startMs >= 60_000
 
   const absorbCount = useMemo(() => {
-    if (!isValid || startMs == null || endMs == null) return 0
-    return countAbsorbedChains(chain, startMs, endMs, dayChains)
-  }, [chain, dayChains, isValid, startMs, endMs])
+    if (!target || !isValid || startMs == null || endMs == null) return 0
+    return countAbsorbed(target, startMs, endMs, dayChains)
+  }, [target, dayChains, isValid, startMs, endMs])
 
   // Esc and a click outside are DialogBlock's (and do nothing while saving).
 
@@ -107,7 +92,7 @@ export default function ReadingSessionEditModalBlock({
     if (!isValid || startMs == null || endMs == null) return
     setSaving(true)
     setError(null)
-    const key = target.sessionId
+    const key = target?.sessionId
     if (!key) {
       setError('Missing record id for this session — cannot edit.')
       setSaving(false)
@@ -134,7 +119,7 @@ export default function ReadingSessionEditModalBlock({
   return (
     <DialogBlock
       title="Edit reading session"
-      description={chain.project}
+      description={target?.topic ?? chain.project}
       width={448}
       busy={saving}
       onClose={onClose}
@@ -187,7 +172,7 @@ export default function ReadingSessionEditModalBlock({
 
       {absorbCount > 0 && isValid && (
         <BannerBlock tone="warn">
-          Absorbs {absorbCount} other {absorbCount === 1 ? 'record' : 'records'} of <em>{chain.project}</em> on save.
+          Absorbs {absorbCount} other {absorbCount === 1 ? 'record' : 'records'} of <em>{target?.topic}</em> on save.
         </BannerBlock>
       )}
 
