@@ -9,15 +9,17 @@ import { NoAnswerError, withinReadLimit } from '@/services/lego_blocks/units/rea
 
 /** In all, not per folder: So Far opens every project's folders together, and thousands of reads would be waiting at once. */
 const READS_AT_ONCE = 24
+/** On the phone, where a file may still be in iCloud: beside a sync's sixteen (VaultWalkPlugin.swift, readQueue). */
+const READS_AT_ONCE_PHONE = 8
 let reading = 0
 const waiting: Array<{ go: () => void; giveUp: (error: unknown) => void }> = []
 /** Reads in a row that gave no answer, and after how many the rest is left for the next look (as in a vault sync). */
 let silent = 0
 const MAX_SILENT = 8
 
-async function inTurn<T>(read: () => Promise<T>): Promise<T> {
+async function inTurn<T>(read: () => Promise<T>, atOnce: number): Promise<T> {
   // A place that comes free is handed on, so nobody else can take it in between.
-  if (reading >= READS_AT_ONCE) await new Promise<void>((go, giveUp) => { waiting.push({ go, giveUp }) })
+  if (reading >= atOnce) await new Promise<void>((go, giveUp) => { waiting.push({ go, giveUp }) })
   else reading += 1
   try {
     const answer = await withinReadLimit(read())
@@ -36,6 +38,15 @@ async function inTurn<T>(read: () => Promise<T>): Promise<T> {
     if (next) next.go()
     else reading -= 1
   }
+}
+
+/**
+ * A record's text, in its turn. On the phone it has no place among the reads of what a person opens: hundreds of
+ * records that iCloud had yet to bring took all of those, and the note that was touched waited behind them.
+ */
+export function readRecordTextBlock(fs: VaultFS, path: string): Promise<string> {
+  const { readAside } = fs
+  return readAside ? inTurn(() => readAside.call(fs, path), READS_AT_ONCE_PHONE) : inTurn(() => fs.read(path), READS_AT_ONCE)
 }
 
 interface Kept<T> {
@@ -81,7 +92,7 @@ export function readOnceBlock<T>(parse: (text: string, path: string) => T | null
     known.set(fs, kept)
     const before = kept.get(path)
     if (stamp && before?.stamp === stamp) return before.value
-    const read = parsed(await inTurn(() => fs.read(path)), path)
+    const read = parsed(await readRecordTextBlock(fs, path), path)
     const value = stamp ? apart(read) : read
     // Not when it was written here meanwhile: what was read is then from before that.
     if (stamp && kept.get(path) === before) kept.set(path, { stamp, value })
