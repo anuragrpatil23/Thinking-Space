@@ -1,19 +1,23 @@
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { useScienceLookBlock } from '@/components/lego_blocks/hooks/units/useScienceLookBlock'
-import { ScienceAxisXBlock, ScienceAxisYBlock, ScienceNeedleBlock, scienceNumberBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
+import { ScienceAxisXBlock, ScienceAxisYBlock, scienceNumberBlock, sciencePillWidthBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
 import { ScienceHatchBlock } from '@/components/lego_blocks/units/ui/ScienceBarsBlock'
 import { ScienceTipBlock } from '@/components/lego_blocks/units/ui/ScienceFrameBlock'
+import { SciencePointedBlock } from '@/components/lego_blocks/units/ui/SciencePointedBlock'
 import type { ScienceTimeBlock as Props, ScienceTimeLineBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartWordsWidthBlock } from '@/services/lego_blocks/units/chartNamesBlock'
 import { chartColorBlock, chartPieceLineBlock, type ChartColorBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
-import { chartScaleBlock, type ChartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
+import { chartScaleBlock, type ChartRulerMarkBlock, type ChartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 import {
-  SCIENCE_TIME_NARROW_BLOCK, scienceNearestTimeBlock, scienceTimeDayBlock, scienceTimeDotWordsBlock, scienceTimeInsideWordsBlock, scienceTimeEdgePlacesBlock, scienceTimeEdgeWidthBlock, scienceTimeInTheWayBlock, scienceTimePathBlock, scienceTimePieceWordsBlock, scienceTimesBlock, scienceTimeValueBlock, scienceTimeWordsBlock,
+  SCIENCE_TIME_NARROW_BLOCK, scienceNearestTimeBlock, scienceTimeDayBlock, scienceTimeDotWordsBlock, scienceTimeInsideWordsBlock, scienceTimeEdgePlacesBlock, scienceTimeEdgeWidthBlock, scienceTimeInTheWayBlock, scienceTimePathBlock, scienceTimePieceWordsBlock, scienceTimeRulerBlock, scienceTimesBlock, scienceTimeValueBlock, scienceTimeWordsBlock,
 } from '@/services/lego_blocks/units/scienceTimeReadBlock'
+import type { ScienceSpotBlock } from '@/services/lego_blocks/units/scienceTipPlaceBlock'
 
 interface Plot { x: ChartScaleBlock; y: ChartScaleBlock; left: number; right: number; top: number; bottom: number; width: number; paint: (color: ChartColorBlock) => string; id: string }
 
+/** The same nothing each time, so that what is worked out once stays. */
+const NONE: readonly never[] = []
 const DASH = { dashed: '6 4', dotted: '1.5 4' } as const
 const usual = (value: number) => scienceNumberBlock(value, Number.isInteger(value) ? 0 : 2)
 
@@ -97,13 +101,33 @@ function Behind({ props: { bands = [], pieces = [] }, plot: { x, y, top, bottom,
   )
 }
 
-function PieceWords({ props: { pieces = [], lines, today, dots }, plot: { x, y, top, bottom } }: { props: Props; plot: Plot }) {
-  const { titles, labels } = useMemo(() => {
-    const way = scienceTimeInTheWayBlock(lines.filter(line => line.look !== 'points'), x, y)
-    if (today) way.push({ x0: x(today.at), x1: x(today.at), y0: top, y1: bottom })
-    for (const dot of dots ?? []) way.push({ x0: x(dot.at) - 6, x1: x(dot.at) + 6, y0: y(dot.high ?? dot.value) - 6, y1: y(dot.low ?? dot.value) + 6 })
-    return scienceTimePieceWordsBlock(pieces, x, y, way)
-  }, [pieces, lines, today, dots, x, y, top, bottom])
+/** Where every word in the picture stands, clear of the lines, and all that a box with figures had better not cover. */
+function useWords({ pieces = NONE, lines, today, dots = NONE, edge = NONE }: Props, { x, y, left, right, top, bottom, width }: Plot) {
+  return useMemo(() => {
+    const drawn = scienceTimeInTheWayBlock(lines.filter(line => line.look !== 'points'), x, y)
+    const way = [...drawn]
+    if (today) way.push({ x0: x(today.at) - 18, x1: x(today.at) + 18, y0: top - 30, y1: top - 14 })
+    for (const dot of dots) way.push({ x0: x(dot.at) - 6, x1: x(dot.at) + 6, y0: y(dot.high ?? dot.value) - 6, y1: y(dot.low ?? dot.value) + 6 })
+    const { titles, labels } = scienceTimePieceWordsBlock(pieces, x, y, way)
+    const named = dots.flatMap(dot => (dot.label ? [{ key: dot.key, x: x(dot.at), y: y(dot.value), ...dot.label }] : []))
+    const beside = named.length === 0 ? [] : scienceTimeDotWordsBlock(named, { x0: left + 4, x1: right, y0: top - 14, y1: bottom - 2 }, scienceTimeInTheWayBlock(lines, x, y))
+    const inside = width < SCIENCE_TIME_NARROW_BLOCK ? scienceTimeInsideWordsBlock(edge, y, left, right, scienceTimeInTheWayBlock(lines, x, y)) : []
+    const spot = (one: { x: number; y: number }, words: string, tall = 16, isEnd = false): ScienceSpotBlock => { const wide = chartWordsWidthBlock(words, 12.5); return { x0: isEnd ? one.x - wide : one.x, x1: isEnd ? one.x : one.x + wide, y0: one.y - 11, y1: one.y - 11 + tall, weight: 8 } }
+    const covered: ScienceSpotBlock[] = [
+      ...drawn,
+      ...way.slice(drawn.length).map(one => ({ ...one, weight: 4 })),
+      ...titles.map(one => spot(one, `${one.words} ${one.more ?? ''}`)),
+      ...labels.map(one => ({ ...spot(one, one.words), weight: 3 })),
+      ...beside.map(one => spot(one, one.words.length > (one.more ?? '').length ? one.words : one.more!, one.more ? 30 : 14, one.anchor === 'end')),
+      ...inside.map(one => spot(one, `${one.words} ${one.more ?? ''}`)),
+      { x0: 0, x1: left, y0: top, y1: bottom, weight: 8 },
+    ]
+    return { titles, labels, beside, inside, covered }
+  }, [pieces, lines, today, dots, edge, x, y, left, right, top, bottom, width])
+}
+type Words = ReturnType<typeof useWords>
+
+function PieceWords({ words: { titles, labels } }: { words: Words }) {
   return (
     <>
       {titles.map(one => <text key={one.key} className="science-name" x={one.x} y={one.y}>{one.words}{one.more && <tspan dx={5}>{one.more}</tspan>}</text>)}
@@ -112,20 +136,13 @@ function PieceWords({ props: { pieces = [], lines, today, dots }, plot: { x, y, 
   )
 }
 
-function DotWords({ props: { dots = [], lines }, plot: { x, y, top, bottom, left, right } }: { props: Props; plot: Plot }) {
-  const words = useMemo(() => {
-    const named = dots.flatMap(dot => (dot.label ? [{ key: dot.key, x: x(dot.at), y: y(dot.value), ...dot.label }] : []))
-    return named.length === 0 ? [] : scienceTimeDotWordsBlock(named, { x0: left + 4, x1: right, y0: top - 14, y1: bottom - 2 }, scienceTimeInTheWayBlock(lines, x, y))
-  }, [dots, lines, x, y, top, bottom, left, right])
-  return <>{words.map(one => <text key={one.key} className="science-name" textAnchor={one.anchor} x={one.x} y={one.y}>{one.words}{one.more && <tspan x={one.x} dy={16}>{one.more}</tspan>}</text>)}</>
-}
+const DotWords = ({ words: { beside } }: { words: Words }) => beside.map(one => <text key={one.key} className="science-name" textAnchor={one.anchor} x={one.x} y={one.y}>{one.words}{one.more && <tspan x={one.x} dy={16}>{one.more}</tspan>}</text>)
 
 /** The words at the right: a badge for the amount now, and quiet ones beside it. */
-function Edge({ props: { edge: all = [], lines }, plot: { x, y, left, right, top, bottom, width, paint } }: { props: Props; plot: Plot }) {
+function Edge({ props: { edge: all = [] }, plot: { x, y, left, right, top, bottom, width, paint }, inside }: { props: Props; plot: Plot; inside: Words['inside'] }) {
   const isNarrow = width < SCIENCE_TIME_NARROW_BLOCK
   const edge = isNarrow ? all.filter(one => one.isBadge).map(one => ({ ...one, note: undefined })) : all
   const places = scienceTimeEdgePlacesBlock(edge, y, top, bottom)
-  const inside = useMemo(() => (isNarrow ? scienceTimeInsideWordsBlock(all, y, left, right, scienceTimeInTheWayBlock(lines, x, y)) : []), [isNarrow, all, lines, x, y, left, right])
   return (
     <>
       {inside.map(one => <text key={one.key} className="science-name" x={one.x} y={one.y}>{one.words}{one.more && <tspan dx={5}>{one.more}</tspan>}</text>)}
@@ -221,29 +238,39 @@ function Strip({ strip, plot: { x, paint }, y, onItem }: { strip: NonNullable<Pr
   )
 }
 
-/** Everything that stays when the pointer moves: a thousand days are drawn once. */
-const Still = memo(function Still({ props, plot, colors, stripAt, onItem }: { props: Props; plot: Plot; colors: readonly string[]; stripAt: number; onItem: (key: string | null) => void }) {
-  const { x, y, left, right, top, bottom } = plot
-  const axis = useMemo(() => props.x ?? { name: '', places: scienceTimeWordsBlock(x.domain[0], x.domain[1], right - left) }, [props.x, x, left, right])
-  const place = { left, right, top: top - 12, bottom }
+/** Everything that stays when the pointer moves: a thousand days are drawn once. In two halves, the axes between them, whose words make room for what is read. */
+const StillBehind = memo(Behind)
+const StillFront = memo(function StillFront({ props, plot, words, colors, stripAt, onItem }: { props: Props; plot: Plot; words: Words; colors: readonly string[]; stripAt: number; onItem: (key: string | null) => void }) {
   return (
     <>
-      <Behind props={props} plot={plot} />
-      <ScienceAxisXBlock scale={x} axis={axis} place={place} isLog={false} />
-      <ScienceAxisYBlock scale={y} axis={props.y} place={place} nameAt={props.y.isInTitle ? null : 12} count={linesUp(top, bottom)} isLog={false} />
       <Lines props={props} plot={plot} colors={colors} />
-      <PieceWords props={props} plot={plot} />
-      {props.today && <text textAnchor="middle" x={x(props.today.at)} y={top - 18}>{props.today.label}</text>}
-      <DotWords props={props} plot={plot} />
-      <Edge props={props} plot={plot} />
+      <PieceWords words={words} />
+      {props.today && <text textAnchor="middle" x={plot.x(props.today.at)} y={plot.top - 18}>{props.today.label}</text>}
+      <DotWords words={words} />
+      <Edge props={props} plot={plot} inside={words.inside} />
       {props.strip && <Strip strip={props.strip} plot={plot} y={stripAt} onItem={onItem} />}
     </>
   )
 })
 
+/** What the axis below says: the page's own amounts, or the days, with the small marks between them. */
+function useBottom(own: Props['x'], x: ChartScaleBlock) {
+  return useMemo(() => {
+    const [[from, to], [left, right]] = [x.domain, x.range]
+    if (own) return { axis: own, ruler: own.places?.map((one): ChartRulerMarkBlock => ({ at: x(one.at), size: 3 })) }
+    return { axis: { name: '', places: scienceTimeWordsBlock(from, to, right - left + 4) }, ruler: scienceTimeRulerBlock(from, to, right - left + 4).map((mark): ChartRulerMarkBlock => ({ at: x(mark.at), size: mark.size })) }
+  }, [own, x])
+}
+
+/** What the amounts at the side need: room for the widest that can be read there. */
+function roomAtSide(lines: readonly ScienceTimeLineBlock[], [low, high]: readonly [number, number], say: (value: number) => string): number {
+  const values = lines.flatMap(({ points }) => { const every = Math.max(1, Math.floor(points.length / 40)); return points.filter((point, at) => point.value !== null && at % every === 0).map(point => point.value!) })
+  return Math.max(48, ...[low, high, ...values].map(value => sciencePillWidthBlock(say(value)) + 14))
+}
+
 /** Lines over days, each day as it was, with what stands behind them and beside them. */
 export function ScienceTimePictureBlock({ width, props }: { width: number; props: Props }) {
-  const { lines, y: yAxis, edge = [], strip, tip } = props
+  const { lines, y: yAxis, edge = NONE, strip, tip } = props
   const { hostRef, isDark: isNight } = useDarkModeClassBlock<HTMLDivElement>()
   const isDark = useScienceLookBlock() === 'night' || isNight
   const { ref, height } = useTall(props.tall)
@@ -256,18 +283,25 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
     return [props.from ?? Math.min(...ends), props.to ?? Math.max(...ends)]
   }, [times, props.pieces, props.from, props.to])
   const [low, high] = useMemo(() => rangeOf(props, from, to), [props, from, to])
+  const say = props.say ?? yAxis.format ?? usual
+  const side = useMemo(() => roomAtSide(lines, [low, high], say), [lines, low, high, say])
   const hasAmounts = props.x !== undefined
   const hasTop = Boolean(props.pieces?.some(piece => piece.title))
   const plot = useMemo((): Plot => {
-    const [left, right, top] = [48, width - Math.max(8, scienceTimeEdgeWidthBlock(width < SCIENCE_TIME_NARROW_BLOCK ? edge.filter(one => one.isBadge).map(one => ({ ...one, note: undefined })) : edge)), (yAxis.isInTitle ? 26 : 44) + (props.today ? 6 : 0) + (hasTop ? 8 : 0)]
+    const [left, right, top] = [side, width - Math.max(8, scienceTimeEdgeWidthBlock(width < SCIENCE_TIME_NARROW_BLOCK ? edge.filter(one => one.isBadge).map(one => ({ ...one, note: undefined })) : edge)), (yAxis.isInTitle ? 26 : 44) + (props.today ? 6 : 0) + (hasTop ? 8 : 0)]
     const bottom = height - (hasAmounts ? 64 : 50) - (strip ? 48 : 0)
     return { left, right, top, bottom, width, id, x: chartScaleBlock([from, to], [left + 2, right - 2]), y: chartScaleBlock([low, high], [bottom, top]), paint: color => chartColorBlock(color, isDark) }
-  }, [width, height, edge, strip, yAxis.isInTitle, from, to, low, high, isDark, id, props.today, hasTop, hasAmounts])
+  }, [width, height, side, edge, strip, yAxis.isInTitle, from, to, low, high, isDark, id, props.today, hasTop, hasAmounts])
   const colors = useMemo(() => lines.map((line, at) => chartColorBlock(line.color ?? chartPieceLineBlock(at), isDark)), [lines, isDark])
   const { x, y, left, right, top, bottom } = plot
   const shown = useMemo(() => times.filter(at => at >= from && at <= to), [times, from, to])
-  const say = yAxis.format ?? usual
+  const words = useWords(props, plot)
+  const below = useBottom(props.x, x)
   const sayAt = props.x ? props.x.format ?? usual : scienceTimeDayBlock
+
+  const read = on ? lines.flatMap((line, at) => { const value = scienceTimeValueBlock(line, on.at); return value === null ? [] : [{ key: line.key, line: at, name: line.name, color: colors[at], value, y: y(value), words: say(value) }] }) : []
+  /** The line the axis at the side reads: the nearest one. */
+  const near = on && read.length > 0 ? read.reduce((best, one, at) => (Math.abs(one.y - on.y) < Math.abs(read[best].y - on.y) ? at : best), 0) : null
 
   const point = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
@@ -284,10 +318,15 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
     const now = on ? shown.indexOf(on.at) : by > 0 ? -1 : 0
     // With Shift a tenth of the way, so that years of days can be walked.
     const next = Math.max(0, Math.min(shown.length - 1, on || by > 0 ? now + by * (event.shiftKey ? Math.max(1, Math.round(shown.length / 10)) : 1) : shown.length - 1))
-    setOn({ at: shown[next], y: top + 40 })
+    // The keys stay on the line they are on.
+    const held = near === null ? null : scienceTimeValueBlock(lines[read[near].line], shown[next])
+    setOn({ at: shown[next], y: held === null ? on?.y ?? top + 40 : y(held) })
   }
-  const read = on ? lines.flatMap((line, at) => { const value = scienceTimeValueBlock(line, on.at); return value === null ? [] : [{ key: line.key, name: line.name, color: colors[at], value }] }) : []
   const held = strip?.items.find(one => one.key === item)
+  /** Several lines that go on: a level has only its two ends, and says itself. */
+  const isMany = lines.filter(line => line.points.length > 2).length > 1
+  const told = on && tip?.(on.at)
+  const place = { left, right, top: top - 12, bottom }
   const box = (words: ReactNode) => <div className="text-popover-foreground">{words}</div>
 
   return (
@@ -300,12 +339,19 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
           onClick={() => { if (on) props.onPick?.(on.at) }}
           onPointerMove={point} onPointerDown={point} onPointerLeave={() => setOn(null)} onKeyDown={step} onBlur={() => setOn(null)}
         >
-          <Still props={props} plot={plot} colors={colors} stripAt={height - 34} onItem={setItem} />
-          {on && <g pointerEvents="none"><ScienceNeedleBlock x={x(on.at)} top={top} bottom={bottom} />{read.map(one => <circle key={one.key} cx={x(on.at)} cy={y(one.value)} r={4} style={{ fill: one.color }} />)}</g>}
+          <StillBehind props={props} plot={plot} />
+          <ScienceAxisXBlock scale={x} axis={below.axis} ruler={below.ruler} place={place} isLog={false} read={on ? [x(on.at)] : undefined} readRoom={on ? sciencePillWidthBlock(sayAt(on.at)) / 2 + 4 : undefined} />
+          <ScienceAxisYBlock scale={y} axis={yAxis} place={place} nameAt={yAxis.isInTitle ? null : 12} count={linesUp(top, bottom)} isLog={false} read={near === null ? undefined : [read[near].y]} />
+          <StillFront props={props} plot={plot} words={words} colors={colors} stripAt={height - 34} onItem={setItem} />
+          {on && <SciencePointedBlock at={x(on.at)} dots={read} near={near} xAxis={{ scale: x, marks: below.ruler }} yAxis={{ scale: y, count: linesUp(top, bottom) }} place={place} words={sayAt(on.at)} width={width} />}
         </svg>
-        {on && !held && (tip
-          ? <ScienceTipBlock x={x(on.at)} y={on.y} edge={width} title={box(tip(on.at))} rows={[]} />
-          : <ScienceTipBlock x={x(on.at)} y={on.y} edge={width} title={sayAt(on.at)} rows={read.map(one => ({ ...one, value: say(one.value) }))} />)}
+        {on && !held && (told || !tip) && (tip || isMany) && (
+          <ScienceTipBlock
+            x={x(on.at)} y={near === null ? on.y : read[near].y} edge={right} floor={bottom} way={words.covered}
+            never={near === null ? undefined : [{ x0: 0, x1: left - 13, y0: read[near].y - 10, y1: read[near].y + 10 }, ...read.map(one => ({ x0: x(on.at) - 6, x1: x(on.at) + 6, y0: one.y - 6, y1: one.y + 6 }))]}
+            title={told ? box(told) : sayAt(on.at)} rows={told ? [] : read.map((one, at) => ({ key: one.key, name: one.name, color: one.color, value: one.words, on: at === near }))}
+          />
+        )}
         {held && <ScienceTipBlock x={x(held.at)} y={height - 44} edge={width} title={box(held.tip ?? held.name)} rows={[]} />}
       </div>
     </div>

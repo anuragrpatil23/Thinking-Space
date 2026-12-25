@@ -1,6 +1,8 @@
 import { memo, useMemo } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { ScienceDotMarkBlock, ScienceNeedleBlock, scienceNumberBlock, SciencePillBlock, ScienceRiseBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
+import { ScienceDotMarkBlock, scienceNumberBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
+import { SciencePointedBlock } from '@/components/lego_blocks/units/ui/SciencePointedBlock'
+import { scienceTimeInTheWayBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
 import { ScienceTipBlock } from '@/components/lego_blocks/units/ui/ScienceFrameBlock'
 import type { ScienceLineBlock, ScienceLinesBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartBandBlock, chartCrowdsBlock, chartCurveBlock, chartNamesApartBlock } from '@/services/lego_blocks/units/chartCurveBlock'
@@ -152,29 +154,24 @@ export function ScienceLinesPointedBlock({ plot, now, hasPlaces }: { plot: Scien
   const { drawn, hues, shown, places, x, y, left, top, bottom, say, sayX } = plot
   const { at: place, line } = now
   const over = shown.filter(at => drawn[at].amounts[place])
-  const amount = line === null ? null : drawn[line].amounts[place]
-  const at = x(places[place])
   return (
-    <g pointerEvents="none">
-      <ScienceNeedleBlock x={at} top={top - 14} bottom={bottom} />
-      {!hasPlaces && <ScienceRiseBlock scale={x} axis="x" at={at} edge={bottom} />}
-      {line !== null && amount && (
-        <>
-          <path d={`M${left + 2} ${y(amount.value).toFixed(1)}H${at}`} style={{ stroke: hues[line].color, strokeWidth: 1.2, opacity: 0.55 }} />
-          <ScienceRiseBlock scale={y} axis="y" at={y(amount.value)} edge={left} color={hues[line].color} />
-        </>
-      )}
-      {[...over].sort((a, b) => Number(a === line) - Number(b === line)).map(one => <ScienceDotMarkBlock key={one} x={at} y={y(drawn[one].amounts[place]!.value)} color={hues[one].color} size={one === line ? 5.5 : 4} isHollow={Boolean(drawn[one].points[place]?.apart)} />)}
-      {line !== null && amount && <SciencePillBlock x={left - 13} y={y(amount.value)} words={say(amount.value)} anchor="end" color={hues[line].color} />}
-      <SciencePillBlock x={at} y={bottom + 27} words={sayX(places[place])} />
-    </g>
+    <SciencePointedBlock
+      at={x(places[place])}
+      dots={over.map(one => ({ key: one, y: y(drawn[one].amounts[place]!.value), color: hues[one].color, words: say(drawn[one].amounts[place]!.value), isHollow: Boolean(drawn[one].points[place]?.apart) }))}
+      near={line === null || !over.includes(line) ? null : over.indexOf(line)}
+      xAxis={hasPlaces ? null : { scale: x }}
+      yAxis={{ scale: y }}
+      place={{ left, top: top - 14, bottom }}
+      words={sayX(places[place])}
+    />
   )
 }
 
 /** Every line at that place, the highest first. */
-export function ScienceLinesTipBlock({ plot, now, width, axis }: { plot: ScienceLinesPlotBlock; now: ScienceLinesNowBlock; width: number; axis: ScienceLinesBlock['x'] }) {
-  const { lines, drawn, hues, shown, places, x, y, top, bottom, say, sayX } = plot
+export function ScienceLinesTipBlock({ plot, now, width, isNarrow, axis }: { plot: ScienceLinesPlotBlock; now: ScienceLinesNowBlock; width: number; /** The names stand under the picture, not beside it. */ isNarrow: boolean; axis: ScienceLinesBlock['x'] }) {
+  const { lines, drawn, hues, shown, places, x, y, left, right, top, bottom, say, sayX } = plot
   const { at: place, line } = now
+  const way = useMemo(() => scienceTimeInTheWayBlock(shown.map(one => ({ points: places.map((at, own) => ({ at, value: drawn[one].amounts[own]?.value ?? null })) })), x, y), [shown, places, drawn, x, y])
   const amountOf = (at: number) => drawn[at].amounts[place]!
   const over = shown.filter(at => drawn[at].amounts[place]).sort((a, b) => amountOf(b).value - amountOf(a).value)
   if (over.length === 0) return null
@@ -184,7 +181,10 @@ export function ScienceLinesTipBlock({ plot, now, width, axis }: { plot: Science
     <ScienceTipBlock
       x={x(places[place])}
       y={amount ? y(amount.value) : top + (bottom - top) * 0.4}
-      edge={width}
+      edge={isNarrow ? width : right}
+      floor={bottom}
+      way={way}
+      never={line !== null && amount ? [{ x0: 0, x1: left, y0: y(amount.value) - 10, y1: y(amount.value) + 10 }] : undefined}
       title={`${sayX(places[place])} ${word}`}
       side={over.some(at => half(amountOf(at)) > 0) ? '± 95%' : undefined}
       rows={over.map((at) => {

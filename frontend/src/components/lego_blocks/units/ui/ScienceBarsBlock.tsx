@@ -145,6 +145,14 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
   const pointed = plan.rows.find(placed => placed.row.key === on?.key) ?? null
   const bottom = isLying ? top + length : panels[panels.length - 1].range[0]
 
+  // Each bar with its amount and its words: the box covers others only where it must, and never the one it tells of
+  const way = useMemo(() => plan.rows.map(({ row, at }) => {
+    const ends = plan.panels.flatMap((panel, own) => scienceBarPiecesBlock(row, panel.series, layout).map(piece => scales[own](piece.to)))
+    const half = (plan.thick * plan.lanes) / 2 + 2
+    const [least, most] = [Math.min(...ends, bottom), Math.max(...ends, isLying ? plan.left : 0)]
+    return isLying ? { x0: 0, x1: row.note ? width : most + 60, y0: at - half - (isOver ? 18 : 0), y1: at + half, weight: 4 } : { x0: at - half, x1: at + half, y0: least - 18, y1: bottom, weight: 4 }
+  }), [plan, scales, layout, isLying, isOver, bottom, width])
+
   const point = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
     const [x, y] = [event.clientX - box.left, event.clientY - box.top]
@@ -183,7 +191,7 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
           {marks && isLying && <MarksWords marks={marks} plan={plan} scale={scales[0]} color={mark!} width={width} />}
           <Still look={look} scales={scales} measure={measure} width={width} isTime={isTime} />
         </svg>
-        {told && on && <ScienceTipBlock x={on.x} y={on.y} edge={width} title={told.title} side={told.side} rows={told.rows} />}
+        {told && on && <ScienceTipBlock x={on.x} y={on.y} edge={width} way={way} never={way.filter((_, at) => plan.rows[at] === pointed)} title={told.title} side={told.side} rows={told.rows} />}
       </div>
     </div>
   )

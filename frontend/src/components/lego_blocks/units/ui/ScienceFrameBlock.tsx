@@ -12,6 +12,7 @@ import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboard
 import { copyChartPictureBlock } from '@/services/lego_blocks/units/chartPictureBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { CARD_TAB_CLASS_BLOCK, WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { scienceTipPlaceBlock, type ScienceSpotBlock } from '@/services/lego_blocks/units/scienceTipPlaceBlock'
 import { cn } from '@/lib/utils'
 import '@/themes/science.css'
 
@@ -144,21 +145,24 @@ function Numbers({ of: { headings, rows } }: { of: ScienceNumbersBlock }) {
 export interface ScienceTipRowBlock { key: string; color?: string; name: string; value: string; more?: string; on?: boolean }
 
 /**
- * What the pointer is over, beside it and never on it: on the other side near
- * the right edge, below near the top. It keeps the widest size it has had, so
- * that it does not tremble as the figures change.
+ * What the pointer is over, beside it and never on it, where it covers least of
+ * `way`: the lines, dots and names there. What is in `never` stays in sight. It
+ * keeps the widest size it has had, so that it does not tremble as the figures
+ * change, and its side until that is clearly the worse one.
  */
-export function ScienceTipBlock({ x, y, edge, title, side, rows }: { x: number; y: number; /** How far right it may reach. */ edge: number; title: ReactNode; side?: string; rows: readonly ScienceTipRowBlock[] }) {
+export function ScienceTipBlock({ x, y, edge, floor = Infinity, way, never, title, side, rows }: { x: number; y: number; /** How far right it may reach. */ edge: number; /** How far down. */ floor?: number; way?: readonly ScienceSpotBlock[]; never?: readonly ScienceSpotBlock[]; title: ReactNode; side?: string; rows: readonly ScienceTipRowBlock[] }) {
   const own = useRef<HTMLDivElement>(null)
+  const was = useRef<string | null>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   useLayoutEffect(() => {
     const element = own.current
     if (element) setSize(was => (element.offsetWidth > was.width || element.offsetHeight !== was.height ? { width: Math.max(was.width, element.offsetWidth), height: element.offsetHeight } : was))
   }, [title, side, rows])
-  const left = x + 18 + size.width > edge ? x - 18 - size.width : x + 18
-  const top = y - 12 - size.height < 0 ? y + 18 : y - 12 - size.height
+  const { key, x: left, y: top } = scienceTipPlaceBlock({ at: { x, y }, size, within: { x0: 0, x1: edge, y0: 0, y1: floor }, way, never, was: was.current })
+  // Before it has been measured it has no place yet.
+  useLayoutEffect(() => { if (size.width > 0) was.current = key }, [key, size.width])
   return (
-    <div ref={own} aria-hidden style={{ transform: `translate(${Math.max(0, left)}px, ${top}px)`, minWidth: Math.max(150, size.width) }} className="pointer-events-none absolute left-0 top-0 z-10 w-max rounded-panel bg-popover px-3 py-2 text-label tabular-nums text-popover-foreground shadow-lg">
+    <div ref={own} aria-hidden style={{ transform: `translate(${left}px, ${top}px)`, minWidth: Math.max(150, size.width) }} className="pointer-events-none absolute left-0 top-0 z-10 w-max rounded-panel bg-popover px-3 py-2 text-label tabular-nums text-popover-foreground shadow-lg">
       <div className="flex justify-between gap-4 text-muted-foreground"><span>{title}</span>{side && <span>{side}</span>}</div>
       {rows.length > 0 && (
         <div className="-mx-1.5 mt-1 grid grid-cols-[minmax(0,1fr)_auto_auto]">

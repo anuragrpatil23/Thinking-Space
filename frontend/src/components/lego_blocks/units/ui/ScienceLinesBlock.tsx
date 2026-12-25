@@ -111,7 +111,7 @@ export function ScienceLinesPictureBlock(own: PictureProps) {
         <ScienceLineNamesBlock plot={plot} width={width} under={under} isNarrow={isNarrow} stretch={stretch} focus={focus} onFocus={setFocus} />
         {now && <ScienceLinesPointedBlock plot={plot} now={now} hasPlaces={Boolean(xAxis.places)} />}
       </svg>
-      {now && <ScienceLinesTipBlock plot={plot} now={now} width={width} axis={xAxis} />}
+      {now && <ScienceLinesTipBlock plot={plot} now={now} width={width} isNarrow={isNarrow} axis={xAxis} />}
       {part && <ScienceStretchBlock words={`${sayX(part[0])} to ${sayX(part[1])}`} onZoom={xAxis.places ? undefined : () => { change({ view: part }); clearPart() }} />}
     </>
   )

@@ -10,10 +10,17 @@ const DAY = 86_400_000
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export interface ScienceTimeWordBlock { at: number; label: string; under?: string }
 
+/** What two marks of a ruler keep between them. */
+const ROOM = 9
+/** What one name takes along the bottom. */
+const NAME = 58
+/** From one written month to the next. */
+const monthStep = (days: number, width: number) => [1, 2, 3, 6, 12, 24, 60, 120].find(one => days / 30.44 / one <= Math.max(1, width / NAME)) ?? 120
+
 /** The days written along the bottom, with room for each in `width` pixels: months with their year under the first and each January, else days, else years. */
 export function scienceTimeWordsBlock(from: number, to: number, width: number): ScienceTimeWordBlock[] {
   const days = (to - from) / DAY
-  const count = Math.max(1, width / 58)
+  const count = Math.max(1, width / NAME)
   if (!(days > 0)) return []
   const out: ScienceTimeWordBlock[] = []
   if (days < 75) {
@@ -25,8 +32,7 @@ export function scienceTimeWordsBlock(from: number, to: number, width: number): 
     }
     return out
   }
-  const months = days / 30.44
-  const step = [1, 2, 3, 6, 12, 24, 60, 120].find(one => months / one <= count) ?? 120
+  const step = monthStep(days, width)
   const first = new Date(from)
   let month = first.getUTCFullYear() * 12 + first.getUTCMonth()
   month = Math.ceil(month / step) * step
@@ -41,6 +47,38 @@ export function scienceTimeWordsBlock(from: number, to: number, width: number): 
     year = own
   }
   return out
+}
+
+/**
+ * The marks of the ruler along the days: small ones between those that are
+ * written (days, weeks counted from the first of each month, months, quarters or
+ * years), as fine as leaves the eye room to part them.
+ */
+export function scienceTimeRulerBlock(from: number, to: number, width: number): Array<{ at: number; size: 1 | 2 | 3 }> {
+  const days = (to - from) / DAY
+  if (!(days > 0)) return []
+  const each = width / days
+  const out: Array<{ at: number; size: 1 | 2 | 3 }> = []
+  const isIn = (at: number) => at >= from && at <= to
+  if (days < 75) {
+    const words = scienceTimeWordsBlock(from, to, width).map(one => one.at)
+    const step = words.length > 1 ? Math.round((words[1] - words[0]) / DAY) : 1
+    const fine = [1, 7].find(one => one * each >= ROOM && step % one === 0) ?? step
+    const start = words[0] ?? from
+    for (let at = start - Math.floor((start - from) / (fine * DAY)) * fine * DAY; at <= to; at += fine * DAY) out.push({ at, size: Math.round((at - start) / DAY) % step === 0 ? 3 : 1 })
+    return out
+  }
+  const step = monthStep(days, width)
+  const month = 30.44 * each
+  const fine = [1, 3, 6, 12, 24, 60].find(one => one * month >= ROOM && one <= step && step % one === 0) ?? step
+  const hasWeeks = 7 * each >= ROOM
+  const first = new Date(from)
+  for (let at = first.getUTCFullYear() * 12 + first.getUTCMonth(); ; at += 1) {
+    const start = Date.UTC(Math.floor(at / 12), at % 12, 1, 12)
+    if (start > to) return out
+    if (at % fine === 0 && isIn(start)) out.push({ at: start, size: at % step === 0 ? 3 : hasWeeks || (step % 2 === 0 && at % (step / 2) === 0) ? 2 : 1 })
+    if (hasWeeks) for (const week of [7, 14, 21]) if (isIn(start + week * DAY)) out.push({ at: start + week * DAY, size: 1 })
+  }
 }
 
 /** Every time that has a point, in order: what the pointer can stand on. */
@@ -104,7 +142,7 @@ export function scienceTimeDotWordsBlock(dots: ReadonlyArray<{ key: string; x: n
   })
 }
 /** What words must not lie on: the lines, as the box each short stretch of them fills. */
-export function scienceTimeInTheWayBlock(lines: readonly ScienceTimeLineBlock[], x: ChartScaleBlock, y: ChartScaleBlock): ScienceTimeSpotBlock[] {
+export function scienceTimeInTheWayBlock(lines: ReadonlyArray<Pick<ScienceTimeLineBlock, 'points'>>, x: ChartScaleBlock, y: ChartScaleBlock): ScienceTimeSpotBlock[] {
   return lines.flatMap((line) => {
     const own: ScienceTimeSpotBlock[] = []
     let last: { x: number; y: number } | null = null

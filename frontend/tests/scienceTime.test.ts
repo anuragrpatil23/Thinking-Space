@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ScienceTimeLineBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
-import { scienceNearestTimeBlock, scienceTimeClearBlock, scienceTimeEdgePlacesBlock, scienceTimeInsideWordsBlock, scienceTimeInTheWayBlock, scienceTimePathBlock, scienceTimePieceWordsBlock, scienceTimeValueBlock, scienceTimeWordsBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
+import { scienceNearestTimeBlock, scienceTimeClearBlock, scienceTimeEdgePlacesBlock, scienceTimeInsideWordsBlock, scienceTimeInTheWayBlock, scienceTimePathBlock, scienceTimePieceWordsBlock, scienceTimeRulerBlock, scienceTimeValueBlock, scienceTimeWordsBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
 
 const day = (words: string) => Date.parse(`${words}T12:00:00Z`)
 const x = chartScaleBlock([0, 100], [50, 450])
@@ -16,6 +16,24 @@ describe('the days along the bottom', () => {
     expect(scienceTimeWordsBlock(from, to, 240).map(one => one.label)).toEqual(['Jan', 'Apr', 'Jul', 'Oct'])
     expect(scienceTimeWordsBlock(day('2015-06-01'), to, 400).every(one => /^20\d\d$/.test(one.label))).toBe(true)
     expect(scienceTimeWordsBlock(day('2026-12-01'), to, 800)[0]).toMatchObject({ label: 'Dec 1', under: '2026' })
+  })
+})
+
+describe('the ruler along the days', () => {
+  it('has weeks, months or quarters between the written ones, by how much is shown, and never a comb', () => {
+    const to = day('2026-12-24')
+    const year = scienceTimeRulerBlock(day('2025-12-24'), to, 800)
+    expect(year.filter(mark => mark.size === 3)).toHaveLength(12)
+    expect(year.filter(mark => mark.size === 1).length).toBeGreaterThan(30)
+    const two = scienceTimeRulerBlock(day('2024-12-24'), to, 420)
+    expect(two.map(mark => new Date(mark.at).getUTCDate()).every(date => date === 1)).toBe(true)
+    for (const [from, width] of [['2026-12-01', 800], ['2026-10-20', 300], ['2025-12-24', 240], ['2021-01-01', 800], ['1990-01-01', 500]] as const) {
+      const [start, marks] = [day(from), scienceTimeRulerBlock(day(from), to, width)]
+      const at = marks.map(mark => ((mark.at - start) / (to - start)) * width)
+      expect(Math.min(...at.slice(1).map((one, place) => one - at[place]))).toBeGreaterThan(7)
+      const written = scienceTimeWordsBlock(start, to, width).map(one => one.at)
+      expect(marks.filter(mark => mark.size === 3).map(mark => mark.at)).toEqual(expect.arrayContaining(written))
+    }
   })
 })
 

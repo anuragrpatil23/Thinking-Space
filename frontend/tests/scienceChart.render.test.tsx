@@ -13,7 +13,7 @@ afterEach(() => { cleanup(); localStorage.clear(); wide = 900 })
 
 const show = async (props: ScienceChartPropsBlock) => {
   const { container } = render(<ScienceChartBlock {...props} />)
-  await vi.waitFor(() => expect(container.querySelector('.ltm-science > svg, .ltm-science > p')).toBeTruthy(), { timeout: 10_000 })
+  await vi.waitFor(() => expect(container.querySelector('.ltm-science svg, .ltm-science > p')).toBeTruthy(), { timeout: 10_000 })
   return container
 }
 const steps = [1, 10, 100, 1000]
@@ -111,5 +111,32 @@ describe('ScienceChartBlock', () => {
       expect(container.innerHTML, JSON.stringify(props)).not.toMatch(/NaN|Infinity/)
       cleanup()
     }
+  })
+
+  const DAYS = Array.from({ length: 60 }, (_, at) => ({ at: Date.UTC(2026, 0, 1 + at, 12), value: 100 + at }))
+  const TIME: ScienceChartPropsBlock = { kind: 'time', bare: true, title: 'Price', y: { name: 'Price', format: value => `$${Math.round(value)}` }, say: value => `$${value.toFixed(2)}`, lines: [{ key: 'price', name: 'Price', points: DAYS }] }
+
+  it('over days both axes answer: the exact amount and the day as pills, the marks near them raised; one line needs no box', async () => {
+    const container = await show(TIME)
+    const svg = container.querySelector('svg')!
+    const before = svg.querySelectorAll('path').length
+    fireEvent.keyDown(svg, { key: 'ArrowRight' })
+    expect([...svg.querySelectorAll('.science-pill')].map(one => one.textContent)).toEqual(['$100.00', 'Jan 1, 2026'])
+    expect(svg.querySelectorAll('path').length).toBeGreaterThan(before + 5)
+    expect(container.querySelector('.bg-popover')).toBeNull()
+    fireEvent.keyDown(svg, { key: 'Escape' })
+    expect(svg.querySelector('.science-pill')).toBeNull()
+  })
+
+  it('over days several lines have their box; the page can add its words to one day', async () => {
+    const two = await show({ ...TIME, lines: [...TIME.lines, { key: 'low', name: 'Low', points: DAYS.map(({ at, value }) => ({ at, value: value - 80 })) }] } as ScienceChartPropsBlock)
+    fireEvent.keyDown(two.querySelector('svg')!, { key: 'ArrowRight' })
+    expect(two.querySelector('.bg-popover')?.textContent).toContain('Low$20.00')
+    cleanup()
+    const own = await show({ ...TIME, tip: at => (at === DAYS[1].at ? 'reported' : null) } as ScienceChartPropsBlock)
+    fireEvent.keyDown(own.querySelector('svg')!, { key: 'ArrowRight' })
+    expect(own.querySelector('.bg-popover')).toBeNull()
+    fireEvent.keyDown(own.querySelector('svg')!, { key: 'ArrowRight' })
+    expect(own.querySelector('.bg-popover')?.textContent).toBe('reported')
   })
 })

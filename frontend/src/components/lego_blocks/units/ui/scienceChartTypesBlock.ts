@@ -319,6 +319,8 @@ export interface ScienceTimeBlock extends Common {
   turn?: ScienceTurnBlock
   /** `isInTitle`: the chart's title says it already, so it is not written over the axis too. */
   y: ScienceAxisBlock & { isInTitle?: boolean }
+  /** The exact amount under the pointer, where the axis writes it rounded; the axis' way when left out. */
+  say?: (value: number) => string
   lines: readonly ScienceTimeLineBlock[]
   /** The first and last day shown, in milliseconds. Left out: as far as the lines and blocks go. */
   from?: number
@@ -336,7 +338,7 @@ export interface ScienceTimeBlock extends Common {
   lit?: string | null
   /** A press on a day. */
   onPick?: (at: number) => void
-  /** The page's own words for a day, in place of the lines' amounts. */
+  /** The page's own words for a day, in a box, in place of the lines' amounts. The axes say the day and the amount already: null where there is no more to say. One line without `tip` has no box. */
   tip?: (at: number) => ReactNode
   /** How high the picture is; `fill` takes the height its parent has. */
   tall?: number | 'fill'
