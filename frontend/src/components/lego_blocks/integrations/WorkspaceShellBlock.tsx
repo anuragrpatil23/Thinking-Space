@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { SteppedIntoContext } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
-import { usePhoneStepScrollBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
+import { PageOpenedContext, usePhoneStepScrollBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 import type { WorkspaceShellStateBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { cn } from '@/lib/utils'
@@ -49,8 +49,8 @@ export function WorkspaceShellBlock({
   paneProps?: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string>
   children: ReactNode
 }) {
-  const { phoneListMode, phoneDetailMode, collapsed } = shell
-  const scroll = usePhoneStepScrollBlock(phoneListMode, phoneDetailMode)
+  const { phoneListMode, phoneDetailMode, collapsed, pages } = shell
+  const scroll = usePhoneStepScrollBlock(phoneListMode, phoneDetailMode, pages?.pane)
   // The iPhone's list lies over a page that stays loaded. Not told so, F9's Feed under it kept the whole screen: a dark
   // dock, a white clock, and the list pushed up under it (2026-12-25).
   const isPageInFront = useRouteActivityBlock() && !phoneListMode
@@ -99,9 +99,11 @@ export function WorkspaceShellBlock({
       {/* The paint is on a box that neither clips nor scrolls: it is round in the frame's corners (themes/page-corners.css).
           data-workspace-pane: a board that is the whole page (BoardPageBlock) lays itself over this pane, edge to edge. */}
       <div data-ltm-corner-paper={inspector ? 'none' : 'page'} className={cn('min-w-0', ground, phoneListMode ? 'hidden' : 'flex flex-1')}>
-        <div ref={scroll.page} data-workspace-pane="" {...paneProps} className={cn('relative min-w-0 flex-1 overflow-auto', paneClassName)}>
+        <div ref={scroll.page} data-workspace-pane="" {...pages?.presses} {...paneProps} className={cn('relative min-w-0 flex-1 overflow-auto', paneClassName)}>
           <RouteActivityProviderBlock active={isPageInFront}>
-            <SteppedIntoContext.Provider value={phoneDetailMode}>{children}</SteppedIntoContext.Provider>
+            <PageOpenedContext.Provider value={pages?.opened ?? null}>
+              <SteppedIntoContext.Provider value={phoneDetailMode}>{children}</SteppedIntoContext.Provider>
+            </PageOpenedContext.Provider>
           </RouteActivityProviderBlock>
         </div>
       </div>

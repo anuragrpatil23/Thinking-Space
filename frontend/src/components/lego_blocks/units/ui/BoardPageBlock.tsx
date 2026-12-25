@@ -8,6 +8,7 @@ import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspaceP
 import { cn } from '@/lib/utils'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { SheetCloseButtonBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
+import { usePageOverPageBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 import { usePagePanelBlock } from '@/components/lego_blocks/hooks/usePagePanelBlock'
 
 export default function BoardPageBlock({
@@ -39,6 +40,7 @@ export default function BoardPageBlock({
 }) {
   // In the side panel (PagePanelBlock) going back is the panel's: it closes, or steps back inside it.
   const panel = usePagePanelBlock()
+  usePageOverPageBlock(panel ? null : title, onBack)
   const back = panel ? panel.onBack ?? (panel.isPhone ? panel.onClose : null) : onBack
   return (
     <WorkspacePaneFillBlock fillRef={shellRef} className={cn('flex-col', !panel && 'ltm-page-push-in')}>

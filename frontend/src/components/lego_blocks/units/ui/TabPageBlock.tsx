@@ -63,7 +63,7 @@ export function TabPageBlock({
   children: ReactNode
 }) {
   const { isPhone } = useTabLayoutBlock()
-  const top = usePageOpensAtTopBlock()
+  const top = usePageOpensAtTopBlock(title)
   const header = (
     <header ref={top} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div className="min-w-0">

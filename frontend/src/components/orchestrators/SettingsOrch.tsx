@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
 import { useNamedPersonalTabsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
 import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
@@ -9,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import { settingsSidebarChromeBlock } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
-import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
+import { useWorkspaceShellBlock, type WorkspaceShellStateBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import { PageBarBlock } from '@/components/lego_blocks/units/ui/PageBarBlock'
 import { SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
@@ -130,6 +131,29 @@ function pageValue(page: SettingsPageRefBlock, now: { colorModeId: string; homeP
   return undefined
 }
 
+/** A link that names a page (Open Connections, a Feed's settings button) opens it; on the iPhone that pushes the page rather than leaving the list on screen. */
+function useLinkedPageBlock({ initialTab, openInitialTab, shell, activeTab, setActiveTab }: {
+  initialTab: SettingsPageRefBlock
+  openInitialTab: boolean
+  shell: WorkspaceShellStateBlock
+  activeTab: SettingsPageRefBlock
+  setActiveTab: (page: SettingsPageRefBlock) => void
+}) {
+  const navigate = useNavigate()
+  useEffect(() => {
+    const page = visibleSettingsTab(initialTab)
+    if (!openInitialTab) return setActiveTab(page)
+    // Come back to by the step below: the page is there already
+    if (page === activeTab && !shell.phoneListMode) return
+    // From a link in another page: Back leads to that one, and its address with it, so the link works again
+    shell.select(() => setActiveTab(page), () => {
+      setActiveTab(activeTab)
+      navigate(`/settings?tab=${encodeURIComponent(activeTab)}`)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the link changes, not when the shell does
+  }, [initialTab, openInitialTab])
+}
+
 export default function SettingsOrch({
   explorerIconStyle,
   onExplorerIconStyleChange,
@@ -199,13 +223,7 @@ export default function SettingsOrch({
     return () => window.clearTimeout(timer)
   }, [rowToLight, activeTab])
 
-  useEffect(() => {
-    // A link that names a page (Open Connections, a Feed's settings button) opens it;
-    // on the iPhone that pushes the page rather than leaving the list on screen.
-    if (openInitialTab) shell.select(() => setActiveTab(visibleSettingsTab(initialTab)))
-    else setActiveTab(visibleSettingsTab(initialTab))
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the link changes, not when the shell does
-  }, [initialTab, openInitialTab])
+  useLinkedPageBlock({ initialTab, openInitialTab, shell, activeTab, setActiveTab })
 
 
 
