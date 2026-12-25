@@ -6,10 +6,12 @@ import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock
 
 export const SITTING_TITLE_BLOCK = 'A sitting is one stretch of work with a session. A new one starts after an hour of silence, or when an agent takes over.'
 
-/** One of the person's with not one word of theirs and no length is no sitting of theirs: a command, or a file only opened. */
+const SHORTEST_WORDLESS_MS = 60_000
+
+/** One of the person's with not one word of theirs and under a minute long is no sitting: "/usage" asked, or a session only opened. */
 function isSitting(session: ParsedSession): boolean {
-  if (session.actor === 'agent' || (session.activeDurationMs ?? 0) > 0) return true
-  if (Date.parse(session.endedIso ?? session.startedIso) > Date.parse(session.startedIso)) return true
+  if (session.actor === 'agent' || (session.activeDurationMs ?? 0) >= SHORTEST_WORDLESS_MS) return true
+  if (Date.parse(session.endedIso ?? session.startedIso) - Date.parse(session.startedIso) >= SHORTEST_WORDLESS_MS) return true
   // Only a transcript says when they wrote; of any other file its messages say that they did.
   return session.path.startsWith('native/') ? Boolean(session.said?.length) : session.userMsgCount > 0
 }

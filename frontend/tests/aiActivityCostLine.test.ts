@@ -45,7 +45,7 @@ describe('what the days on show cost', () => {
     expect(words({ chains: [], limits: [{ ...CLAUDE, agents: 152 }] })).toEqual(["Claude's weekly limit: you 12%, agents 152%"])
   })
 
-  it('counts a sitting each time, says in how many sessions they were, and leaves out one of the person\'s with no word and no length', () => {
+  it('counts a sitting each time, says in how many sessions they were, and leaves out one of the person\'s with no word and under a minute', () => {
     const cut = { ...session('a', 'claude-code', 'claude-opus-4-5'), sessionId: 'a::later' }
     const silent = { ...chain(4, 'me', session('d', 'claude-code', 'claude-opus-4-5')) }
     silent.sessions = silent.sessions.map(of => ({ ...of, userMsgCount: 0, activeDurationMs: 0, endedIso: of.startedIso }))
@@ -55,6 +55,11 @@ describe('what the days on show cost', () => {
     expect(countSittingsBlock(silent.sessions)).toBe(0)
     // A command is counted as a message, and is no word of theirs either
     expect(countSittingsBlock(silent.sessions.map(of => ({ ...of, userMsgCount: 1 })))).toBe(0)
+    // "/usage" and closed again: seconds, and no word. A minute of work counts, and so does one word of a few seconds.
+    const lasting = (ms: number, over: object = {}) => countSittingsBlock(silent.sessions.map(of => ({ ...of, userMsgCount: 1, activeDurationMs: ms, endedIso: new Date(Date.parse(of.startedIso) + ms).toISOString(), ...over })))
+    expect(lasting(4_000)).toBe(0)
+    expect(lasting(60_000)).toBe(1)
+    expect(lasting(4_000, { said: [[1, 2]] })).toBe(1)
     // A file without times has no length, and no record of when they wrote: its messages say it
     expect(countSittingsBlock(silent.sessions.map(of => ({ ...of, path: 'raw/2026-01-02_ab.md', userMsgCount: 1 })))).toBe(1)
     expect(countSittingsBlock(silent.sessions.map(of => ({ ...of, actor: 'agent' as const })))).toBe(1)
