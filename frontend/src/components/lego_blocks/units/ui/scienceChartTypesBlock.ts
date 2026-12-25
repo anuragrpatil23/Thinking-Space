@@ -72,8 +72,8 @@ interface Common {
   note?: ReactNode
   /** What one run is called: "seeds". */
   runWord?: string
-  /** The picture alone, for a page that has the title and the words itself: no card, no tabs. `titled`: on a page's own card, with the title over it and `note` under it. */
-  bare?: boolean | 'titled'
+  /** The picture alone, for a page that has the title and the words itself: no card, no tabs. `titled`: on a page's own card, with the title over it and `note` under it. `tabbed`: the same on a card whose tab says the title already; it is written only on a copied picture. */
+  bare?: boolean | 'titled' | 'tabbed'
   /** The page's own choices, such as how far back: a row under the title, over the chart. Not with `bare` alone. */
   choices?: ReactNode
   className?: string
