@@ -211,11 +211,11 @@ function Bars(props: ScienceBarsBlock) {
 function Time(props: ScienceTimeBlock) {
   const { lines, y } = props
   const numbers = () => ({
-    headings: ['Day', ...lines.map(line => (y.unit ? `${line.name} (${y.unit})` : line.name))],
-    rows: scienceTimesBlock(lines).map(at => [scienceTimeDayBlock(at), ...lines.map(line => scienceTimeValueBlock(line, at))]),
+    headings: [props.x?.name ?? 'Day', ...lines.map(line => (y.unit ? `${line.name} (${y.unit})` : line.name))],
+    rows: scienceTimesBlock(lines).map(at => [props.x ? at : scienceTimeDayBlock(at), ...lines.map(line => scienceTimeValueBlock(line, at))]),
   })
   return (
-    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={props.note} numbers={numbers} bare={props.bare} fills={props.tall === 'fill'} className={props.className}>
+    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={props.note} numbers={numbers} bare={props.bare} fills={props.tall === 'fill'} turn={props.turn} tall={typeof props.tall === 'number' ? props.tall : undefined} className={props.className}>
       {width => (lines.every(line => line.points.length === 0) && !props.pieces?.length ? <Nothing /> : <ScienceTimePictureBlock width={width} props={props} />)}
     </ScienceFrameBlock>
   )

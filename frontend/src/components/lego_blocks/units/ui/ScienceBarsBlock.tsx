@@ -65,7 +65,7 @@ function Bar({ placed: { row, at }, panel, scale, look }: { placed: ScienceBarPl
         const place = isLying && at0 !== null && to >= 0 && at0 > bare - 3 && at0 < bare + say(value).length * 7.4 + 12 ? at0 + 2 : bare
         return isLying
           ? <text key={lane} className="science-value" x={place + (to < 0 ? -7 : 7)} y={start + (lane + 0.5) * thick + 4.2} textAnchor={to < 0 ? 'end' : undefined} style={{ fontSize: thick < 14 ? 11 : 12.5 }}>{say(value)}</text>
-          : <text key={lane} className="science-value" x={at} y={place + (to < 0 ? 15 : -7)} textAnchor="middle" style={{ fontSize: 12.5 }}>{say(value)}</text>
+          : <text key={lane} className="science-value" x={start + (lanes > 1 ? lane + 0.5 : lanes / 2) * thick} y={place + (to < 0 ? 15 : -7)} textAnchor="middle" style={{ fontSize: 12.5 }}>{say(value)}</text>
       })}
     </>
   )

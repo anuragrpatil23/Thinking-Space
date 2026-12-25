@@ -82,7 +82,7 @@ function standingPlan({ rows, series, layout, isTime, tall, width, isNarrow, say
   const slot = (width - left) / Math.max(rows.length, 1)
   const isSplit = layout === 'side' && (slot * 0.8) / all.length < THIN
   const lanes = layout === 'side' && !isSplit ? all.length : 1
-  const thick = Math.max(1, Math.min(lanes > 1 ? 40 : 56, (slot * (slot < 8 ? 0.86 : 0.74)) / lanes))
+  const thick = Math.max(1, Math.min(lanes > 1 ? 50 : 56, (slot * (slot < 8 ? 0.86 : 0.74)) / lanes))
   const top = 46
   // Too thin beside each other: a small chart for each colour, one under the other over the same days.
   const each = isSplit ? Math.max(84, (tall ?? 366) / all.length) : tall ?? (isNarrow ? 240 : 366)
@@ -94,13 +94,20 @@ function standingPlan({ rows, series, layout, isTime, tall, width, isNarrow, say
   // Time may leave names out, and starts from the latest: that one is always written.
   const step = isTime ? Math.max(1, Math.ceil((widest + 14) / slot)) : 1
   const heads = headsOf(rows).map(run => ({ name: run.name, at: left + slot * ((run.from + run.to + 1) / 2), from: left + slot * run.from, to: left + slot * (run.to + 1) }))
+  // All of the amounts or none: a few would read as the ones that matter
+  const hasTotals = layout === 'stack'
+    ? rows.every(row => chartWordsWidthBlock(say(scienceBarTotalBlock(row) ?? 0), SIZE) <= slot - 4)
+    : lanes > 1 && rows.every(row => row.values.every(value => value === null || chartWordsWidthBlock(say(value), SIZE) <= thick - 2))
+  const [low, high] = domainOf(rows, all, layout)
+  // A loss's amount stands under its bar: with room for it over the names
+  const domain: [number, number] = hasTotals && low < 0 ? [low - ((high - low) * 18) / each, high] : [low, high]
   return {
     isLying: false, isOver: false, notes: 0, left, top, slot, thick, lanes, panels, heads,
     length: slot * rows.length,
     height: bottom + (heads.length ? 86 : 66),
-    domain: domainOf(rows, all, layout),
+    domain,
     rows: rows.map((row, at) => ({ row, at: left + slot * (at + 0.5), name: row.name, isShort: false, hasName: (rows.length - 1 - at) % step === 0 })),
-    hasTotals: layout === 'stack' && rows.every(row => chartWordsWidthBlock(say(scienceBarTotalBlock(row) ?? 0), SIZE) <= slot - 4),
+    hasTotals,
   }
 }
 

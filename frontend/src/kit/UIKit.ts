@@ -35,6 +35,7 @@ export { HeadingBlock, type HeadingLevelBlock } from '@/components/lego_blocks/u
 export { PageBarBlock, PageBarRowBlock } from '@/components/lego_blocks/units/ui/PageBarBlock'
 export { usePageBarHeadingBlock } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 export { PageHeaderBlock } from '@/components/lego_blocks/units/ui/PageHeaderBlock'
+export { TabbedCardBlock } from '@/components/lego_blocks/units/ui/TabbedCardBlock'
 export { ViewTabsBlock, type ViewTabBlock } from '@/components/lego_blocks/units/ui/ViewTabsBlock'
 export { SidePanelBlock } from '@/components/lego_blocks/units/ui/SidePanelBlock'
 export { SheetFrameBlock, SheetCloseButtonBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
@@ -224,7 +225,7 @@ export {
 } from '@/components/lego_blocks/units/ui/ChartBlock'
 export { ScienceChartBlock } from '@/components/lego_blocks/units/ui/ScienceChartBlock'
 export { CHART_HUES_BLOCK, chartLineBlock, chartSurfaceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
-export type { ScienceChartPropsBlock, ScienceTimeBlock, ScienceTimeLineBlock, ScienceTimePieceBlock, ScienceTimeBandBlock, ScienceTimeEdgeBlock, ScienceTimeStripItemBlock, ScienceBarsBlock, ScienceBarRowBlock, ScienceBarSeriesBlock, ScienceLineBlock, ScienceRowBlock, ScienceDotBlock, ScienceAxisBlock, SciencePartBlock, ScienceWholeBlock, ScienceShareBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
+export type { ScienceChartPropsBlock, ScienceTimeBlock, ScienceTimeLineBlock, ScienceTimePieceBlock, ScienceTimeBandBlock, ScienceTimeEdgeBlock, ScienceTimeStripItemBlock, ScienceTurnBlock, ScienceBarsBlock, ScienceBarRowBlock, ScienceBarSeriesBlock, ScienceLineBlock, ScienceRowBlock, ScienceDotBlock, ScienceAxisBlock, SciencePartBlock, ScienceWholeBlock, ScienceShareBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 
 // ═════ boards (docs/personal-tabs/kit/uikit-boards.md) ═════
 

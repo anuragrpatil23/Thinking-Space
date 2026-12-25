@@ -8,7 +8,7 @@ import { Plus, type LucideIcon } from 'lucide-react'
 import { useCutEdgesBlock } from '@/components/lego_blocks/hooks/shared/useCutEdgesBlock'
 import { cn } from '@/lib/utils'
 import { FOCUS_RING_CLASS_BLOCK, SELECTED_CLASS_BLOCK } from './selectedStyleBlock'
-import { KeepWidthBlock } from './WorkspacePartsBlock'
+import { CARD_TAB_CLASS_BLOCK, KeepWidthBlock } from './WorkspacePartsBlock'
 
 export interface ViewTabBlock {
   id: string
@@ -40,14 +40,25 @@ const underlinedLook = (isPicked: boolean) => (isPicked
   ? 'border-foreground font-medium text-foreground'
   : 'border-transparent text-muted-foreground enabled:hover:text-foreground disabled:opacity-60')
 
+// On the card's upper edge: the strip lies over the card's line, so the picked tab, in the card's own colour, opens
+// into it, and the line runs on under the others.
+const STANDING = cn(
+  'inline-flex h-[38px] max-w-56 shrink-0 items-center gap-1.5 px-4 text-body [@media(pointer:coarse)]:h-11',
+  FOCUS_RING_CLASS_BLOCK, 'focus-visible:ring-inset',
+)
+const standingLook = (isPicked: boolean) => (isPicked
+  ? `${CARD_TAB_CLASS_BLOCK} font-semibold text-foreground`
+  : 'rounded-t-panel text-muted-foreground transition-colors duration-100 enabled:hover:text-foreground disabled:opacity-60 motion-reduce:transition-none')
+const lookOf = (look: 'raised' | 'underlined' | 'standing', isPicked: boolean) => (look === 'raised' ? cn(TAB, isPicked ? PICKED : QUIET) : look === 'standing' ? cn(STANDING, standingLook(isPicked)) : cn(UNDERLINED, underlinedLook(isPicked)))
+
 export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised', add, panelId, className }: {
   tabs: ViewTabBlock[]
   value: string
   onChange: (id: string) => void
   /** What the tabs are of, for a screen reader: "Sheets". */
   ariaLabel: string
-  /** `underlined` for the views of a whole page or panel, in its header; `raised` for things that share a part of a page. */
-  look?: 'raised' | 'underlined'
+  /** `underlined` for the views of a whole page or panel, in its header; `raised` for things that share a part of a page; `standing` on a card (TabbedCardBlock). */
+  look?: 'raised' | 'underlined' | 'standing'
   /** A last one that makes a new tab: "Sheet" shows as "+ Sheet". It stays in view while the tabs scroll. */
   add?: { label: string; onAdd: () => void; disabled?: boolean }
   /** The id of the element the tabs change, when it has one. */
@@ -84,7 +95,7 @@ export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised
   }
 
   return (
-    <div className={cn('flex min-w-0 max-w-full items-center', look === 'raised' && '-m-1', className)}>
+    <div className={cn('flex min-w-0 max-w-full items-center', look === 'raised' && '-m-1', look === 'standing' && 'relative z-10 -mx-px', className)}>
       {/* 4px of its own on every side, or the ring and the shadow are cut off where it scrolls. */}
       <div
         ref={strip}
@@ -92,7 +103,7 @@ export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised
         aria-label={ariaLabel}
         onKeyDown={onKeyDown}
         onScroll={onScroll}
-        className={cn('ltm-cut-edges relative flex min-w-0 items-center overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', look === 'raised' ? 'gap-1 p-1' : 'gap-5')}
+        className={cn('ltm-cut-edges relative flex min-w-0 items-center overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', look === 'raised' ? 'gap-1 p-1' : look === 'standing' ? 'px-px pt-px' : 'gap-5')}
       >
         {tabs.map(({ id, label, icon: Icon, count, disabled, title }) => {
           const isPicked = id === value
@@ -108,7 +119,7 @@ export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised
               disabled={disabled}
               title={title ?? label}
               onClick={() => { if (!isPicked) onChange(id) }}
-              className={look === 'raised' ? cn(TAB, isPicked ? PICKED : QUIET) : cn(UNDERLINED, underlinedLook(isPicked))}
+              className={lookOf(look, isPicked)}
             >
               {Icon && <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />}
               <KeepWidthBlock truncate>{label}</KeepWidthBlock>
