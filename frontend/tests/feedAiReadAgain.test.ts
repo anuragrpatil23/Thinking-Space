@@ -2,6 +2,7 @@
 // An article the AI could make nothing of: left alone by the reader itself, asked for again when a person presses.
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { RssFeedPreferencesBlock, RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import { runFeedAiNextOrch } from '@/services/orchestrators/rssAiReadOrch'
 
 const runContract = vi.hoisted(() => vi.fn())
 vi.mock('@/services/orchestrators/intelligenceOrch', () => ({ runContract }))
@@ -13,7 +14,6 @@ vi.mock('@/services/orchestrators/rssTopicOrch', () => ({
   loadRssTopicsOrch: async () => {}, readAskedRssTopicsDayOrch: () => null, rssOutsideItemsOrch: () => [],
   rssTopicsWorkOrch: () => ({ unsorted: [], themes: [], outside: [], cards: [], notes: 0 }),
 }))
-const { runFeedAiNextOrch } = await import('@/services/orchestrators/rssAiReadOrch')
 
 const item = { id: 'f::1', feedId: 'f', title: 'The tide', description: 'High at noon.', pubDate: new Date().toISOString() }
 const feeds = [{ feedId: 'f', feedTitle: 'Harbour', items: [item] }] as unknown as RssFeedResultBlock[]
