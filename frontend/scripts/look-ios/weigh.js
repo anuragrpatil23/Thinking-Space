@@ -72,6 +72,10 @@
     }
   }
 
+  // From a press to the page it opens to the place that takes typing.
+  addEventListener('hashchange', () => list.push([Math.round(performance.now()), 'address', location.hash]))
+  document.addEventListener('focusin', ({ target }) => list.push([Math.round(performance.now()), 'focus', target.getAttribute?.('aria-label') ?? target.tagName]))
+
   // Who set a timer that fires while nothing is touched.
   for (const kind of ['setTimeout', 'setInterval']) {
     const real = window[kind].bind(window)

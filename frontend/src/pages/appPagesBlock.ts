@@ -13,13 +13,14 @@ export const ThinkingSpace = preloadableComponentBlock(() => import('@/pages/Thi
 export const NewThought = preloadableComponentBlock(() => import('@/pages/NewThought'))
 export const Settings = preloadableComponentBlock(() => import('@/pages/Settings'))
 export const Schedules = preloadableComponentBlock(() => import('@/pages/Schedules'))
-const EVERYDAY = [ThinkingSpace, NewThought, Settings, Schedules]
+// A new note first: it is the one thing that is always a touch away, and the one that must not wait.
+const EVERYDAY = [NewThought, ThinkingSpace, Settings, Schedules]
 
 // The board is the Mac's first screen and a tenth of the code; an iPhone never shows it.
 export const HomeCanvas = preloadableComponentBlock(() => import('@/pages/HomeCanvas'))
 
 /** What to fetch once the first screen stands. */
-export const pagesToPreloadBlock = () => [homeIsCanvasBlock(readHomePageChoiceBlock()) ? HomeCanvas : AiActivityPanelPreloadableBlock, ...EVERYDAY]
+export const pagesToPreloadBlock = () => [...EVERYDAY, homeIsCanvasBlock(readHomePageChoiceBlock()) ? HomeCanvas : AiActivityPanelPreloadableBlock]
 
 /** Before the app is drawn: what its first screen shows beyond the entry, so that it is there in the first frame.
  *  The board, or on an iPad's or a browser's dashboard the AI activity panel; an iPhone waits for nothing. */
