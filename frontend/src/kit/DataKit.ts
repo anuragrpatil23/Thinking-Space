@@ -20,6 +20,7 @@ export {
   addTabRecordOrch,
   updateTabRecordOrch,
   updateTabLogRowOrch,
+  loadTabLogOrch,
   loadTabLogRowsOrch,
   appendTabLogRowOrch,
   appendTabLogRowsOrch,

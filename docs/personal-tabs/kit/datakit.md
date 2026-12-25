@@ -32,8 +32,9 @@ The same outside a screen, for a sync or a row action:
 | Piece | What it does |
 |---|---|
 | `loadTabRecordsOrch`, `loadTabThingsOrch` | The records (`{ records, unreadable }`), or the things in use: a sync's `things`. |
-| `addTabRecordOrch`, `updateTabRecordOrch`, `updateTabLogRowOrch` | The hooks' `add` and `update`, for a sync that changes what is kept, and the save of a `useTabDraftBlock`. They throw when they fail; the hooks say it in a notice instead. What is on screen follows by itself. |
-| `loadTabLogRowsOrch` | A log's rows, for one figure from each of many logs. |
+| `addTabRecordOrch`, `updateTabRecordOrch`, `updateTabLogRowOrch` | The hooks' `add` and `update`, for a sync, and the save of a `useTabDraftBlock`. They throw when they fail. What is on screen follows by itself. |
+| `loadTabLogOrch` | A log's `{ rows, unreadable }`, for a figure of each. Say which could not be read: no rows look like "never". |
+| `loadTabLogRowsOrch` | The rows alone. |
 | `appendTabLogRowOrch` | Adds a row. Show your own notice. |
 | `appendTabLogRowsOrch` | Many in one write. With a `key`, rows already there are replaced. |
 | `loadTabSettingsOrch` | Those choices: `const { settings } = await loadTabSettingsOrch(tabId, DEFAULTS)`. For a sync. |
@@ -48,7 +49,7 @@ Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 
 ## Files of any kind
 
-For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): drop it in an inbox folder, read it, file it away. Every path is vault-relative and must be inside the tab's own `personal-tabs/<id>` or a folder in its `dataFolders`; anything else is refused with an error that says so. Works wherever the vault opens. There is no delete, only the system's Trash.
+For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): drop it in an inbox folder, read it, file it away. Every path is vault-relative and must be inside the tab's own `personal-tabs/<id>` or a folder in its `dataFolders`; anything else is refused with an error that says so. There is no delete, only the system's Trash.
 
 | Piece | What it does |
 |---|---|

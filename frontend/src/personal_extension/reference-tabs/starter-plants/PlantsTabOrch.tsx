@@ -32,12 +32,12 @@ export default function PlantsTabOrch() {
 
   // The last watering day of every plant, read from each plant's own log.
   const watered = useTabLoadBlock(LAST_WATERED)
-  const lastWatered = watered.value ?? {}
+  const lastWatered = watered.value?.days ?? {}
 
   const today = toTabDayBlock()
   const due = (plantId: string) => {
     const plant = garden.things.find(entry => entry.id === plantId)
-    return plant && watered.status !== 'loading' ? nextWaterDay(plant, lastWatered[plantId] ?? null) <= today : false
+    return plant && plantId in lastWatered ? nextWaterDay(plant, lastWatered[plantId] ?? null) <= today : false
   }
   const dueCount = garden.things.filter(plant => due(plant.id)).length
   const selected = selection.kind === 'plant' ? [...garden.things, ...garden.aside].find(plant => plant.id === selection.id) ?? null : null
@@ -103,6 +103,7 @@ export default function PlantsTabOrch() {
         <TodayPageBlock
           garden={garden}
           lastWatered={lastWatered}
+          unreadable={watered.value?.unreadable ?? []}
           isReading={watered.status === 'loading'}
           onWater={water}
           onOpenPlant={id => setSelection({ kind: 'plant', id })}
