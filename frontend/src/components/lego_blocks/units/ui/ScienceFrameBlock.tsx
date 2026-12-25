@@ -10,12 +10,12 @@ import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/W
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { copyChartPictureBlock } from '@/services/lego_blocks/units/chartPictureBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+import { CARD_TAB_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 import '@/themes/science.css'
 
 /** As the tabs over the shared table: part of the card, drawn before it. */
 const TAB = 'flex h-[38px] min-w-0 items-center gap-0.5 px-2 text-muted-foreground'
-const RAISED = 'rounded-t-panel bg-card shadow-hairline'
 const ROUND = 'rounded-full border-2 border-transparent bg-clip-padding aria-pressed:bg-foreground/[0.06] aria-pressed:text-foreground'
 const LOOKS: Array<{ key: ScienceLookBlock; label: string }> = [{ key: 'plain', label: 'Plain' }, { key: 'paper', label: 'Graph paper' }, { key: 'night', label: 'Night' }]
 
@@ -84,9 +84,9 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
   if (bare) return <figure className={cn('min-w-0', fills && 'flex flex-col', className)}>{picture}</figure>
   return (
     <figure className={cn('min-w-0', className)}>
-      <div data-not-text="" className={cn('flex flex-wrap items-end gap-x-4 text-body', isNarrow && [RAISED, 'pt-1'])}>
-        {hasLeft && <div className={cn(TAB, 'overflow-x-auto [scrollbar-width:none]', !isNarrow && RAISED)}>{options}</div>}
-        <div className={cn(TAB, 'ml-auto', !isNarrow && RAISED)}>
+      <div data-not-text="" className={cn('flex flex-wrap items-end gap-x-4 text-body', isNarrow && [CARD_TAB_CLASS_BLOCK, 'pt-1'])}>
+        {hasLeft && <div className={cn(TAB, 'overflow-x-auto [scrollbar-width:none]', !isNarrow && CARD_TAB_CLASS_BLOCK)}>{options}</div>}
+        <div className={cn(TAB, 'ml-auto', !isNarrow && CARD_TAB_CLASS_BLOCK)}>
           <IconButtonBlock icon={ChartNoAxesColumn} label="Chart" aria-pressed={!isTable} onClick={() => setIsTable(false)} className={ROUND} />
           <IconButtonBlock icon={Rows3} label="Numbers" aria-pressed={isTable} onClick={() => setIsTable(true)} className={ROUND} />
           <span aria-hidden className="mx-1.5 h-4 w-px shrink-0 bg-border" />

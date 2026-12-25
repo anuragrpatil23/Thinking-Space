@@ -12,9 +12,10 @@ import { DataTableViewsBlock as ViewChoices, type TableKeptViewsBlock } from '@/
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import type { DataTableActionBlock, DataTableColumnBlock, DataTableViewsBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { CARD_TAB_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
-const TAB = 'rounded-t-panel bg-card px-2 pt-1 shadow-hairline'
+const TAB = `${CARD_TAB_CLASS_BLOCK} px-2 pt-1`
 
 /** One way to look at the rows, among the icons at the bar's end. */
 export interface TableLookChoiceBlock { key: string; label: string; icon: LucideIcon }

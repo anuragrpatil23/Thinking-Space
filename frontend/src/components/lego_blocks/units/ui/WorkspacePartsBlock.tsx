@@ -10,6 +10,8 @@ import { FOCUS_RING_CLASS_BLOCK, SELECTED_CLASS_BLOCK, SELECTED_ITEM_CLASS_BLOCK
 // every tab reads as part of one app.
 
 export const WORKSPACE_PANEL_CLASS_BLOCK = 'rounded-panel bg-card shadow-hairline'
+/** A tab that stands on a card's upper edge and is part of it: over the shared table, the chart, a card with sections. */
+export const CARD_TAB_CLASS_BLOCK = 'rounded-t-panel bg-card shadow-hairline'
 
 /** The card's look with its states, for a piece that must draw its own element (a dragged `article`, a card with
  *  buttons in it). Everything else is a WorkspacePanelBlock.

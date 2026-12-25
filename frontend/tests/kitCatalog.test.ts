@@ -37,7 +37,7 @@ const USED_IN_A_PRIVATE_TAB = new Set(`
   ConversationPostBlock ConversationTimeBlock ConversationWordsBlock
   ChecksBlock MarkdownTableBlock MoonStillBlock NumberMarkBlock NumberedNameBlock OpeningPageBlock PagePanelBlock
   ProjectColorAreaBlock RecordPanelLeadBlock
-  RecordPanelTextBlock SessionTimelineBlock TableBarBlock
+  RecordPanelTextBlock SessionTimelineBlock TabbedCardBlock TableBarBlock
   centreOnBoardBlock chartStepBlock changeTabVaultTextOrch defineTabReadCacheBlock findTabVaultFileOrch
   readSoFarSectionsOrch sittingAtBlock useLeftSessionTabsBlock useNamedSessionsBlock useOpenSessionsBlock useOpenTabBlock
   usePlanWeekBlock useReadVaultFileBlock useSessionStateBlock useSessionsUnderBlock useWeekShareUsedBlock
