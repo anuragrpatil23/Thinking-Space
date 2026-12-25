@@ -144,10 +144,12 @@ export default function ManualSessionEditModalBlock({
   }, [date, startTime])
   const durationMs = (wholeNumber(hours) * 60 + wholeNumber(minutes)) * 60_000
 
+  /** Saving was tried: from then on the form says what is missing. */
+  const [tried, setTried] = useState(false)
   const isValid = !!project.trim() && startMs != null && durationMs >= 60_000
 
   const handleSave = async () => {
-    if (!isValid || startMs == null) return
+    if (!isValid || startMs == null) { setTried(true); return }
     setSaving(true)
     setError(null)
     const proj = project.trim()
@@ -192,6 +194,7 @@ export default function ManualSessionEditModalBlock({
   return (
     <DialogBlock
       title={isEdit ? 'Edit logged session' : 'Log a session'}
+      description={isEdit ? undefined : 'Add time you spent without an AI, such as painting or reading on paper.'}
       width={448}
       busy={saving}
       onClose={onClose}
@@ -204,7 +207,7 @@ export default function ManualSessionEditModalBlock({
             </Button>
           )}
           <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="button" onClick={handleSave} disabled={!saving && !isValid} busy={saving}>
+          <Button type="button" onClick={handleSave} busy={saving}>
             {isEdit ? 'Save' : 'Log session'}
           </Button>
         </>
@@ -212,7 +215,7 @@ export default function ManualSessionEditModalBlock({
     >
     <div className="space-y-3 text-label leading-4">
       <label className="flex flex-col gap-1">
-        <span className="text-caption text-muted-foreground">Project / activity</span>
+        <span className="text-caption text-muted-foreground">Project or activity</span>
         <ProjectCombobox value={project} onChange={setProject} projects={knownProjects} />
       </label>
 
@@ -294,9 +297,9 @@ export default function ManualSessionEditModalBlock({
         </div>
       </div>
 
-      {!isValid && (
-        <div className="text-caption text-warning">
-          Pick a project, a start time, and at least a minute of duration.
+      {tried && !isValid && (
+        <div role="alert" className="text-caption text-warning">
+          {!project.trim() ? 'Say which project or activity it was.' : startMs == null ? 'Give it a date and a start time.' : 'It needs at least a minute.'}
         </div>
       )}
       {error && (

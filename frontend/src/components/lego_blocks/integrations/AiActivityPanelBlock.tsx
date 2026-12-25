@@ -407,7 +407,7 @@ export default function AiActivityPanelBlock({
           icon={APP_ICONS.session}
           title={nothingYet ? 'No AI sessions yet' : 'No sessions in these days'}
           description={nothingYet ? 'Your sessions with Claude Code or Codex show up here.' : undefined}
-          action={enableManualSessions && manualWriteEnabled ? { label: 'Log session', onClick: () => setLoggingSession(true) } : undefined}
+          action={enableManualSessions && manualWriteEnabled ? { label: 'Log session', onClick: () => setLoggingSession(true), quiet: true } : undefined}
         />
       ) : (
         <div className="px-[5px]">
