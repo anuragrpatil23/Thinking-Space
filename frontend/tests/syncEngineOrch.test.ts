@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { createSyncEngineOrch, SyncAwayError, SyncLaneStopBlock, SyncNeedsYouError, SyncNotCoveredError, type SyncDatasetBlock, type SyncEngineDepsBlock } from '@/services/orchestrators/syncEngineOrch'
+import { createSyncEngineOrch, SyncAwayError, SyncLaneStopBlock, SyncNeedsYouError, SyncNotCoveredError, SyncSourceError, type SyncDatasetBlock, type SyncEngineDepsBlock } from '@/services/orchestrators/syncEngineOrch'
 import { createSyncSiteGateBlock } from '@/services/lego_blocks/units/syncSiteGateBlock'
 import { SyncRecordUnreadableBlock } from '@/services/lego_blocks/integrations/syncStoreBlock'
 import type { SyncLedgerBlock, SyncResultBlock, SyncThingBlock } from '@/services/lego_blocks/units/syncPlanBlock'
@@ -218,6 +218,34 @@ describe('the sync engine', () => {
     // Not tried again on its own
     await engine.syncDue()
     expect(account.calls).toHaveLength(1)
+  })
+
+  it('a source that has nothing for a thing: no mark, named once, and asked again only by its name', async () => {
+    trace = []
+    const { engine, run } = rig(['AAPL', 'MSFT'])
+    const news = dataset('news', 'site', { nothingWords: 'Not at the site' }, (t, nth) =>
+      t === 'MSFT' && nth === 1 ? new SyncNotCoveredError('Only stocks traded in the US', 'when-asked') : { outcome: 'fetched' })
+    engine.registerDataset(news.d)
+    await run()
+    const view = () => engine.read().datasets.find(d => d.id === 'news')!
+    await untilBlock(() => view().nothing.ids.length === 1)
+    expect(view().nothing).toEqual({ words: 'Not at the site', ids: ['MSFT'], detail: 'Only stocks traded in the US' })
+    expect(view().cells.map(c => c.id)).toEqual(['AAPL'])
+    await engine.sync({ scope: 'yours', mode: 'force', datasets: ['news'] })
+    expect(news.calls).toEqual(['AAPL', 'MSFT', 'AAPL'])
+    await engine.sync({ scope: 'yours', mode: 'force', datasets: ['news'], ids: ['MSFT'] })
+    expect(news.calls).toEqual(['AAPL', 'MSFT', 'AAPL', 'MSFT'])
+    await untilBlock(() => view().cells.length === 2)
+    expect(view().nothing.ids).toEqual([])
+  })
+
+  it('keeps what a source sent beside the plain line of a failure', async () => {
+    trace = []
+    const { engine, vault, run } = rig(['AAPL'])
+    engine.registerDataset(dataset('news', 'site', {}, () => new SyncSourceError('The site answered: an error', '{"status":500}')).d)
+    await run()
+    expect(vault.news.AAPL).toMatchObject({ error: 'The site answered: an error', raw: '{"status":500}' })
+    expect(engine.read().datasets[0].failures[0]).toMatchObject({ error: 'The site answered: an error', raw: '{"status":500}' })
   })
 
   it('lets a dataset write what it batched once, after its last item', async () => {

@@ -52,22 +52,30 @@ export type SyncOutcomeBlock =
   /** The source has nothing for this thing */
   | 'not-covered'
 
+/** When something a source does not have is asked for again: after so many days, or only when the person asks. */
+export type SyncAgainBlock = number | 'when-asked'
+
 export interface SyncResultBlock<F extends object = object> {
   outcome: SyncOutcomeBlock
   /** "3 new days", "Sep 2026 report" */
   detail?: string
   /** What the sync learned about the thing, kept for every dataset to see */
   facts?: Partial<F>
+  /** Not covered: when to ask again, if not in a month */
+  again?: SyncAgainBlock
 }
 
 export interface SyncEntryBlock {
   /** The last sync that did not fail */
   okAt?: string
   outcome?: SyncOutcomeBlock
+  again?: SyncAgainBlock
   detail?: string
   /** The last failure; cleared by the next sync that works */
   failedAt?: string
   error?: string
+  /** What the source sent with it, word for word */
+  raw?: string
   /** Failures in a row */
   fails?: number
   /** The failure needs you (a sign-in): not tried again on its own, only when you ask */
@@ -90,12 +98,13 @@ const entryTimeBlock = (entry: SyncEntryBlock): number =>
 export function mergeEntriesBlock(a: SyncEntryBlock, b: SyncEntryBlock): SyncEntryBlock {
   const [later, earlier] = entryTimeBlock(b) > entryTimeBlock(a) ? [b, a] : [a, b]
   if (!earlier.okAt || (later.okAt && later.okAt >= earlier.okAt)) return later
-  const { okAt: _o, outcome: _u, detail: _d, version: _v, ...failure } = later
+  const { okAt: _o, outcome: _u, detail: _d, version: _v, again: _a, ...failure } = later
   return {
     okAt: earlier.okAt,
     ...(earlier.outcome ? { outcome: earlier.outcome } : {}),
     ...(earlier.detail ? { detail: earlier.detail } : {}),
     ...(earlier.version ? { version: earlier.version } : {}),
+    ...(earlier.again ? { again: earlier.again } : {}),
     ...failure,
   }
 }
@@ -186,12 +195,19 @@ export function entryFailingBlock(entry: SyncEntryBlock | undefined): boolean {
   return Boolean(entry?.failedAt && (!entry.okAt || entry.failedAt > entry.okAt))
 }
 
+/** The source has nothing for it, by its last answer, and it is not time to ask again. */
+export function nothingThereBlock(entry: SyncEntryBlock | undefined, now: Date): boolean {
+  if (!entry?.okAt || entry.outcome !== 'not-covered' || entryFailingBlock(entry)) return false
+  if (entry.again === 'when-asked') return true
+  return now.getTime() - Date.parse(entry.okAt) <= (entry.again ? entry.again * SYNC_DAY_MS_BLOCK : NOT_COVERED_RECHECK_MS)
+}
+
 /**
  * Whether an item should run on its own now.
  * A failure is tried again after half an hour, three times; after that once per
  * day, so a source that is down is not asked all day. Data that must stay close to
  * now (`minutes`) is tried again at its own pace, and after three times once an hour. A thing the
- * source does not cover is asked again after a month.
+ * source does not cover is asked again after a month, or when the dataset said.
  */
 export function entryDueBlock(entry: SyncEntryBlock | undefined, cadence: SyncCadenceBlock, now: Date, dayStart: SyncDayStartBlock, version = 0): boolean {
   if (cadence === 'on-demand') return false
@@ -210,18 +226,18 @@ export function entryDueBlock(entry: SyncEntryBlock | undefined, cadence: SyncCa
   }
   const okAt = entry.okAt ? Date.parse(entry.okAt) : NaN
   if (!Number.isFinite(okAt)) return true
-  if (entry.outcome === 'not-covered') return now.getTime() - okAt > NOT_COVERED_RECHECK_MS
+  if (entry.outcome === 'not-covered') return !nothingThereBlock(entry, now)
   return cadenceDueBlock(cadence, okAt, now, dayStart)
 }
 
 export function recordResultBlock(result: SyncResultBlock, at: string, version = 0): SyncEntryBlock {
-  return { okAt: at, outcome: result.outcome, ...(result.detail ? { detail: result.detail } : {}), ...(version ? { version } : {}) }
+  return { okAt: at, outcome: result.outcome, ...(result.detail ? { detail: result.detail } : {}), ...(result.again ? { again: result.again } : {}), ...(version ? { version } : {}) }
 }
 
 /** A failure keeps what last worked: the panel still says when the data is from. */
-export function recordFailureBlock(entry: SyncEntryBlock | undefined, error: string, at: string, waitsForYou = false): SyncEntryBlock {
-  const { waitsForYou: _was, ...rest } = entry ?? {}
-  return { ...rest, failedAt: at, error, fails: (entryFailingBlock(entry) ? entry?.fails ?? 1 : 0) + 1, ...(waitsForYou ? { waitsForYou } : {}) }
+export function recordFailureBlock(entry: SyncEntryBlock | undefined, error: string, at: string, waitsForYou = false, raw?: string): SyncEntryBlock {
+  const { waitsForYou: _was, raw: _raw, ...rest } = entry ?? {}
+  return { ...rest, failedAt: at, error, ...(raw ? { raw } : {}), fails: (entryFailingBlock(entry) ? entry?.fails ?? 1 : 0) + 1, ...(waitsForYou ? { waitsForYou } : {}) }
 }
 
 /** The items a request asks for: yours first, then by dataset order, then A to Z. */
@@ -235,9 +251,10 @@ export function planBlock<T extends SyncThingBlock>(
 ): SyncItemBlock[] {
   const only = ask.ids ? new Set(ask.ids) : null
   const wanted = (entry: SyncEntryBlock | undefined, cadence: SyncCadenceBlock, version?: number) =>
-    ask.mode === 'force'
+    // Only named by itself is what waits to be asked for asked again: not with a whole list
+    (ask.mode === 'force' && (only !== null || entry?.again !== 'when-asked' || !nothingThereBlock(entry, now)))
     || entryDueBlock(entry, cadence, now, dayStart, version)
-    || (ask.mode === 'now' && (cadence === 'on-demand' || entryFailingBlock(entry)))
+    || (ask.mode === 'now' && ((cadence === 'on-demand' && !nothingThereBlock(entry, now)) || entryFailingBlock(entry)))
   const items: Array<SyncItemBlock & { order: number }> = []
   for (const d of datasets) {
     if (ask.datasets && !ask.datasets.includes(d.id)) continue
@@ -275,7 +292,7 @@ export interface SyncTallyBlock {
   lastAt: string | null
 }
 
-/** Where a dataset stands across a set of things. */
+/** Where a dataset stands across a set of things; one its source has nothing for is not among them. */
 export function tallyBlock<T extends SyncThingBlock>(dataset: SyncDatasetPlanBlock<T>, things: T[], ledger: SyncLedgerBlock | undefined, now: Date, dayStart: SyncDayStartBlock): SyncTallyBlock {
   const tally: SyncTallyBlock = { total: 0, fresh: 0, due: 0, failed: 0, lastAt: null }
   const count = (entry: SyncEntryBlock | undefined) => {
@@ -286,6 +303,6 @@ export function tallyBlock<T extends SyncThingBlock>(dataset: SyncDatasetPlanBlo
     else if (entry) tally.fresh += 1
   }
   if (dataset.job) count(ledger?.[''])
-  else for (const c of things) if (dataset.covers(c)) count(ledger?.[c.id])
+  else for (const c of things) if (dataset.covers(c) && !nothingThereBlock(ledger?.[c.id], now)) count(ledger?.[c.id])
   return tally
 }

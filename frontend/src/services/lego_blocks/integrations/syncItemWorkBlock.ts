@@ -6,6 +6,7 @@ import {
   SyncLaneStopBlock,
   SyncNeedsYouError,
   SyncNotCoveredError,
+  SyncSourceError,
   syncErrorTextBlock,
   type SyncDatasetBlock,
   type SyncQueuedBlock,
@@ -40,7 +41,7 @@ export function createSyncItemWorkBlock<T extends SyncThingBlock<F>, F extends o
     endedWorkBlock(signal => dataset.sync(thing, { root: known.root!, signal, byHand: item.byHand }), stopped, dataset.limitMs ?? ITEM_LIMIT_MS)
       .catch((err: unknown) => {
         // Nothing there for this thing: not a failure
-        if (err instanceof SyncNotCoveredError) return { outcome: 'not-covered' as const, detail: syncErrorTextBlock(err) }
+        if (err instanceof SyncNotCoveredError) return { outcome: 'not-covered' as const, detail: syncErrorTextBlock(err), again: err.again }
         throw err
       })
 
@@ -48,6 +49,7 @@ export function createSyncItemWorkBlock<T extends SyncThingBlock<F>, F extends o
   function failed(item: SyncQueuedBlock, dataset: SyncDatasetBlock<T, F>, err: unknown, isStopped: boolean): number {
     const { lane } = dataset
     const message = syncErrorTextBlock(err)
+    const raw = err instanceof SyncSourceError ? err.raw : undefined
     const isAway = err instanceof SyncAwayError
     const needsYou = err instanceof SyncNeedsYouError
     const laneStop = needsYou || err instanceof SyncLaneStopBlock
@@ -59,7 +61,7 @@ export function createSyncItemWorkBlock<T extends SyncThingBlock<F>, F extends o
     } else if (!laneStop && tried < TRIES_PER_RUN) {
       queue.again(item, message)
     } else {
-      records.write(dataset.id, item.id, recordFailureBlock(known.ledgers[dataset.id]?.[item.id], message, now().toISOString(), needsYou))
+      records.write(dataset.id, item.id, recordFailureBlock(known.ledgers[dataset.id]?.[item.id], message, now().toISOString(), needsYou, raw))
       queue.finish(item, 'failed', message)
     }
     if (isAway) {
@@ -67,7 +69,7 @@ export function createSyncItemWorkBlock<T extends SyncThingBlock<F>, F extends o
       queue.park(lane, message, 'away')
     } else if (laneStop) {
       queue.park(lane, message)
-    } else if (LIMITED.test(message)) {
+    } else if (LIMITED.test(`${message} ${raw ?? ''}`)) {
       const n = gate.limited(lane)
       if (n < LIMIT_STRIKES) return LIMIT_COOL_MS * n
       queue.park(lane, `${dataset.label}: the site is limiting requests. The rest waits for the next check.`)

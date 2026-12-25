@@ -2,6 +2,7 @@
 // panel reads. The engine is services/orchestrators/syncEngineOrch.ts.
 
 import type {
+  SyncAgainBlock,
   SyncCadenceBlock,
   SyncDatasetPlanBlock,
   SyncItemBlock,
@@ -23,6 +24,8 @@ export interface SyncDatasetBlock<T extends SyncThingBlock<F>, F extends object 
   limitMs?: number
   /** Datasets that must be through for the same thing first */
   needs?: string[]
+  /** How the panel says that the source has nothing for a thing: "Not at Webull" (then its name). Left out: "Nothing there" */
+  nothingWords?: string
   available(): boolean
   /**
    * Bring one thing up to date (null for a job). Throw on failure. `byHand`: someone asked for it
@@ -43,9 +46,20 @@ export class SyncLaneStopBlock extends Error {}
 /**
  * Thrown by a dataset when the source answered but has nothing for this thing
  * (a fund has no analyst estimates, a foreign listing no SEC filings). Not a
- * failure: the item is recorded as not covered and asked again in a month.
+ * failure: the item is recorded as not covered and asked again in a month, or as `again` says: after so many
+ * days, or only when the person asks. It has no mark in the panel, but is named under the marks.
  */
-export class SyncNotCoveredError extends Error {}
+export class SyncNotCoveredError extends Error {
+  constructor(message: string, readonly again?: SyncAgainBlock) { super(message) }
+}
+
+/**
+ * A failure in one plain line, with what the source sent word for word (`raw`): the line is what is
+ * shown, the rest is there on hover and in the record.
+ */
+export class SyncSourceError extends Error {
+  constructor(message: string, readonly raw: string) { super(message) }
+}
 
 /**
  * Thrown when the failure needs you (a sign-in that expired). The lane stops, and
@@ -88,9 +102,11 @@ export interface SyncDatasetViewBlock {
   waitingYours: number
   /** The thing being synced right now ('' for a job), or null */
   working: string | null
-  failures: Array<{ id: string; error: string; at: string; yours: boolean }>
+  failures: Array<{ id: string; error: string; raw?: string; at: string; yours: boolean }>
   /** Each of the person's things the dataset covers, A to Z, and where it stands: one mark each in the panel */
   cells: Array<{ id: string; state: SyncCellStateBlock }>
+  /** Those of the person's things the source has nothing for, and in what words the panel says so */
+  nothing: { words: string; ids: string[]; detail?: string }
 }
 
 export type SyncCellStateBlock = 'fresh' | 'due' | 'failed' | 'working' | 'waiting' | 'never'

@@ -35,6 +35,7 @@ import { EMPTY_SYNC_SNAPSHOT_BLOCK, syncSnapshotBlock } from '@/services/lego_bl
 
 export * from '@/services/lego_blocks/units/syncEngineTypesBlock'
 /** The names they had until 2026-12-23: the same classes. */
+export { SyncSourceError } from '@/services/lego_blocks/units/syncEngineTypesBlock'
 export { SyncNotCoveredError as SyncNotCoveredBlock, SyncNeedsYouError as SyncNeedsYouBlock, SyncAwayError as SyncAwayBlock } from '@/services/lego_blocks/units/syncEngineTypesBlock'
 
 export interface SyncEngineDepsBlock<T extends SyncThingBlock<F>, F extends object = object> extends SyncRecordsDepsBlock<T, F>, SyncRunDepsBlock {

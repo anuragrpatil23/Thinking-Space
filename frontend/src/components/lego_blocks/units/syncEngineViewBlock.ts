@@ -74,7 +74,7 @@ export function syncHeadlineBlock(snap: SyncSnapshotBlock, words: SyncWordsBlock
 }
 
 /** One kind of data: a mark for each of the person's things, or a bar for a list too long for marks. */
-export function syncDatasetRowBlock(v: SyncDatasetViewBlock, snap: SyncSnapshotBlock, scope: SyncScopeBlock, words: SyncWordsBlock, onRun: () => void): SyncRowBlock {
+export function syncDatasetRowBlock(v: SyncDatasetViewBlock, snap: SyncSnapshotBlock, scope: SyncScopeBlock, words: SyncWordsBlock, onRun: (ids?: string[]) => void): SyncRowBlock {
   const name = (id: string) => snap.names[id] ?? id
   // With one list, everything is the person's: `everyone` is only the scope that takes jobs along
   const marks = !words.lists || scope === 'yours'
@@ -93,14 +93,21 @@ export function syncDatasetRowBlock(v: SyncDatasetViewBlock, snap: SyncSnapshotB
     status: fetching ? (v.working ? `Fetching ${name(v.working)}` : 'Running') : waiting > 0 ? `${waiting} waiting` : tally.lastAt ? syncWhenBlock(tally.lastAt) : 'Not yet',
     busy,
     spinning: fetching,
-    failures: tally.failed > 0 ? failures.map(f => ({ key: f.id, label: f.id ? name(f.id) : 'Job', error: f.error })) : [],
+    failures: tally.failed > 0 ? failures.map(f => ({ key: f.id, label: f.id ? name(f.id) : 'Job', error: f.error, raw: f.raw })) : [],
     ...(marks ? { marks: v.cells.map(c => ({ key: c.id, title: name(c.id), state: c.state })) } : { share: tally }),
     run: {
       label: `Fetch ${v.label} now`,
       title: snap.canSync ? `Fetch ${v.label.toLowerCase()} now, for ${list}` : 'Fetching needs the desktop app',
       disabled: !snap.canSync || !v.available || busy,
-      onClick: onRun,
+      onClick: () => onRun(),
     },
+    ...(marks && v.nothing.ids.length > 0 ? {
+      nothing: {
+        text: `${v.nothing.words}: ${v.nothing.ids.map(name).join(', ')}`,
+        title: v.nothing.detail,
+        again: { label: 'Try again', title: `Ask again whether ${v.label.toLowerCase()} has anything for ${v.nothing.ids.map(name).join(', ')}`, disabled: !snap.canSync || !v.available, onClick: () => onRun(v.nothing.ids) },
+      },
+    } : {}),
   }
 }
 
