@@ -1,3 +1,4 @@
+import { mergedSpansMsBlock, type WorkedSpanBlock } from '@/services/lego_blocks/units/workedSpansBlock'
 import { useMemo, memo } from 'react'
 import HomeTileBlock from '@/components/lego_blocks/units/HomeTileBlock'
 import { useAiActivityBlock } from '@/components/lego_blocks/hooks/shared/useAiActivityBlock'
@@ -37,18 +38,19 @@ export default memo(function AiActivityHomeTileBlock({ onOpen }: { onOpen: () =>
       const d = new Date(end)
       d.setDate(d.getDate() - i)
       const iso = isoDayLocalBlock(d)
-      let ms = 0
+      const spans: WorkedSpanBlock[] = []
       let top: string | null = null
       let topMs = 0
       for (const [project, v] of Object.entries(byDate.get(iso)?.byChainProjectDurationMs ?? {})) {
         if (project.startsWith('[') && project.endsWith(']')) continue
-        ms += v
+        spans.push(...byDate.get(iso)!.spansByProject[project] ?? [])
         if (v > topMs) {
           topMs = v
           top = project
         }
       }
-      out.push({ date: iso, ms, top })
+      // Two projects at the same moment are one hour of the day
+      out.push({ date: iso, ms: mergedSpansMsBlock(spans), top })
     }
     const max = out.reduce((m, d) => Math.max(m, d.ms), 0)
     return out.map(d => ({ ...d, share: max > 0 ? d.ms / max : 0 }))

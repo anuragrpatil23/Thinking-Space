@@ -5,6 +5,7 @@ import { type ActivityChain, type ActivitySource, type ParsedSession } from '@/s
 import { mergedDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
+import { mergedSpansMsBlock, workedSpansBlock, type WorkedSpanBlock } from '@/services/lego_blocks/units/workedSpansBlock'
 
 export interface ActivityDay {
   date: string
@@ -14,10 +15,12 @@ export interface ActivityDay {
   byProject: Record<string, number>
   /** Per-project chain message counts on this day, used by chain-based drill views. */
   byChainProject: Record<string, number>
-  /** Per-project chain wall-clock duration (ms) on this day. Drives the heatmap
-   *  tint so a day is colored by the project you spent the most *time* on, not
-   *  the one with the most messages. */
+  /** Per-project time worked (ms) on this day, what ran at the same moment once: the rule of the projects'
+   *  own totals (workedSpansBlock). Drives the heatmap tint so a day is colored by the project you spent the
+   *  most *time* on, not the one with the most messages. */
   byChainProjectDurationMs: Record<string, number>
+  /** The sittings that time is of, for whoever puts projects together: two at the same moment are one hour. */
+  spansByProject: Record<string, WorkedSpanBlock[]>
 }
 
 export interface ActivityProject {
@@ -134,6 +137,7 @@ export function activityDaysBlock({ sessions, chains, startIso, endIso }: DayRan
       byProject: {},
       byChainProject: {},
       byChainProjectDurationMs: {},
+      spansByProject: {},
     })
   }
   // Every count by day asks `wakingDayBlock`, here and in the opened day, so a cell and what it opens agree.
@@ -152,17 +156,12 @@ export function activityDaysBlock({ sessions, chains, startIso, endIso }: DayRan
       day.totalChains += 1
       day.byChainProject[c.project] =
         (day.byChainProject[c.project] ?? 0) + c.msgCount
-      // Active duration, not the chain's wall-clock span — the span counts
-      // every gap between sittings, so a day of short scattered visits tinted
-      // the heatmap as if it had been spent working. Falls back to the span
-      // for sources that carry no timing.
-      const spanMs = Date.parse(c.endedIso) - Date.parse(c.startedIso)
-      const durMs = (c.activeDurationMs ?? 0) > 0 ? (c.activeDurationMs as number) : spanMs
-      if (Number.isFinite(durMs) && durMs > 0) {
-        day.byChainProjectDurationMs[c.project] =
-          (day.byChainProjectDurationMs[c.project] ?? 0) + durMs
-      }
+      const spans = workedSpansBlock([c])
+      if (spans.length > 0) (day.spansByProject[c.project] ??= []).push(...spans)
     }
+  }
+  for (const day of map.values()) {
+    for (const [project, spans] of Object.entries(day.spansByProject)) day.byChainProjectDurationMs[project] = mergedSpansMsBlock(spans)
   }
   return dayList.map(d => map.get(d)!)
 }

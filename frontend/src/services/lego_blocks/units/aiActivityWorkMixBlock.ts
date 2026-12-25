@@ -40,6 +40,7 @@ import {
   normalizeProjectKindBlock,
   type ProjectKindBlock,
 } from '@/services/lego_blocks/units/projectKindBlock'
+import { mergedSpansMsBlock, type WorkedSpanBlock } from '@/services/lego_blocks/units/workedSpansBlock'
 
 /** Fraction of the circle below which an arc is a rendering artifact rather
  *  than a mark. ~12% is about 6px of perimeter on an 18px cell. */
@@ -127,11 +128,14 @@ function emptyHoursBlock(): Record<Exclude<ProjectKindBlock, ''>, number> {
  *   unclassified vault therefore renders as empty cells rather than as a
  *   confident wrong answer.
  * @param poolHours the user's daily focused-work ceiling.
+ * @param spansByProject `ActivityDay.spansByProject`: with it, two projects of one kind at the same
+ *   moment are one hour of that kind, as in the chart below the grid. Without it they are added up.
  */
 export function foldWorkMixDayBlock(
   durationMsByProject: Record<string, number> | undefined,
   kindByProject: Record<string, ProjectKindBlock>,
   poolHours: number,
+  spansByProject?: Record<string, readonly WorkedSpanBlock[]>,
 ): WorkMixCellBlock {
   const hoursByKind = emptyHoursBlock()
   // Biggest contributor per kind — the project whose color that kind's mark
@@ -139,6 +143,7 @@ export function foldWorkMixDayBlock(
   // stable for a given day.
   const topByKind: Partial<Record<Exclude<ProjectKindBlock, ''>, { name: string; hours: number }>> =
     {}
+  const spansByKind: Partial<Record<Exclude<ProjectKindBlock, ''>, WorkedSpanBlock[]>> = {}
   let total = 0
 
   for (const [project, ms] of Object.entries(durationMsByProject ?? {})) {
@@ -148,8 +153,10 @@ export function foldWorkMixDayBlock(
     hoursByKind[kind] += hours
     const leader = topByKind[kind]
     if (!leader || hours > leader.hours) topByKind[kind] = { name: project, hours }
+    ;(spansByKind[kind] ??= []).push(...spansByProject?.[project] ?? [])
     total += hours
   }
+  if (spansByProject) for (const [kind, spans] of Object.entries(spansByKind)) hoursByKind[kind as Exclude<ProjectKindBlock, ''>] = mergedSpansMsBlock(spans) / MS_PER_HOUR
 
   const pool = Number.isFinite(poolHours) && poolHours > 0 ? poolHours : 4
   const fillRaw = hoursByKind.thinking / pool

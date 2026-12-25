@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { activityDaysBlock, activityProjectsBlock, countActorsBlock, countSourcesBlock } from '@/services/lego_blocks/units/aiActivityFiguresBlock'
+import { foldWorkMixDayBlock } from '@/services/lego_blocks/units/aiActivityWorkMixBlock'
 import type { ActivityChain, ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 
 const at = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString()
@@ -23,10 +24,19 @@ describe("the AI activity card's figures", () => {
   })
 
   it('has every day of the range, with the time worked and not the time between', () => {
-    const days = activityDaysBlock({ ...RANGE, sessions: [session(10)], chains: [chain(10, { activeDurationMs: 600_000 }), chain(12)] })
+    const days = activityDaysBlock({ ...RANGE, sessions: [session(10)], chains: [
+      { ...chain(10), endedIso: at(10, 20), sessions: [session(10, { endedIso: at(10, 11) }), session(10, { startedIso: at(10, 19), endedIso: at(10, 20) })] }, chain(12),
+    ] })
     expect(days.map(d => [d.date, d.totalMsgs, d.totalChains, d.byChainProjectDurationMs.Garden])).toEqual([
-      ['2026-12-10', 3, 1, 600_000], ['2026-12-11', 0, 0, undefined], ['2026-12-12', 0, 1, 7_200_000],
+      ['2026-12-10', 3, 1, 7_200_000], ['2026-12-11', 0, 0, undefined], ['2026-12-12', 0, 1, 7_200_000],
     ])
+  })
+
+  it('counts an hour of two sessions at once, of one project or of two of a kind, as one hour', () => {
+    const [day] = activityDaysBlock({ ...RANGE, sessions: [], chains: [chain(10), chain(10), { ...chain(10), project: 'Shed' }, { ...chain(10), project: 'Poems' }] })
+    expect(day.byChainProjectDurationMs).toEqual({ Garden: 7_200_000, Shed: 7_200_000, Poems: 7_200_000 })
+    const mix = foldWorkMixDayBlock(day.byChainProjectDurationMs, { Garden: 'building', Shed: 'building', Poems: 'thinking' }, 4, day.spansByProject)
+    expect(mix.hoursByKind).toMatchObject({ building: 2, thinking: 2 })
   })
 
   it('puts the project with the most time first', () => {

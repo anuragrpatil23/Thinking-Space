@@ -362,7 +362,7 @@ export default function AiActivityHeatmapBlock({
   const readoutDate = hoverDate ?? selectedDate
   const readoutDay = readoutDate ? dayMap.get(readoutDate) : undefined
   const readoutMix = useMemo(
-    () => (workMixMode && readoutDay ? foldWorkMixDayBlock(readoutDay.byChainProjectDurationMs, kindByProject, poolHours) : null),
+    () => (workMixMode && readoutDay ? foldWorkMixDayBlock(readoutDay.byChainProjectDurationMs, kindByProject, poolHours, readoutDay.spansByProject) : null),
     [workMixMode, readoutDay, kindByProject, poolHours],
   )
 
