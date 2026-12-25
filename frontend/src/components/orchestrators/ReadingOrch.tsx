@@ -9,6 +9,7 @@ import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/Works
 import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 import ReadingMarkCardBlock, { readingMarkWhereBlock } from '@/components/lego_blocks/units/ReadingMarkCardBlock'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useReadingStartBlock } from '@/components/lego_blocks/hooks/shared/useReadingStartBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
@@ -100,8 +101,8 @@ function useReadingLoadedOrch() {
   /* How many of today's cards have been answered in this sitting. */
   const [answered, setAnswered] = useState(0)
 
-  /* Loaded when the tab is opened, and again when it comes back to the front.
-     Nothing here runs on a timer (docs/contracts/ENERGY.md). */
+  /* Loaded when the tab is opened, and again when it comes back to the front: the app, or the tab in it. The tab
+     stays mounted behind another, and reads nothing there. Nothing here runs on a timer (docs/contracts/ENERGY.md). */
   const loadOrch = useCallback(async () => {
     try {
       const loaded = await loadReadingLibraryOrch()
@@ -119,14 +120,15 @@ function useReadingLoadedOrch() {
     }
   }, [])
 
+  const isShown = useRouteActivityListenerBlock((shown) => { if (shown) void loadOrch() })
   useEffect(() => {
     void loadOrch()
     const handleVisibilityOrch = () => {
-      if (document.visibilityState === 'visible') void loadOrch()
+      if (document.visibilityState === 'visible' && isShown.current) void loadOrch()
     }
     document.addEventListener('visibilitychange', handleVisibilityOrch)
     return () => document.removeEventListener('visibilitychange', handleVisibilityOrch)
-  }, [loadOrch])
+  }, [isShown, loadOrch])
   return { library, review, error, reviewError, load: loadOrch, answered, setAnswered }
 }
 

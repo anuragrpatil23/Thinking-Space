@@ -135,15 +135,21 @@ export function readOnceBlock<T>(parse: (text: string, path: string) => T | null
   }
 }
 
+/** iCloud's stand-in for a file it has yet to bring goes by that file's name: asked for, it is brought or is `unread`. */
+function named(name: string, stamp: string | null): { name: string; stamp: string | null } {
+  const standsFor = /^\.(.+)\.icloud$/.exec(name)?.[1]
+  return standsFor ? { name: standsFor, stamp: null } : { name, stamp }
+}
+
 /** Throws when the folder is there and cannot be listed. */
 async function stampedFilesIn(fs: VaultFS, dir: string): Promise<Array<{ name: string; stamp: string | null }>> {
   try {
-    if (fs.listFileStats) return (await fs.listFileStats(dir)).map(({ name, mtimeMs, size }) => ({ name, stamp: `${mtimeMs} ${size}` }))
+    if (fs.listFileStats) return (await fs.listFileStats(dir)).map(({ name, mtimeMs, size }) => named(name, `${mtimeMs} ${size}`))
   } catch {
     // Listed without times below.
   }
   try {
-    return (await fs.list(dir)).files.map(name => ({ name, stamp: null }))
+    return (await fs.list(dir)).files.map(name => named(name, null))
   } catch (error) {
     if (await fs.exists(dir).catch(() => true)) throw error
     return []
