@@ -12,6 +12,12 @@ const provider = {
   availability: async () => ({ available: true, defaultModel: 'haiku', details: {} }),
   chat: (request: IntelligenceRequest, signal: AbortSignal) => chat(request, signal) as Promise<unknown>,
 }
+/** How much the model reads at once; null: as its profile says. */
+const room = vi.hoisted(() => ({ tokens: null as number | null }))
+vi.mock('@/services/lego_blocks/units/intelligence/modelProfileBlock', async (original) => {
+  const own = await original<typeof import('@/services/lego_blocks/units/intelligence/modelProfileBlock')>()
+  return { ...own, resolveModelProfileBlock: (...args: Parameters<typeof own.resolveModelProfileBlock>) => ({ ...own.resolveModelProfileBlock(...args), ...(room.tokens ? { contextWindow: room.tokens } : {}) }) }
+})
 vi.mock('@/services/lego_blocks/integrations/intelligence/providerRegistryBlock', () => ({ resolveProviderBlock: () => provider, listProvidersBlock: () => [provider] }))
 
 const said = (content: string) => ({ content, reasoning: '', latencyMs: 1, finishReason: 'stop', providerModel: 'haiku', usage: { promptTokens: 1, completionTokens: 1 } })
@@ -137,4 +143,15 @@ it('asked for anew in two windows, the second gets the new answer of the first, 
   answers[0]('new')
   expect([await first, await second]).toMatchObject([{ value: 'new' }, { value: 'new' }])
   expect(chat).toHaveBeenCalledTimes(2)
+})
+
+it('a question too long for the model is asked again once the model has more room, and not before', async () => {
+  const ask = await openWindow()
+  chat.mockResolvedValue(said('read it all'))
+  room.tokens = 10
+  const long = 'words '.repeat(400)
+  expect(await ask(long)).toMatchObject({ ok: false, error: { kind: 'context-overflow' } })
+  expect(await ask(long)).toMatchObject({ ok: false, error: { kind: 'context-overflow' } })
+  room.tokens = null
+  expect(await ask(long)).toMatchObject({ ok: true, value: 'read it all' })
 })
