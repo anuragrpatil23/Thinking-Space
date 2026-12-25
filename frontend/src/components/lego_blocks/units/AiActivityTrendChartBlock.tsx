@@ -260,7 +260,9 @@ export default function AiActivityTrendChartBlock({
                   )
                   .reverse()
                 const dateIso = String(label)
-                const totalMs = rows.reduce((n, r) => n + (r.value as number) * HOUR_MS, 0)
+                // Two projects at the same moment are one hour of the day, as in every other total.
+                const shown = new Set(rows.map(r => String(r.dataKey)))
+                const totalMs = mergedDurationMsBlock(chains.filter(c => shown.has(c.project) && wakingDayBlock(c.startedIso) === dateIso))
                 if (rows.length === 0) return null
                 return (
                   <div className="rounded-lg border border-border/60 bg-background px-3 py-2 text-label leading-4 shadow-lg">
