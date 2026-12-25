@@ -92,12 +92,11 @@ td[data-edit]:hover { background-color: hsl(var(--muted)); }
 [data-room~='lines'] { flex-wrap: wrap; }
 [data-room~='lines']:not([data-measuring]) > * { flex: 1 0 100%; }
 [data-room~='lines'] > .ltm-table-tab { border-radius: 0; justify-content: flex-end; }
-/* What belongs to the table, on a line of its own: the first of the card, as wide as it and a finger high. */
+/* What belongs to the table, on a line of its own: over the table's controls, as wide as the card and a finger high.
+   It stands there closed too, so that opening it moves nothing over it: at a page's top there is nowhere to scroll to. */
 [data-room~='own'] { flex-wrap: wrap; justify-content: space-between; }
-[data-room~='own']:not([data-measuring], [data-open]) > .ltm-table-middle { order: 1; flex: 1 0 100%; border-top-left-radius: 0; border-top-right-radius: 0; padding: 0 2px; }
-[data-room~='own']:not([data-open]) > .ltm-table-middle-last { border-top-right-radius: calc(var(--radius) + 2px) !important; }
+[data-room~='own']:not([data-measuring], [data-open]) > .ltm-table-middle { order: -1; flex: 1 0 100%; margin: 0 0 12px; border-radius: calc(var(--radius) + 2px) !important; clip-path: none; padding: 0 2px; }
 [data-room~='own'] .ltm-table-extra { flex: 1 1 0; height: 44px; }
-.ltm-table-top:has([data-room~='own']:not([data-open])) + .ltm-table-card { border-top-left-radius: 0; border-top-right-radius: 0; }
 /* One of them open: its tab stays where it was, on a card of its own, and the table's two pieces go down with the table.
    A grid, whose columns are those two pieces': so the middle is where it was between them, and nothing is measured. */
 .ltm-table-tabs[data-open] { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, auto) minmax(0, 1fr) minmax(0, auto); gap: 0; }
@@ -204,6 +203,8 @@ td[data-edit]:hover { background-color: hsl(var(--muted)); }
 /* On a card a cell of two lines is one, and a label with nothing after it is not there. */
 .ltm-table-fact > :last-child :is(div, p, .block) { display: inline; }
 .ltm-table-fact > :last-child :is(div, p, .block) + :is(div, p, .block)::before { content: ' · '; }
+.ltm-table-fact .ltm-table-mark { display: inline-flex; vertical-align: middle; margin-inline: 2px 6px; }
+.ltm-table-fact .ltm-table-mark > * { height: 18px; width: 18px; }
 .ltm-table-fact:has(> :last-child:empty) { display: none; }
 
 /* A table in a text (a note) reads as the text does: its words are in the note's size and grow with it
