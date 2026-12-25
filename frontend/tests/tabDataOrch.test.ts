@@ -255,6 +255,23 @@ describe('a note as another program wrote it', () => {
   })
 })
 
+describe('what a spreadsheet or a hand wrote', () => {
+  it('a tick is a tick after Excel has saved the file, which writes TRUE', async () => {
+    const list = defineTabLogOrch({ tab: 'shop', name: 'list', columns: { item: tabField.text(), got: tabField.boolean() } })
+    vault.files.set(list.path, 'id,item,got\r\na,Milk,TRUE\r\nb,Eggs,FALSE\r\nc,Salt,Yes\r\n')
+    expect((await loadTabLogOrch(list)).rows.map(row => row.got)).toEqual([true, false, true])
+  })
+
+  it('a thing whose folder has a name no id can have is said, not left out', async () => {
+    const plants = defineTabThingsOrch({ tab: 'garden', name: 'plants', fields: {} })
+    vault.files.set('personal-tabs/garden/plants/Boston Fern/Boston Fern.md', '---\ntitle: Boston Fern\n---\n')
+    vault.files.set('personal-tabs/garden/plants/My photos/a.txt', 'no thing')
+    const { records, unreadable } = await loadTabRecordsOrch(plants)
+    expect(records).toEqual([])
+    expect(unreadable).toEqual([{ path: 'personal-tabs/garden/plants/Boston Fern/Boston Fern.md', reason: expect.stringContaining('boston-fern') }])
+  })
+})
+
 describe('things: a folder per item', () => {
   const plants = defineTabThingsOrch({ tab: 'garden', name: 'plants', fields: { room: tabField.text() } })
 
