@@ -138,6 +138,7 @@ function rowOf(env: FileBlock, record: TranscriptRecordBlock, cut: TranscriptSit
     automationTurns: wakes.length > 0 ? wakes.length : undefined,
     automationIds: automationIds.length > 0 ? automationIds : undefined,
     limitReadings: isClaude ? undefined : codexLimitReadingsForWindowBlock(record.limitReadings, start, until),
+    ...(isClaude ? {} : { isCountedThrough: true as const }),
     // Claude's counterpart: with it a desktop sitting, which has no status line, takes its share of the meters.
     spendSeries: isClaude ? claudeSpendSeriesForWindowBlock(record.usage, start, until) : undefined,
     ...(isAgent ? { actor: 'agent' as const } : {}),

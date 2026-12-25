@@ -153,7 +153,7 @@ function isFresh(entry: NativeEntry, cachedWindows: ParsedSession[], spawnPatter
   return (
     cachedWindows.length > 0 &&
     cachedWindows.every(s => sameMtimeBlock(s.mtime, entry.mtime)) &&
-    (entry.source !== 'codex' || cachedWindows.every(s => s.limitReadings !== undefined)) &&
+    (entry.source !== 'codex' || cachedWindows.every(s => s.limitReadings !== undefined && s.isCountedThrough)) &&
     // Same trick for Claude titles: rows parsed before `aiTitle` was read
     // lack the field entirely (the parser now always writes it, `null`
     // when absent), so exactly those re-parse once.
