@@ -17,6 +17,7 @@ export type { WorkspaceNavSectionBlock, WorkspaceNavGroupBlock, WorkspaceNavItem
 export { useTabPlaceBlock, useOpenTabBlock } from '@/components/lego_blocks/hooks/useTabPlaceBlock'
 export { usePersonalTabNameBlock } from '@/components/lego_blocks/hooks/usePersonalTabNameBlock'
 export { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
+export { usePageGroundBlock } from '@/components/lego_blocks/hooks/units/usePageGroundBlock'
 export { useAppWorkAttentionBlock } from '@/components/lego_blocks/hooks/shared/useAppWorkAttentionBlock'
 export { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 export { useStateNowBlock } from '@/components/lego_blocks/hooks/shared/useStateNowBlock'
