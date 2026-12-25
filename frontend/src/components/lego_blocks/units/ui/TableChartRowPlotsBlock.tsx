@@ -3,6 +3,7 @@ import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/use
 import { ScienceChartBlock } from '@/components/lego_blocks/units/ui/ScienceChartBlock'
 import type { TableChartDrawnBlock } from '@/components/lego_blocks/units/ui/TableChartPlotsBlock'
 import { chartColorBlock, chartPieceLineBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { formatTabMonthBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { TABLE_CHART_OTHERS_BLOCK, type TableChartMeasureBlock } from '@/services/lego_blocks/units/tableChartBlock'
 import { tableChartDotsBlock, tableChartSpreadBlock } from '@/services/lego_blocks/units/tableChartRowsBlock'
 
@@ -36,9 +37,13 @@ function Spread<T>({ chart }: { chart: TableChartDrawnBlock<T> }) {
   )
 }
 
-const DAY = 86_400_000
 const monthNumber = (month: string) => { const [year, one] = month.split('-').map(Number); return year * 12 + one - 1 }
-const monthWords = (at: number) => (Number.isInteger(at) ? new Date(Date.UTC(Math.floor(at / 12), at % 12, 1) + DAY).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '')
+/** "Nov 2026": with its year, for the months can be of several. */
+const monthWords = (at: number) => {
+  if (!Number.isInteger(at)) return ''
+  const year = String(Math.floor(at / 12)).padStart(4, '0')
+  return `${formatTabMonthBlock(`${year}-${String((at % 12) + 1).padStart(2, '0')}-01`, true)} ${year}`
+}
 
 /** The lines of the split, each in a small chart of its own, all on one scale. */
 function Many<T>({ chart, measure, at }: { chart: TableChartDrawnBlock<T>; measure: TableChartMeasureBlock<T>; at: number }) {
