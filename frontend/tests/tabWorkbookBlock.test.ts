@@ -41,6 +41,12 @@ describe('a workbook a tab makes', () => {
     expect(sheet.getCell('B3').value).toBeNull()
   })
 
+  it('keeps the minus of an amount in lakhs in every program', async () => {
+    const sheet = (await read(await buildTabWorkbookBlock([{ name: 'A', columns: [{ header: 'In', kind: 'number', grouping: 'indian' }], rows: [[-1234567.5], [1234567.5], [-12]] }]))).getWorksheet('A')!
+    expect([sheet.getCell('A2').numFmt, sheet.getCell('A4').numFmt].map(format => format.split(';')[1].startsWith('-'))).toEqual([true, true])
+    expect(sheet.getCell('A3').numFmt).toContain('[>=10000000]')
+  })
+
   it('is a file Excel opens whatever the rows hold: no figure, a character of a PDF, half an emoji, a text without end', async () => {
     const bytes = await buildTabWorkbookBlock([{ name: 'A', columns: [{ header: 'Share', kind: 'number' }, { header: 'What' }], rows: [[0 / 0, 'Caf\u0000é\u000b \u{1F331}'], [1 / 0, 'half \ud83c'], [2, 'x'.repeat(40_000)]] }])
     const { members } = await readZipMembersBlock(bytes)

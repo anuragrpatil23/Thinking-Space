@@ -65,6 +65,15 @@ export const TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK = '[>=10000000]##\\,##\\,##
 /** The most characters a column takes when its width is not given. */
 const WIDEST = 60
 
+/**
+ * The same for an amount below zero, said for its own cell: a format of conditions has no place for a minus, and
+ * LibreOffice then shows a debt as money. In "above zero;below zero" every program reads the minus.
+ */
+function indianBelowZero(value: number): string {
+  const size = Math.abs(value)
+  return `##,##0.00;-${size >= 9_999_999.995 ? '##\\,##\\,##\\,##0.00' : size >= 99_999.995 ? '##\\,##\\,##0.00' : '##,##0.00'}`
+}
+
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
 
 /** Why the sheets cannot be made into a workbook, or null. */
@@ -170,6 +179,9 @@ function fillSheet(worksheet: Worksheet, sheet: TabWorkbookSheetBlock): void {
   // What a row has past the last column is left out, as it always was.
   for (const row of rows) {
     const added = add({ ...row, cells: sheet.columns.map((_, at) => row.cells[at]) }, at => sheet.columns[at].kind)
+    added.eachCell((cell) => {
+      if (typeof cell.value === 'number' && cell.value < 0 && cell.numFmt === TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK) cell.numFmt = indianBelowZero(cell.value)
+    })
     // Longer than a column gets by itself: on more lines, or paper would show only its start.
     sheet.columns.forEach((column, at) => {
       const { value } = cellOf(row.cells[at])
