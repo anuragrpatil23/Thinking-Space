@@ -153,7 +153,8 @@ export function useNoteMoveBlock({ note, text, file, journals, saving, destinati
   followRef.current = (from, to) => {
     const aside = file.followAside(path => remapPathAfterMoveBlock(path, from, to))
     if (aside) setFilename(normalizeSegmentsBlock(aside).pop() ?? note.filename)
-    const path = file.knownRef.current?.path
+    // Also while it is still being read: the page stayed at the name that was gone
+    const path = file.knownRef.current?.path ?? (note.kind === 'todo' ? null : note.targetPath)
     const next = path && remapPathAfterMoveBlock(path, from, to)
     if (!next || next === path) return
     const folder = normalizeSegmentsBlock(next)

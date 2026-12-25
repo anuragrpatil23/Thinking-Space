@@ -122,7 +122,8 @@ export function tellFileSavedBlock(path: string): void {
 
 /** A page that went away still saves what was typed in `path`. */
 export function lastWordsOnTheirWayBlock(path: string, saving: Promise<unknown>): void {
-  const done = saving.catch(() => undefined).then(() => { if (lastWords.get(path) === done) lastWords.delete(path) })
+  // With those of a page left before it, which may still be on their way
+  const done = Promise.allSettled([lastWords.get(path), saving]).then(() => { if (lastWords.get(path) === done) lastWords.delete(path) })
   lastWords.set(path, done)
 }
 

@@ -5,14 +5,16 @@ import { useEffect, useRef, type MutableRefObject } from 'react'
 
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import { useSaveWhenBackBlock } from '@/components/lego_blocks/hooks/shared/useSaveByItselfBlock'
+import { lastWordsOnTheirWayBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { saveRetryDelayBlock, shouldFlushOnTeardownBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 
 /** Long enough that a pause in typing does not write, short enough that
  *  stepping away for a moment leaves the note on disk. */
 export const AUTO_SAVE_DEBOUNCE_MS_BLOCK = 1200
 
-export function useNoteSaveTimesBlock({ text, isTodo, isDirty, canSave, failures, saveRef }: {
+export function useNoteSaveTimesBlock({ text, path, isTodo, isDirty, canSave, failures, saveRef }: {
   text: NoteTextBlock
+  path: string | null
   isTodo: boolean
   /** Never of a list of tasks: adding appends. */
   isDirty: boolean
@@ -35,7 +37,8 @@ export function useNoteSaveTimesBlock({ text, isTodo, isDirty, canSave, failures
     const sinceKey = Date.now() - lastKeyAtRef.current
     timer = window.setTimeout(saveWhenQuiet, sinceKey < AUTO_SAVE_DEBOUNCE_MS_BLOCK ? AUTO_SAVE_DEBOUNCE_MS_BLOCK - sinceKey : AUTO_SAVE_DEBOUNCE_MS_BLOCK)
     return () => window.clearTimeout(timer)
-  }, [canSave, isDirty, content, lastKeyAtRef, saveRef])
+    // `path`: a save that came as the note was renamed stood back, and this one takes its place
+  }, [canSave, isDirty, content, lastKeyAtRef, path, saveRef])
 
   // A failed save is tried again, later each time, until the text is on disk.
   // The timer is there only while a failure is (docs/contracts/ENERGY.md).
@@ -51,6 +54,8 @@ export function useNoteSaveTimesBlock({ text, isTodo, isDirty, canSave, failures
 
   // On the way out. When only the page goes the app still runs, so the write
   // ends; when the window goes nothing waits for it, and the journal has the text.
+  const pathRef = useRef(path)
+  pathRef.current = path
   const isTodoRef = useRef(isTodo)
   isTodoRef.current = isTodo
   useEffect(() => {
@@ -59,7 +64,11 @@ export function useNoteSaveTimesBlock({ text, isTodo, isDirty, canSave, failures
         makeThisTodo: isTodoRef.current,
         content: contentRef.current,
         base: savedRef.current,
-      })) void saveRef.current()
+      })) {
+        const saving = saveRef.current()
+        // A page that comes to this note at once waits for its last words
+        if (pathRef.current) lastWordsOnTheirWayBlock(pathRef.current, saving)
+      }
     }
     window.addEventListener('beforeunload', flush)
     window.addEventListener('pagehide', flush)

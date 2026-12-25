@@ -39,5 +39,8 @@ export function useNoteAsideBlock({ contentRef, putContent }: NoteTextBlock) {
     return left
   }, [contentRef, putContent])
 
-  return { asideNoteRef, asideTasksRef, tasksWereSent, followAside, deleteAside }
+  /** `contentRef` has the text of the page as it was drawn, the note's or the tasks', and not already the other's. */
+  const isTextOf = useCallback((isTodo: boolean) => (asideNoteRef.current !== null) === isTodo, [])
+
+  return { isTextOf, asideNoteRef, asideTasksRef, tasksWereSent, followAside, deleteAside }
 }
