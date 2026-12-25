@@ -1,7 +1,7 @@
 // The `organizer.*` capabilities: the hierarchy of nodes, read and changed.
 
 import { assertNonEmptyString, touchedNodeBlock, type CapabilityAreaBlock } from '@/services/lego_blocks/units/capabilityAreaBlock'
-import { ALLOWED_RECORD_KINDS, NODE_TYPES, type NodePriority, type NodeStatus, type NodeType, type YAMLCommentEntry, type YAMLFrontmatter } from '@/services/lego_blocks/units/yamlNoteBlock'
+import { ALLOWED_RECORD_KINDS, NODE_PRIORITIES, NODE_STATUSES, NODE_TYPES, type NodePriority, type NodeStatus, type NodeType, type YAMLCommentEntry, type YAMLFrontmatter } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { assertWritableProjectRootBlock } from '@/services/lego_blocks/integrations/capabilityPolicyBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import {
@@ -240,8 +240,12 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
       { flag: 'type', required: true, note: 'e.g. task, epic, idea' },
       { flag: 'title', required: true },
       { flag: 'parentKey', required: false },
+      { flag: 'parentUuid', required: false },
+      { flag: 'parentType', required: false },
       { flag: 'projectRoot', required: false },
       { flag: 'description', required: false },
+      { flag: 'body', required: false, note: 'or use --body-file' },
+      { flag: 'comments', required: false, note: 'comma-separated or JSON array' },
       { flag: 'tags', required: false, note: 'comma-separated' },
       { flag: 'extra-record_kind', required: false, note: 'e.g. task, run, handoff' },
     ],
@@ -289,10 +293,14 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     label: 'Updating node…',
     flags: [
       { flag: 'uuid', required: true },
-      { flag: 'status', required: false },
-      { flag: 'priority', required: false },
+      { flag: 'title', required: false },
+      { flag: 'type', required: false },
+      { flag: 'status', required: false, note: NODE_STATUSES.join(', ') },
+      { flag: 'priority', required: false, note: NODE_PRIORITIES.join(', ') },
       { flag: 'description', required: false },
-      { flag: 'tags', required: false, note: 'comma-separated' },
+      { flag: 'comments', required: false, note: 'takes the place of all there are; to add one, comment.add' },
+      { flag: 'tags', required: false, note: 'comma-separated; takes the place of all there are' },
+      { flag: 'projectPresetTags', required: false, note: 'comma-separated' },
     ],
     examples: [
       'thinkspc organizer.node.update --uuid "abc-123" --status active --priority high',
@@ -302,6 +310,8 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     run: async (input, fs) => {
       assertNonEmptyString(input.uuid, 'uuid')
       if (input.updates.type !== undefined) assertValidNodeType(input.updates.type)
+      assertOneOf('status', input.updates.status, NODE_STATUSES)
+      assertOneOf('priority', input.updates.priority, NODE_PRIORITIES)
       assertValidRecordKind(input.updates.extraFields?.record_kind)
       const existing = await getYamlNode(input.uuid)
       if (!existing) throw new Error(`Node not found: ${input.uuid}`)
@@ -446,6 +456,11 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
       }
     },
   },
+}
+
+/** A word the app does not know was written into the note, and read back as another one. */
+function assertOneOf(field: string, value: string | undefined, known: readonly string[]): void {
+  if (value !== undefined && !known.includes(value)) throw new Error(`Invalid ${field}: ${value}. It is one of ${known.join(', ')}.`)
 }
 
 function assertValidRecordKind(recordKind: unknown): void {

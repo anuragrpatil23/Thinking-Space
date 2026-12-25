@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import * as fsPromises from 'node:fs/promises'
 import * as os from 'node:os'
 import * as path from 'node:path'
+import { listCapabilitiesOrch } from '../src/services/orchestrators/capabilityRegistryOrch'
 import { resolveOutputFormat } from '../scripts/agent/answerText'
 import { renderCapabilityHelp, renderRunnerHelp } from '../scripts/agent/commandHelp'
 import { buildCLIInvokePayload, materializeFileBackedInputs, resolveCommandShortcut } from '../scripts/agent/commandLineArgs'
@@ -553,5 +554,15 @@ describe('capabilityRunner CLI arguments for ai_activity capabilities', () => {
     const help = renderCapabilityHelp('ai_activity.undertaking.tag')
     expect(help).toContain('--allowNew')
     expect(help).toContain('tags.yaml')
+  })
+
+  it('every example --help shows is one the command takes', () => {
+    for (const { name } of listCapabilitiesOrch()) {
+      for (const example of renderCapabilityHelp(name).split('\n').filter(line => line.startsWith('  thinkspc '))) {
+        const words = (example.replace(/ #.*/, '').match(/(?:'[^']*'|"[^"]*"|[^\s'"])+/g) ?? []).map(word => word.replace(/^(['"])(.*)\1$/s, '$2')).slice(1).filter(word => word !== '--json')
+        const { command, args } = resolveCommandShortcut(words[0], words.slice(1))
+        expect(() => buildCLIInvokePayload(command, args), example).not.toThrow()
+      }
+    }
   })
 })

@@ -641,35 +641,37 @@ function normalizeSingleCommentEntry(
   }
 }
 
+/** What a node has a field of its own for: never written as an extra one. */
+export const NODE_OWN_FIELDS: ReadonlySet<string> = new Set([
+  'uuid',
+  'key',
+  'title',
+  'type',
+  'level',
+  'parent',
+  'parent_uuid',
+  'parent_type',
+  'tags',
+  'project_preset_tags',
+  'status',
+  'priority',
+  'project_root',
+  'ticket',
+  WIKI_LINKS_FIELD_BLOCK,
+  'description',
+  'comments',
+  'created_at',
+  'updated_at',
+])
+
 function applyExtraFrontmatterFields(
   frontmatter: YAMLFrontmatter,
   extraFields: Record<string, unknown> | undefined,
 ): void {
   if (!extraFields) return
-  const reserved = new Set([
-    'uuid',
-    'key',
-    'title',
-    'type',
-    'level',
-    'parent',
-    'parent_uuid',
-    'parent_type',
-    'tags',
-    'project_preset_tags',
-    'status',
-    'priority',
-    'project_root',
-    'ticket',
-    WIKI_LINKS_FIELD_BLOCK,
-    'description',
-    'comments',
-    'created_at',
-    'updated_at',
-  ])
   for (const [key, value] of Object.entries(extraFields)) {
     if (!key.trim()) continue
-    if (reserved.has(key)) continue
+    if (NODE_OWN_FIELDS.has(key)) continue
     if (value === undefined || value === null || value === '') {
       delete frontmatter[key]
       continue

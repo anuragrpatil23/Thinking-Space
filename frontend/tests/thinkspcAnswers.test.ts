@@ -31,3 +31,43 @@ describe('the notes index between two commands', () => {
     expect(titles(await vault.ask(['organizer.nodes.list_all']))).toHaveLength(2)
   })
 })
+
+describe('a command that did not do what was asked', () => {
+  it('says so, ends with 1 and changes nothing', async () => {
+    const vault = await thinkspc.vault({ 'a.md': nodeText('a', 'Oats') })
+    const before = await vault.read('a.md')
+    for (const [typed, words] of [
+      ['organizer.node.update --uuid a --stauts completed', 'has no --stauts. It takes --uuid, --title'],
+      ['organizer.node.update --uuid a --status finished', 'Invalid status: finished. It is one of active'],
+      ['organizer.node.update --uuid a --priority hihg', 'Invalid priority: hihg'],
+      ['organizer.node.update --uuid a --extra-ticket X-1', 'a node has one of that name'],
+      ['organizer.node.update --uuid a --title --description Words', 'Missing value for --title'],
+      ['organizer.node.update --uuid a --title One --title Two', '--title is given twice'],
+      ['task.update_status --uuid a --taskStatus finsihed', 'Invalid taskStatus: finsihed'],
+      ['done --uuid nobody', 'Node not found: nobody'],
+      ['search --query oats --lmit 2', 'has no --lmit'],
+      ['write_note --path b.md --body Words --overwite', 'has no --overwite'],
+      ['skill list --all yes', 'It takes none.'],
+      ['settings list --prfile x', 'has no --prfile'],
+      ['read_note --path ../a.md', 'Path traversal detected'],
+    ]) {
+      const { code, stdout, stderr } = await vault.ask(typed.split(' '))
+      expect({ typed, code, said: `${stdout}${stderr}` }).toEqual({ typed, code: 1, said: expect.stringContaining(words) })
+    }
+    expect(await vault.read('a.md')).toBe(before)
+    await expect(vault.read('b.md')).rejects.toThrow()
+  })
+
+  it('a payload is answered, and ends with 0 for the app that reads it', async () => {
+    const vault = await thinkspc.vault({})
+    const answer = await vault.ask(['--json', 'invoke'], { stdin: JSON.stringify({ vaultRoot: vault.folder, request: { capability: 'comment.add', input: { uuid: 'nobody', text: 'Hi' }, actor: { kind: 'agent' } } }) })
+    expect(answer).toMatchObject({ code: 0, json: { ok: false, error: { message: 'Node not found: nobody' } } })
+  })
+
+  it('a value that begins with a dash is a value', async () => {
+    const vault = await thinkspc.vault({ 'a.md': nodeText('a', 'Oats') })
+    expect((await vault.ask(['comment.add', '--uuid', 'a', '--text', '- a list'])).code).toBe(0)
+    expect((await vault.ask(['comment.add', '--uuid', 'a', '--text=--title is a flag'])).code).toBe(0)
+    expect(await vault.read('a.md')).toMatch(/- a list[\s\S]*--title is a flag/)
+  })
+})

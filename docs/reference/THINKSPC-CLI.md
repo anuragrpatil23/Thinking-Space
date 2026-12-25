@@ -17,6 +17,7 @@ Wrapper defaults are token-efficient (`text` + `brief` output). Use `--full` for
 Global output flags (`--json`, `--text`, `--brief`, `--full`) must appear before the command.
 Shortcuts are supported: `search`, `claim`, `comment`, `done`, `wip`, `ready`, `blocked`, `context`.
 CLI parsing supports both `--flag value` and `--flag=value`.
+A flag the command does not have, a value it does not know and one given twice are refused before anything is done. **What was refused ends with exit code 1**, its words in the answer (`error.message`); only `invoke` ends with 0 all the same, for whoever sends it a payload reads the answer.
 Long values can be loaded from files with `--<flag>-file` (for example `--text-file ./note.md`).
 
 ## Required fields for node creation (easy to forget, causes bugs)
@@ -75,7 +76,7 @@ Some jobs (parsing broker statements, say) are too brittle for the app to own. T
 - Skills live in `frontend/src/skills/<name>/` (public) and `frontend/src/personal_extension/thinkingspace-personal/skills/<name>/` (private), each with `SKILL.md` (standard Agent Skills frontmatter: `name`, `description`), `contract.json` and optional `reference/`. The folder is a valid skill on its own, so a user can copy it into their agent; we never install it. `scripts/bundle-cli.mjs` embeds them in the CLI bundle; rebuild the CLI after editing one. `./build.sh` packaging runs it (the "CLI bundle" step, added 2026-11-06: before that, `electron:pack` and so every checkpoint ship carried whatever runner was last bundled by hand, and the installed `thinkspc` validated skills against weeks-old contracts).
 - Contract rules (`skillContractBlock.ts`): `onlyFiles`, `files`, `csv` (exact columns, typed values), `monthsContiguous`.
 - **Thinking Space never edits a user's agent configuration** (CLAUDE.md, AGENTS.md, `.claude/`). Agents find skills through `skill.list` or a README in the folder the skill is about.
-- A failed validation comes back as `ok: false` listing each failing check; the exit code stays 0, like every other capability.
+- A failed validation comes back as `ok: false` listing each failing check, and ends with exit code 1.
 
 ## Drawings: 3D pages
 

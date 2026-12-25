@@ -77,6 +77,8 @@ export const CAPTURE_CAPABILITIES: CapabilityAreaBlock<CaptureCapabilityInputs, 
       { flag: 'title', required: false },
       { flag: 'date_header', required: false, note: 'boolean flag' },
       { flag: 'emotions', required: false, note: 'comma-separated' },
+      { flag: 'tags', required: false, note: 'comma-separated' },
+      { flag: 'note_kind', required: false, note: 'thought (default), meeting or none' },
     ],
     examples: [
       'thinkspc thoughts.create --folder_path "journal" --filename "reflection" --content "Today I learned..." --title "Daily reflection" --date_header --emotions "curious,focused"',

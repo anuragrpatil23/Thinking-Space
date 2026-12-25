@@ -113,8 +113,9 @@ async function main(): Promise<void> {
     writeCLIWarnings(warnings)
     const answer = await runCapabilityRunnerCommand('invoke', payload)
     if (!printLines(answer, outputFormat)) writeOutput(answer, outputFormat, 'invoke', outputVerbosity)
-    // a setting, a session or a tab's own that was refused must not look done to the command after it
-    if (isWordCommand(resolvedCommand) && asRecord(answer)?.ok !== true) process.exitCode = 1
+    // What was refused must not look done to the command after it. `invoke` alone ends with 0 all the same: whoever
+    // sends it a payload reads the answer, and the app takes any other end for a runner that broke.
+    if (asRecord(answer)?.ok !== true) process.exitCode = 1
     return
   }
 

@@ -1,12 +1,12 @@
 // The capabilities for work on record: a task claimed or moved on, a run, a handoff, a comment.
 
-import { assertNonEmptyString, touchedNodeBlock, type CapabilityAreaBlock } from '@/services/lego_blocks/units/capabilityAreaBlock'
+import { assertNonEmptyString, touchedNodeBlock, type CapabilityAreaBlock, type CapabilityFlagBlock } from '@/services/lego_blocks/units/capabilityAreaBlock'
 import { getUserCommentAuthorBlock } from '@/services/lego_blocks/units/userProfileBlock'
 import type { NodeType, YAMLCommentEntry } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { assertWritableProjectRootBlock } from '@/services/lego_blocks/integrations/capabilityPolicyBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { isTaskLikeNode, nodeStatusFromTaskStatus, normalizeTaskStatus } from '@/services/lego_blocks/integrations/statusPolicyBlock'
+import { TASK_STATUSES, isTaskLikeNode, nodeStatusFromTaskStatus, normalizeTaskStatus } from '@/services/lego_blocks/integrations/statusPolicyBlock'
 import { createYamlNode, getYamlNode, updateYamlNode } from '@/services/orchestrators/yamlHierarchyOrch'
 import { keepEpicStatusInStepOrch } from './organizerStatusOrch'
 
@@ -83,6 +83,18 @@ export interface TaskCapabilityOutputs {
   }
 }
 
+/** What a run and a handoff both say of where the work is. */
+const WHERE_FROM_FLAGS: CapabilityFlagBlock[] = [
+  { flag: 'parentUuid', required: false },
+  { flag: 'parentType', required: false },
+  { flag: 'sourceRepo', required: false },
+  { flag: 'branch', required: false },
+  { flag: 'commit', required: false },
+  { flag: 'artifacts', required: false, note: 'comma-separated' },
+  { flag: 'relatedNodes', required: false, note: 'comma-separated' },
+  { flag: 'body', required: false, note: 'or use --body-file' },
+]
+
 export const TASK_CAPABILITIES: CapabilityAreaBlock<TaskCapabilityInputs, TaskCapabilityOutputs> = {
   'task.claim': {
     description: 'Claim a task node for an owner and set task status.',
@@ -115,7 +127,7 @@ export const TASK_CAPABILITIES: CapabilityAreaBlock<TaskCapabilityInputs, TaskCa
     label: 'Updating task…',
     flags: [
       { flag: 'uuid', required: true },
-      { flag: 'taskStatus', required: true, note: 'e.g. in_progress, done, blocked' },
+      { flag: 'taskStatus', required: true, note: TASK_STATUSES.join(', ') },
       { flag: 'note', required: false },
     ],
     examples: [
@@ -139,6 +151,12 @@ export const TASK_CAPABILITIES: CapabilityAreaBlock<TaskCapabilityInputs, TaskCa
       { flag: 'agentName', required: false },
       { flag: 'result', required: false, note: 'e.g. success, failure' },
       { flag: 'parentKey', required: false },
+      ...WHERE_FROM_FLAGS,
+      { flag: 'runId', required: false },
+      { flag: 'sessionId', required: false },
+      { flag: 'model', required: false },
+      { flag: 'startedAt', required: false, note: 'ISO; now when left out' },
+      { flag: 'endedAt', required: false, note: 'ISO' },
     ],
     examples: [
       'thinkspc run.log --title "Session log" --projectRoot coding-projects/thinking-space --agentName claude-code --result success',
@@ -190,6 +208,7 @@ export const TASK_CAPABILITIES: CapabilityAreaBlock<TaskCapabilityInputs, TaskCa
       { flag: 'fromAgent', required: false },
       { flag: 'toAgent', required: false },
       { flag: 'parentKey', required: false },
+      ...WHERE_FROM_FLAGS,
     ],
     examples: [
       'thinkspc handoff.create --title "Auth handoff" --projectRoot coding-projects/thinking-space --summary "Completed login flow" --fromAgent claude-code --toAgent human --parentKey handoffs-agent-operations',
@@ -289,6 +308,7 @@ async function moveTaskOn(
   assertWritableProjectRootBlock(source.projectRoot, capability)
 
   const status = normalizeTaskStatus(next.taskStatus) ?? 'in_progress'
+  if (!TASK_STATUSES.includes(status)) throw new Error(`Invalid taskStatus: ${next.taskStatus}. It is one of ${TASK_STATUSES.join(', ')}.`)
   const node = await updateYamlNode(uuid, {
     status: nodeStatusFromTaskStatus(status),
     extraFields: {
