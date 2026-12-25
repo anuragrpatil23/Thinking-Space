@@ -51,6 +51,12 @@
 }
 .ltm-science[data-look='paper'] { --science-paper: color-mix(in srgb, #6f8fd0 9%, var(--science-ground)); --science-paper-strong: color-mix(in srgb, #6f8fd0 19%, var(--science-ground)); }
 
+.ltm-science[data-quiet] { --science-small: 11px; }
+/* Among the app's small charts: their grey, `axis` in chartPaletteBlock, for all its words. The night has greys of its own. */
+.ltm-science[data-quiet]:not([data-look='night']) { --science-number: rgb(84, 97, 117); --science-quiet: var(--science-number); --science-mark-strong: var(--science-mark); }
+.dark .ltm-science[data-quiet]:not([data-look='night']) { --science-number: rgb(148, 163, 184); }
+.ltm-science[data-quiet] .science-value { fill: var(--science-number); font-weight: 400; }
+
 .ltm-science svg { display: block; overflow: visible; user-select: none; -webkit-user-select: none; cursor: crosshair; font-variant-numeric: tabular-nums; }
 .ltm-science svg:focus { outline: none; }
 :root[data-keyboard-nav] .ltm-science svg:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 6px; border-radius: 4px; }

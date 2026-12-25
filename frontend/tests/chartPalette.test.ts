@@ -25,6 +25,11 @@ describe.each(LOOKS)('charts and the graph on $theme, dark: $dark', ({ theme, da
     expect(Object.entries(words).filter(([, colour]) => least(colour) < 4.5).map(([name, colour]) => `${name}: ${least(colour).toFixed(2)}`)).toEqual([])
   })
 
+  it('a quiet scientific chart has the same grey for its words', () => {
+    const quiet = readFileSync(resolve('src/themes/science.css'), 'utf-8').split('\n').find(line => line.startsWith(`${dark ? '.dark ' : ''}.ltm-science[data-quiet]:not`))
+    expect(colourChannelsBlock(/--science-number: (rgb\([^)]*\))/.exec(quiet ?? '')?.[1] ?? '')).toEqual(colourChannelsBlock(parts.axis))
+  })
+
   it("the graph's marks show: 3:1", () => {
     const marks = { 'a note': GRAPH_NODE_BLOCK, picked: rgbBlock(graph.picked), neighbour: rgbBlock(graph.neighbour), hover: rgbBlock(graph.hover), born: rgbBlock(graph.born) }
     expect(Object.entries(marks).filter(([, colour]) => least(colour) < 3).map(([name, colour]) => `${name}: ${least(colour).toFixed(2)}`)).toEqual([])

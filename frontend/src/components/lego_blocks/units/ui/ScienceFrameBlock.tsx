@@ -32,7 +32,7 @@ const NARROW = 560
  * and two tabs that are part of its card: how it is drawn at the left; at the
  * right its picture or its numbers, what it is drawn on, and copying.
  */
-export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bare = false, choices, fills = false, turn, tall, className, children }: {
+export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bare = false, isQuiet = false, choices, fills = false, turn, tall, className, children }: {
   title?: string
   subtitle?: string
   note: ReactNode
@@ -40,6 +40,7 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
   /** Everything drawn, as a table: worked out only when asked for. */
   numbers: () => ScienceNumbersBlock
   bare?: boolean | 'titled' | 'tabbed'
+  isQuiet?: boolean
   /** The page's own choices, in a row under the title and over the chart. */
   choices?: ReactNode
   /** The picture takes the height its parent has. */
@@ -71,7 +72,7 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
   // Narrow, there is no room for two tabs side by side: they are the head of the card.
   const isNarrow = width > 0 && width < NARROW
   const drawn = width > 0 && children(width, isNarrow)
-  const picture = <div ref={box} data-look={look} className={cn('ltm-science relative', look === 'night' && 'dark', fills && 'flex min-h-0 flex-1 flex-col')}>{fills ? <div className="relative min-h-0 flex-1">{drawn}</div> : drawn}</div>
+  const picture = <div ref={box} data-look={look} data-quiet={isQuiet || undefined} className={cn('ltm-science relative', look === 'night' && 'dark', fills && 'flex min-h-0 flex-1 flex-col')}>{fills ? <div className="relative min-h-0 flex-1">{drawn}</div> : drawn}</div>
   if (bare === 'titled' || bare === 'tabbed') {
     const isTitled = bare === 'titled'
     return (

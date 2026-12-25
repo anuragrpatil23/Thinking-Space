@@ -185,6 +185,7 @@ export default function AiActivityTrendChartBlock({
         kind="bars"
         layout="stack"
         isTime
+        isQuiet
         legend={false}
         tall={150}
         className={CHART_ROOM_CLASS_BLOCK}

@@ -79,6 +79,8 @@ interface Common {
   bare?: boolean | 'titled' | 'tabbed'
   /** The page's own choices, such as how far back: a row under the title, over the chart. Not with `bare` alone. */
   choices?: ReactNode
+  /** Its axes, dates and totals in the one soft grey of the app's small charts: for a page where it is one of several. */
+  isQuiet?: boolean
   className?: string
 }
 
