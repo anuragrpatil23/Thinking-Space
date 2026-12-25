@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { ScienceDotMarkBlock, ScienceNeedleBlock, scienceNumberBlock, SciencePillBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
+import { ScienceDotMarkBlock, ScienceNeedleBlock, scienceNumberBlock, SciencePillBlock, sciencePillWidthBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
 import type { ScienceManyBlock as Props } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartBandBlock, chartCurveBlock } from '@/services/lego_blocks/units/chartCurveBlock'
+import { chartWordsWidthBlock } from '@/services/lego_blocks/units/chartNamesBlock'
 import { chartDecimalsBlock, chartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 import { scienceDrawnLinesBlock, scienceLineHuesBlock, sciencePlacesBlock } from '@/services/lego_blocks/units/scienceReadBlock'
 import { scienceWholeXBlock } from '@/components/lego_blocks/units/ui/ScienceLinesBlock'
@@ -75,6 +76,12 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
         const read = at ? Math.min(at.place, places.length - 1) : places.length - 1
         const across = x.round(2)
         const say = (value: number) => yAxis.format?.(value) ?? scienceNumberBlock(value, 2)
+        // The first word begins at its mark and the last ends there: each is measured where it stands
+        const isUnderPill = (place: number) => {
+          const [wide, half] = [chartWordsWidthBlock(sayX(across[place]), 11.5), sciencePillWidthBlock(sayX(places[read])) / 2 + 4]
+          const from = x(across[place]) - (place === 0 ? 0 : place === across.length - 1 ? wide : wide / 2)
+          return from < x(places[read]) + half && from + wide > x(places[read]) - half
+        }
         return (
           <g key={chart.name} className="science-press" role="button" tabIndex={0} aria-label={`${chart.name}: open it large`} onClick={() => onOpen(chart.name)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen(chart.name) } }}>
             <rect className="science-wash" x={left - 8} y={top - 40} width={wide + 14} height={tall + 52} rx={9} />
@@ -90,24 +97,25 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
             {across.map((value, place) => (
               <g key={value}>
                 <path className="science-mark science-mark-strong" d={`M${x(value)} ${top + tall + 9}v5`} />
-                {isLast && !(isRead && Math.abs(x(value) - x(places[read])) < 52) && <text className="science-number" x={x(value)} y={top + tall + 30} textAnchor={place === 0 ? 'start' : place === across.length - 1 ? 'end' : 'middle'}>{sayX(value)}</text>}
+                {isLast && !(isRead && isUnderPill(place)) && <text className="science-number" x={x(value)} y={top + tall + 30} textAnchor={place === 0 ? 'start' : place === across.length - 1 ? 'end' : 'middle'}>{sayX(value)}</text>}
               </g>
             ))}
             {lines.map((line, place) => {
-              const joined = places.map((_, each) => each).filter(each => line.amounts[each])
+              const joined = places.map((_, each) => each).filter(each => line.amounts[each] && !line.points[each]!.apart)
               const xs = joined.map(each => x(places[each]))
               const ys = (pick: 'value' | 'low' | 'high') => joined.map(each => y(line.amounts[each]![pick]))
               return (
                 <g key={line.line.name} className="science-fades" style={{ opacity: focus === null || focus === line.line.name ? 1 : 0.15 }}>
                   <path d={chartBandBlock(xs, ys('high'), ys('low'))} style={{ fill: own[place].color, opacity: 'var(--science-wash)' }} />
                   <path className="science-line" d={chartCurveBlock(xs, ys('value'))} style={{ stroke: own[place].color, strokeWidth: line.line.isBaseline ? 1.6 : 2, strokeDasharray: own[place].dash }} />
+                  {line.points.map((point, each) => point?.apart && line.amounts[each] && <ScienceDotMarkBlock key={each} x={x(places[each])} y={y(line.amounts[each]!.value)} color={own[place].color} size={3.5} isHollow />)}
                 </g>
               )
             })}
             {at && (
               <g pointerEvents="none">
                 <ScienceNeedleBlock x={x(places[read])} top={top - 2} bottom={top + tall + 4} />
-                {lines.map((line, place) => line.amounts[read] && <ScienceDotMarkBlock key={line.line.name} x={x(places[read])} y={y(line.amounts[read]!.value)} color={own[place].color} size={3.5} />)}
+                {lines.map((line, place) => line.amounts[read] && <ScienceDotMarkBlock key={line.line.name} x={x(places[read])} y={y(line.amounts[read]!.value)} color={own[place].color} size={3.5} isHollow={Boolean(line.points[read]?.apart)} />)}
                 {isRead && <SciencePillBlock x={x(places[read])} y={top + tall + 26} words={sayX(places[read])} />}
               </g>
             )}
