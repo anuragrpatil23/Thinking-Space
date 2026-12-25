@@ -17,6 +17,8 @@ export default function LinesPageBlock({ kept, onAddFiles }: { kept: UseTabLogBl
       const { path } = await saveTabWorkbookOrch(TAB, MADE, 'Statement lines', [{
         name: 'Lines',
         freeze: { rows: 1 },
+        // It prints as a list one page wide, with the headings on every page.
+        print: { paper: 'A4', pagesWide: 1, repeatHeadings: true, footer: '&LStatement lines&RPage &P of &N' },
         columns: [
           { header: 'Date', kind: 'date' },
           { header: 'Account' },

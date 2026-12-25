@@ -148,7 +148,8 @@ export function DataTableHeadBlock<T>({
           return (
             <th
               key={column.key}
-              ref={(cell) => { cells.current[index] = cell }}
+              // Kept while the table is drawn again: the selection measures by it before this is called with the cell anew.
+              ref={(cell) => { if (cell) cells.current[index] = cell }}
               scope="col"
               style={{ ...(isSqueezed && index === 0 ? { width: '100%' } : column.width ? { width: column.width } : {}), ...tablePinStyleBlock(index, pins) }}
               aria-label={more ? nameOf(column) : undefined} title={column.headerTitle}

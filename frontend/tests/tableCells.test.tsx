@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DataTableBlock, type DataTableColumnBlock } from '@/kit/UIKit'
+import { DataTableBlock, formatTabDayBlock, type DataTableColumnBlock } from '@/kit/UIKit'
 import { orderTableRowsBlock, tableSortKeysBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { copiedTableBlock } from '@/services/lego_blocks/units/tableCopyBlock'
 import { laidOutColumnsBlock, moveTableColumnBlock, readTableLayoutBlock } from '@/services/lego_blocks/units/tableLayoutBlock'
@@ -141,10 +141,10 @@ describe('cells: what opens a row', () => {
     render(table())
     fireEvent.click(screen.getByRole('button', { name: /^Sown: sort/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Hide column' }))
-    expect(screen.queryByText('2026-03-02')).toBeNull()
+    expect(screen.queryByText(formatTabDayBlock('2026-03-02'))).toBeNull()
     fireEvent.pointerDown(cell(0, 1), { button: 0 })
     fireEvent.keyDown(box(), { key: ' ' })
-    expect(within(screen.getByRole('dialog', { name: 'Quick look' })).getByText('2026-03-02')).toBeTruthy()
+    expect(within(screen.getByRole('dialog', { name: 'Quick look' })).getByText(formatTabDayBlock('2026-03-02'))).toBeTruthy()
   })
 })
 
@@ -338,4 +338,29 @@ describe('the tab over the card', () => {
       expect(screen.queryByText('Copy with headings')).toBeNull()
     } finally { vi.useRealTimers() }
   })
+})
+
+it('the rectangle stays on the cells through a right-click and Copy, and fills once to show what was taken', async () => {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(80) // jsdom lays nothing out
+  const fills = vi.fn()
+  Object.assign(HTMLElement.prototype, { animate: fills })
+  const writeText = vi.fn(async () => undefined)
+  vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
+  try {
+    render(table())
+    const seen = () => [...document.querySelectorAll<HTMLElement>('[data-table-block]')].map(mark => mark.style.display)
+    drag(cell(0, 0), cell(1, 1))
+    expect(seen()).toContain('block')
+    fireEvent.contextMenu(cell(0, 1))
+    expect(seen()).toContain('block')
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: /^Copy ?⌘C/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Copy ?⌘C/ }))
+    await waitFor(() => expect(fills).toHaveBeenCalled())
+    expect(writeText).toHaveBeenCalledWith('Tomato\tNorth\nBasil\tSouth')
+    expect(seen()).toContain('block')
+  } finally {
+    delete (HTMLElement.prototype as { animate?: unknown }).animate
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  }
 })

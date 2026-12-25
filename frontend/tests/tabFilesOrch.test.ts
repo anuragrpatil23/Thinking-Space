@@ -10,7 +10,7 @@ import {
 } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 import { getStoredSyncExcludedPathPrefixes, getSyncExcludedPathPrefixes, isPathSyncExcluded } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { collectPersonalTabsBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
-import { hashTabFileOrch, listTabFilesOrch, moveTabFileOrch, readTabPictureOrch } from '@/services/orchestrators/tabFilesOrch'
+import { hashTabFileOrch, listTabFilesOrch, listTabFoldersOrch, moveTabFileOrch, readTabPictureOrch } from '@/services/orchestrators/tabFilesOrch'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
 const TAB = 'my-money'
@@ -29,6 +29,15 @@ beforeEach(() => {
   vault = createMemoryVaultFsBlock()
   setVaultFSInstance(vault.fs)
   registerTabDataFoldersBlock(TAB, [{ path: 'Money', indexed: false }, { path: 'Shared/receipts' }])
+})
+
+describe('listTabFoldersOrch', () => {
+  it('names the folders in a folder, in order, without files, hidden ones or what lies deeper', async () => {
+    for (const path of ['Money/days/261112/a.pdf', 'Money/days/261110/deep/b.pdf', 'Money/days/.trash/c.pdf', 'Money/days/note.md']) await vault.fs.write(path, 'x')
+    expect(await listTabFoldersOrch(TAB, 'Money/days')).toEqual(['261110', '261112'])
+    expect(await listTabFoldersOrch(TAB, 'Money/none')).toEqual([])
+    await expect(listTabFoldersOrch(TAB, 'journal')).rejects.toThrow(/not in one of this tab/)
+  })
 })
 
 describe('a tab\'s data folders', () => {

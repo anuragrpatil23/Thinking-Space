@@ -57,7 +57,7 @@ const input = { text: 'hi', project: 'garden', date: '2026-12-01', title: 'Walks
 
 /** What the caller got, and what was written down of the run (without its number and time). */
 async function outcome(options: Record<string, unknown> = {}, text = 'hi') {
-  const result = await runContract(contract as never, { ...input, text } as never, { model: 'qwen3.8-27b', ...options } as never)
+  const result = await runContract(contract as never, { ...input, text } as never, { model: 'qwen3.8-27b', priority: 'interactive', ...options } as never)
   const runs = readTelemetryBlock().map(({ id: _id, ts: _ts, ...entry }) => entry)
   return JSON.parse(JSON.stringify({ result, runs })) as { result: Record<string, unknown>; runs: Record<string, unknown>[] }
 }

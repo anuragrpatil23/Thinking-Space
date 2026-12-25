@@ -7,9 +7,9 @@ import { LAST_WATERED, nextWaterDay, plants } from './plantsBlock'
 
 export default function ToWaterWidgetBlock({ openTab }: TabWidgetPropsBlock) {
   const garden = useTabThingsBlock(plants)
-  const { value: days } = useTabLoadBlock(LAST_WATERED)
+  const days = useTabLoadBlock(LAST_WATERED).value?.days
   const thirsty = days && garden.status === 'ready'
-    ? garden.things.filter(plant => nextWaterDay(plant, days[plant.id] ?? null) <= toTabDayBlock()).map(plant => plant.title)
+    ? garden.things.filter(plant => plant.id in days && nextWaterDay(plant, days[plant.id] ?? null) <= toTabDayBlock()).map(plant => plant.title)
     : null
   return (
     <WidgetGlanceBlock

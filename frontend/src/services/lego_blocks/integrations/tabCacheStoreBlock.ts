@@ -40,6 +40,7 @@ class TabCacheDB extends Dexie {
   constructor() {
     super(TAB_CACHE_DB_NAME_BLOCK)
     this.version(1).stores({ entries: '&key, tab, usedAt' })
+    this.version(2).stores({ entries: '&key, tab, usedAt, [usedAt+bytes]' })
   }
 }
 
@@ -126,9 +127,19 @@ export async function writeTabCacheBlock<T>(key: string, tab: string, value: T, 
   } catch { /* a full or unavailable store: the value was still shown, it is only not kept */ }
 }
 
+/** Every entry's key and size, used longest ago first, from the index alone: the values are up to 48 MB, and this is asked on every write. */
+async function entrySizes(): Promise<Array<{ key: string; bytes: number }>> {
+  const store = getDb()
+  return store.transaction('r', store.entries, async () => {
+    const byUse = store.entries.orderBy('[usedAt+bytes]')
+    const [marks, keys] = await Promise.all([byUse.keys(), byUse.primaryKeys()])
+    return keys.map((key, i) => ({ key: key as string, bytes: (marks[i] as unknown as [number, number])[1] }))
+  })
+}
+
 /** Drop the entries used longest ago until the whole store fits its limit. */
 export async function trimTabCacheBlock(limit = TAB_CACHE_TOTAL_LIMIT_BYTES_BLOCK): Promise<void> {
-  const rows = await getDb().entries.orderBy('usedAt').toArray().catch(() => [] as TabCacheEntryBlock[])
+  const rows = await entrySizes().catch(() => [])
   let total = rows.reduce((sum, row) => sum + row.bytes, 0)
   const drop: string[] = []
   for (const row of rows) {

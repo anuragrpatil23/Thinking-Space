@@ -21,6 +21,7 @@ import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileB
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { feedFolderOrch } from './feedFolderOrch'
 import { runContract } from '@/services/orchestrators/intelligenceOrch'
+import { isAiAwayBlock } from '@/services/lego_blocks/units/intelligence/intelligenceErrorsBlock'
 import { feedAiReadAvailableOrch, feedAiReaderProviderOrch } from '@/services/orchestrators/rssAiReadOrch'
 import { readFeedAiReaderBlock } from '@/services/lego_blocks/integrations/feedAiReaderSettingBlock'
 import { plainArticleTextBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
@@ -237,9 +238,9 @@ export function nameNoteCompaniesOrch(feeds: RssFeedResultBlock[]): Promise<numb
         text: text.slice(0, ARTICLE_COMPANIES_TEXT_CHARS_BLOCK),
       }, { provider, scope: 'feed' })
       if (!result.ok) {
+        // The AI itself is away: stop, the reader shows why
+        if (isAiAwayBlock(result.error)) break
         companiesFailed.add(itemId)
-        // The provider itself is down: stop, the reader shows why
-        if (/not configured|no model|unavailable|ECONNREFUSED|fetch failed/i.test(result.error.message)) break
         continue
       }
       // runContract types the value from the schema (a string); finalize made it this

@@ -11,14 +11,14 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
 }))
 vi.mock('@/services/lego_blocks/integrations/dbBlock', async (original) => ({
   ...await original<typeof import('@/services/lego_blocks/integrations/dbBlock')>(),
-  getVaultAssetIndexRecords: async () => {
+  getVaultAssetIndexPaths: async () => {
     vault.reads += 1
-    return (vault.listed ?? vault.files).map(path => ({ path, mtime: 0, size: 1 }))
+    return vault.listed ?? vault.files
   },
   onCacheTablesWrittenBlock: (_tables: string[], listener: () => void) => { vault.written.push(listener); return () => undefined },
 }))
 
-import { resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
+import { resolveMarkdownLinkFileOrch, resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
 
 const find = (target: string, currentPath = 'Areas/Garden/Seeds.md') => resolveWikilinkAssetTargetOrch({ currentPath, target })
 const holds = (files: string[], listed: string[] | null = null) => {
@@ -32,6 +32,11 @@ describe('a picture named only by its file name', () => {
   it('is found in another folder, however its name is capitalised', async () => {
     holds(['Pictures/Harbour.png'])
     expect(await find('harbour.png')).toBe('Pictures/Harbour.png')
+  })
+
+  it('is found for a drawing named without its ending', async () => {
+    holds(['Pictures/Harbour.excalidraw', 'Pictures/Harbour.png'])
+    expect(await find('harbour')).toBe('Pictures/Harbour.excalidraw')
   })
 
   it('is the one nearest to the note when there are several', async () => {
@@ -64,5 +69,12 @@ describe('a picture named only by its file name', () => {
     holds(['Pictures/harbour.png'])
     expect(await find('../harbour.png')).toBeNull()
     expect(await find('Old/harbour.png')).toBeNull()
+  })
+
+  it('of a plain markdown link keeps a # in its name, and is found by name too', async () => {
+    holds(['Areas/Garden/Plan #2.png', 'Pictures/harbour.png'])
+    const link = (path: string) => resolveMarkdownLinkFileOrch({ currentPath: 'Areas/Garden/Seeds.md', path })
+    expect(await link('Plan #2.png')).toBe('Areas/Garden/Plan #2.png')
+    expect(await link('harbour.png')).toBe('Pictures/harbour.png')
   })
 })

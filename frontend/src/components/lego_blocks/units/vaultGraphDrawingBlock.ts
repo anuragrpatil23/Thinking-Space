@@ -113,7 +113,13 @@ export function vaultGraphDrawingBlock(
     })
   }
   rest = restingGraphBlock(graph, container, shown)
-  if (!shown()) settling?.hold(true)
+
+  /** The picture as large as its box, the same place still in its middle. */
+  const fillBox = () => graph.width(container.clientWidth).height(container.clientHeight)
+  /** A canvas holds its picture for as long as it has a size: behind another place that was 10 MB of the page
+   *  and 30 of the graphics process, for a picture that is drawn again before the next frame. */
+  const letPictureGo = () => graph.width(1).height(1)
+  if (!shown()) { settling?.hold(true); letPictureGo() }
 
   return {
     redraw,
@@ -122,14 +128,15 @@ export function vaultGraphDrawingBlock(
       rest?.wake()
     },
     fillBox() {
-      graph.width(container.clientWidth).height(container.clientHeight)
+      if (!shown()) return
+      fillBox()
       rest?.wake()
     },
     /** Seen again, or not any more. */
     setShown(isSeen: boolean) {
       settling?.hold(!isSeen)
-      if (isSeen) rest?.wake()
-      else rest?.sleep()
+      if (isSeen) { fillBox(); rest?.wake() }
+      else { rest?.sleep(); letPictureGo() }
     },
     end() {
       hasEnded = true

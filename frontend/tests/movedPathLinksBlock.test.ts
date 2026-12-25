@@ -20,6 +20,14 @@ describe('links after a move', () => {
     expect(after('[[notes/old/plan#^a1]]')).toBe('[[archive/new/plan#^a1]]')
   })
 
+  it('keeps the bar of a table cell, which is written \\|', () => {
+    expect(after('| [[notes/old/plan\\|the plan]] | ![[notes/old/pic.png\\|200]] |')).toBe('| [[archive/new/plan\\|the plan]] | ![[archive/new/pic.png\\|200]] |')
+  })
+
+  it('writes a % of the new name so that the link can be read', () => {
+    expect(after('[p](old/plan.md)', 'notes/old/plan.md', 'notes/old/50% of it.md')).toBe('[p](old/50%25%20of%20it.md)')
+  })
+
   it('follows markdown links, with their heading, title and brackets', () => {
     expect(after('[p](old/plan.md#next "A title")')).toBe('[p](../archive/new/plan.md#next "A title")')
     expect(after('![p](/notes/old/pic.png)')).toBe('![p](/archive/new/pic.png)')

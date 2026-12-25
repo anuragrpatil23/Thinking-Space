@@ -8,7 +8,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 vi.mock('@/services/orchestrators/obsidianLinkOrch', async (original) => ({
   ...await original<object>(),
-  resolveWikilinkAssetTargetOrch: async () => 'notes/beans.md',
+  resolveMarkdownLinkFileOrch: async () => 'notes/beans.md',
 }))
 
 const { useMarkdownViewRenderingBlock } = await import('@/components/lego_blocks/hooks/shared/useMarkdownViewRenderingBlock')

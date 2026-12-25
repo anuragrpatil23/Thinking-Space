@@ -162,7 +162,7 @@ export async function ensureChainDigestOrch(
   const result = await runContract<ChainStitchContractInput, typeof chainStitchContract.outputSchema>(
     chainStitchContract,
     input,
-    { scope: 'ai_activity' },
+    { scope: 'ai_activity', refresh: options.refresh },
   )
   // A failed stitch degrades to the concatenation, which is honest rather than
   // lesser: it is exactly the member summaries, unmerged and unembellished.

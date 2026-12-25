@@ -90,6 +90,11 @@ describe('a page that opens on one thing', () => {
     expect(top?.contains(getByText('chart'))).toBe(true)
     expect(top?.contains(getByText('table'))).toBe(false)
   })
+
+  it('keeps no empty place for a summary there is none of', () => {
+    const { getByText } = render(<TabPageBlock title="Study" lead={<p>chart</p>}><p>table</p></TabPageBlock>)
+    expect(getByText('chart').closest('.grid')?.className).not.toContain('grid-cols-[')
+  })
 })
 
 describe('a cell of two lines', () => {

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error a script, without types
-import { appAddress, assertAppAt, filesAt, findPressed, routeSteps } from '../scripts/look/steps.mjs'
+import { appAddress, assertAppAt, filesAt, findPressed, routeSteps, takeStep } from '../scripts/look/steps.mjs'
 
 describe('the pictures\' shared steps', () => {
   it('finds the app on a server from the address people have', () => {
@@ -37,6 +37,15 @@ describe('the pictures\' shared steps', () => {
     expect(await findPressed(page, 'Cancel')).toBe('dialog')
     expect(await findPressed(page, 'Add flat')).toBe('panel')
     expect(await findPressed(page, 'Compare')).toBe('page')
+  })
+
+  it('says which words nothing on the page has, and keeps any other error of a press', async () => {
+    const page = (there: number) => {
+      const found = { count: async () => there, first: () => found, or: () => found, getByText: () => found, all: async () => [], click: async () => { throw new Error('Timeout 8000ms exceeded') } }
+      return { getByRole: () => found, getByLabel: () => found, getByPlaceholder: () => found, getByText: () => found, locator: () => found }
+    }
+    await expect(takeStep(page(0), 'Move the pipes')).rejects.toThrow('nothing says "Move the pipes"')
+    await expect(takeStep(page(1), 'Move the pipes')).rejects.toThrow('Timeout')
   })
 
   it('hands over a file, or every file of a folder, as bytes', () => {

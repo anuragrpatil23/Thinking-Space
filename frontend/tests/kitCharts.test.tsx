@@ -36,6 +36,17 @@ describe('ChartCanvasBlock', () => {
     expect(container.textContent).toContain('0.0150.02')
   })
 
+  it('shows an amount that has none beside it, however many rows there are', () => {
+    const days = (at: number[]) => Array.from({ length: 60 }, (_, day) => ({ day, a: at.includes(day) ? 5 + day : null }))
+    const dots = (chart: ReactElement) => { const { container } = render(chart); const count = container.querySelectorAll('circle').length; cleanup(); return count }
+    const series = [{ key: 'a', label: 'Weight' }]
+    expect(dots(<ChartCanvasBlock kind="line" data={days([20])} xKey="day" series={series} />)).toBe(1)
+    expect(dots(<ChartCanvasBlock kind="area" data={days([20])} xKey="day" series={series} />)).toBe(1)
+    // With breaks: the lone day and not the stretches; without, one line goes through them all
+    expect(dots(<ChartCanvasBlock kind="line" gaps data={days([1, 2, 3, 20, 58, 59])} xKey="day" series={series} />)).toBe(1)
+    expect(dots(<ChartCanvasBlock kind="line" data={days([1, 2, 3, 20, 58, 59])} xKey="day" series={series} />)).toBe(0)
+  })
+
   it('colours and labels each bar by its row', () => {
     const { container } = render(
       <ChartCanvasBlock kind="bar" bare data={DATA} xKey="day" y={{ domain: [-5, 8] }} series={[{ key: 'a', label: 'Net', round: 'all', colorOf: row => (Number(row.a) >= 0 ? 'green' : 'red'), opacityOf: row => (row.day === 1 ? 1 : 0.5), valueLabel: value => `$${value}` }]} />,
