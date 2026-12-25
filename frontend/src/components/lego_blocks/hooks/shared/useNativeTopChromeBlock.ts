@@ -87,7 +87,7 @@ export function useNativeTopChromeBlock({
   optionalNavItemIds,
   personalTabs,
 }: UseNativeTopChromeOptions): void {
-  const callbackRegistryRef = useRef<NativeTopChromeCallbackRegistry>({
+  const callbacks: NativeTopChromeCallbackRegistry = {
     onMenuTap,
     onNavItemTap,
     onSearchTap,
@@ -98,21 +98,11 @@ export function useNativeTopChromeBlock({
     onExpandBottomTap,
     onSelectTab,
     onCloseTab,
-  })
+  }
+  const callbackRegistryRef = useRef(callbacks)
 
   useEffect(() => {
-    callbackRegistryRef.current = {
-      onMenuTap,
-      onNavItemTap,
-      onSearchTap,
-      onRefreshTap,
-      onSidebarToggleTap,
-      onCreateTap,
-      onNewTabTap,
-      onExpandBottomTap,
-      onSelectTab,
-      onCloseTab,
-    }
+    callbackRegistryRef.current = callbacks
   })
 
   // Serialize tabs to a stable string so the dependency array uses a primitive

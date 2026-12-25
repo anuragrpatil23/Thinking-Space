@@ -1,6 +1,6 @@
 # iOS Native Chrome Contract (Enforced)
 
-Each line is a rule, and the design is locked. The whole of each: the bars, the drawer and the keyboard in [ios-chrome.md](../reference/blocks/ios-chrome.md), the pages in [ios-phone-pages.md](../reference/blocks/ios-phone-pages.md), sync and roaming settings below.
+Each line is a rule, and the design is locked. The whole of each: the bars, the drawer and the keyboard in [ios-chrome.md](../reference/blocks/ios-chrome.md), Back in [ios-back.md](../reference/blocks/ios-back.md), the pages in [ios-phone-pages.md](../reference/blocks/ios-phone-pages.md), sync and roaming settings below.
 
 ## The bars
 
@@ -8,13 +8,13 @@ Each line is a rule, and the design is locked. The whole of each: the bars, the 
 - The veil and the iPad bar carry the page's colour over one plain material (`topScrimColor`); only Anurag takes it out.
 - What stands behind the web page has the colour the page has at its top (`showPageColor`), never a fixed one: iOS draws its own fade behind the clock in it, bars or no bars. A page that runs up to the clock is read as drawn (`pageTopColorBlock`); a reader that changes its paper there calls `pageTopChangedBlock`.
 - The shell writes the safe areas into the page (`tellSafeArea`). CSS uses `--ltm-safe-*`, never `env(safe-area-inset-*)` and never a copy in pixels.
-- A native material can never blur web content; the four compensations tried stay out.
-- The dock is solid in every theme (Anurag, 2026-12-25); it collapses into one small centred chip, no fragments.
-- The dock's right button is **Search**, one touch from every page with the keyboard up. No ⋯ menu on a bar, nor a red count only a developer reads.
+- A native material can never blur web content; the four cures tried stay out.
+- The dock is solid in every theme (2026-12-25); it collapses into one small centred chip.
+- The dock's right button is **Search**, one touch from every page, keyboard up. No ⋯ menu on a bar, nor a red count only a developer reads.
 - A sync that fails is said outside the bars: a folder that cannot be read by the banner over every page, files that cannot be read on Settings' Folder and sync row, and on its page by name.
 - The iPad top bar is one row with a centred tab pill, 64pt high: keep its three places in sync. Search and Refresh stand at its right.
 - iPad portrait and landscape reserve the bar's height in different places; do not unify them.
-- `+` is a new note (Anurag, 2026-12-25); on the iPad, held, a new tab. Tabs are switched in a card grid: a sheet, or a popover off the iPad's pill.
+- `+` is a new note (2026-12-25); on the iPad, held, a new tab. Tabs are switched in a card grid: a sheet, on the iPad a popover.
 - The side-panel button shows only where native chrome is the sole way to the panel. New Note has no side panel.
 - A full-screen overlay, a modal sheet or a dialog takes the immersion lease (`DialogBlock` for every dialog): the bars go, and the page dims as one.
 

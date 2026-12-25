@@ -226,18 +226,9 @@ export function useNativeChromeBridgeBlock({
       return
     }
 
-    if (keyboardVisible) {
-      setNativeTopBarCollapsed(false)
-      setNativeBottomBarCollapsed(false)
-      setNativeBottomBarHidden(true)
-      nativeChromeScrollTargetRef.current = null
-      nativeChromeLastScrollTopRef.current = 0
-      return
-    }
-
     setNativeTopBarCollapsed(false)
     setNativeBottomBarCollapsed(false)
-    setNativeBottomBarHidden(false)
+    setNativeBottomBarHidden(keyboardVisible)
     nativeChromeScrollTargetRef.current = null
     nativeChromeLastScrollTopRef.current = 0
   }, [currentRoute, keyboardVisible, useNativeTopChrome])
