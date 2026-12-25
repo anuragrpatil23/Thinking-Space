@@ -383,7 +383,11 @@ const checks = {
       Menu.getApplicationMenu().items.find(({ label }) => label === 'View').submenu.items.find(({ label }) => label === item).click(undefined, window, window.webContents)
     }, item)
     const row = (on) => on.getByRole('group', { name: 'Zoom', exact: true })
-    const says = (words, on = page) => until(`the row saying ${words}`, async () => (await row(on).innerText()).replace(/\s/g, '').includes(words))
+    const says = async (words, on = page) => {
+      let now = ''
+      await until(`the row saying ${words}`, async () => { now = (await row(on).innerText()).replace(/\s/g, ''); return now.includes(words) })
+        .catch(async (error) => fail(`${error.message}: it says ${now}${on === page ? '' : ' in the second window'}, kept is ${await on.evaluate(() => localStorage.getItem('ltm-app-zoom'))}`))
+    }
     const openMenu = async (on = page) => { await on.getByRole('button', { name: 'Menu', exact: true }).click(); await row(on).waitFor() }
     /** How far the menu's right edge and top are from the button it hangs from, in the page's own pixels. */
     const hangs = () => page.evaluate(() => {
@@ -416,18 +420,65 @@ const checks = {
     const second = await next
     await words(second, 'Garden plan')
     await openMenu(second)
-    const inSecond = (await row(second).innerText()).match(/\d+%/)[0]
+    await says('110%', second)
+    // Zoomed in one window, the other goes along, whoever did it
+    await view('Zoom In'); await says('120%'); await says('120%', second)
+    await second.getByRole('menuitem', { name: 'Zoom: less' }).click(); await says('110%', second); await says('110%')
     await second.close()
     await page.keyboard.press('Escape')
     await sleep(1000)
     await quit();
     ({ app, page } = await open())
+    // Remembered, and there before the first thing is drawn
+    if (Math.abs(await level() - 0.5) > 0.01) fail(`left at 110%, the app came back at level ${await level()}`)
+    await openMenu(); await says('110%', page)
+    // A page that starts anew: every width it had from its first picture on
+    await page.addInitScript(() => { window.widths = []; const look = () => { if (document.getElementById('root')?.childElementCount) window.widths.push(window.innerWidth); if (window.widths.length < 60) window.requestAnimationFrame(look) }; window.requestAnimationFrame(look) })
+    await page.reload(); await words(page, 'Garden plan')
+    await until('sixty frames', () => page.evaluate(() => window.widths.length >= 60))
+    const widths = [...new Set(await page.evaluate(() => window.widths))]
+    if (widths.length !== 1) fail(`the page jumped as it opened: ${widths.join(', ')} px wide`)
     await openMenu()
-    const later = (await row(page).innerText()).match(/\d+%/)[0]
-    const real = `${Math.round(1.2 ** await level() * 100)}%`
-    if (later !== real) fail(`after a restart the row says ${later} and the window is at ${real}`)
-    console.log(`      left at 110%: a second window opened at ${inSecond}, the app came back at ${later}`)
     await view('Actual Size'); await says('100%'); await page.keyboard.press('Escape')
+  },
+  /** Settings > Appearance > Pinch to magnify. The pinch is Chromium's own made gesture: `sendInputEvent` makes none. */
+  async magnify() {
+    const { page } = live
+    const cdp = await page.context().newCDPSession(page)
+    const view = () => page.evaluate(() => { const { scale, offsetLeft, offsetTop } = window.visualViewport; return { scale, offsetLeft, offsetTop, main: Math.round(document.querySelector('main').getBoundingClientRect().height) } })
+    const pinch = async (scaleFactor) => { await cdp.send('Input.synthesizePinchGesture', { x: 700, y: 400, scaleFactor, relativeSpeed: 800, gestureSourceType: 'mouse' }); await sleep(300); return view() }
+    const near = (scale, want) => Math.abs(scale - want) < 0.05
+    const turn = async (on) => {
+      await go(page, '/settings?tab=appearance')
+      const knob = page.getByRole('switch', { name: 'Pinch to magnify' })
+      await knob.waitFor()
+      if ((await knob.getAttribute('aria-checked') === 'true') !== on) await knob.click()
+    }
+    const note = async (name = 'Garden plan') => { await go(page, fileRoute(`${name}.md`)); await words(page, name) }
+
+    await note()
+    const flat = await view()
+    if ((await pinch(1.6)).scale !== 1) fail('it magnifies before anyone turned it on')
+    await turn(true)
+    await picture('magnify-switch')
+    await note()
+    const big = await pinch(1.6)
+    if (!near(big.scale, 1.6)) fail(`a pinch by 1.6 left the window at ${big.scale}`)
+    if (big.main !== flat.main) fail(`the page was laid out anew: ${flat.main} px high, then ${big.main}`)
+    await picture('magnify-note')
+    // It slides to every edge
+    for (const [xDistance, yDistance, side, far] of [[-3000, 0, 'offsetLeft', true], [3000, 0, 'offsetLeft', false], [0, -6000, 'offsetTop', true], [0, 6000, 'offsetTop', false]]) {
+      await cdp.send('Input.synthesizeScrollGesture', { x: 700, y: 400, xDistance, yDistance, speed: 6000, gestureSourceType: 'mouse' })
+      await sleep(300)
+      const at = (await view())[side]
+      if (far ? at < 100 : at > 1) fail(`sliding ${JSON.stringify({ xDistance, yDistance })} left ${side} at ${at}`)
+    }
+    await turn(true)
+    if ((await view()).scale !== 1) fail('another page opened magnified')
+    if (!near((await pinch(1.6)).scale, 1.6)) fail('it does not magnify after a change of page')
+    await page.getByRole('switch', { name: 'Pinch to magnify' }).press('Space')
+    await until('normal size once it is off', async () => (await view()).scale === 1, 2000)
+    if ((await pinch(1.6)).scale !== 1) fail('it magnifies after it was turned off')
   },
   /** The error log and crash reports (docs/reference/blocks/problems.md), in the copy's own log folder. */
   async problems() {
