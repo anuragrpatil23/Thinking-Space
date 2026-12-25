@@ -28,13 +28,15 @@ interface DocumentTextStateBlock {
   draft: string
   /** Set here, called at every key. */
   onTypedRef?: MutableRefObject<() => void>
+  /** What the file holds, when it was last put on the page: only says that it may have changed. */
   content: string | null
-  baseMtime: number | null
-  baseHash: string | null
+  /** What is known of the file now, also before the page is drawn with it. */
+  known: () => { content: string | null; baseMtime: number | null; baseHash: string | null }
 }
 
 export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
   start: () => void
+  /** `known` has them from here on. */
   saved: (text: string, result: DocumentTextSavedBlock) => void
   failed: (error: unknown) => void
 }) {
@@ -61,8 +63,9 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
     if (!now.editing) return
     const text = now.typedRef.current
     // Not read yet, or not to be read: there is no editor, so nothing was typed. What was before is not forgotten.
-    if (now.content === null) return
-    if (text === now.content) { forgetDraft(); return }
+    const { content } = now.known()
+    if (content === null) return
+    if (text === content) { forgetDraft(); return }
     journalled.current = true
     journal.record({ content: text, targetPath: place.current, createdTarget: false })
   }, [forgetDraft, journal, place])
@@ -76,8 +79,9 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
   useEffect(() => { keepDraft() }, [content, draft, editing, keepDraft, path, typedRef])
 
   const isUnsaved = () => {
-    const now = latest.current
-    return now.editing && now.content !== null && now.baseMtime !== null && now.typedRef.current !== now.content
+    const { editing, known, typedRef } = latest.current
+    const { content, baseMtime } = known()
+    return editing && content !== null && baseMtime !== null && typedRef.current !== content
   }
 
   /** One write of the text as it is now; joins a write that is already running. */
@@ -87,18 +91,18 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
     const write = async (): Promise<boolean> => {
       const now = latest.current
       const text = now.typedRef.current
+      const { content, baseMtime, baseHash } = now.known()
       handlers.current.start()
       try {
         const result = await saveMarkdownDocument({
           path: place.current,
           content: text,
-          baseMtime: now.baseMtime!,
-          baseHash: now.baseHash,
-          baseContent: now.content,
+          baseMtime: baseMtime!,
+          baseHash,
+          baseContent: content,
         })
         // Given another document meanwhile: this answer is not about that one.
         if (latest.current.path !== now.path) return true
-        latest.current = { ...latest.current, content: text, baseMtime: result.mtime, baseHash: result.hash }
         handlers.current.saved(text, result)
         // Only once their words are in the file: a restore that was undone leaves its draft.
         restored.current = restored.current.filter(({ id, text: wanted }) => {

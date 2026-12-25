@@ -13,8 +13,9 @@ afterEach(() => { cleanup(); resetVaultFSInstance() })
 it('a save that comes back late is not put over the next note', async () => {
   const vault = createMemoryVaultFsBlock({ 'a.md': 'a', 'b.md': 'b' })
   setVaultFSInstance(vault.fs)
-  const saved = vi.fn()
-  const note = (path: string, draft: string, content: string) => ({ path, editing: true, draft, typedRef: { current: draft }, content, baseMtime: 1000, baseHash: null })
+  const inFile: Record<string, string> = { 'a.md': 'a', 'b.md': 'b' }
+  const saved = vi.fn((text: string) => { inFile['b.md'] = text })
+  const note = (path: string, draft: string, content: string) => ({ path, editing: true, draft, typedRef: { current: draft }, content, known: () => ({ content: inFile[path], baseMtime: 1000, baseHash: null }) })
   const { result, rerender } = renderHook(state => useDocumentTextSaveBlock(state, { start: () => {}, saved, failed: () => {} }), { initialProps: note('a.md', 'a typed', 'a') })
   const write = vault.fs.write
   let release = () => {}
