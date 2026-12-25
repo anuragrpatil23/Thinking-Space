@@ -70,8 +70,8 @@ function Legend<T>({ chart, onToggle, onLit }: { chart: TableChartDrawnBlock<T>;
             onPointerLeave={() => onLit(null)}
             className={cn('bg-transparent px-2 font-normal shadow-none', isNarrow ? 'max-w-[180px] justify-self-start' : 'max-w-[calc(25%-4px)]', !isOn && 'text-muted-foreground line-through')}
           >
-            <i aria-hidden className={cn('h-2.5 w-2.5 rounded-[3px] dark:hidden', !isOn && 'opacity-40')} style={{ background: colour.light }} />
-            <i aria-hidden className={cn('hidden h-2.5 w-2.5 rounded-[3px] dark:block', !isOn && 'opacity-40')} style={{ background: colour.dark }} />
+            <i aria-hidden className={cn('h-2.5 w-2.5 shrink-0 rounded-[3px] dark:hidden', !isOn && 'opacity-40')} style={{ background: colour.light }} />
+            <i aria-hidden className={cn('hidden h-2.5 w-2.5 shrink-0 rounded-[3px] dark:block', !isOn && 'opacity-40')} style={{ background: colour.dark }} />
             <span className="truncate">{one.label}</span>
           </Button>
         )

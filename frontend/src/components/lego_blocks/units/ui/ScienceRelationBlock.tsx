@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useId, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { useSlidingScalesBlock } from '@/components/lego_blocks/hooks/units/useSlidingScalesBlock'
 import { ScienceAxisXBlock, ScienceAxisYBlock, ScienceDotMarkBlock, scienceNumberBlock, SciencePillBlock, ScienceRiseBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
 import { ScienceTipBlock } from '@/components/lego_blocks/units/ui/ScienceFrameBlock'
@@ -43,8 +43,12 @@ function Fit({ fit, x, y, color }: { fit: ChartFitBlock; x: ChartScaleBlock; y: 
   const places = Array.from({ length: 41 }, (_, at) => (x.isLog ? fit.from * (fit.to / fit.from) ** (at / 40) : fit.from + ((fit.to - fit.from) * at) / 40))
   const on = places.map(place => fit.at(place))
   const xs = places.map(x)
+  // Far from the dots the band is wider than the plot: it ends at its edge, not over the hills
+  const clip = useId()
+  const [top, bottom] = [Math.min(...y.range) - 12, Math.max(...y.range) + 12]
   return (
-    <g pointerEvents="none">
+    <g pointerEvents="none" clipPath={`url(#${clip})`}>
+      <clipPath id={clip}><rect x={Math.min(...x.range) - 12} y={top} width={Math.abs(x.range[1] - x.range[0]) + 24} height={bottom - top} /></clipPath>
       <path d={chartBandBlock(xs, on.map(one => y(one.high)), on.map(one => y(one.low)))} style={{ fill: color, opacity: 0.12 }} />
       <path className="science-line" d={chartLineBlock(xs, on.map(one => y(one.value)))} style={{ stroke: color, strokeWidth: 2 }} />
     </g>

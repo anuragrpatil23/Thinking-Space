@@ -27,12 +27,14 @@ const MARGIN_LINES = 30
 /** The range moves this many lines at a time, so most frames of a scroll change nothing. */
 const STEP_LINES = 10
 
-export function useWindowedRowsBlock({ body, clip, count, enabled, estimate }: {
+export function useWindowedRowsBlock({ body, clip, count, enabled, isHeld = false, estimate }: {
   body: RefObject<HTMLTableSectionElement | null>
   clip?: RefObject<HTMLElement | null>
   /** How many lines the table has. */
   count: number
   enabled: boolean
+  /** The rows are out of sight, behind a chart: the few that were drawn stay, and nothing is looked at. */
+  isHeld?: boolean
   /** A first guess at one line's height, before any is measured. */
   estimate: number
 }): WindowedRowsBlock {
@@ -40,7 +42,7 @@ export function useWindowedRowsBlock({ body, clip, count, enabled, estimate }: {
   const [range, setRange] = useState({ start: 0, end: Math.min(count, 2 * MARGIN_LINES) })
 
   useLayoutEffect(() => {
-    if (!enabled) return
+    if (!enabled || isHeld) return
     let frame = 0
     const update = () => {
       frame = 0
@@ -76,7 +78,7 @@ export function useWindowedRowsBlock({ body, clip, count, enabled, estimate }: {
       window.removeEventListener('scroll', schedule, { capture: true })
       window.removeEventListener('resize', schedule)
     }
-  }, [body, clip, count, enabled])
+  }, [body, clip, count, enabled, isHeld])
 
   const heightNow = useCallback(() => lineHeight.current, [])
   if (!enabled) return { start: 0, end: count, above: 0, below: 0, lineHeight: heightNow }

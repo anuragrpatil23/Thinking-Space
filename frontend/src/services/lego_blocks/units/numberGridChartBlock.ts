@@ -49,7 +49,7 @@ export function numberGridComparedBlock(places: readonly NumberGridChartPlaceBlo
 
 /** Why a kind makes no sense of these rows; null when it does. */
 export function whyNotNumberGridChartBlock(kind: NumberGridChartKindBlock, section: NumberGridChartSectionBlock, places: readonly NumberGridChartPlaceBlock[]): string | null {
-  if (kind === 'compare') return numberGridComparedBlock(places) ? null : 'Needs two whole columns'
+  if (kind === 'compare') return numberGridComparedBlock(places) ? null : places.filter(place => !place.part).length > 1 ? 'The column it is compared with is not shown' : 'Needs two whole columns'
   if (kind !== 'stack') return places.filter(place => !place.part).length > 1 ? null : 'Needs two whole columns'
   if (!section.isParts) return 'These rows are not the parts of one whole'
   return section.rows.some(row => row.values.some(value => value !== null && value < 0)) ? 'Some amounts are below zero' : null
@@ -62,7 +62,8 @@ export function numberGridChangeBlock(then: number | null, now: number | null, s
   if (then === now) return 'the same'
   const change = then > 0 ? now / then - 1 : null
   if (change === null || change > 9.995) return `from ${say(then)}`
-  const words = `${change < 0 ? '−' : '+'}${Math.abs(Math.round(change * 100))}%`
+  const percent = Math.round(change * 100)
+  const words = `${percent === 0 ? '' : percent < 0 ? '−' : '+'}${Math.abs(percent)}%`
   return isShort ? words : `${words} from ${say(then)}`
 }
 

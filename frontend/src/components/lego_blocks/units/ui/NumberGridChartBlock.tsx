@@ -78,7 +78,8 @@ function Picture(own: PictureProps) {
   if (kind === 'many') {
     const whole = places.reduce((found, place, at) => (place.part ? found : at), 0)
     const x = { name: chart.across ?? 'Column', isWhole: true, range: [0, whole] as const, format: (at: number) => places[at]?.name ?? '' }
-    return <ScienceChartBlock kind="many" bare title={title} x={x} y={measure} charts={linesOf(own, true).filter(({ line }) => line.points.length > 0).map(({ row, line }) => { const ended = numberGridEndedBlock(row, places); return { name: ended ? `${row.name}, to ${ended}` : row.name, lines: [line] } })} />
+    return <ScienceChartBlock kind="many" bare title={title} x={x} y={measure} charts={linesOf(own, true).filter(({ line }) => line.points.length > 0).map(({ row, line }) => { const ended = numberGridEndedBlock(row, places); // On a phone the words under the chart say it: here they would take the place of the name
+      return { name: ended && !isNarrow ? `${row.name}, to ${ended}` : row.name, lines: [line] } })} />
   }
   if (kind === 'stack') {
     const pile = pileOf(section.rows)
@@ -92,7 +93,8 @@ function Picture(own: PictureProps) {
       series={[{ key: 'now', name: places[two.now].name }]}
       rows={section.rows.flatMap((row, at) => {
         const [now, then] = [row.values[two.now], row.values[two.then]]
-        return now === null && then === null ? [] : [{ key: row.key, name: row.name, color: chartPieceBlock(at % HUES), values: [now], ...(then === null ? {} : { mark: { value: then, words: `${places[two.then].name}: ${say(then)}` } }), note: numberGridChangeBlock(then, now, say, isNarrow) }]
+        return now === null && then === null ? [] : [{ key: row.key, name: row.name, color: chartPieceBlock(at % HUES), values: [now], ...(then === null ? {} : { mark: { value: then, words: `${places[two.then].name}: ${say(then)}` } }), // New is what no column before it has; one that was only left out there is not
+          note: then === null && row.values.slice(0, two.then).some(value => value !== null) ? `none in ${places[two.then].name}` : numberGridChangeBlock(then, now, say, isNarrow) }]
       })}
     />
   )

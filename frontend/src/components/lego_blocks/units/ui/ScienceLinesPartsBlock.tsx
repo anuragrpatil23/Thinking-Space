@@ -1,4 +1,5 @@
 import { memo, useMemo, type ReactNode } from 'react'
+import { chartNamesShortBlock } from '@/services/lego_blocks/units/chartNamesBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { ScienceDotMarkBlock, scienceNumberBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
 import type { SciencePointerNowBlock } from '@/components/lego_blocks/hooks/units/useSciencePointerBlock'
@@ -110,9 +111,12 @@ export const scienceNameColumnsBlock = (width: number, lines: readonly ScienceLi
 export function ScienceLineNamesBlock({ plot, width, under, isNarrow, stretch, focus, onFocus }: { plot: ScienceLinesPlotBlock; width: number; /** Where the names stand when there is no room beside the lines. */ under: number; isNarrow: boolean; stretch: readonly number[] | null; focus: number | null; onFocus: (line: number | null) => void }) {
   const { lines, drawn, hues, places, x, right, isDifference, say } = plot
   const names = useNames(plot)
-  const nameWidth = Math.max(...lines.map(each => each.name.length)) * 7.4
   const columns = scienceNameColumnsBlock(width, lines)
   const wide = isNarrow ? width / columns - 4 : width - right - 14
+  // A name leaves room for its amount: past the edge neither would be seen
+  const [asked, room] = [Math.max(...lines.map(each => each.name.length)) * 7.4, wide - 88]
+  const nameWidth = Math.min(asked, room)
+  const words = asked > room ? chartNamesShortBlock(lines.map(each => each.name), room, 13) : lines.map(each => each.name)
   return names.map(({ at, end, height, named }, one) => {
     const { color } = hues[at]
     const nx = isNarrow ? (one % columns) * (width / columns) + 4 : right + 12
@@ -143,7 +147,7 @@ export function ScienceLineNamesBlock({ plot, width, under, isNarrow, stretch, f
         >
           <rect className="science-wash" x={nx - 4} y={ny - 13} width={wide} height={26} rx={7} />
           <circle cx={nx + 5} cy={ny} r={4.5} style={{ fill: color }} />
-          <text className="science-key" x={nx + 16} y={ny + 4.5}>{lines[at].name}</text>
+          <text className="science-key" x={nx + 16} y={ny + 4.5}>{words[at] !== lines[at].name && <title>{lines[at].name}</title>}{words[at]}</text>
           {value && <text className="science-value" x={nx + 24 + nameWidth} y={ny + 4.5}>{value}{hasRoom && more && <tspan dx={6} style={{ fill: 'var(--science-quiet)', fontSize: 11, fontWeight: 400 }}>{more}</tspan>}</text>}
         </g>
       </g>

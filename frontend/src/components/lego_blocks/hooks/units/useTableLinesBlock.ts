@@ -68,7 +68,8 @@ export function useTableLinesBlock<T>({ asked, columns, view, grouping, isAway, 
     body: refs.body,
     clip: asked.maxHeight ? refs.box : undefined,
     count,
-    enabled: !asked.inText && count > WINDOWED_FROM_LINES && !asked.scrollsInParent && !isAway,
+    enabled: !asked.inText && count > WINDOWED_FROM_LINES && !asked.scrollsInParent,
+    isHeld: isAway,
     estimate: columns.isCards ? 66 : compact ? 28 : asked.dense ? 33 : 40,
   })
   return {
