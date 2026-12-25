@@ -13,7 +13,10 @@ Legacy alias: `./ltm` forwards to `./thinkspc`.
 An older installer wrote a second copy to `/usr/local/bin/thinkspc` (with its own bundle and a 105 MB Node inside the app). It was retired on 2026-12-11 and the app no longer touches that file. One left on a machine stops working after the next app update; remove it with `sudo rm /usr/local/bin/thinkspc`.
 
 Wrapper defaults are token-efficient (`text` + `brief` output). Use `--full` for detailed text or `--json` for machine parsing.
-`thinkspc` without the wrapper prints JSON where no terminal reads it, except for what is read and not parsed: a tab's own commands print their report alone, `skill get` and `skill file` print the words, and `ai_activity.undertakings.list` prints So Far's sections with each line's key and title (`--json` before the command gives everything; for Thinking Space that is 380,000 characters against 3,400). Another command whose answer is read goes in `scripts/agent/plainAnswer.ts`.
+`thinkspc` without the wrapper prints JSON where no terminal reads it, except for what is read and not parsed, which comes as words alone: a tab's own commands, `list`, `skill get`, `skill file`, `settings list`, and `ai_activity.undertakings.list` (So Far's sections with each line's key and title: 3,400 characters for Thinking Space, against 380,000). Another command whose answer is read goes in `scripts/agent/plainAnswer.ts`.
+**JSON nobody asked for by name leaves out what says nothing** (`scripts/agent/leanAnswer.ts`): empty fields, the ids of the call, a note's text a second time (`raw`), what the caller has just written. `--json` before the command gives everything. `organizer.nodes.search` and `tools.*.list` say how many there are (`found`) beside the first `--limit`.
+A path may be given as the disk has it (`/Users/…/vault/notes/a.md`); one outside the vault is refused. So is a vault, a parent or a section that is not there.
+**The notes index** of `organizer.*`, `task.*`, `run.log`, `handoff.create` and `comment.add` is kept in `~/.thinking-space/cli-cache.json` with each note's time and size, so a command reads only what changed (`scripts/agent/notesIndexSnapshot.ts`). The other commands read their files and need none.
 Global output flags (`--json`, `--text`, `--brief`, `--full`) must appear before the command.
 Shortcuts are supported: `search`, `claim`, `comment`, `done`, `wip`, `ready`, `blocked`, `context`.
 CLI parsing supports both `--flag value` and `--flag=value`.
@@ -100,8 +103,8 @@ A tab can bring a group of commands of its own, from a `command.ts` in its folde
 ## Settings: every one except a secret
 
 ```bash
-thinkspc settings list                              # each: value, what it may be, where it is kept, when a change shows
-thinkspc settings list projects                     # only names that start with this
+thinkspc settings list                              # every name with its value
+thinkspc settings list projects                     # those that start with this: also what each may be, where it is kept, when a change shows
 thinkspc settings get appearance.theme
 thinkspc settings set appearance.theme kraft        # on or off, a number, words, or JSON for a list
 thinkspc settings set home.sites --value-file sites.json
@@ -110,7 +113,7 @@ thinkspc settings set writing.textSize 18 --profile Work
 
 - **Kept in a file** (the vault or this Mac): written at once, and an open app is told to read it again. The command then looks at the file once more, and writes again if the app had just saved over it.
 - **Kept by the page** (theme, text size, which AI does what): an open app takes it before the command ends. A closed one takes it when it next opens, before it draws; until then `get` shows it as waiting.
-- `list` says which changes need a restart. A value that is not allowed changes nothing, and any refusal ends with exit code 1.
+- `list <first word>` says which changes need a restart. A value that is not allowed changes nothing, and any refusal ends with exit code 1.
 - A list is replaced whole: `get` it, change it, `set` it. `projects.new`, `projects.remove`, `profiles.new` and `tabs.<id>.choices` change only what they name.
 - Keys, sign-ins, a tab's own code and deleting a profile are the person's alone ([who-may-change-a-setting.md](../contracts/security/who-may-change-a-setting.md)). Ask them; never look for a way around it.
 - An iPhone or iPad follows what is kept in the vault. What such a device keeps itself is changed on it.

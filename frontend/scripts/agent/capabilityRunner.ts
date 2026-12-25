@@ -3,6 +3,7 @@
 
 import 'fake-indexeddb/auto'
 
+import { statSync } from 'node:fs'
 import * as path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
@@ -16,6 +17,7 @@ import { fullSync, incrementalSync } from '../../src/services/orchestrators/vaul
 import { asRecord, resolveOutputFormat, writeJson, writeOutput, writeText } from './answerText'
 import { buildCLIInvokePayload, materializeFileBackedInputs, resolveCommandShortcut, type InvokePayload } from './commandLineArgs'
 import { renderCapabilityHelp, renderRunnerHelp } from './commandHelp'
+import { leanAnswer } from './leanAnswer'
 import { NodeVaultFS } from './nodeVaultFs'
 import { saveCliCache, tryLoadCliCache } from './notesIndexSnapshot'
 import { buildOrganizerContextFromArgs, looksLikeHttpUrl, renderOrganizerContextHelp, renderOrganizerContextOutput } from './organizerContext'
@@ -29,7 +31,7 @@ function writeCLIWarnings(warnings: string[]): void {
 }
 
 async function main(): Promise<void> {
-  const { format: outputFormat, verbosity: outputVerbosity, args } = resolveOutputFormat(process.argv.slice(2))
+  const { format: outputFormat, verbosity: outputVerbosity, isWhole, args } = resolveOutputFormat(process.argv.slice(2))
   const command = args[0]
 
   if (!command || command === 'help' || command === '--help' || command === '-h') {
@@ -63,7 +65,6 @@ async function main(): Promise<void> {
   }
 
   const shortcutResolution = resolveCommandShortcut(command, args.slice(1))
-  writeCLIWarnings(shortcutResolution.warnings)
   const resolvedCommand = shortcutResolution.command
   const resolvedArgs = shortcutResolution.args
 
@@ -112,7 +113,7 @@ async function main(): Promise<void> {
 
     writeCLIWarnings(warnings)
     const answer = await runCapabilityRunnerCommand('invoke', payload)
-    if (!printLines(answer, outputFormat)) writeOutput(answer, outputFormat, 'invoke', outputVerbosity)
+    if (!printLines(answer, outputFormat)) writeOutput(outputFormat === 'json' && !isWhole ? leanAnswer(answer) : answer, outputFormat, 'invoke', outputVerbosity)
     // What was refused must not look done to the command after it. `invoke` alone ends with 0 all the same: whoever
     // sends it a payload reads the answer, and the app takes any other end for a runner that broke.
     if (asRecord(answer)?.ok !== true) process.exitCode = 1
@@ -152,10 +153,11 @@ export async function runCapabilityRunnerCommand(
     registerDrawingToolsBlock(createDrawingToolsBlock(path.resolve(payload.vaultRoot)))
     return invokeCapabilityOrch(payload.request, { fs })
   }
-  // So Far is kept in files of its own and none of its commands asks the notes index, which took minutes
-  // to load after many files had moved (2026-12-23)
-  if (payload.request.capability.startsWith('ai_activity.')) return invokeCapabilityOrch(payload.request, { fs })
-  // Every other capability asks the notes index, reads included. It is kept on disk between two runs, with each
+  // A folder that is not there was an empty vault: "no notes", and a new one made on writing
+  if (!statSync(payload.vaultRoot, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`There is no vault at ${payload.vaultRoot}. Which one is meant is said by THINKSPC_VAULT_ROOT, else by the app.`)
+  // Only the hierarchy asks the notes index. A note, a thought, a todo and So Far are files of their own
+  if (!(payload.request.capability in INDEX_CAPABILITIES)) return invokeCapabilityOrch(payload.request, { fs })
+  // The index is kept on disk between two runs, with each
   // note's time and size, so only the notes that changed since are read; without one the whole vault is, once.
   // Never only the project asked for: a parent in another one was not found, and nothing could be kept.
   const changed = await loadNotesIndex(payload.vaultRoot, fs)
@@ -171,13 +173,17 @@ export async function runCapabilityRunnerCommand(
 /** Brings the notes index in step with the vault; says whether what is kept of it has to be kept anew. */
 async function loadNotesIndex(vaultRoot: string, fs: NodeVaultFS): Promise<boolean> {
   const loaded = await tryLoadCliCache(vaultRoot)
-  const { parsedNodes, skippedFiles, deletedNodes } = loaded ? await incrementalSync(0, fs) : await fullSync(fs)
+  const { parsedNodes, skippedFiles, deletedNodes, errors } = loaded ? await incrementalSync(0, fs) : await fullSync(fs)
+  const unread = errors.filter(({ keyConflict }) => !keyConflict)
+  if (unread.length > 0) writeCLIWarnings([`${unread.length} notes could not be read and are missing here, first ${unread[0].path}: ${unread[0].error}`])
   return !loaded || parsedNodes + skippedFiles + deletedNodes > 0
 }
 
-/** Whether it writes to the nodes the index holds, so that what is kept of the index has to be kept anew. */
-const changesNodes = (capability: string): boolean =>
-  Object.entries({ ...ORGANIZER_CAPABILITIES, ...TASK_CAPABILITIES }).some(([name, { readOnly }]) => name === capability && !readOnly)
+const INDEX_CAPABILITIES: Record<string, { readOnly: boolean; destructive?: true }> = { ...ORGANIZER_CAPABILITIES, ...TASK_CAPABILITIES }
+
+/** Whether it writes to the nodes the index holds, so that what is kept of the index has to be kept anew. Not for a
+ *  delete: the note stays, and the next command has it again, as the app does. */
+const changesNodes = (capability: string): boolean => !INDEX_CAPABILITIES[capability].readOnly && !INDEX_CAPABILITIES[capability].destructive
 
 async function parseInvokePayload(): Promise<InvokePayload> {
   const stdin = await readStdin()

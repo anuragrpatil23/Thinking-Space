@@ -25,7 +25,7 @@ function normalizeOutputVerbosity(value: string | undefined): CliOutputVerbosity
 export function resolveOutputFormat(
   args: string[],
   options?: { envFormat?: string; isTTY?: boolean },
-): { format: CliOutputFormat; verbosity: CliOutputVerbosity; args: string[] } {
+): { format: CliOutputFormat; verbosity: CliOutputVerbosity; isWhole: boolean; args: string[] } {
   let explicit: CliOutputFormat | null = null
   let explicitVerbosity: CliOutputVerbosity | null = null
   const passthrough = [...args]
@@ -59,7 +59,9 @@ export function resolveOutputFormat(
   const isTTY = options?.isTTY ?? Boolean(process.stdout.isTTY)
   const format = explicit ?? envFormat ?? (isTTY || answersInWords(passthrough) ? 'text' : 'json')
   const verbosity = explicitVerbosity ?? envVerbosity ?? 'full'
-  return { format, verbosity, args: passthrough }
+  // Everything is given to who asked for it by name; what a session gets without asking is in leanAnswer.ts
+  const isWhole = explicit === 'json' || envFormat === 'json' || explicitVerbosity === 'full'
+  return { format, verbosity, isWhole, args: passthrough }
 }
 
 export function asRecord(value: unknown): Record<string, unknown> | null {
@@ -143,7 +145,7 @@ function renderListOutput(payload: unknown): string {
     if (!entry) continue
     const name = asString(entry.name) || '<unknown>'
     const mode = entry.readOnly === true ? 'read' : 'write'
-    const description = asString(entry.description) || ''
+    const description = (asString(entry.description) || '').replace(/(?<=[a-z)]{2}\.) [A-Z][\s\S]*$/, '')
     lines.push(`- ${name} [${mode}]${description ? `: ${description}` : ''}`)
   }
   lines.push('')
@@ -296,8 +298,8 @@ function renderInvokeOutputBrief(payload: unknown): string {
 
   const dataPath = asString(data.path)
   if (dataPath) lines.push(`Path: ${dataPath}`)
-  if (Array.isArray(data.likely_impacted)) lines.push(`Likely impacted: ${data.likely_impacted.length}`)
-  if (Array.isArray(data.missing_canonical_pages)) lines.push(`Missing canonical pages: ${data.missing_canonical_pages.length}`)
+  // Whatever has no words of its own here: said, and not left at "Success"
+  else lines.push(JSON.stringify(data))
 
   return lines.join('\n')
 }

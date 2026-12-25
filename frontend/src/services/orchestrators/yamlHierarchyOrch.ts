@@ -117,9 +117,11 @@ export async function createYamlNode(params: {
 
   if (params.parentKey) {
     const parentRecord = await getNodeByKey(params.parentKey)
+    // Written all the same it stood under nothing, and nobody was told
+    if (!parentRecord) throw new Error(`Parent not found: ${params.parentKey}`)
     note.frontmatter = mergeWikiLinksIntoFrontmatterBlock(note.frontmatter, {
       generatedLinks: resolveGeneratedWikiLinksForFrontmatterBlock(note.frontmatter, {
-        parentFilePath: parentRecord?.filePath,
+        parentFilePath: parentRecord.filePath,
       }),
     }).frontmatter as YAMLFrontmatter
   }

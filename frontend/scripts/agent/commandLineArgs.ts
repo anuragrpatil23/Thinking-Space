@@ -9,7 +9,8 @@ import { listCapabilitiesOrch } from '../../src/services/orchestrators/capabilit
 import type { CapabilityInvokeRequest } from '../../src/services/orchestrators/capabilityRouterOrch'
 import { assertKnownFlag, isOwnFlag } from './checkedFlags'
 import { capabilityFlags } from './commandHelp'
-import { wordCommandArgs } from './wordCommands'
+import { pathsFromVault } from './vaultPathArgs'
+import { isWordCommand, wordCommandArgs } from './wordCommands'
 
 export interface InvokePayload {
   vaultRoot: string
@@ -424,6 +425,8 @@ export function buildCLIInvokePayload(
   if (capability === 'comment.add' && typeof inputArgs.addedBy !== 'string') {
     inputArgs.addedBy = actorId
   }
+
+  if (!isWordCommand(capability) && !/^(drawing|skill)\./.test(capability)) pathsFromVault(vaultRoot, inputArgs)
 
   // Handle wrapped capabilities (e.g., organizer.node.update wraps non-uuid fields in `updates`)
   const wrapKey = WRAPPED_CAPABILITIES[capability]

@@ -4,6 +4,7 @@ import { assertNonEmptyString, type CapabilityAreaBlock } from '@/services/lego_
 import type { DensityBucket } from '@/services/lego_blocks/units/aiActivityDensityBlock'
 import type { UndertakingRecord } from '@/services/lego_blocks/units/aiActivityUndertakingBlock'
 import { listSectionsBlock, type SectionEntry } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
+import { listSessionProjectsBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
 import type { ProjectChainRollup } from './aiActivityChainsOrch'
 import {
   getUndertakingDensityOrch,
@@ -103,6 +104,8 @@ export interface AiActivityCapabilityOutputs {
     undertakings: UndertakingView[]
     /** The project's sections, in So Far's order. */
     sections: SectionEntry[]
+    /** When it has neither: the projects that have sessions, for one that was spelt another way. */
+    projects?: string[]
   }
   'ai_activity.undertaking.get': {
     undertaking: UndertakingView | null
@@ -186,7 +189,13 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
     ],
     run: async input => {
       assertNonEmptyString(input.projectId, 'projectId')
-      return { undertakings: await listUndertakingsOrch(input.projectId, input.section), sections: await listSectionsBlock(input.projectId) }
+      const sections = await listSectionsBlock(input.projectId)
+      if (input.section && !sections.some(({ key }) => key === input.section)) {
+        throw new Error(`${input.projectId} has no section ${input.section}. It has: ${sections.map(({ key }) => key).join(', ') || 'none'}.`)
+      }
+      const undertakings = await listUndertakingsOrch(input.projectId, input.section)
+      if (undertakings.length + sections.length > 0) return { undertakings, sections }
+      return { undertakings, sections, projects: await listSessionProjectsBlock() }
     },
   },
   'ai_activity.undertaking.get': {

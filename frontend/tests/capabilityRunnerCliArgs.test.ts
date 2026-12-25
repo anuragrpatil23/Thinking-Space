@@ -227,20 +227,20 @@ describe('capabilityRunner CLI argument parsing', () => {
   })
 
   it('uses json output by default in non-TTY mode', () => {
-    const resolved = resolveOutputFormat(['list'], { isTTY: false })
+    const resolved = resolveOutputFormat(['skill.list'], { isTTY: false })
     expect(resolved.format).toBe('json')
     expect(resolved.verbosity).toBe('full')
-    expect(resolved.args).toEqual(['list'])
+    expect(resolved.args).toEqual(['skill.list'])
   })
 
   it('answers in words where the answer is read, whoever reads it, unless JSON is asked for', () => {
-    for (const command of ['ai_activity.undertakings.list --projectId Garden', 'skill get --name drawings', 'skill.file --name drawings']) {
+    for (const command of ['ai_activity.undertakings.list --projectId Garden', 'skill get --name drawings', 'skill.file --name drawings', 'settings list', 'list']) {
       const typed = command.split(' ')
       expect(resolveOutputFormat(typed, { isTTY: false }).format, command).toBe('text')
       expect(resolveOutputFormat(['--json', ...typed], { isTTY: false }).format, command).toBe('json')
       expect(resolveOutputFormat(typed, { isTTY: false, envFormat: 'json' }).format, command).toBe('json')
     }
-    for (const command of ['skill validate', 'organizer.nodes.search --query sessions']) expect(resolveOutputFormat(command.split(' '), { isTTY: false }).format, command).toBe('json')
+    for (const command of ['skill validate', 'settings get appearance.theme', 'organizer.nodes.list_all', 'organizer.nodes.search --query sessions']) expect(resolveOutputFormat(command.split(' '), { isTTY: false }).format, command).toBe('json')
   })
 
   it('prints So Far as its sections in their order, each line by key and title, and a report as it is', () => {

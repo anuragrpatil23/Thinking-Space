@@ -31,6 +31,7 @@ export interface OrganizerCapabilityInputs {
   'organizer.nodes.search': {
     query: string
     limit?: number
+    projectRoot?: string
   }
   'organizer.node.get': {
     uuid: string
@@ -93,6 +94,8 @@ export interface OrganizerCapabilityOutputs {
   }
   'organizer.nodes.search': {
     nodes: NodeRecord[]
+    /** How many there are, of which `nodes` are the first. */
+    found: number
   }
   'organizer.node.get': {
     node: NodeRecord | null
@@ -123,6 +126,8 @@ export interface OrganizerCapabilityOutputs {
   }
   'organizer.node.delete': {
     deleted: true
+    /** What became of the file, which is not deleted. */
+    note?: string
     preview?: {
       nodeUuid: string
       filePath?: string
@@ -181,7 +186,8 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     label: 'Searching organizer…',
     flags: [
       { flag: 'query', required: true },
-      { flag: 'limit', required: false, note: 'default 10' },
+      { flag: 'limit', required: false, note: 'default 20; `found` in the answer is how many there are' },
+      { flag: 'projectRoot', required: false, note: 'only nodes of this project' },
     ],
     examples: [
       'thinkspc organizer.nodes.search --query "status active" --limit 10',
@@ -189,8 +195,11 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     ],
     run: async input => {
       assertNonEmptyString(input.query, 'query')
-      const nodes = await searchYamlNodes(input.query, input.limit)
-      return { nodes }
+      const { limit = 20 } = input
+      if (!Number.isInteger(limit) || limit < 1) throw new Error('limit must be a whole number, 1 or more')
+      const all = await searchYamlNodes(input.query, Infinity)
+      const own = input.projectRoot ? all.filter(node => sameFolder(node.projectRoot, input.projectRoot)) : all
+      return { nodes: own.slice(0, limit), found: own.length }
     },
   },
   'organizer.node.get': {
@@ -395,7 +404,7 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     },
   },
   'organizer.node.delete': {
-    description: 'Delete a node from cache/source of truth workflow.',
+    description: 'Take a node out of the index until the vault is next read. Its note stays where it is: nothing here deletes a file.',
     readOnly: false,
     destructive: true,
     label: 'Deleting node…',
@@ -417,6 +426,7 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
       })
       return {
         deleted: true,
+        note: existing ? `Only out of the index: ${existing.filePath} stays, and the node is back when the vault is read next.` : 'There was no such node.',
         preview: existing
           ? {
             nodeUuid: existing.uuid,
@@ -457,6 +467,8 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     },
   },
 }
+
+const sameFolder = (a = '', b = ''): boolean => a.replace(/^\/+|\/+$/g, '') === b.replace(/^\/+|\/+$/g, '')
 
 /** A word the app does not know was written into the note, and read back as another one. */
 function assertOneOf(field: string, value: string | undefined, known: readonly string[]): void {

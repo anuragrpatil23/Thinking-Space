@@ -91,3 +91,58 @@ describe('several agents at one note at the same moment', () => {
     expect(await vault.read('new/plan.md')).toContain(`By ${made[0]}`)
   })
 })
+
+describe('what an answer says', () => {
+  const project = (name: string) => `project_root: ${name}\n`
+
+  it('search keeps to the project asked for, and says how many there are', async () => {
+    const vault = await thinkspc.vault({
+      'a.md': nodeText('a', 'Oats', project('farm')), 'b.md': nodeText('b', 'Oats too', project('farm')), 'c.md': nodeText('c', 'Oats elsewhere', project('town')),
+    })
+    const { json } = await vault.ask(['search', '--query', 'oats', '--projectRoot', 'farm/', '--limit', '1'])
+    expect(json.data).toMatchObject({ found: 2, nodes: [{ projectRoot: 'farm' }] })
+    expect((await vault.ask(['search', '--query', 'oats', '--limit', '-1'])).json.error.message).toContain('1 or more')
+    expect((await vault.ask(['tools.files.list_markdown', '--limit', '2'])).json.data).toEqual({ files: ['a.md', 'b.md'], found: 3 })
+  })
+
+  it('a vault that is not there is not an empty one, nor is a parent or a project', async () => {
+    const vault = await thinkspc.vault({ 'ai-activity/sessions/Garden/x.md': 'x' })
+    const gone = path.join(vault.folder, 'gone')
+    for (const command of [['search', '--query', 'oats'], ['write_note', '--path', 'a.md', '--body', 'Words']]) {
+      expect(await vault.ask(command, { vaultRoot: gone })).toMatchObject({ code: 1, stderr: expect.stringContaining(`There is no vault at ${gone}`) })
+    }
+    await expect(fs.stat(gone)).rejects.toThrow()
+    expect((await vault.ask(['organizer.node.create', '--type', 'task', '--title', 'Sow', '--parentKey', 'nobody'])).json.error.message).toBe('Parent not found: nobody')
+    expect((await vault.ask(['ai_activity.undertakings.list', '--projectId', 'garden-old'])).stdout).toMatch(/^No lines\. These projects have sessions: Garden\./)
+    expect((await vault.ask(['ai_activity.undertakings.list', '--projectId', 'Garden', '--section', 'beds'])).stdout).toContain('Garden has no section beds')
+  })
+
+  it('takes a path as the disk has it', async () => {
+    const vault = await thinkspc.vault({ 'notes/café "one".md': 'Words' })
+    expect((await vault.ask(['read_note', '--path', path.join(vault.folder, 'notes/café "one".md')])).json.data).toMatchObject({ exists: true, body: 'Words' })
+    await vault.ask(['write_note', '--path', path.join(vault.folder, 'new.md'), '--body', 'New'])
+    expect(await vault.read('new.md')).toContain('New')
+    const outside = await vault.ask(['write_note', '--path', path.join(vault.folder, '..', 'other.md'), '--body', 'New'])
+    expect(outside).toMatchObject({ code: 1, stderr: expect.stringContaining('is not in the vault') })
+  })
+
+  it('a tool without its options does its work', async () => {
+    const vault = await thinkspc.vault({ 'plain.md': '# Plain\nWords\n', 'talks/one.md': 'By a person' })
+    expect((await vault.ask(['tools.excalidraw.preview', '--inputPath', 'plain.md'])).json.data.preview.formatted).toContain('Words')
+    expect((await vault.ask(['tools.transcript.preview', '--inputText', '(5s): Hello there'])).json.data.result.preview).toContain('Hello there')
+    const empty = await vault.ask(['tools.transcript.clean_save', '--input_text', 'Hello there', '--output_folder', 'talks', '--output_name', 'one'])
+    expect(empty).toMatchObject({ code: 1, stdout: expect.stringContaining('No line of this transcript begins with a time') })
+    expect(await vault.read('talks/one.md')).toBe('By a person')
+  })
+
+  it('leaves out what says nothing, and gives all of it with --json', async () => {
+    const vault = await thinkspc.vault({ 'a.md': nodeText('a', 'Oats') })
+    const lean = (await vault.ask(['organizer.node.get', '--uuid', 'a'])).json
+    expect(Object.keys(lean)).toEqual(['ok', 'capability', 'data'])
+    expect(lean.data.node).toMatchObject({ uuid: 'a', key: 'a-key', title: 'Oats', status: 'active', filePath: 'a.md', bodyExcerpt: 'Words.' })
+    expect(Object.values(lean.data.node).filter(value => value === '' || (Array.isArray(value) && value.length === 0))).toEqual([])
+    expect((await vault.ask(['--json', 'organizer.node.get', '--uuid', 'a'])).json).toMatchObject({ requestId: expect.any(String), data: { node: { searchText: expect.any(String), tags: [] } } })
+    expect((await vault.ask(['--text', '--brief', 'read_note', '--path', 'a.md'])).stdout).toContain('Words.')
+    expect((await vault.ask(['--text', '--brief', 'organizer.node.get', '--uuid', 'b'])).stdout).toBe('There is no such node.\n')
+  })
+})
