@@ -16,20 +16,22 @@ const covers = (own: ScienceSpotBlock, other: ScienceSpotBlock) => own.x0 < othe
  * must stay in sight; the point itself always is. `was` is the place the box has
  * now: it stays there until another is clearly better, so that it does not hop.
  */
-export function scienceTipPlaceBlock({ at, size, within, way = [], never = [], was }: {
+export function scienceTipPlaceBlock({ at, size, within, roof, way = [], never = [], was }: {
   at: { x: number; y: number }
   size: { width: number; height: number }
   within: ScienceSpotBlock
+  /** Where the plot begins: over it the box stands clear of all that is drawn. */
+  roof?: number
   way?: readonly ScienceSpotBlock[]
   never?: readonly ScienceSpotBlock[]
   was?: string | null
 }): ScienceTipPlaceBlock {
   const { width, height } = size
   const xs = { right: at.x + GAP, left: at.x - GAP - width, middle: at.x - width / 2 }
-  const ys = { above: at.y - 12 - height, below: at.y + GAP, level: at.y - height / 2, top: within.y0, bottom: within.y1 - height }
+  const ys = { above: at.y - 12 - height, below: at.y + GAP, level: at.y - height / 2, top: within.y0, over: (roof ?? within.y0 + height) - height, bottom: within.y1 - height }
   const places: Array<[keyof typeof xs, keyof typeof ys]> = [
-    ['right', 'above'], ['left', 'above'], ['right', 'below'], ['left', 'below'], ['right', 'level'], ['left', 'level'],
-    ['right', 'top'], ['left', 'top'], ['right', 'bottom'], ['left', 'bottom'], ['middle', 'above'], ['middle', 'below'], ['middle', 'top'], ['middle', 'bottom'],
+    ['right', 'above'], ['left', 'above'], ['right', 'below'], ['left', 'below'], ['right', 'level'], ['left', 'level'], ['right', 'over'], ['left', 'over'],
+    ['right', 'top'], ['left', 'top'], ['right', 'bottom'], ['left', 'bottom'], ['middle', 'above'], ['middle', 'below'], ['middle', 'over'], ['middle', 'top'], ['middle', 'bottom'],
   ]
   const inSight = [...never, { x0: at.x - 8, x1: at.x + 8, y0: at.y - 8, y1: at.y + 8 }]
   const found = places.map(([side, level], order) => {

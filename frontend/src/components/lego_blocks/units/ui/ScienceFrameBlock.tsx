@@ -148,22 +148,31 @@ export interface ScienceTipRowBlock { key: string; color?: string; name: string;
  * What the pointer is over, beside it and never on it, where it covers least of
  * `way`: the lines, dots and names there. What is in `never` stays in sight. It
  * keeps the widest size it has had, so that it does not tremble as the figures
- * change, and its side until that is clearly the worse one.
+ * change, and its side until that is clearly the worse one. It may stand over the
+ * chart's own title and choices, which nobody reads with the pointer in the plot;
+ * on a phone it stands there across the whole width, and never over the plot.
  */
-export function ScienceTipBlock({ x, y, edge, floor = Infinity, way, never, title, side, rows }: { x: number; y: number; /** How far right it may reach. */ edge: number; /** How far down. */ floor?: number; way?: readonly ScienceSpotBlock[]; never?: readonly ScienceSpotBlock[]; title: ReactNode; side?: string; rows: readonly ScienceTipRowBlock[] }) {
+export function ScienceTipBlock({ x, y, edge, floor = Infinity, roof, spans = false, way, never, title, side, rows }: { x: number; y: number; /** How far right it may reach. */ edge: number; /** How far down. */ floor?: number; /** Where the plot begins. */ roof?: number; /** On a narrow picture: over the plot, as wide as the picture. */ spans?: boolean; way?: readonly ScienceSpotBlock[]; never?: readonly ScienceSpotBlock[]; title: ReactNode; side?: string; rows: readonly ScienceTipRowBlock[] }) {
   const own = useRef<HTMLDivElement>(null)
   const was = useRef<string | null>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
+  /** How far the chart's title and choices reach over the picture; the card has a little air over them. */
+  const [head, setHead] = useState(0)
+  useLayoutEffect(() => {
+    const [figure, picture] = [own.current?.closest('figure'), own.current?.offsetParent]
+    if (figure && picture) setHead(Math.max(0, picture.getBoundingClientRect().top - figure.getBoundingClientRect().top))
+  }, [])
   useLayoutEffect(() => {
     const element = own.current
     if (element) setSize(was => (element.offsetWidth > was.width || element.offsetHeight !== was.height ? { width: Math.max(was.width, element.offsetWidth), height: element.offsetHeight } : was))
   }, [title, side, rows])
-  const { key, x: left, y: top } = scienceTipPlaceBlock({ at: { x, y }, size, within: { x0: 0, x1: edge, y0: 0, y1: floor }, way, never, was: was.current })
+  const { key, x: left, y: top } = scienceTipPlaceBlock({ at: { x, y }, size, within: { x0: 0, x1: edge, y0: head > 0 ? -head - 16 : 0, y1: floor }, roof, way, never, was: was.current })
   // Before it has been measured it has no place yet.
   useLayoutEffect(() => { if (size.width > 0) was.current = key }, [key, size.width])
+  const isOverHead = spans && roof !== undefined && head >= 40
   return (
-    <div ref={own} aria-hidden style={{ transform: `translate(${left}px, ${top}px)`, minWidth: Math.max(150, size.width) }} className="pointer-events-none absolute left-0 top-0 z-10 w-max rounded-panel bg-popover px-3 py-2 text-label tabular-nums text-popover-foreground shadow-lg">
-      <div className="flex justify-between gap-4 text-muted-foreground"><span>{title}</span>{side && <span>{side}</span>}</div>
+    <div ref={own} aria-hidden style={isOverHead ? { transform: `translateY(${roof - size.height}px)`, width: '100%' } : { transform: `translate(${left}px, ${top}px)`, minWidth: Math.max(150, size.width) }} className="pointer-events-none absolute left-0 top-0 z-10 w-max rounded-panel bg-popover px-3 py-2 text-label tabular-nums text-popover-foreground shadow-lg">
+      <div className="flex justify-between gap-4 text-muted-foreground"><span className="min-w-0 flex-1">{title}</span>{side && <span>{side}</span>}</div>
       {rows.length > 0 && (
         <div className="-mx-1.5 mt-1 grid grid-cols-[minmax(0,1fr)_auto_auto]">
           {rows.map(row => (

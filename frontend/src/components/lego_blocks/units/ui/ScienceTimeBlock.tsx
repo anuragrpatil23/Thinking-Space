@@ -347,7 +347,7 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
         </svg>
         {on && !held && (told || !tip) && (tip || isMany) && (
           <ScienceTipBlock
-            x={x(on.at)} y={near === null ? on.y : read[near].y} edge={right} floor={bottom} way={words.covered}
+            x={x(on.at)} y={near === null ? on.y : read[near].y} edge={right} floor={bottom} roof={top - (props.today || props.pieces?.some(piece => piece.title) ? 32 : 16)} spans={width < SCIENCE_TIME_NARROW_BLOCK} way={words.covered}
             never={near === null ? undefined : [{ x0: 0, x1: left - 13, y0: read[near].y - 10, y1: read[near].y + 10 }, ...read.map(one => ({ x0: x(on.at) - 6, x1: x(on.at) + 6, y0: one.y - 6, y1: one.y + 6 }))]}
             title={told ? box(told) : sayAt(on.at)} rows={told ? [] : read.map((one, at) => ({ key: one.key, name: one.name, color: one.color, value: one.words, on: at === near }))}
           />

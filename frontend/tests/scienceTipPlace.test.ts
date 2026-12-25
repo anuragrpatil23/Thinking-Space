@@ -29,4 +29,9 @@ describe('where the box with the figures stands', () => {
     expect(scienceTipPlaceBlock({ at, size, within, way: few, was: 'right above' }).key).toBe('right above')
     expect(scienceTipPlaceBlock({ at, size, within, way: few.map(one => ({ ...one, weight: 9 })), was: 'right above' }).key).not.toBe('right above')
   })
+  it('stands over the plot, on the chart\'s own title, where every place in it would cover something', () => {
+    const full = Array.from({ length: 60 }, (_, at) => ({ x0: at * 10, x1: at * 10 + 10, y0: 20, y1: 300 }))
+    const place = scienceTipPlaceBlock({ at: { x: 300, y: 200 }, size, within: { ...within, y0: -120 }, roof: 10, way: full })
+    expect(place.y + size.height).toBe(10)
+  })
 })
