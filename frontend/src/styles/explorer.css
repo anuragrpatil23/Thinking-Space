@@ -197,9 +197,7 @@
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
     overflow: hidden;
-    background:
-      radial-gradient(circle at top left, rgb(255 255 255 / 0.08), transparent 48%),
-      var(--page-fill);
+    background: var(--page-fill);
   }
 
   /* No margin beside the explorer: the stage's own background already marks
