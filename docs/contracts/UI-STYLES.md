@@ -45,7 +45,7 @@ wins. Never import someone else's whole theme.
 
 ## Tabs, a segmented control or chips
 
-- Where you are: `ViewTabsBlock`; in one card `TabbedCardBlock`; a whole page `tabs` on `PageHeaderBlock`. One setting: `WorkspaceSegmentedBlock`. What is left in a list: `ChipBlock`. Never two looks of a tab in one header.
+- Where you are: `ViewTabsBlock`; in a card `TabbedCardBlock`; on a page `PageHeaderBlock`. One setting: `WorkspaceSegmentedBlock`. What is left in a list: `ChipBlock`. Never two tab looks in one header.
 
 ## Cards: one, with its states
 
