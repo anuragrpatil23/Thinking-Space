@@ -151,6 +151,9 @@ export interface ParsedSession {
    *  field existed, which is how the cache knows to re-parse them. Type-only
    *  import; erased at runtime, so no cycle. */
   limitReadings?: import('./aiLimitShareBlock').CodexLimitReadingBlock[]
+  /** Codex only: its tokens were counted through every restart of Codex's own total (codexTranscriptLineBlock). Absent
+   *  on rows parsed before that, which is how the cache knows to read them again. */
+  isCountedThrough?: true
   /** Claude only: this sitting's list-price spend over time, thinned, from
    *  zero at its start. Lets a sitting with no status line — the desktop app
    *  never runs one — take its share of the plan meters. Present-but-empty
