@@ -5,7 +5,8 @@
  * again from those of the place in front (useNativePushNavigationBlock).
  */
 export interface NativeStepBlock {
-  onBack: () => void
+  /** `false`, or a promise of it: the address stays as it is (a layer over the page closed, or work could not be saved). */
+  onBack: () => void | false | Promise<void | false>
   /** Where Back leads. */
   route: string
   /** How many steps it stands for: a note three folders in is four. */

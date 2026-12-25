@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
-import { addNativeStepBlock, nativeStepsChangedBlock, topNativeStepBlock } from '@/services/lego_blocks/units/nativeStepsBlock'
+import { addNativeStepBlock, nativeStepsChangedBlock, topNativeStepBlock, type NativeStepBlock } from '@/services/lego_blocks/units/nativeStepsBlock'
+import { closeTopOverlayBlock } from '@/services/lego_blocks/units/overlayStackBlock'
 
 /**
  * Generic "go to previous screen" for the iPhone push-nav system.
@@ -30,13 +31,19 @@ import { addNativeStepBlock, nativeStepsChangedBlock, topNativeStepBlock } from 
  * The phone's own list of steps is made from them (nativeStepsBlock.ts).
  */
 
-/** Invoke the top of the back-handler stack, if any. Returns true on success. */
-export function invokeNativeBackHandlerBlock(): boolean {
+/** A save that takes longer holds the page's slide no longer: it goes on, on the page it is of. */
+const SAVE_WAIT_MS = 1_500
+
+/** One step back: what lies over the page closes, else the top handler runs. True when the address stays as it is. */
+export async function invokeNativeBackHandlerBlock(): Promise<boolean> {
+  if (closeTopOverlayBlock()) return true
   const top = topNativeStepBlock()
   if (!top) return false
   try {
-    top.onBack()
-    return true
+    const answer = top.onBack()
+    if (!(answer instanceof Promise)) return answer === false
+    const late = new Promise<false>((resolve) => { window.setTimeout(() => resolve(false), SAVE_WAIT_MS) })
+    return await Promise.race([answer, late]) === false
   } catch (err) {
     console.error('[useNativeBackHandlerBlock] handler threw', err)
     return false
@@ -46,7 +53,7 @@ export function invokeNativeBackHandlerBlock(): boolean {
 interface UseNativeBackHandlerOptions {
   /** Register the handler while this is true; unregister when false. */
   active: boolean
-  onBack: () => void
+  onBack: NativeStepBlock['onBack']
   /** The address Back leads to. */
   route: string
   /** How many of the phone's steps it stands for, when not one. */

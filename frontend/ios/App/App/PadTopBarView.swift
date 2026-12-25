@@ -123,11 +123,7 @@ struct PadTopBarView: View {
             padPillDivider
 
             if !state.isPadNarrow {
-                padPillIconButton(
-                    systemName: "plus",
-                    action: actions.onCreateTap,
-                    accessibilityLabel: "New tab"
-                )
+                padCreateButton
             }
 
             padPillIconButton(
@@ -158,19 +154,36 @@ struct PadTopBarView: View {
             .padding(.horizontal, 3)
     }
 
+    /// A new note, as on the iPhone (Anurag, 2026-12-25). Held, it offers a new tab, which is also the last of the tab cards.
+    private var padCreateButton: some View {
+        Menu {
+            Button(action: actions.onNewTabTap) { Label("New tab", systemImage: "plus.square.on.square") }
+        } label: {
+            padPillIcon("plus")
+        } primaryAction: {
+            actions.onCreateTap()
+        }
+        .buttonStyle(.plain)
+        .fingerRoomBack(height: NativeChromeMetrics.padTabPillSegmentHeight)
+        .chromeName("Create note", systemImage: "plus")
+        .accessibilityAction(named: "New tab", actions.onNewTabTap)
+    }
+
+    private func padPillIcon(_ systemName: String) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(Color.primary)
+            .frame(width: 38, height: NativeChromeMetrics.padTabPillSegmentHeight)
+            .padPointer()
+            .fingerRoom(height: NativeChromeMetrics.padTabPillSegmentHeight)
+    }
+
     private func padPillIconButton(
         systemName: String,
         action: @escaping () -> Void,
         accessibilityLabel: String
     ) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(.primary)
-                .frame(width: 38, height: NativeChromeMetrics.padTabPillSegmentHeight)
-                .padPointer()
-                .fingerRoom(height: NativeChromeMetrics.padTabPillSegmentHeight)
-        }
+        Button(action: action) { padPillIcon(systemName) }
         .buttonStyle(.plain)
         .fingerRoomBack(height: NativeChromeMetrics.padTabPillSegmentHeight)
         .chromeName(accessibilityLabel, systemImage: systemName)
@@ -201,7 +214,7 @@ struct PadTopBarView: View {
             onCloseTab: actions.onCloseTab,
             onCreateTap: {
                 tabSwitcherPresented = false
-                actions.onCreateTap()
+                actions.onNewTabTap()
             }
         )
         .frame(width: width, height: height)

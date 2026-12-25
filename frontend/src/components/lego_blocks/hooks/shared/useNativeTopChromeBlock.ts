@@ -22,6 +22,7 @@ interface UseNativeTopChromeOptions extends TopChromeStateBlock {
   onRefreshTap: () => void
   onSidebarToggleTap: () => void
   onCreateTap: () => void
+  onNewTabTap: () => void
   onExpandBottomTap: () => void
   onSelectTab: (tabId: string) => void
   onCloseTab: (tabId: string) => void
@@ -34,6 +35,7 @@ interface NativeTopChromeCallbackRegistry {
   onRefreshTap: () => void
   onSidebarToggleTap: () => void
   onCreateTap: () => void
+  onNewTabTap: () => void
   onExpandBottomTap: () => void
   onSelectTab: (tabId: string) => void
   onCloseTab: (tabId: string) => void
@@ -59,6 +61,7 @@ export function useNativeTopChromeBlock({
   onRefreshTap,
   onSidebarToggleTap,
   onCreateTap,
+  onNewTabTap,
   onExpandBottomTap,
   onSelectTab,
   onCloseTab,
@@ -91,6 +94,7 @@ export function useNativeTopChromeBlock({
     onRefreshTap,
     onSidebarToggleTap,
     onCreateTap,
+    onNewTabTap,
     onExpandBottomTap,
     onSelectTab,
     onCloseTab,
@@ -104,6 +108,7 @@ export function useNativeTopChromeBlock({
       onRefreshTap,
       onSidebarToggleTap,
       onCreateTap,
+      onNewTabTap,
       onExpandBottomTap,
       onSelectTab,
       onCloseTab,
@@ -175,6 +180,7 @@ export function useNativeTopChromeBlock({
           addTopChromeListenerBlock('topChromeRefreshTap', () => callbackRegistryRef.current.onRefreshTap()),
           addTopChromeListenerBlock('topChromeSidebarToggleTap', () => callbackRegistryRef.current.onSidebarToggleTap()),
           addTopChromeListenerBlock('topChromeCreateTap', () => callbackRegistryRef.current.onCreateTap()),
+          addTopChromeListenerBlock('topChromeNewTabTap', () => callbackRegistryRef.current.onNewTabTap()),
           addTopChromeListenerBlock('topChromeExpandBottomTap', () => callbackRegistryRef.current.onExpandBottomTap()),
           addTopChromeListenerBlock('topChromeSelectTab', (payload) => {
             const tabId = resolveTabId(payload)

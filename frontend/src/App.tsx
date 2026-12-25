@@ -208,10 +208,7 @@ function App() {
 
   const { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction } = useGitActionsBlock({ needsVaultSetup, gitSyncToolsSupported })
 
-  // iPhone dock: the + means "create note". iPad pill: the + sits beside the tabs (Safari
-  // semantics), a plain new tab, which lands on Home.
-  const openNewNote = useNewNoteTabBlock(openPlaceInTab)
-  const openNativeCreateSurface = iPhoneMode ? openNewNote : handleCreateWorkspaceTab
+  const openNewNote = useNewNoteTabBlock({ openPlaceInTab, selectTab: handleSelectWorkspaceTab, tabs: workspaceTabItems, activeTabId: activeWorkspaceTabId, currentRoute, onPhone: iPhoneMode })
 
   useTabSwitchTimingBlock(location.pathname, tabSwitchPerfRef)
 
@@ -258,7 +255,7 @@ function App() {
     totalCount: ambientSyncTotal,
   } = useAmbientSyncActivityBlock(useNativeTopChrome)
 
-  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel: shellTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, drawerOpen, handleCloseWorkspaceTab, handleGlobalRefresh, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openNativeCreateSurface, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showSettingsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
+  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel: shellTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, drawerOpen, handleCloseWorkspaceTab, handleGlobalRefresh, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openNewNote, handleCreateWorkspaceTab, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showSettingsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
 
   useVaultBackgroundWorkBlock(!needsVaultSetup && windowContext.isBackgroundAuthority)
 

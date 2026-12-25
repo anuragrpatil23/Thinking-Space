@@ -47,7 +47,8 @@ export function useNativeChromeBridgeBlock({
   navigate,
   needsVaultSetup,
   openCommandPalette,
-  openNativeCreateSurface,
+  openNewNote,
+  handleCreateWorkspaceTab,
   refreshRunning,
   resolveWorkspaceNavigationRoute,
   setDrawerOpen,
@@ -81,7 +82,8 @@ export function useNativeChromeBridgeBlock({
   navigate: NavigateFunction
   needsVaultSetup: boolean
   openCommandPalette: () => void
-  openNativeCreateSurface: () => void
+  openNewNote: () => void
+  handleCreateWorkspaceTab: () => void
   refreshRunning: boolean
   resolveWorkspaceNavigationRoute: (route: string) => string
   setDrawerOpen: Dispatch<SetStateAction<boolean>>
@@ -274,7 +276,8 @@ export function useNativeChromeBridgeBlock({
     onSearchTap: openCommandPalette,
     onRefreshTap: handleGlobalRefresh,
     onSidebarToggleTap: handleNativeSidebarToggle,
-    onCreateTap: openNativeCreateSurface,
+    onCreateTap: openNewNote,
+    onNewTabTap: handleCreateWorkspaceTab,
     onExpandBottomTap: () => setNativeBottomBarCollapsed(false),
     onSelectTab: handleSelectWorkspaceTab,
     onCloseTab: handleCloseWorkspaceTab,

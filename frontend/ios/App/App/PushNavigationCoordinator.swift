@@ -64,6 +64,9 @@ final class PushNavigationCoordinator {
     /// Active interactive-pop snapshot, if any. Non-nil during an
     /// edge-swipe-back gesture between .began and the gesture's settle.
     private var interactiveSnapshot: UIView?
+    /// Under it while the finger decides: the page itself is there still, and would be seen twice.
+    private var interactiveGround: UIView?
+    private let ground: () -> UIColor
 
     /// Fires after every stack mutation (push/pop completion, replaceStack,
     /// setRoot). RootShellViewController hooks this to mirror canPop into
@@ -78,10 +81,12 @@ final class PushNavigationCoordinator {
     init(mainShellView: UIView,
          containerView: UIView,
          topSiblingView: UIView?,
+         ground: @escaping () -> UIColor,
          bridge: PushNavigationBridge) {
         self.mainShellView = mainShellView
         self.containerView = containerView
         self.topSiblingView = topSiblingView
+        self.ground = ground
         self.bridge = bridge
     }
 
@@ -287,6 +292,11 @@ final class PushNavigationCoordinator {
         snapshot.translatesAutoresizingMaskIntoConstraints = true
         snapshot.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 
+        let under = UIView(frame: mainShell.frame)
+        under.backgroundColor = ground()
+        under.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        container.addSubview(under)
+        interactiveGround = under
         container.addSubview(snapshot)
         if let topSibling = topSiblingView {
             container.bringSubviewToFront(topSibling)
@@ -321,6 +331,8 @@ final class PushNavigationCoordinator {
         }
 
         interactiveSnapshot = nil
+        let under = interactiveGround
+        interactiveGround = nil
         isAnimating = true
         let targetPath = stack[stack.count - 2]
         let width = mainShell.bounds.width
@@ -358,6 +370,7 @@ final class PushNavigationCoordinator {
         mainShell.addSubview(dim)
 
         bridge.requestRender(path: targetPath, direction: .back) { [weak self, weak mainShell, weak dim] in
+            under?.removeFromSuperview()
             guard let self else { return }
             guard let mainShell, let dim else {
                 self.isAnimating = false
@@ -390,6 +403,8 @@ final class PushNavigationCoordinator {
     func cancelInteractivePop() {
         guard let snapshot = interactiveSnapshot else { return }
         interactiveSnapshot = nil
+        let under = interactiveGround
+        interactiveGround = nil
 
         UIView.animate(
             withDuration: duration * 0.7,
@@ -401,6 +416,7 @@ final class PushNavigationCoordinator {
                 snapshot.transform = .identity
             },
             completion: { _ in
+                under?.removeFromSuperview()
                 snapshot.removeFromSuperview()
             }
         )

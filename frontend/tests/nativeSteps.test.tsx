@@ -13,6 +13,8 @@ vi.mock('@/services/lego_blocks/units/topChromeNativeBridgeBlock', async load =>
 }))
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { invokeNativeBackHandlerBlock, useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
+import { useNewNoteTabBlock } from '@/components/lego_blocks/hooks/shared/useNewNoteTabBlock'
+import { openOverlayBlock } from '@/services/lego_blocks/units/overlayStackBlock'
 import { useNativePushNavigationBlock } from '@/components/lego_blocks/hooks/shared/useNativePushNavigationBlock'
 
 const closed = vi.fn()
@@ -53,10 +55,11 @@ it('a page left open is still a step when one comes back to it, and none in anot
 
 it('Back closes the page on screen, not the one opened last in a place behind it', async () => {
   await act(async () => { render(<App />) })
-  act(() => { invokeNativeBackHandlerBlock() })
+  await act(async () => { await invokeNativeBackHandlerBlock() })
   expect(closed.mock.calls).toEqual([['/tab/a']])
   await to('/')
-  expect(invokeNativeBackHandlerBlock()).toBe(false)
+  expect(await invokeNativeBackHandlerBlock()).toBe(false)
+  expect(closed).toHaveBeenCalledTimes(1)
 })
 
 it('the phone counts a slide by itself; gone elsewhere meanwhile, the list is made again', async () => {
@@ -84,6 +87,42 @@ it('an article stays above its page after both were behind', async () => {
   rerender(place(true, true)) // opened over the page
   rerender(place(false, true))
   rerender(place(true, true))
-  act(() => { invokeNativeBackHandlerBlock() })
+  await act(async () => { await invokeNativeBackHandlerBlock() })
   expect(closed.mock.calls).toEqual([['/tab/f article']])
+})
+
+it('+ on the phone: Back leads from the new note to the tab it was asked for in, and its steps are there again', async () => {
+  const select = vi.fn((id: string) => { if (id === 'one') go('/tab/a') })
+  let plus = () => {}
+  function Tabs() {
+    const [at, setAt] = useState<string>('/tab/a')
+    go = path => setAt(path ?? '/')
+    useNativePushNavigationBlock({ pathname: at, onRequestRender: path => setAt(path) })
+    plus = useNewNoteTabBlock({ openPlaceInTab: setAt, selectTab: select, tabs: [{ id: 'one' }, { id: 'two' }], activeTabId: at === '/new-thought' ? 'two' : 'one', currentRoute: at, onPhone: true })
+    return <RouteActivityProviderBlock active={at === '/tab/a'}><Place route="/tab/a" /></RouteActivityProviderBlock>
+  }
+  await act(async () => { render(<Tabs />) })
+  await act(async () => { plus() })
+  expect(shell.stack).toEqual(['/new-thought', '/new-thought'])
+  await act(async () => { plus() }) // one more, on the page itself: Back leads where it did
+  await says('topChromeNavRequestRender', { path: '/new-thought', direction: 'back' })
+  expect(select.mock.calls).toEqual([['one']])
+  await says('topChromeNavDidFinish', { path: '/new-thought' })
+  expect(shell.stack).toEqual(['/tab/a', '/tab/a'])
+  expect(closed).not.toHaveBeenCalled()
+  // Come to by its card in the tabs, there is nothing to go back to
+  await to('/new-thought')
+  expect(shell.stack).toEqual(['/new-thought'])
+})
+
+it('Back closes the sheet over a page, and not the page; the address stays', async () => {
+  await act(async () => { render(<App />) })
+  const closeSheet = vi.fn()
+  const gone = openOverlayBlock({ scope: () => null, layer: 100, modal: true, onEscape: closeSheet })
+  await says('topChromeNavRequestRender', { path: '/tab/a', direction: 'back' })
+  gone()
+  await says('topChromeNavDidFinish', { path: '/tab/a' })
+  expect(closeSheet).toHaveBeenCalledTimes(1)
+  expect(closed).not.toHaveBeenCalled()
+  expect(shell.stack).toEqual(['/tab/a', '/tab/a'])
 })

@@ -34,7 +34,7 @@ struct PhoneBottomBarView: View {
                 searchButton
                     .padding(6)
                     .background {
-                        floatingChromeCapsule()
+                        floatingChromeCapsule(solid: true)
                     }
                     .transition(chromeButtonTransition)
             }
@@ -82,7 +82,7 @@ struct PhoneBottomBarView: View {
         )
         .padding(6)
         .background {
-            floatingChromeCapsule()
+            floatingChromeCapsule(solid: true)
         }
         .animation(.easeInOut(duration: 0.22), value: state.canGoBack)
     }
@@ -106,7 +106,7 @@ struct PhoneBottomBarView: View {
         .chromeName(state.sidebarToggleLabel, systemImage: "sidebar.left")
         .padding(6)
         .background {
-            floatingChromeCapsule()
+            floatingChromeCapsule(solid: true)
         }
         .animation(.easeInOut(duration: 0.22), value: state.sidebarToggleActive)
     }
@@ -207,7 +207,7 @@ struct PhoneBottomBarView: View {
         .padding(.vertical, 6)
         .frame(maxWidth: collapsed ? nil : .infinity)
         .background {
-            floatingChromeCapsule()
+            floatingChromeCapsule(solid: true)
         }
         .sheet(isPresented: $tabSwitcherPresented) {
             tabSwitcherSheet
