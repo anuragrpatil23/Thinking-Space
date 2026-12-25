@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
 import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
+import { useStateNowBlock } from '@/components/lego_blocks/hooks/shared/useStateNowBlock'
 import { useVersionedReadAgainBlock } from '@/components/lego_blocks/hooks/shared/useVersionedReadAgainBlock'
-import { useVersionedSaveBlock } from '@/components/lego_blocks/hooks/shared/useVersionedSaveBlock'
+import { useVersionedSaveBlock, type FileVersionBlock } from '@/components/lego_blocks/hooks/shared/useVersionedSaveBlock'
 import type { TableDocumentBlock as TableDocumentModelBlock } from '@/services/lego_blocks/units/tableDocumentSchemaBlock'
 import { cloneDocumentBlock, sameTableBlock, unsavedTableTextBlock, withOpenSheetBlock } from '@/services/lego_blocks/units/tableDocumentEditBlock'
 import { lastWordsAreInBlock } from '@/services/lego_blocks/units/openFilesBlock'
@@ -15,18 +16,16 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
   initialMode: 'view' | 'edit'
   onSaved?: (result: { output_path: string; revision_path: string | null }) => void
 }) {
-  const [isEditing, setIsEditing] = useState(initialMode === 'edit')
+  const [isEditing, setIsEditing, isEditingNow] = useStateNowBlock(initialMode === 'edit')
   /** As it is in the file. */
-  const [document, setDocument] = useState<TableDocumentModelBlock | null>(null)
+  const [document, setDocument, documentNow] = useStateNowBlock<TableDocumentModelBlock | null>(null)
   /** As it is on the page. */
-  const [draft, setDraft] = useState<TableDocumentModelBlock | null>(null)
-  const draftRef = useRef(draft)
-  draftRef.current = draft
-  const [base, setBase] = useState<{ mtime: number; hash: string | null } | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [draft, setDraft, draftRef] = useStateNowBlock<TableDocumentModelBlock | null>(null)
+  const [, setBase, baseRef] = useStateNowBlock<FileVersionBlock | null>(null)
+  const [loading, setLoading, loadingNow] = useStateNowBlock(true)
   const [error, setError] = useState<string | null>(null)
-  const { save, writtenRef, saving, saveError, saved, conflict, clash, forgetOutcome, typedOn } = useVersionedSaveBlock({
-    path, draftRef, base, clashes: TableDocumentConflictError,
+  const { save, isBusy, writtenRef, saving, saveError, saved, conflict, clash, forgetOutcome, typedOn } = useVersionedSaveBlock({
+    path, draftRef, baseRef, clashes: TableDocumentConflictError,
     write: (at, written: TableDocumentModelBlock, { mtime, hash }) => saveTableDocument({ path: at, document: written, baseMtime: mtime, baseHash: hash }),
     onLanded: (result, written) => {
       setDocument(result.document)
@@ -58,38 +57,38 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
     } finally {
       setLoading(false)
     }
-  }, [forgetOutcome, path])
+  }, [forgetOutcome, path, setBase, setDocument, setDraft, setLoading])
 
   useEffect(() => {
     setIsEditing(initialMode === 'edit')
     void load()
-  }, [initialMode, load])
+  }, [initialMode, load, setIsEditing])
 
   const hasChanges = useMemo(() => !!draft && !!document && !sameTableBlock(draft, document), [draft, document])
 
   const change = useCallback((updater: (current: TableDocumentModelBlock) => TableDocumentModelBlock) => {
     if (!draftRef.current) return
-    // At once, for a page that is closed in the same moment
-    draftRef.current = updater(draftRef.current)
-    setDraft(draftRef.current)
+    setDraft(updater(draftRef.current))
     typedOn()
-  }, [typedOn])
+  }, [draftRef, setDraft, typedOn])
 
-  const unsaved = isEditing && hasChanges
-  /** The same, of this very moment. */
-  const isUnsaved = () => isEditing && !!document && !!draftRef.current && draftRef.current !== writtenRef.current && !sameTableBlock(draftRef.current, document)
+  /** Of this very moment: a page may be closed, or its file read again, before it is drawn. */
+  const isUnsaved = () => {
+    const [typed, inFile] = [draftRef.current, documentNow.current]
+    return isEditingNow.current && !!inFile && !!typed && typed !== writtenRef.current && !sameTableBlock(typed, inFile)
+  }
   useSaveOnLeaveBlock(isUnsaved, save, () => (draftRef.current ? unsavedTableTextBlock(path.split('/').pop() || path, draftRef.current) : ''), path)
 
   useVersionedReadAgainBlock(path, {
     read: readTableDocument,
-    base, unsaved, busy: loading || saving || conflict !== null,
+    now: () => ({ base: baseRef.current, unsaved: isUnsaved(), busy: loadingNow.current || isBusy() }),
     clash: read => clash(new TableDocumentConflictError('This table changed on disk while you were editing.', {
       currentMtime: read.mtime, currentHash: read.hash, currentDocument: read.document,
     })),
     take: (read) => {
       setError(null)
       setDocument(read.document)
-      setDraft(current => (current ? withOpenSheetBlock(read.document, current) : read.document))
+      setDraft(draftRef.current ? withOpenSheetBlock(read.document, draftRef.current) : read.document)
       setBase({ mtime: read.mtime, hash: read.hash })
     },
   })
