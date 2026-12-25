@@ -18,7 +18,6 @@ import {
   type RssFeedPreferencesBlock,
   type RssFeedResultBlock,
 } from '@/services/lego_blocks/units/rssFeedBlock'
-import { parseRssFeedBlock } from '@/services/lego_blocks/units/rssFeedParseBlock'
 import { fillRssItemFileBlock, patchRssItemFileBlock, serializeRssItemFileBlock } from '@/services/lego_blocks/units/rssItemFileBlock'
 import { getRssRetentionDaysBlock } from '@/services/lego_blocks/units/rssRetentionBlock'
 import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
@@ -400,6 +399,8 @@ export async function fetchAndParseRssFeedOrch(
       return buildStoredResultBlock(config, storedItems, `HTTP ${response.status}`)
     }
 
+    // With the first feed that is fetched: Settings and the Feed's own page open without the reader of feeds (140 KB).
+    const { parseRssFeedBlock } = await import('@/services/lego_blocks/units/rssFeedParseBlock')
     const parsed = parseRssFeedBlock(response.body, config.id)
     const feedTitle = parsed.title || config.title
 
