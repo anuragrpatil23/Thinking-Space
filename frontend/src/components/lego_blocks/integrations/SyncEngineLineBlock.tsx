@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react'
 import { SyncLineBlock } from '@/components/lego_blocks/units/ui/SyncSheetPartsBlock'
 import { SyncPanelBlock } from '@/components/lego_blocks/units/ui/SyncPanelBlock'
 import { type WorkspaceSegmentedOptionBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
-import { syncDatasetRowBlock, syncHeadlineBlock, syncRecentGroupsBlock, type SyncWordsBlock } from '@/components/lego_blocks/units/syncEngineViewBlock'
+import { syncDatasetRowBlock, syncHeadlineBlock, syncNowhereBlock, syncRecentGroupsBlock, type SyncWordsBlock } from '@/components/lego_blocks/units/syncEngineViewBlock'
 import type { SyncSnapshotBlock } from '@/services/orchestrators/syncEngineOrch'
 import type { SyncAskBlock, SyncScopeBlock } from '@/services/lego_blocks/units/syncPlanBlock'
 
@@ -45,7 +45,7 @@ export default function SyncEngineLineBlock({ engine, snap, words, action, extra
   const extra = extraTabs.find(t => t.value === tab)
   const scope: SyncScopeBlock = lists && tab !== 'everyone' ? 'yours' : 'everyone'
   const shown = snap.datasets.filter(d => !leaveOut.includes(d.id)
-    && (!lists ? d.everyone.total > 0 : scope === 'yours' ? d.yours.total > 0 : d.everyone.total > d.yours.total))
+    && (!lists ? d.everyone.total > 0 || d.nothing.ids.length > 0 : scope === 'yours' ? d.yours.total > 0 || d.nothing.ids.length > 0 : d.everyone.total > d.yours.total))
   const options: Array<WorkspaceSegmentedOptionBlock<string>> = [
     ...(lists ? [
       { value: 'yours', label: lists.yours, count: snap.things.yours },
@@ -86,6 +86,7 @@ export default function SyncEngineLineBlock({ engine, snap, words, action, extra
             onClick: () => { void engine.syncNow(scope) },
           }}
           rows={shown.map(v => syncDatasetRowBlock(v, snap, scope, words, (ids) => { void engine.sync({ scope, mode: 'force', datasets: [v.id], ...(ids ? { ids } : {}) }) }))}
+          nowhere={lists && scope === 'everyone' ? [] : syncNowhereBlock(snap, (datasets, ids) => { void engine.sync({ scope, mode: 'force', datasets, ids }) })}
           notices={[...snap.notices, ...snap.away]}
           recent={{ heading: snap.run ? 'Coming in' : 'Last came in', empty: 'Nothing yet. What is fetched shows here, with what was saved.', groups: syncRecentGroupsBlock(snap, scope === 'yours') }}
         >

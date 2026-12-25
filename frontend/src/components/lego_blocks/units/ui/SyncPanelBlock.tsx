@@ -42,6 +42,9 @@ export interface SyncRowBlock {
   run?: SyncButtonBlock
 }
 
+/** What several sources have nothing for, said once under all the rows; it opens to the sources' names. */
+export interface SyncNowhereBlock { key: string; text: string; sources: string[]; again: SyncButtonBlock }
+
 export interface SyncRecentGroupBlock {
   key: string
   label: string
@@ -126,7 +129,22 @@ function SyncRowViewBlock({ row }: { row: SyncRowBlock }) {
   )
 }
 
-export function SyncPanelBlock({ anchor, onClose, label = 'Sync', tone, headline, sub, progress, stop, tabs, action, rows = [], notices = [], recent, children }: {
+function SyncNowhereLineBlock({ line }: { line: SyncNowhereBlock }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="mt-1 text-caption text-muted-foreground">
+      <div className="flex items-baseline gap-2">
+        <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="min-w-0 break-words text-left hover:text-foreground focus:outline-none focus-visible:underline">
+          {line.text}<ChevronRight aria-hidden className={cn('ml-0.5 inline h-3 w-3 transition-transform', open && 'rotate-90')} />
+        </button>
+        <Button variant="link" size="sm" title={line.again.title} disabled={line.again.disabled} onClick={line.again.onClick}>{line.again.label}</Button>
+      </div>
+      {open && <p className="border-l border-border pl-2.5 leading-snug">{line.sources.join(', ')}</p>}
+    </div>
+  )
+}
+
+export function SyncPanelBlock({ anchor, onClose, label = 'Sync', tone, headline, sub, progress, stop, tabs, action, rows = [], nowhere = [], notices = [], recent, children }: {
   /** From SyncLineBlock's `sheet` */
   anchor: Element
   onClose: () => void
@@ -142,6 +160,7 @@ export function SyncPanelBlock({ anchor, onClose, label = 'Sync', tone, headline
   /** The one button beside the tabs: sync everything due */
   action?: SyncButtonBlock
   rows?: SyncRowBlock[]
+  nowhere?: SyncNowhereBlock[]
   notices?: string[]
   recent?: { heading: string; empty: string; groups: SyncRecentGroupBlock[] }
   /** In place of the rows and what came in (a tab of its own, such as an account's details) */
@@ -185,6 +204,7 @@ export function SyncPanelBlock({ anchor, onClose, label = 'Sync', tone, headline
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
             {rows.map(row => <SyncRowViewBlock key={row.id} row={row} />)}
+            {nowhere.map(line => <SyncNowhereLineBlock key={line.key} line={line} />)}
             {notices.map(n => <p key={n} className="mt-2 rounded-lg bg-warning-vivid/10 px-2.5 py-1.5 text-caption leading-snug text-warning-strong">{n}</p>)}
           </div>
           {recent && (
