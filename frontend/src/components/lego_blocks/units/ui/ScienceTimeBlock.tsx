@@ -18,14 +18,15 @@ export interface ScienceTimePlotBlock { x: ChartScaleBlock; y: ChartScaleBlock; 
 const NONE: readonly never[] = []
 const DASH = { dashed: '6 4', dotted: '1.5 4' } as const
 
-/** From the lowest to the highest that is drawn, with a little air; from zero where the amounts are near it. A log scale has no zero, so it takes its own ends; so does a stretch zoomed into, from what is in it. */
+/** From the lowest to the highest that is drawn, with a little air; from zero where the amounts are near it, and never below it where no amount is. A log scale has no zero, so it takes its own ends; so does a stretch zoomed into, from what is in it. */
 export function scienceTimeRangeBlock({ y, lines, pieces = [], bands = [], dots = [], edge = [] }: Props, from: number, to: number, isLog: boolean, isPart: boolean): [number, number] {
   if (y.range && !isLog && !isPart) return [y.range[0], y.range[1]]
   const all = [...lines.flatMap(line => (line.band ?? []).flatMap(one => (one.at < from || one.at > to ? [] : [one.low, one.high]))), ...lines.flatMap(line => line.points.flatMap(point => (point.value === null || point.at < from || point.at > to ? [] : [point.value]))), ...pieces.filter(piece => piece.to > from && piece.from < to).flatMap(piece => [piece.low, piece.high]), ...(isPart ? [] : bands).flatMap(band => [band.low, band.high]), ...dots.filter(dot => dot.at >= from && dot.at <= to).flatMap(dot => [dot.value, dot.low ?? dot.value, dot.high ?? dot.value]), ...(isLog && !isPart ? edge.map(one => one.value) : [])].filter(value => !isLog || value > 0)
   if (all.length === 0) return [0, 1]
   const [low, high] = [Math.min(...all), Math.max(...all)]
   if (isLog) { const air = (high / low || 2) ** 0.05; return [low / air, high * air] }
-  const air = (high - low || Math.abs(high) || 1) * 0.05
+  if (low === 0 && high === 0) return [0, 1]
+  const air = (high - low || Math.abs(high)) * 0.05
   return [low >= 0 && low < high * 0.5 ? 0 : low - air, high + air]
 }
 

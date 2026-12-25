@@ -181,6 +181,18 @@ describe('ScienceChartBlock', () => {
 
   const DAYS = Array.from({ length: 60 }, (_, at) => ({ at: Date.UTC(2026, 0, 1 + at, 12), value: 100 + at }))
   const TIME: ScienceChartPropsBlock = { kind: 'time', bare: true, title: 'Price', y: { name: 'Price', format: value => `$${Math.round(value)}` }, say: value => `$${value.toFixed(2)}`, lines: [{ key: 'price', name: 'Price', points: DAYS }] }
+  it('along whole things writes each once, and nothing between two', async () => {
+    for (const last of [2, 3, 5, 200]) {
+      const points = Array.from({ length: last }, (_, at) => ({ at: at + 1, value: at }))
+      const container = await show({ ...TIME, x: { name: 'Step', isWhole: true, format: value => String(Math.round(value)) }, lines: [{ key: 'a', name: 'A', points }] })
+      const axis = [...container.querySelectorAll('.science-axis')].find(one => one.querySelector('.science-name')?.textContent?.startsWith('Step'))!
+      const words = [...axis.querySelectorAll('.science-number')].map(one => one.textContent)
+      expect(words.length).toBeGreaterThan(1)
+      expect(new Set(words).size).toBe(words.length)
+      if (last <= 5) expect(words).toEqual(points.map(point => String(point.at)))
+      cleanup()
+    }
+  })
 
   it('over days both axes answer: the exact amount and the day as pills, the marks near them raised; one line needs no box', async () => {
     const container = await show(TIME)

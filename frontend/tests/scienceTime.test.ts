@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ScienceTimeLineBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
+import { scienceTimeRangeBlock } from '@/components/lego_blocks/units/ui/ScienceTimeBlock'
 import { chartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 import { scienceChangeWordsBlock, scienceNearestTimeBlock, scienceTimeClearBlock, scienceTimeEdgePlacesBlock, scienceTimeInsideWordsBlock, scienceTimeInTheWayBlock, scienceTimePathBlock, scienceTimePieceWordsBlock, scienceTimeRulerBlock, scienceTimeSpanBlock, scienceTimeStretchBlock, scienceTimeValueBlock, scienceTimeWordsBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
 
@@ -88,5 +89,15 @@ describe('words', () => {
     const inside = scienceTimeInsideWordsBlock([{ key: 'high', value: 95, label: '$95', note: 'top' }, { key: 'low', value: 20, label: '$20', note: 'begins' }, { key: 'now', value: 90, label: '$90', isBadge: true }], y, 50, 450, way)
     expect(inside.map(one => one.key)).toEqual(['high', 'low'])
     for (const one of inside) expect(way.some(spot => spot.x1 > one.x && spot.x0 < one.x + 30 && spot.y1 > one.y - 9 && spot.y0 < one.y)).toBe(false)
+  })
+})
+
+describe('the ends of the side', () => {
+  const ends = (...values: number[]) => scienceTimeRangeBlock({ kind: 'time', title: 'A', y: { name: 'A' }, lines: [line(values.map((value, at) => [at, value]))] }, 0, 10, false, false)
+  it('never go below zero where no amount does, also for a line that is always zero', () => {
+    expect(ends(0, 0, 0)).toEqual([0, 1])
+    expect(ends(0, 4)[0]).toBe(0)
+    expect(ends(8, 8)[0]).toBeGreaterThan(0)
+    expect(ends(-1, 1)[0]).toBeLessThan(-1)
   })
 })
