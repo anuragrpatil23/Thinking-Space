@@ -129,9 +129,11 @@ export function isElectron(): boolean {
   return !!window.electronAPI?.isElectron
 }
 
+/** The app on a phone or a tablet. Not the desktop app: its preload names itself to Capacitor as the platform
+ *  "electron", and Capacitor's own `isNativePlatform()` is true there too. */
 export function isCapacitorNative(): boolean {
   try {
-    return Capacitor.isNativePlatform()
+    return Capacitor.isNativePlatform() && Capacitor.getPlatform() !== 'electron'
   } catch {
     return false
   }

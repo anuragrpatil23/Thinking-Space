@@ -16,8 +16,8 @@ export interface KeptPlaceBlock {
 }
 
 /** Places kept at once, besides the shell's own. The iPhone and iPad keep fewer: WebKit kills
- *  the page past a per-process memory limit. */
-export const KEPT_PLACES_BUDGET_BLOCK = { desktop: 6, ios: 2 } as const
+ *  the page past a per-process memory limit. The desktop app has always kept two: more is only for after its memory is measured. */
+export const KEPT_PLACES_BUDGET_BLOCK = { browser: 6, mac: 2, ios: 2 } as const
 
 // Places that are a single page at one path. Nested routes (Tools, Schedules) and redirects are
 // left out: they render through an outlet that a frozen copy would not follow. So are the places
