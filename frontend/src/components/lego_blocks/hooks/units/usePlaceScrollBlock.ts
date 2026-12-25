@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject, type UIEvent } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, type RefObject, type UIEvent } from 'react'
 import { scrollParentBlock } from '@/components/lego_blocks/units/scrollParentBlock'
 
 /**
@@ -63,26 +63,49 @@ export function usePushedPageScrollBlock(pushed: boolean, active: boolean): void
  * away while a page is open, so it came back at its top; the page's box stays, so the next page opened as far
  * down as the last one was left (both found 2026-12-25 in Settings).
  */
-export function usePhoneStepScrollBlock(listMode: boolean, detailMode: boolean) {
+export function usePhoneStepScrollBlock(listMode: boolean, detailMode: boolean, pane?: RefObject<HTMLDivElement>) {
+  const own = useRef<HTMLDivElement>(null)
+  const page = pane ?? own
   const list = useRef<HTMLDivElement>(null)
-  const page = useRef<HTMLDivElement>(null)
   const listTop = useRef(0)
   useLayoutEffect(() => {
     if (listMode && list.current) list.current.scrollTop = listTop.current
   }, [listMode])
   useLayoutEffect(() => {
     if (detailMode && page.current) page.current.scrollTop = 0
-  }, [detailMode])
+  }, [detailMode, page])
   const onListScroll = (event: UIEvent<HTMLDivElement>) => { if (listMode) listTop.current = event.currentTarget.scrollTop }
   return { list, page, onListScroll }
 }
+
+/** Told by a page when it is drawn anew: its title, and how it is left if it knows. The answer is called when it goes. */
+export type PageOpenedBlock = (title: string, leave: (() => void) | null) => () => void
+/** The frame the page is in (usePageStepsBlock): on the iPhone it leads back from here to the page before. */
+export const PageOpenedContext = createContext<PageOpenedBlock | null>(null)
 
 /**
  * And for a page that takes another's place in the same box, such as a row's own page after the table it was opened
  * from: it opened as far down as the table stood. The ref goes on something in the page, which is drawn anew.
  */
-export function usePageOpensAtTopBlock() {
+export function usePageOpensAtTopBlock(title: string) {
   const inPage = useRef<HTMLElement>(null)
-  useLayoutEffect(() => { scrollParentBlock(inPage.current)?.scrollTo?.({ top: 0 }) }, [])
+  const opened = useContext(PageOpenedContext)
+  const named = useRef(title)
+  named.current = title
+  useLayoutEffect(() => {
+    scrollParentBlock(inPage.current)?.scrollTo?.({ top: 0 })
+    return opened?.(named.current, null)
+  }, [opened])
   return inPage
+}
+
+/** For a page that lies over the one it was opened from and has a way back of its own. Null where it is no page (a side panel). */
+export function usePageOverPageBlock(title: string | null, onBack: (() => void) | null) {
+  const opened = useContext(PageOpenedContext)
+  const now = useRef({ title, onBack })
+  now.current = { title, onBack }
+  const isPage = title !== null
+  useLayoutEffect(() => {
+    if (isPage) return opened?.(now.current.title ?? '', now.current.onBack && (() => now.current.onBack?.()))
+  }, [isPage, opened])
 }

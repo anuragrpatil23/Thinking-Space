@@ -29,6 +29,7 @@ import { useTabSwitchTimingBlock } from '@/components/lego_blocks/hooks/shared/u
 import { useTopBarLayoutBlock } from '@/components/lego_blocks/hooks/shared/useTopBarLayoutBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useVaultBackgroundWorkBlock, useVaultSettingsInStepBlock } from '@/components/lego_blocks/hooks/shared/useVaultBackgroundWorkBlock'
+import { useShellTabLabelBlock } from '@/components/lego_blocks/hooks/shared/useShellTabLabelBlock'
 import { useNewNoteTabBlock } from '@/components/lego_blocks/hooks/shared/useNewNoteTabBlock'
 import { useAppRequestsBlock } from '@/components/lego_blocks/hooks/shared/useAppRequestsBlock'
 import { useLeftPlaceBlock } from '@/components/lego_blocks/hooks/shared/useLeftPlaceBlock'
@@ -47,7 +48,7 @@ import { pagesToPreloadBlock } from '@/pages/appPagesBlock'
 import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { readSchedulerSettingsBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
 import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
-import { getTabLabel, getPlaceLabelBlock, ownTabNameBlock, tabCardBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { getTabLabel, ownTabNameBlock, tabCardBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { deriveAppSurfaceBlock } from '@/services/lego_blocks/units/appSurfaceBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
@@ -155,9 +156,7 @@ function App() {
   // (Reading opens on its textbooks where this build has them: led there straight, not by way of a redirect)
   const resolveWorkspaceNavigationRoute = useCallback((route: string) => keptTabRoutes[route] ?? (route === '/reading' && PrivateTextbooksBlock ? '/textbooks' : route), [keptTabRoutes])
 
-  // A phone shows one tab at a time, so its pill names the place on screen (getPlaceLabelBlock); the iPad's pill does too.
-  const namesPlaces = layout.mode === 'phone' || layout.surface === 'capacitor-ios'
-  const shellTabLabel = namesPlaces ? getPlaceLabelBlock(currentRoute, placeLabelByPath) : activeWorkspaceTabLabel
+  const { namesPlaces, shellTabLabel } = useShellTabLabelBlock({ layout, currentRoute, placeLabelByPath, ownLabel: activeWorkspaceTabLabel })
   const workspaceTabItems = useMemo<AppWorkspaceTabBlockModel[]>(
     () => workspaceTabs.map(tab => ({
       ...tabCardBlock(tab),

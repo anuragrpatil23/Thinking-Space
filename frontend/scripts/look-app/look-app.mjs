@@ -134,9 +134,20 @@ const checks = {
     const file = join(room.vault, 'Garden plan.md')
     await until('the words in the file', () => readFileSync(file, 'utf8').includes('Saved in the hidden copy.'))
     if (!readFileSync(file, 'utf8').includes('Rows of beans')) fail('the rest of the note is gone')
+    // A second tab, in front as the app quits: it opens on that one, and the first is still what it was.
+    const tabs = () => live.page.locator('.ltm-tab-item button[title]').allInnerTexts()
+    const before = (await tabs()).length
+    await live.page.getByRole('button', { name: 'Create new app tab' }).first().click()
+    await until('a second tab', async () => (await tabs()).length === before + 1)
+    await go(live.page, fileRoute('Every shape.md'))
+    await words(live.page, 'Every shape')
+    const left = await until('the name on the second tab', async () => { const all = await tabs(); return all.join().includes('Every shape') && all.join().includes('Garden plan') && all })
+    await sleep(500)
     await quit()
     const { page } = await open()
-    await go(page, fileRoute('Garden plan.md'))
+    await until(`the note in front as it was left (${left.join(' | ')})`, () => page.evaluate(() => decodeURIComponent(location.hash).includes('Every shape.md')))
+    await until(`the tabs as they were left (${left.join(' | ')})`, async () => (await tabs()).join() === left.join())
+    await page.locator('.ltm-tab-item button[title]').filter({ hasText: 'Garden plan' }).first().click()
     await words(page, 'Saved in the hidden copy.')
     await picture('note')
   },

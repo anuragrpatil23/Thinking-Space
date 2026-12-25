@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type SetStateAction } from 'react'
 
+import { useStateNowBlock } from '@/components/lego_blocks/hooks/shared/useStateNowBlock'
 import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 import { rebaseBufferOntoWriteBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import type { MarkdownDocumentConflictError } from '@/services/orchestrators/markdownDocumentsOrch'
@@ -83,22 +84,34 @@ export function useOpenFileBlock() {
 
   useEffect(() => () => window.clearTimeout(restRef.current), [])
 
-  const [baseMtime, setBaseMtime] = useState<number | null>(null)
+  const [baseMtime, setBaseMtime, baseMtimeNow] = useStateNowBlock<number | null>(null)
   const [baseCtime, setBaseCtime] = useState<number | null>(null)
-  const [baseHash, setBaseHash] = useState<string | null>(null)
+  const [baseHash, setBaseHash, baseHashNow] = useStateNowBlock<string | null>(null)
   const [sizeBytes, setSizeBytes] = useState(0)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading, loadingNow] = useStateNowBlock(true)
   const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [autoSaving, setAutoSaving] = useState(false)
+  const [saving, setSaving, savingNow] = useStateNowBlock(false)
+  const [autoSaving, setAutoSaving, autoSavingNow] = useStateNowBlock(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   /** Set while the file holds another text than the one that was opened: nothing is saved until the person chooses. */
-  const [conflict, setConflict] = useState<MarkdownDocumentConflictError | null>(null)
+  const [conflict, setConflict, conflictNow] = useStateNowBlock<MarkdownDocumentConflictError | null>(null)
   /** For the hover on the status line. */
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
 
+  /** What is known now, and not when the page was last drawn. A save that is over but not drawn yet looked like
+   *  someone else's: the page said "changed on disk" of its own words, and saved nothing more (2026-12-25). */
+  const known = useCallback(() => ({
+    content: contentRef.current,
+    hasTyped: contentRef.current !== null && typedRef.current !== contentRef.current,
+    baseMtime: baseMtimeNow.current,
+    baseHash: baseHashNow.current,
+    isLoading: loadingNow.current,
+    isSaving: savingNow.current || autoSavingNow.current,
+    hasConflict: conflictNow.current !== null,
+  }), [autoSavingNow, baseHashNow, baseMtimeNow, conflictNow, loadingNow, savingNow])
+
   return {
-    content, setContent, draft, setDraft, typeDraft, showTyped, typedRef, hasTyped, draftTurn, onTypedRef, baseMtime, setBaseMtime, baseCtime, setBaseCtime, baseHash, setBaseHash, sizeBytes, setSizeBytes,
+    known, content, setContent, draft, setDraft, typeDraft, showTyped, typedRef, hasTyped, draftTurn, onTypedRef, baseMtime, setBaseMtime, baseCtime, setBaseCtime, baseHash, setBaseHash, sizeBytes, setSizeBytes,
     loading, setLoading, error, setError, saving, setSaving, autoSaving, setAutoSaving,
     saveError, setSaveError, conflict, setConflict, lastSavedAt, setLastSavedAt,
   }

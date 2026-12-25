@@ -113,7 +113,7 @@ describe('the open page', () => {
   const page = (hasChanges: () => boolean) => renderHook(() => {
     const open = useOpenFileBlock()
     const [mode, setMode] = useState<'view' | 'edit'>('view')
-    useDocumentLoadBlock({ path: 'a.md', initialMode: 'view', setMode, isEditing: mode === 'edit' || hasChanges(), hasChanges: hasChanges(), isExcalidrawDoc: false, file: open, onLoad: () => {} })
+    useDocumentLoadBlock({ path: 'a.md', initialMode: 'view', setMode, isEditing: mode === 'edit' || hasChanges(), hasChanges, isExcalidrawDoc: false, file: open, onLoad: () => {} })
     return open
   })
   const sayings = () => getTabNoticesBlock().filter(({ text }) => text.includes('Both texts')).length

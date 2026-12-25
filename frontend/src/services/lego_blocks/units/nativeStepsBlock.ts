@@ -43,6 +43,9 @@ export function topNativeStepBlock(): NativeStepBlock | null {
   return now[now.length - 1] ?? null
 }
 
+/** Nothing in the place in front can be gone back from: on the iPhone, a tab with a list shows that list. */
+export const isAtFirstStepBlock = (): boolean => topNativeStepBlock() === null
+
 export function setNativeFrontBlock(pathname: string): void {
   if (front === pathname) return
   front = pathname

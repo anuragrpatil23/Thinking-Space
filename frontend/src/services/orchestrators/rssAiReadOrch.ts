@@ -23,7 +23,7 @@ import { resolveProviderBlock } from '@/services/lego_blocks/integrations/intell
 import type { ProviderId } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
 import { rssReaderFeedsBlock, type RssFeedItemBlock, type RssFeedPreferencesBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { localDayBlock, rssTopicItemsBlock } from '@/services/lego_blocks/units/rssTopicBlock'
-import { loadRssTopicsOrch, readAskedRssTopicsDayOrch, rssOutsideItemsOrch, rssTopicsWorkOrch, runRssOutsidePassOrch, runRssThemeNotePassOrch, runRssTopicCardPassOrch, runRssTopicSortPassOrch, runRssTopicThemePassOrch } from '@/services/orchestrators/rssTopicOrch'
+import { askRssTopicsAgainOrch, loadRssTopicsOrch, readAskedRssTopicsDayOrch, rssOutsideItemsOrch, rssTopicsWorkOrch, runRssOutsidePassOrch, runRssThemeNotePassOrch, runRssTopicCardPassOrch, runRssTopicSortPassOrch, runRssTopicThemePassOrch } from '@/services/orchestrators/rssTopicOrch'
 import {
   ARTICLE_SUMMARY_TEXT_CHARS_BLOCK,
   articleSummaryContract,
@@ -205,6 +205,10 @@ export function runFeedAiNextOrch(
   running = (async () => {
     await loadRssTopicsOrch()
     const today = localDayBlock(new Date())
+    // A past day that is open in the Feed: its topics, once today's are done
+    const askedDay = readAskedRssTopicsDayOrch()
+    if (askedDay) await loadRssTopicsOrch(askedDay)
+    if (force) for (const day of askedDay ? [today, askedDay] : [today]) await askRssTopicsAgainOrch(day)
     const readerItems = rssReaderFeedsBlock(feeds, preferences).flatMap(feed => feed.items)
     const unreadList = feedAiUnreadItemsBlock(feeds)
     const unread = new Set(unreadList.map(({ item }) => item.id))
@@ -213,9 +217,6 @@ export function runFeedAiNextOrch(
     // What the AI read in the other sources: placed against the reading list's topics, then a paragraph per theme
     const outsideItems = rssOutsideItemsOrch(feeds, preferences, today)
     const topicWork = rssTopicsWorkOrch(topicItems, today, outsideItems)
-    // A past day that is open in the Feed: its topics, once today's are done
-    const askedDay = readAskedRssTopicsDayOrch()
-    if (askedDay) await loadRssTopicsOrch(askedDay)
     const askedItems = askedDay ? rssTopicItemsBlock(readerItems, askedDay) : []
     const askedOutside = askedDay ? rssOutsideItemsOrch(feeds, preferences, askedDay) : []
     const askedWork = askedDay ? rssTopicsWorkOrch(askedItems, askedDay, askedOutside) : { unsorted: [], themes: [], outside: [], cards: [], notes: 0 }

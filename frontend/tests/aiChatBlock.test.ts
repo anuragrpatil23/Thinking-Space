@@ -97,6 +97,14 @@ describe.each(['electron', 'capacitor'] as const)('aiChatBlock on %s', (platform
     await expect(openai.sendChatBlock('openai-codex', HELLO)).rejects.toThrow('cut off')
   })
 
+  it('takes nothing an AI said before it declined for an answer', async () => {
+    const claude = await chatOn(platform, { claude: { apiKey: 'sk-ant-key-123456' } }, { body: JSON.stringify({ content: [{ type: 'text', text: 'The first ha' }], stop_reason: 'refusal' }) })
+    await expect(claude.sendChatBlock('claude', HELLO)).rejects.toThrow('declined')
+    vi.resetModules()
+    const openai = await chatOn(platform, { openai: { apiKey: 'sk-openai-123456' } }, { body: '{"choices":[{"finish_reason":"content_filter","message":{"content":"The first ha"}}]}' })
+    await expect(openai.sendChatBlock('openai-codex', HELLO)).rejects.toThrow('declined')
+  })
+
   it.each([
     ['the connection ended', '', 'cut off'],
     ['a limit was reached', 'data: {"type":"response.failed","response":{"error":{"message":"You have reached your usage limit"}}}', 'You have reached your usage limit'],
