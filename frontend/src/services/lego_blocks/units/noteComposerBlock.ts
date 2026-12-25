@@ -284,12 +284,14 @@ export function splitNoteContentExactBlock(content: string): { frontmatter: stri
   return { frontmatter, body: content.slice(frontmatter.length) }
 }
 
-/** The prose the editor should show for on-disk `content`. */
+/** The prose the editor should show for on-disk `content`. `isWhole`: the editor has the note from its
+ *  first line, so properties at the top were typed there, and are not hidden from who types them. */
 export function noteEditorBodyBlock(
   content: string,
   parseCanvas: (value: string) => { bodyWithoutCanvas: string },
+  isWhole = false,
 ): string {
-  const { frontmatter, body } = splitNoteContentExactBlock(content)
+  const { frontmatter, body } = isWhole ? { frontmatter: '', body: content } : splitNoteContentExactBlock(content)
   const shown = parseCanvas(body).bodyWithoutCanvas
   return shown.slice(blankAfterFrontmatter(frontmatter, shown).length)
 }
@@ -309,8 +311,9 @@ export function applyEditorBodyBlock(
     parse: (value: string) => { fence: string | null; bodyWithoutCanvas: string }
     append: (body: string, fence: string) => string
   },
+  isWhole = false,
 ): string {
-  const { frontmatter, body } = splitNoteContentExactBlock(content)
+  const { frontmatter, body } = isWhole ? { frontmatter: '', body: content } : splitNoteContentExactBlock(content)
   const parsed = canvas.parse(body)
   // An unchanged body must reproduce the file byte for byte. Canvas placement
   // is normalised (the fence moves to the end), so without this short-circuit
@@ -333,12 +336,13 @@ export function typeOntoContentBlock(
   nextBody: string,
   before: string | undefined,
   canvas: Parameters<typeof applyEditorBodyBlock>[2],
+  isWhole = false,
 ): string {
-  const body = noteEditorBodyBlock(content, canvas.parse)
+  const body = noteEditorBodyBlock(content, canvas.parse, isWhole)
   const onPage = editorLineEndingsBlock(body)
-  if (before === undefined || before === onPage) return applyEditorBodyBlock(content, nextBody, canvas)
+  if (before === undefined || before === onPage) return applyEditorBodyBlock(content, nextBody, canvas, isWhole)
   const joined = rebaseBufferOntoWriteBlock({ submitted: before, onDisk: onPage, current: editorLineEndingsBlock(nextBody) })
-  return applyEditorBodyBlock(content, restoreLineEndingsBlock(body, joined), canvas)
+  return applyEditorBodyBlock(content, restoreLineEndingsBlock(body, joined), canvas, isWhole)
 }
 
 // ---------------------------------------------------------------------------

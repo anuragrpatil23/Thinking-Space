@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 
 import { appendCanvasFence, parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
-import { noteEditorBodyBlock, typeOntoContentBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { noteEditorBodyBlock, splitNoteContentExactBlock, typeOntoContentBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 
 /** How long typing rests before the page is told the text. */
 const TYPING_REST_MS = 400
@@ -25,6 +25,9 @@ export function useNoteTextBlock({ savedRef, everyKey }: {
 }) {
   const [content, setContent] = useState('')
   const contentRef = useRef('')
+  /** The text came here without properties, so the editor shows all of it: ones typed at its top stay in sight. */
+  const [isWhole, setIsWhole] = useState(true)
+  const isWholeRef = useRef(true)
   /** `contentRef` has keys in it that `content` has not. */
   const aheadRef = useRef(false)
   const restRef = useRef<number | undefined>(undefined)
@@ -49,6 +52,8 @@ export function useNoteTextBlock({ savedRef, everyKey }: {
   /** Another text than the one being typed: a key that comes before the editor shows it goes onto it. */
   const putContent = useCallback((next: string) => {
     contentRef.current = next
+    isWholeRef.current = splitNoteContentExactBlock(next).frontmatter === ''
+    setIsWhole(isWholeRef.current)
     turnRef.current += 1
     setContentTurn(turnRef.current)
     showContent()
@@ -61,7 +66,7 @@ export function useNoteTextBlock({ savedRef, everyKey }: {
   //    click; now it lands mid-sentence, and having ten lines of uuid/key/tags
   //    appear above the caret while you type is unusable.
   // `content` still holds the full on-disk text — that is what gets written.
-  const editorBody = useMemo(() => noteEditorBodyBlock(content, parseNoteCanvasBlock), [content])
+  const editorBody = useMemo(() => noteEditorBodyBlock(content, parseNoteCanvasBlock, isWhole), [content, isWhole])
 
   const hasWords = editorBody.trim() !== ''
   const told = useRef({ content, hasWords, everyKey })
@@ -71,9 +76,9 @@ export function useNoteTextBlock({ savedRef, everyKey }: {
    *  this page's text yet; as a function it is asked only while a new text is on its way there. */
   const setEditorBody = useCallback((nextBody: string, before?: string | (() => string)) => {
     const was = typeof before !== 'function' ? before : turnRef.current !== shownTurnRef.current ? before() : undefined
-    const next = typeOntoContentBlock(contentRef.current, nextBody, was, { parse: parseNoteCanvasBlock, append: appendCanvasFence })
+    const next = typeOntoContentBlock(contentRef.current, nextBody, was, { parse: parseNoteCanvasBlock, append: appendCanvasFence }, isWholeRef.current)
     lastKeyAtRef.current = Date.now()
-    if (was !== undefined && noteEditorBodyBlock(next, parseNoteCanvasBlock) !== nextBody) {
+    if (was !== undefined && noteEditorBodyBlock(next, parseNoteCanvasBlock, isWholeRef.current) !== nextBody) {
       putContent(next)
       onKeyRef.current()
       return
