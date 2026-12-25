@@ -253,6 +253,8 @@ export interface ScienceBarsBlock extends Common {
   marks?: { color: ChartColorBlock; words: string; more?: string }
   /** How high upright bars may be. */
   tall?: number
+  /** A log scale, which a press on the axis takes away and brings back. `auto` starts with it only where the largest bars would press the rest flat. A pile is then as high as what it comes to, and its colours share that height as they share the amount. Left out, there is none. */
+  log?: boolean | 'auto'
   /** One of several small charts in a row (`tall` some 90): round amounts only, no ruler, and what is measured is said by the page, once for all. Not for bars that lie. */
   isSmall?: boolean
   /** `false` where the page has its own list of the colours. */

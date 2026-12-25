@@ -11,6 +11,8 @@ export interface ChartScaleBlock {
   isLog: boolean
   /** The amounts written along it, for about this many. */
   round: (count: number) => number[]
+  /** Its ruler's marks, where they do not follow from its round amounts. */
+  marks?: () => ChartRulerMarkBlock[]
   /** While one scale slides into another: the one it ends as. */
   target?: ChartScaleBlock
 }
@@ -61,6 +63,39 @@ export function chartScaleBlock(domain: readonly [number, number], range: readon
     range,
     isLog,
     round: (count: number) => (isLog ? roundLogs(domain, count) : roundSteps(domain, count)),
+  })
+}
+
+/** A power of ten at or under an amount. */
+const powerUnder = (value: number) => 10 ** Math.floor(Math.log10(value) + 1e-9)
+
+/**
+ * A log scale for bars, which stand on zero: zero is on it, and from the least amount up it is as good as a log scale.
+ * `least` is the smallest amount above zero that is drawn.
+ */
+export function chartBarLogScaleBlock(most: number, least: number, range: readonly [number, number]): ChartScaleBlock {
+  const first = powerUnder(least)
+  const into = (value: number) => Math.log10(1 + Math.max(0, value) / first)
+  const span = into(most) || 1
+  const scale = (value: number) => range[0] + (into(value) / span) * (range[1] - range[0])
+  const powers: number[] = []
+  for (let power = first; power <= most * 1.001; power *= 10) powers.push(Number(power.toPrecision(12)))
+  // Three powers of ten say enough by themselves; fewer have the halves between them
+  const round = [0, ...powers.flatMap(power => (powers.length > 3 ? [power] : [power, power * 2, power * 5])).map(value => Number(value.toPrecision(12))).filter(value => value <= most * 1.001)]
+  return Object.assign(scale, {
+    back: (at: number) => first * (10 ** (((at - range[0]) / (range[1] - range[0] || 1)) * span) - 1),
+    domain: [0, most] as const,
+    range,
+    isLog: true,
+    round: () => round,
+    marks: () => {
+      const out: ChartRulerMarkBlock[] = round.map(value => ({ at: scale(value), size: 3 }))
+      for (const power of powers) for (let digit = 2; digit < 10; digit += 1) {
+        const value = Number((digit * power).toPrecision(12))
+        if (value <= most && !round.includes(value) && out.every(mark => Math.abs(mark.at - scale(value)) >= 4)) out.push({ at: scale(value), size: 1 })
+      }
+      return out.sort((a, b) => a.at - b.at)
+    },
   })
 }
 
@@ -131,6 +166,7 @@ export function chartRulerBlock(scale: ChartScaleBlock, count: number): ChartRul
     const { target } = scale
     return chartRulerBlock(target, count).map(({ at, size }) => ({ at: scale(target.back(at)), size }))
   }
+  if (scale.marks) return scale.marks()
   const { domain, isLog, range } = scale
   const out: ChartRulerMarkBlock[] = []
   const put = (value: number, size: 1 | 2 | 3) => {

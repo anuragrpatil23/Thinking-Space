@@ -106,6 +106,7 @@ Where the wholes differ in size a person can turn them all to one height ("Share
 | To… | Use |
 |---|---|
 | start on a log scale | `log: true` on the axis. A person changes it by pressing the axis, where every amount is above zero |
+| put bars on a log scale | `log="auto"` on `bars`: there only where the largest would press the rest flat; `true` starts with it. It stands on zero, and a press on the axis changes it |
 | fix the ends, as for a share | `range: [0, 1]` on the axis |
 | write amounts your way | `format` on the axis |
 | name a few set places along the bottom ("none", "1 to 4") | `places` on `x`, each with `under` for a quiet second line; `afterBreak` where one does not follow from the last |

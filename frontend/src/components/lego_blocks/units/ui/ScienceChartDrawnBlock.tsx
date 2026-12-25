@@ -14,7 +14,7 @@ import { ScienceTimePictureBlock } from '@/components/lego_blocks/units/ui/Scien
 import { scienceTimeDayBlock, scienceTimesBlock, scienceTimeValueBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
 import type { ScienceTimeBlock, ScienceBarsBlock, ScienceChartPropsBlock, ScienceCompareBlock, ScienceLinesBlock, ScienceManyBlock, SciencePartsBlock, ScienceRelationBlock, ScienceSpreadBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartQuantileBlock } from '@/services/lego_blocks/units/chartStatsBlock'
-import { scienceBarTotalBlock } from '@/services/lego_blocks/units/scienceBarsReadBlock'
+import { scienceBarLogEndsBlock, scienceBarTotalBlock, scienceBarsWantLogBlock } from '@/services/lego_blocks/units/scienceBarsReadBlock'
 import { scienceAmountBlock, scienceCanDifferBlock, scienceComparedBlock, scienceDrawnLinesBlock, sciencePlacesBlock } from '@/services/lego_blocks/units/scienceReadBlock'
 import { SCIENCE_FEW_BLOCK, scienceReadWholesBlock, scienceSharesBlock } from '@/services/lego_blocks/units/sciencePartsReadBlock'
 
@@ -197,13 +197,17 @@ function Bars(props: ScienceBarsBlock) {
   const { rows, series, measure, layout } = props
   const isGrouped = rows.some(row => row.group)
   const hasTotal = series.length > 1 && rows.some(row => scienceBarTotalBlock(row) !== null)
+  // Until the person says, as the amounts ask for: other rows can ask for another
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  const canLog = props.log !== undefined && !props.isSmall && scienceBarLogEndsBlock(props) !== null
+  const isLog = canLog && (chosen ?? (props.log === 'auto' ? scienceBarsWantLogBlock(props) : props.log === true))
   const numbers = () => ({
     headings: [...(isGrouped ? ['Group'] : []), props.rowWord ?? 'Name', ...series.map(one => (series.length > 1 ? one.name : measure.name)), ...(hasTotal ? ['Total'] : [])],
     rows: rows.map(row => [...(isGrouped ? [row.group ?? ''] : []), row.name, ...row.values, ...(hasTotal ? [scienceBarTotalBlock(row)] : [])]),
   })
   return (
-    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{layout === 'share' ? 'Each bar is a whole, and its colours their shares of it. ' : ''}{props.note}</>} numbers={numbers} bare={props.bare} isQuiet={props.isQuiet} choices={props.choices} className={props.className}>
-      {(width, isNarrow) => (rows.length === 0 ? <Nothing /> : <ScienceBarsPictureBlock width={width} isNarrow={isNarrow} props={props} />)}
+    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{layout === 'share' ? 'Each bar is a whole, and its colours their shares of it. ' : ''}{isLog && series.length > 1 && layout === 'stack' ? 'On the log scale a bar\'s height is its total, and its colours are their shares of it. ' : ''}{props.note}</>} numbers={numbers} bare={props.bare} isQuiet={props.isQuiet} choices={props.choices} className={props.className}>
+      {(width, isNarrow) => (rows.length === 0 ? <Nothing /> : <ScienceBarsPictureBlock width={width} isNarrow={isNarrow} props={props} isLog={isLog} onSwitch={canLog ? () => setChosen(!isLog) : undefined} />)}
     </ScienceFrameBlock>
   )
 }

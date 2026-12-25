@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ScienceBarRowBlock, ScienceBarsBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartNamesShortBlock, chartWordsWidthBlock } from '@/services/lego_blocks/units/chartNamesBlock'
-import { scienceBarPiecesBlock, scienceBarsPlanBlock } from '@/services/lego_blocks/units/scienceBarsReadBlock'
+import { chartBarLogScaleBlock, chartRulerBlock } from '@/services/lego_blocks/units/chartScaleBlock'
+import { scienceBarLogEndsBlock, scienceBarPiecesBlock, scienceBarsPlanBlock, scienceBarsWantLogBlock } from '@/services/lego_blocks/units/scienceBarsReadBlock'
 
 // Made-up beds and crops.
 const row = (name: string, values: Array<number | null>, more: Partial<ScienceBarRowBlock> = {}): ScienceBarRowBlock => ({ key: name, name, values, ...more })
@@ -88,5 +89,30 @@ describe('the pieces of a bar', () => {
     expect(ends([2, -1, 3], 'stack')).toEqual([[0, 2, false], [0, -1, true], [2, 5, true]])
     expect(ends([1, 3], 'share')).toEqual([[0, 0.25, false], [0.25, 1, true]])
     expect(ends([1, 0, 3], 'side')).toEqual([[0, 1, true], [0, 3, true]])
+  })
+})
+
+describe('bars on a log scale', () => {
+  const bars = (values: number[], isWhole = false) => ({ rows: values.map((value, at) => row(`${at}`, [value])), layout: 'stack' as const, measure: { name: 'Seeds', isWhole } })
+  it('has zero on it, a height for the least amount, and every power of ten', () => {
+    const scale = chartBarLogScaleBlock(320, 1, [200, 0])
+    expect([scale(0), scale(320)]).toEqual([200, 0])
+    expect(200 - scale(1)).toBeGreaterThan(15)
+    expect(scale.back(scale(42))).toBeCloseTo(42)
+    expect(scale.round(4)).toEqual([0, 1, 2, 5, 10, 20, 50, 100, 200])
+    expect(chartBarLogScaleBlock(82, 0.23, [200, 0]).round(4)).toEqual([0, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50])
+    expect(chartRulerBlock(scale, 4).filter(mark => mark.size === 3)).toHaveLength(9)
+  })
+  it('is asked for where the largest would press the rest flat, and not by small counts or alike ones', () => {
+    expect(scienceBarsWantLogBlock(bars([340, 40, 12, 3, 9]))).toBe(true)
+    expect(scienceBarsWantLogBlock(bars([82, 2.8, 0.7, 0.2]))).toBe(true)
+    expect(scienceBarsWantLogBlock(bars([12, 4, 2, 1], true))).toBe(false)
+    expect(scienceBarsWantLogBlock(bars([90, 60, 30]))).toBe(false)
+  })
+  it('cannot be had below zero, for shares, or where a bar runs off the end', () => {
+    expect(scienceBarLogEndsBlock(bars([5, -3]))).toBeNull()
+    expect(scienceBarLogEndsBlock({ ...bars([5, 3]), layout: 'share' })).toBeNull()
+    expect(scienceBarLogEndsBlock({ rows: [row('a', [5]), row('rest', [500], { isRest: true })], layout: 'stack' })).toBeNull()
+    expect(scienceBarLogEndsBlock(bars([5, 0, 300]))).toEqual({ most: 300, least: 5 })
   })
 })

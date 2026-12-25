@@ -8,8 +8,8 @@ import { ScienceTipBlock, type ScienceTipRowBlock } from '@/components/lego_bloc
 import type { ScienceBarRowBlock, ScienceBarsBlock as Props } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartColorBlock, chartPieceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import { chartWordsWidthBlock } from '@/services/lego_blocks/units/chartNamesBlock'
-import { chartRoomBlock, chartScaleBlock, type ChartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
-import { scienceBarPiecesBlock, scienceBarsPlanBlock, scienceMarkWordsFitBlock, scienceBarAddsUpBlock, scienceBarTotalBlock, type ScienceBarPanelBlock, type ScienceBarPlacedBlock, type ScienceBarsPlanBlock } from '@/services/lego_blocks/units/scienceBarsReadBlock'
+import { chartBarLogScaleBlock, chartRoomBlock, chartScaleBlock, type ChartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
+import { scienceBarLogEndsBlock, scienceBarPiecesBlock, scienceBarsPlanBlock, scienceMarkWordsFitBlock, scienceBarAddsUpBlock, scienceBarTotalBlock, type ScienceBarPanelBlock, type ScienceBarPlacedBlock, type ScienceBarsPlanBlock } from '@/services/lego_blocks/units/scienceBarsReadBlock'
 
 /** What every part is drawn with. */
 interface Look { plan: ScienceBarsPlanBlock; layout: Props['layout']; colors: readonly string[]; faded: readonly boolean[]; say: (value: number) => string; /** By the row's key, where it has a colour of its own. */ own: ReadonlyMap<string, string>; hatch: string; mark?: string; /** By series: striped in its colour. */ striped: readonly boolean[] }
@@ -67,7 +67,10 @@ function Bar({ placed: { row, at }, panel, scale, look, isWords = false }: { pla
   return (
     <>
       {pieces.map((piece) => {
-        const [from, to] = [scale(piece.from), past(piece.to) ? end : scale(piece.to)]
+        // On a log scale a pile's colours are shares of its height: the scale itself would make the first one the largest
+        const whole = scale.isLog && layout === 'stack' ? pieces[pieces.length - 1].to : 0
+        const placeOf = (value: number) => (whole ? scale(0) + ((scale(whole) - scale(0)) * value) / whole : scale(value))
+        const [from, to] = [placeOf(piece.from), past(piece.to) ? end : placeOf(piece.to)]
         if (past(piece.from)) return null
         // A hair of the card between two pieces of one pile. Not in a thin bar: there it would cut the colours to crumbs.
         const gap = thick >= 8 && !piece.isEnd && Math.abs(to - from) > 3 ? Math.sign(to - from) : 0
@@ -90,13 +93,13 @@ function roundsOf({ isLying, panels }: ScienceBarsPlanBlock, scale: ChartScaleBl
 interface Answer { panel: number; at: number; words: string; color?: string; /** Where the thin line to the axis begins. */ from: number }
 
 /** The axis of every panel; the one that is read makes room for its answer. */
-function Axes({ plan, scales, axis, width, bottom, answer, isSmall }: { isSmall: boolean; plan: ScienceBarsPlanBlock; scales: readonly ChartScaleBlock[]; axis: Props['measure']; width: number; bottom: number; answer: Answer | null }) {
+function Axes({ plan, scales, axis, width, bottom, answer, isSmall, onSwitch }: { isSmall: boolean; onSwitch?: () => void; plan: ScienceBarsPlanBlock; scales: readonly ChartScaleBlock[]; axis: Props['measure']; width: number; bottom: number; answer: Answer | null }) {
   const { isLying, isOver, left, top, panels } = plan
   return panels.map((_, at) => {
     const scale = scales[at]
     const [low, high] = scale.range
     const place = isLying ? { left: low, right: high, top, bottom } : { left, right: width, top: high, bottom: low }
-    const rest = { scale, place, count: roundsOf(plan, scale, axis.isWhole), isLog: false, read: answer?.panel === at ? [answer.at] : undefined }
+    const rest = { scale, place, count: roundsOf(plan, scale, axis.isWhole), isLog: scale.isLog, onSwitch, read: answer?.panel === at ? [answer.at] : undefined }
     const isNamed = isLying ? at === panels.length - 1 : at === 0
     const own = isNamed ? axis : { ...axis, name: '', unit: undefined }
     return isLying
@@ -174,7 +177,7 @@ function answerOf({ placed: { row, at }, on, look: { plan, layout, colors, own, 
 }
 
 /** Bars for amounts: upright while each name fits under its bar, else lying with the names at the left, one line each. */
-export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: number; isNarrow: boolean; props: Props }) {
+export function ScienceBarsPictureBlock({ width, isNarrow, props, isLog = false, onSwitch }: { width: number; isNarrow: boolean; props: Props; isLog?: boolean; /** Left out where its scale stays as it is. */ onSwitch?: () => void }) {
   const { rows, series, layout, measure, isTime = false, tall, lit = null, tip, onPick, legend = true, isSmall = false, isLying: mustLie, marks } = props
   const { hostRef, isDark: isNight } = useDarkModeClassBlock<HTMLDivElement>()
   const isDark = useScienceLookBlock() === 'night' || isNight
@@ -182,7 +185,10 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
   const [own, setOwn] = useState<string | null>(null)
   const say = props.say ?? measure.format ?? usual
   const plan = useMemo(() => scienceBarsPlanBlock({ rows, series, layout, isTime, isLying: mustLie, marks, tall, isSmall, width, isNarrow, say }), [rows, series, layout, isTime, mustLie, marks, tall, isSmall, width, isNarrow, say])
-  const scales = useMemo(() => plan.panels.map(panel => chartScaleBlock(plan.domain, panel.range)), [plan])
+  const scales = useMemo(() => {
+    const ends = isLog ? scienceBarLogEndsBlock({ rows, layout }) : null
+    return plan.panels.map(panel => (ends ? chartBarLogScaleBlock(ends.most, ends.least, panel.range) : chartScaleBlock(plan.domain, panel.range)))
+  }, [plan, isLog, rows, layout])
   const near = own ?? lit
   const colors = useMemo(() => series.map((one, at) => chartColorBlock(one.color ?? chartPieceBlock(at, one.isQuiet), isDark)), [series, isDark])
   const rowColors = useMemo(() => new Map(rows.flatMap(row => (row.color ? [[row.key, chartColorBlock(row.color, isDark)] as const] : []))), [rows, isDark])
@@ -246,7 +252,7 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
           {!isLying && <Behind plan={plan} bottom={bottom} isDark={isDark} props={props} />}
           {series.some(one => one.isHatched) && <defs>{series.map((one, at) => one.isHatched && <ScienceHatchBlock key={one.key} id={`${hatch}-series-${at}`} color={colors[at]} />)}</defs>}
           {marks && isLying && <MarksWords marks={marks} plan={plan} scale={scales[0]} color={mark!} width={width} />}
-          <Axes plan={plan} scales={scales} axis={layout === 'share' ? { name: 'Share', format: percent } : measure} width={width} bottom={bottom} answer={answer} isSmall={isSmall} />
+          <Axes onSwitch={onSwitch} plan={plan} scales={scales} axis={layout === 'share' ? { name: 'Share', format: percent } : measure} width={width} bottom={bottom} answer={answer} isSmall={isSmall} />
           <g className={moves}><Still look={look} scales={scales} width={width} isTime={isTime} /></g>
           {answer && <ScienceBarReadBlock isLying={isLying} at={answer.at} from={answer.from} edge={isLying ? bottom : plan.left} scale={scales[answer.panel]} count={roundsOf(plan, scales[answer.panel], measure.isWhole)} words={answer.words} color={answer.color} width={width} />}
         </svg>

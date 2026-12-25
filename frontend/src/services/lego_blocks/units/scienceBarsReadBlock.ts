@@ -41,6 +41,28 @@ export const scienceBarAddsUpBlock = (row: ScienceBarRowBlock): boolean => {
   return total === null || Math.abs(total - whole) <= Math.abs(whole) * 0.005 + 1e-9
 }
 
+/** The amounts that bars end at, where a log scale can show them: none is below zero, and none runs off the end. */
+function scienceBarSizes({ rows, layout }: Pick<ScienceBarsBlock, 'rows' | 'layout'>): number[] | null {
+  if (layout === 'share' || rows.some(row => row.isRest || row.values.some(value => value !== null && value < 0) || (row.mark && row.mark.value < 0))) return null
+  const sizes = rows.flatMap(row => (layout === 'side' ? row.values.map(value => value ?? 0) : [sum(row.values)])).filter(value => value > 0)
+  return sizes.length > 0 ? sizes : null
+}
+
+/** The most and the least a log scale has to show; null where it cannot. */
+export function scienceBarLogEndsBlock(bars: Pick<ScienceBarsBlock, 'rows' | 'layout'>): { most: number; least: number } | null {
+  const sizes = scienceBarSizes(bars)
+  const all = sizes && [...sizes, ...bars.rows.flatMap(row => (row.mark && row.mark.value > 0 ? [row.mark.value] : []))]
+  return all && { most: Math.max(...all), least: Math.min(...all) }
+}
+
+/** Whether the largest bars press the small ones flat: a quarter of them are under a tenth of the largest. Small counts are as well read side by side. */
+export function scienceBarsWantLogBlock(bars: Pick<ScienceBarsBlock, 'rows' | 'layout' | 'measure'>): boolean {
+  const sizes = scienceBarSizes(bars)?.sort((a, b) => a - b)
+  if (!sizes || sizes.length < 3) return false
+  const most = sizes[sizes.length - 1]
+  return (!bars.measure.isWhole || most >= 30) && most >= 10 * sizes[Math.floor((sizes.length - 1) / 4)]
+}
+
 /** The pieces of one row, for the series one panel shows. */
 export function scienceBarPiecesBlock(row: ScienceBarRowBlock, series: readonly number[], layout: ScienceBarsBlock['layout']): ScienceBarPieceBlock[] {
   if (layout === 'side') return series.flatMap((one, lane) => (row.values[one] ? [{ series: one, from: 0, to: row.values[one]!, isEnd: true, lane }] : []))
