@@ -9,7 +9,8 @@ const MIN_PILL_PX = 8
 const PILL_DEFAULT_DURATION_MIN = 15
 // Slack: chains within this many pixels (~15 min) can share a row even if
 // their bounding boxes technically overlap. Stops a flurry of short sessions
-// from exploding the strip vertically.
+// from exploding the strip vertically. Never so far that one lies over all of
+// another: `MIN_PILL_PX` of the one before stay in sight, or it takes a new row.
 const ROW_PACK_SLACK_PX = 14
 /** Hours after the day's midnight: someone who woke at night and slept a day and a half later. */
 const LAST_HOUR = 60
@@ -150,6 +151,8 @@ export function placeDayPillsBlock({ pills, dayStartMs, startHour, endHour, pxPe
     (a, b) => Date.parse(a.startedIso) - Date.parse(b.startedIso),
   )
   const rowEnds: number[] = []
+  /** Where the last pill of each row begins. */
+  const rowLefts: number[] = []
   const out: PlacedDayPillBlock[] = []
   for (const c of sorted) {
     const rawStartedH = clockHoursSinceBlock(Date.parse(c.startedIso), dayStartMs)
@@ -173,12 +176,13 @@ export function placeDayPillsBlock({ pills, dayStartMs, startHour, endHour, pxPe
       0,
     )
     const extentPx = Math.max(leftPx + widthPx, (waitEndH - startHour) * pxPerHour)
-    let row = rowEnds.findIndex(end => end <= leftPx + ROW_PACK_SLACK_PX)
+    let row = rowEnds.findIndex((end, at) => end <= leftPx || (end <= leftPx + ROW_PACK_SLACK_PX && rowLefts[at] + MIN_PILL_PX <= leftPx))
     if (row === -1) {
       row = rowEnds.length
       rowEnds.push(0)
     }
     rowEnds[row] = extentPx
+    rowLefts[row] = leftPx
     out.push({ key: c.key, pill: c, leftPx, widthPx, row })
   }
   return { placed: out, rows: rowEnds.length }

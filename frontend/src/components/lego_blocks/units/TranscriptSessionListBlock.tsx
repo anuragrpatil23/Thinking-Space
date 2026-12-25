@@ -26,7 +26,7 @@ export default function TranscriptSessionListBlock({ parts, selected, onSelect }
 }) {
   return (
     <div className="shrink-0 border-b border-border/40 px-3">
-      <div className="flex justify-end pt-1.5"><ChipBlock size="sm" on={selected === 'all'} count={parts.length} onClick={() => onSelect('all')} title="Read every session in this chain, in order">All</ChipBlock></div>
+      <div className="flex justify-end pt-1.5"><ChipBlock size="sm" on={selected === 'all'} count={parts.length} onClick={() => onSelect('all')} title="Read every session here, in order">All</ChipBlock></div>
       <DataTableBlock bare dense tools={false} layoutId={false} maxHeight={208} rows={parts} rowKey={part => part.session.path} columns={COLUMNS} onRowClick={part => onSelect(selected === part.index ? 'all' : part.index)} rowClassName={part => selected === part.index && 'bg-foreground/[0.06]'} />
     </div>
   )

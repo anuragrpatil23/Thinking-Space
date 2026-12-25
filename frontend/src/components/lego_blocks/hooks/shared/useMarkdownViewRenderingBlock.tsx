@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore, type ComponentPropsWithoutRef, type Dispatch, type MouseEvent as ReactMouseEvent, type SetStateAction } from 'react'
 import remarkGfm from 'remark-gfm'
-import { markdownMathRehypePluginsBlock, markdownMathRemarkPluginsBlock } from '@/services/lego_blocks/integrations/markdownMathPluginsBlock'
+import { markdownMathRemarkPluginsBlock } from '@/services/lego_blocks/integrations/markdownMathOnDemandBlock'
+import { useFormulaPluginsBlock } from '@/components/lego_blocks/hooks/shared/useFormulaPluginsBlock'
 import { markdownCodeHighlightRehypePluginsBlock } from '@/services/lego_blocks/integrations/markdownCodeHighlightPluginBlock'
 import TikzDiagramBlock from '@/components/lego_blocks/units/TikzDiagramBlock'
 import { markdownFenceRendererBlock, markdownFenceRenderersVersionBlock, subscribeMarkdownFenceRenderersBlock } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
-import { resolveWikilinkAssetTargetOrch, remarkObsidianWikilinksOrch, resolveWikilinkTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
+import { resolveMarkdownLinkFileOrch, resolveWikilinkAssetTargetOrch, remarkObsidianWikilinksOrch, resolveWikilinkTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
 import { isThinkingSpaceWikilinkHrefBlock, parseThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 import { openFileInNewTabOrch, openExternalUrlOrch, openFileInNewWindowOrch } from '@/services/orchestrators/fileSystemOrch'
 import { cn } from '@/lib/utils'
@@ -19,6 +20,14 @@ import { MarkdownWikilinkImageBlock } from '@/components/lego_blocks/units/Markd
 function isPictureAloneBlock(node: unknown): boolean {
   const inside = ((node as { children?: { tagName?: string; value?: string }[] } | undefined)?.children ?? []).filter(child => child.value?.trim() !== '')
   return inside.length === 1 && inside[0].tagName === 'img'
+}
+
+function useRehypePluginsBlock(text: string) {
+  const formulaPlugins = useFormulaPluginsBlock(text)
+  return useMemo(
+    () => [rehypeTrimBlockWhitespaceBlock, rehypeNameTaskBoxesBlock, ...formulaPlugins, ...markdownCodeHighlightRehypePluginsBlock],
+    [formulaPlugins],
+  )
 }
 
 /**
@@ -44,10 +53,7 @@ export function useMarkdownViewRenderingBlock({
       ...markdownMathRemarkPluginsBlock, remarkObsidianWikilinksOrch],
     [],
   )
-  const markdownRehypePlugins = useMemo(
-    () => [rehypeTrimBlockWhitespaceBlock, rehypeNameTaskBoxesBlock, ...markdownMathRehypePluginsBlock, ...markdownCodeHighlightRehypePluginsBlock],
-    [],
-  )
+  const markdownRehypePlugins = useRehypePluginsBlock(renderedViewMarkdown)
   const shouldRelaxWhitespacePreservation = useMemo(
     () => /```tikz\b|(^|[^\\])\$\$|(^|[^\\])\$[^$\n]+\$/m.test(renderedViewMarkdown),
     [renderedViewMarkdown],
@@ -69,7 +75,7 @@ export function useMarkdownViewRenderingBlock({
     }
     const linkTarget = classifyMarkdownLinkTargetBlock(href)
     if (linkTarget.kind !== 'vault') return null
-    const resolvedPath = await resolveWikilinkAssetTargetOrch({ currentPath: path, target: linkTarget.path })
+    const resolvedPath = await resolveMarkdownLinkFileOrch({ currentPath: path, path: linkTarget.path })
       ?? (await resolveWikilinkTargetOrch({ currentPath: path, target: linkTarget.path })).path
     return resolvedPath && resolvedPath !== path ? resolvedPath : null
   }, [path])
@@ -111,9 +117,9 @@ export function useMarkdownViewRenderingBlock({
             const openPlace = linkOpenPlaceBlock(event)
             void (async () => {
               try {
-                const resolvedPath = await resolveWikilinkAssetTargetOrch({
+                const resolvedPath = await resolveMarkdownLinkFileOrch({
                   currentPath: path,
-                  target: linkTarget.path,
+                  path: linkTarget.path,
                 }) ?? (await resolveWikilinkTargetOrch({
                   currentPath: path,
                   target: linkTarget.path,

@@ -32,8 +32,8 @@ The same outside a screen, for a sync or a row action:
 | Piece | What it does |
 |---|---|
 | `loadTabRecordsOrch`, `loadTabThingsOrch` | The records (`{ records, unreadable }`), or the things in use: a sync's `things`. |
-| `addTabRecordOrch`, `updateTabRecordOrch`, `updateTabLogRowOrch` | The hooks' `add` and `update`, for a sync that changes what is kept, and the save of a `useTabDraftBlock`. They throw when they fail; the hooks say it in a notice instead. What is on screen follows by itself. |
-| `loadTabLogRowsOrch` | A log's rows, for one figure from each of many logs. |
+| `addTabRecordOrch`, `updateTabRecordOrch`, `updateTabLogRowOrch` | The hooks' `add` and `update`, for a sync, and the save of a `useTabDraftBlock`. They throw when they fail. What is on screen follows by itself. |
+| `loadTabLogOrch`, `loadTabLogRowsOrch` | A log's `{ rows, unreadable }`, or the rows alone. Say what could not be read: no rows look like "never". |
 | `appendTabLogRowOrch` | Adds a row. Show your own notice. |
 | `appendTabLogRowsOrch` | Many in one write. With a `key`, rows already there are replaced. |
 | `loadTabSettingsOrch` | Those choices: `const { settings } = await loadTabSettingsOrch(tabId, DEFAULTS)`. For a sync. |
@@ -48,18 +48,20 @@ Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 
 ## Files of any kind
 
-For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): drop it in an inbox folder, read it, file it away. Every path is vault-relative and must be inside the tab's own `personal-tabs/<id>` or a folder in its `dataFolders`; anything else is refused with an error that says so. Works wherever the vault opens. There is no delete, only the system's Trash.
+For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): drop it in an inbox folder, read it, file it away. Every path is vault-relative and must be inside the tab's own `personal-tabs/<id>` or a folder in its `dataFolders`; anything else is refused. There is no delete, only the system's Trash.
 
 | Piece | What it does |
 |---|---|
-| `TabDataFolderBlock` | One entry of `dataFolders` in `tab.tsx`: `{ path, indexed, notes }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; these file functions work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes; `notes` names the files in it that are notes all the same, such as `['letters/**/*.md']`. It is not added to the vault's `.gitignore`. |
+| `TabDataFolderBlock` | One entry of `dataFolders` in `tab.tsx`: `{ path, indexed, notes }`. `path` is a vault folder the tab keeps files in besides its own. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes; `notes` names the files in it that are notes all the same, such as `['letters/**/*.md']`. It is not added to the vault's `.gitignore`. |
 | `TabPhotoDialogBlock` | Takes in a thing's photo: `<TabPhotoDialogBlock tab folder hasPhoto onPhoto={name => update(id, { photo: name })} onClose />`. `TabPictureBlock` shows it. |
-| `FileDropBlock` | `<FileDropBlock tab=… folder="Money/inbox" hint=… accept=… onSaved=… />`: a place to drop files or choose them, saved with `saveTabFilesOrch`; a notice says what happened. `quiet` when your `onSaved` says itself what came of them. For an inbox the tab then reads. |
-| `saveTabFilesOrch` | `saveTabFilesOrch(tabId, folder, [{ name, bytes }])` → a `TabSavedFileBlock` for each (`name, path, outcome, reason`): saves files byte for byte, never over another. The same file already there is `already-there`; a different one with its name makes this one `name (2).pdf` (`renamed`). |
+| `FileDropBlock` | `<FileDropBlock tab=… folder="Money/inbox" hint=… accept=… onSaved=… />`: a place to drop files or choose them, saved with `saveTabFilesOrch`; a notice says what happened. `quiet` when your `onSaved` says it itself. |
+| `saveTabFilesOrch` | `saveTabFilesOrch(tabId, folder, [{ name, bytes }])` → a `TabSavedFileBlock` for each (`name, path, outcome, reason`): saves byte for byte, never over another: the same file is `already-there`, a different one with its name makes this `name (2).pdf` (`renamed`). |
 | `listTabFilesOrch` | `listTabFilesOrch(tabId, folder)` → every file directly in the folder, any extension, by name: `TabFileBlock`s (`path, name, size, modified`). An absent folder gives `[]`. |
-| `hashTabFileOrch` | `hashTabFileOrch(tabId, path)` → the file's SHA-256 as lowercase hex (the same as `sha256sum`). For "have I already imported this?". |
-| `moveTabFileOrch` | `moveTabFileOrch(tabId, from, to)`: copies, checks the copy's SHA-256, then removes the original. Creates missing folders. Refuses when `to` holds a different file, leaving both as they were. If stopped halfway the original stays; running it again finishes the move. |
-| `trashTabFilesOrch` | `await trashTabFilesOrch(tabId, 'Work/MARKED-FOR-DELETION', ticked)` → a `TabTrashResultBlock`: `{ trashed, kept: [{ path, reason }], cancelled }`. Moves files directly in one folder of the tab's to the system's Trash (the Recycle Bin on Windows), never deletes them outright, after the desktop app's own dialog names how many and how much. Call it first thing in the click on the person's Delete button: it refuses anything not started by a click (a timer, a load, a run). Desktop app only. Log what `trashed` says. |
+| `listTabFoldersOrch` | `listTabFoldersOrch(tabId, folder)` → the names of the folders directly in it, such as one a day. |
+| `openTabFileOrch` | `await openTabFileOrch(tabId, path)` opens a document (a workbook, PDF, text) in its own program, for the person to correct it there; on the iPhone, in Files. Throws where it could not, as in a browser. |
+| `hashTabFileOrch` | `hashTabFileOrch(tabId, path)` → the file's SHA-256 as lowercase hex. For "have I already imported this?". |
+| `moveTabFileOrch` | `moveTabFileOrch(tabId, from, to)`: copies, checks the copy's SHA-256, then removes the original. Creates missing folders. Refuses when `to` holds a different file. Stopped halfway, the original stays, and running it again finishes. |
+| `trashTabFilesOrch` | `await trashTabFilesOrch(tabId, 'Work/MARKED-FOR-DELETION', ticked)` → a `TabTrashResultBlock`: `{ trashed, kept: [{ path, reason }], cancelled }`. Moves files directly in one folder of the tab's to the system's Trash (the Recycle Bin on Windows), never deletes them outright, after the desktop app's own dialog names how many and how much. Call it first thing in the click on the person's Delete button: it refuses anything else. Desktop app only. Log what `trashed` says. |
 
 ## Any text file in the vault
 
@@ -70,7 +72,7 @@ For what the person already keeps: their notes, a CSV another program writes, a 
 | `readTabVaultTextOrch` | `await readTabVaultTextOrch(path)` → the file's text, or `null` only when there certainly is no such file. Throws when it is there and cannot be read (iCloud has not brought it down, no permission): show that, never treat it as empty. |
 | `readTabVaultNoteOrch` | A markdown note taken apart: `{ fields, body, text }` (a `TabVaultNoteBlock`), or `null`. `fields` is what stands between the `---` lines, a day as `"2026-12-23"`; check each before using it, for anyone may have typed it. `text` is the whole file, for `was` below. |
 | `listTabVaultFilesOrch` | `await listTabVaultFilesOrch('projects', { deep: true, extensions: ['.md'] })` (`TabVaultListOptionsBlock`) → `TabFileBlock`s (`path, name, size, modified`), by path. `deep` goes into the folders inside it; `''` is the whole vault. A folder that is not there gives `[]`; one that cannot be read throws. On a phone, a file not downloaded yet can be missing from the list. |
-| `writeTabVaultTextOrch` | `await writeTabVaultTextOrch(tabId, path, text, { was })`. `was` is the text you read before making the change, or `null` for a new file (its folder is made). If the file says something else by now, nothing is written and it throws. A write that is cut off leaves the old file whole; no copy of the old text is kept. Change the smallest part, so the rest stays as the person wrote it. There is no delete: [`trashTabFilesOrch`](#files-of-any-kind). The gallery's Files view shows it. |
+| `writeTabVaultTextOrch` | `await writeTabVaultTextOrch(tabId, path, text, { was })`. `was` is the text you read before making the change, or `null` for a new file (its folder is made). If the file says something else by now, nothing is written and it throws. A write that is cut off leaves the old file whole; no copy of the old text is kept. Change the smallest part, so the rest stays as the person wrote it. There is no delete. |
 | `changeTabVaultTextOrch` | `await changeTabVaultTextOrch(tabId, path, now => next)`: for a change that is right whatever the file says by now (a row added), also when another window writes at the same time. `now` is `null` when there is no file; answer the whole new text, or `null` to leave it. May be asked twice. |
 | `TabVaultFileChangedBlock` | **An error, not something to draw.** What `writeTabVaultTextOrch` throws when the file changed meanwhile: `path`, and `now`, the text there now (`null` when it is gone). Offer both; to save again pass `was: error.now`. |
 

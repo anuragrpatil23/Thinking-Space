@@ -75,7 +75,10 @@ export async function takeStep(page, step, { hold, tap } = {}) {
   }
   if (kind === 'hold') { if (!hold) throw new Error('press and hold needs a finger: npm run look -- --phone'); return hold(page, rest) }
   if (kind === 'tap') { if (!tap) throw new Error('a tap needs a finger: npm run look -- --phone or --pad'); return tap(page, rest) }
-  await (await findPressed(page, step)).click({ timeout: 8000 })
+  const found = await findPressed(page, step)
+  await found.click({ timeout: 8000 }).catch(async (error) => {
+    throw await found.count() ? error : new Error(`nothing says "${step}": a step is all the words of what is pressed, as they stand there`)
+  })
 }
 
 /** `route@step@step` taken apart, and the picture's name. */

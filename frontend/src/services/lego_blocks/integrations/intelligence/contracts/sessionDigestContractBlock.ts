@@ -1,6 +1,7 @@
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { defineContractBlock, type ContractOutput } from '@/services/lego_blocks/units/intelligence/promptContractBlock'
 import { s } from '@/services/lego_blocks/units/intelligence/schemaBlock'
+import { isTooShortForTitleBlock, plainNameBlock } from '@/services/lego_blocks/units/intelligence/titleWordsBlock'
 import {
   CHAIN_DIGEST_LEAK_PREFIX_RE,
   CHAIN_DIGEST_USER_QUOTE_LEAD_RE,
@@ -64,7 +65,7 @@ function sanitizeTitle(raw: string, projectName: string): string | null {
     if (EMPTY_SESSION_RE.test(line.replace(/^title\s*[:\-—]\s*/i, '').trim())) {
       return EMPTY_SESSION_TITLE
     }
-    if (line.split(/\s+/).length < 3) continue
+    if (isTooShortForTitleBlock(line)) continue
     pick = line
     break
   }
@@ -74,8 +75,7 @@ function sanitizeTitle(raw: string, projectName: string): string | null {
     .trim()
   pick = pick.replace(/[.!?;]+$/, '').trim()
   if (!pick) return null
-  const normalize = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, '')
-  if (projectName && normalize(pick) === normalize(projectName)) return null
+  if (projectName && plainNameBlock(pick) === plainNameBlock(projectName)) return null
   if (pick.length > MAX_TITLE_CHARS) {
     const cut = pick.slice(0, MAX_TITLE_CHARS)
     const lastSpace = cut.lastIndexOf(' ')

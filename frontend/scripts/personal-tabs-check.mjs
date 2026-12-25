@@ -120,10 +120,12 @@ function codeOnly(text) {
 }
 
 /**
- * Check one tab. `files` maps each path relative to the tab's folder to its
+ * Check one tab. `written` maps each path relative to the tab's folder to its
  * text. Returns problems (must be fixed) and notes (exceptions, candidates, older names).
  */
-export function checkTabBlock(folderName, files, { starter = false } = {}) {
+export function checkTabBlock(folderName, written, { starter = false } = {}) {
+  // Git for Windows checks files out with CRLF, and a pattern's `$` does not match before a "\r".
+  const files = Object.fromEntries(Object.entries(written).map(([file, text]) => [file, text.replace(/\r\n/g, '\n')]))
   const problems = []
   const notes = []
   const fromFirstAddress = new Set()

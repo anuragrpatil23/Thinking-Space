@@ -9,6 +9,7 @@
 //   useNoteJournalsBlock      the second copy of what is typed
 //   useNoteSavingBlock        when and how it is saved
 //   useNoteHuskCleanupBlock   no empty file left behind
+//   useNoteStartBlock         a new note, or today's
 //   useNoteMoveBlock          another folder, and the note with it
 //   useNoteDraftRestoreBlock  putting an unsaved draft back
 // The order counts: the journal must see the text the file hook swapped in, and
@@ -28,11 +29,10 @@ import { useNoteMoveBlock } from '@/components/lego_blocks/hooks/shared/useNoteM
 import { useNoteNoticesBlock } from '@/components/lego_blocks/hooks/shared/useNoteNoticesBlock'
 import { useNoteSavingBlock } from '@/components/lego_blocks/hooks/shared/useNoteSavingBlock'
 import { useOpenedNoteBlock, useSayOpenNoteBlock } from '@/components/lego_blocks/hooks/shared/useOpenedNoteBlock'
+import { useNoteStartBlock } from '@/components/lego_blocks/hooks/shared/useNoteStartBlock'
 import { useNoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
-import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
 import {
   NOTE_KIND_PREF_KEY_BLOCK,
-  bufferHasUnsavedTextBlock,
   buildTargetPathBlock,
   ensureMarkdownFilenameBlock,
   normalizePickableNoteKindBlock,
@@ -123,6 +123,8 @@ export interface NoteComposerOrch {
   rememberBrowsedDestination: () => void
   /** Start a blank note in the *current* folder, on a filename nothing occupies. */
   startNewNote: (where?: string | null) => Promise<void>
+  /** Today's note, to write on in or to begin. */
+  openTodaysNote: () => Promise<void>
   /** False while `startNewNote` is looking for a free filename. */
   startingNewNote: boolean
   save: () => Promise<void>
@@ -197,46 +199,10 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
   // --- a new one ---
 
-  /** A blank note: in the same folder, or in `where` for this one note, or with null where notes usually go. The composer opens the note a path already
-   *  has, one a day per folder, so this looks for a name nothing has. */
-  const [startingNewNote, setStartingNewNote] = useState(false)
-  const startNewNote = async (where?: string | null) => {
-    const { folder, go } = destination.forNewNote(where)
-    if (!folder) return setError('Pick a destination folder first.')
-    if (bufferHasUnsavedTextBlock(contentRef.current, savedRef.current)) {
-      await saving.saveRef.current()
-      if (contentRef.current !== savedRef.current) {
-        // The save has given its reason. This says what was not done.
-        setMessage(null)
-        setError(current => current
-          ? `${current} — the current note was left open and nothing was cleared.`
-          : 'Could not save the current note, so it was left open and nothing was cleared.')
-        return
-      }
-    }
-    setStartingNewNote(true)
-    try {
-      const free = await findFreeNoteFilenameBlock(folder, todayFilenameBlock())
-      if (!free) {
-        setError(`Could not find a free file name in ${folder}.`)
-        return
-      }
-      // Cleared before the path changes: text on screen is carried along to another file.
-      putContent('')
-      savedRef.current = ''
-      setEmotions([])
-      setTags([])
-      go()
-      setFilename(free)
-      setError(null)
-      // No message: the title bar and the blank page say it.
-      setMessage(null)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start a new note')
-    } finally {
-      setStartingNewNote(false)
-    }
-  }
+  const { startNewNote, openTodaysNote, startingNewNote } = useNoteStartBlock({
+    text, saving, destination, targetPath, notices, setFilename,
+    clearTags: () => { setEmotions([]); setTags([]) },
+  })
 
   // --- an unsaved draft, put back ---
 
@@ -336,6 +302,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     selectProject,
     rememberBrowsedDestination: destination.rememberBrowsed,
     startNewNote,
+    openTodaysNote,
     startingNewNote,
     save: saving.save,
     requestSave: saving.requestSave,

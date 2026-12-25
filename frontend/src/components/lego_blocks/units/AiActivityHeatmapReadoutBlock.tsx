@@ -31,11 +31,11 @@ export default function AiActivityHeatmapReadoutBlock({ day, mix, isToday, strip
           <>
             <span>
               <strong className="tabular-nums text-foreground/80">{day.totalMsgs}</strong>{' '}
-              msgs
+              {day.totalMsgs === 1 ? 'message' : 'messages'}
             </span>
             <span>
               <strong className="tabular-nums text-foreground/80">{day.totalChains}</strong>{' '}
-              chains
+              {day.totalChains === 1 ? 'piece of work' : 'pieces of work'}
             </span>
           </>
         )}

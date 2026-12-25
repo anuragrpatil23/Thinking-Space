@@ -112,6 +112,13 @@ const cases: Array<{ name: string; change: (vault: Vault) => VaultPathChange[] }
     },
   },
   {
+    name: 'a .markdown file added',
+    change: vault => {
+      vault.put('notes/letter.markdown', 'found by its name')
+      return [{ kind: 'add', path: 'notes/letter.markdown' }]
+    },
+  },
+  {
     name: 'a burst of everything',
     change: vault => {
       const changes: VaultPathChange[] = []

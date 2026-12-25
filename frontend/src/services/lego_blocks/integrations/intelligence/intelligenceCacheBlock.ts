@@ -37,7 +37,8 @@ function getApi(): CacheApi | null {
   return api
 }
 
-const memory = new Map<string, IntelligenceCacheRecord | null>()
+/** Only what is there. That there was none is not kept: another window may have the answer since. */
+const memory = new Map<string, IntelligenceCacheRecord>()
 
 function memoryKey(taskId: string, cacheKey: string): string {
   return `${taskId}\x00${cacheKey}`
@@ -53,18 +54,15 @@ export async function readIntelligenceCacheBlock(
 ): Promise<IntelligenceCacheRecord | null> {
   if (!taskId || !cacheKey) return null
   const mk = memoryKey(taskId, cacheKey)
-  if (memory.has(mk)) return memory.get(mk) ?? null
+  const known = memory.get(mk)
+  if (known) return known
   const api = getApi()
-  if (!api?.intelligenceCacheGet) {
-    memory.set(mk, null)
-    return null
-  }
+  if (!api?.intelligenceCacheGet) return null
   try {
     const rec = await api.intelligenceCacheGet(taskId, cacheKey)
-    memory.set(mk, rec)
+    if (rec) memory.set(mk, rec)
     return rec
   } catch {
-    memory.set(mk, null)
     return null
   }
 }

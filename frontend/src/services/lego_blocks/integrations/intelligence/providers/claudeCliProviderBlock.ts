@@ -126,7 +126,10 @@ export class ClaudeCliProviderBlock implements IntelligenceProvider {
       // Stopped by the person, or by a time limit: not a fault of Claude Code
       signal.throwIfAborted()
       if (result.error?.startsWith('timeout')) throw new DOMException(result.error, 'TimeoutError')
-      throw new Error(`claude-cli: ${result.error ?? 'unknown error'}`)
+      throw Object.assign(new Error(`claude-cli: ${result.error ?? 'unknown error'}`), {
+        ...(result.httpStatus ? { httpStatus: result.httpStatus } : {}),
+        ...(result.isAboutQuestion ? { isAboutQuestion: true } : {}),
+      })
     }
 
     return {

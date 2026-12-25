@@ -73,7 +73,7 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
 [data-room~='tight'] :is(.ltm-table-action-word, .ltm-table-tool-word),
 [data-room~='few'] .ltm-table-view-count,
 [data-room~='short'] .ltm-table-count-word,
-[data-room~='aside'] :is(.ltm-table-action, .ltm-table-side, .ltm-table-tool) { display: none; }
+[data-room~='aside'] :is(.ltm-table-action, .ltm-table-start, .ltm-table-side, .ltm-table-tool) { display: none; }
 [data-room~='tight'] .ltm-table-tool-icon { display: block; }
 [data-room~='lines'] { flex-wrap: wrap; }
 [data-room~='lines']:not([data-measuring]) > * { flex: 1 0 100%; }

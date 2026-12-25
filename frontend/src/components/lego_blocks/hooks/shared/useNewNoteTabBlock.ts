@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
 import { isNewNoteRouteBlock, NEW_NOTE_ROUTE_BLOCK } from '@/services/lego_blocks/units/leftPlaceBlock'
-import { askForNewNoteBlock } from '@/services/lego_blocks/units/newNoteRequestBlock'
+import { askForNewNoteBlock, TODAYS_NOTE_BLOCK, type AskedNoteBlock } from '@/services/lego_blocks/units/newNoteRequestBlock'
 
-/** One touch to a blank note that takes typing: New Note in front, in its one tab, with a new note started.
- *  On the iPhone's layout Back leads from it to the tab it was asked for in, until one goes elsewhere. */
+/** One touch to a note that takes typing: New Note in front, in its one tab, with a new note started, or with today's.
+ *  On the iPhone's layout Back leads from it to the tab it was asked for in, until one goes elsewhere.
+ *  Called once, by the app; the two functions stay the same ones. */
 export function useNewNoteTabBlock({ openPlaceInTab, selectTab, tabs, activeTabId, currentRoute, onPhone }: {
   openPlaceInTab: (route: string) => void
   selectTab: (tabId: string) => void
@@ -12,7 +13,7 @@ export function useNewNoteTabBlock({ openPlaceInTab, selectTab, tabs, activeTabI
   activeTabId: string
   currentRoute: string
   onPhone: boolean
-}): () => void {
+}): { openNewNote: () => void; openTodaysNote: () => void } {
   const [cameFrom, setCameFrom] = useState<string | null>(null)
   const onNewNote = isNewNoteRouteBlock(currentRoute)
   const wasThere = useRef(onNewNote)
@@ -29,9 +30,14 @@ export function useNewNoteTabBlock({ openPlaceInTab, selectTab, tabs, activeTabI
     onBack: () => { if (cameFrom !== null) selectTab(cameFrom); return false },
   })
 
-  return useCallback(() => {
-    askForNewNoteBlock()
-    if (!onNewNote) setCameFrom(activeTabId)
-    openPlaceInTab(NEW_NOTE_ROUTE_BLOCK)
-  }, [activeTabId, onNewNote, openPlaceInTab])
+  const now = useRef({ activeTabId, onNewNote, openPlaceInTab })
+  now.current = { activeTabId, onNewNote, openPlaceInTab }
+  return useMemo(() => {
+    const open = (asked: AskedNoteBlock) => {
+      askForNewNoteBlock(asked)
+      if (!now.current.onNewNote) setCameFrom(now.current.activeTabId)
+      now.current.openPlaceInTab(NEW_NOTE_ROUTE_BLOCK)
+    }
+    return { openNewNote: () => open(null), openTodaysNote: () => open(TODAYS_NOTE_BLOCK) }
+  }, [])
 }

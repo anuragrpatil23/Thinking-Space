@@ -19,7 +19,8 @@ import { describe, expect, it } from 'vitest'
 // When one fails, fix the doc (or the index), not the test.
 
 const ROOT = resolve(__dirname, '../..')
-const read = (path: string) => readFileSync(join(ROOT, path), 'utf-8')
+/** With the line endings of a Mac, also in a Windows checkout. */
+const read = (path: string) => readFileSync(join(ROOT, path), 'utf-8').replace(/\r\n/g, '\n')
 
 function markdownFiles(dir: string): string[] {
   const out: string[] = []

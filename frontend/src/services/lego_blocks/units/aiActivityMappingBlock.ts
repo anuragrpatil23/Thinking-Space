@@ -98,8 +98,13 @@ export function writeAiActivityMappingBlock(next: AiActivityMappingSettings): Ai
   const normalized = sanitizeSettings(next)
   cached = normalized
   setJsonStorageItem(STORAGE_KEYS.aiActivityProjectMapping, normalized)
-  for (const cb of listeners) cb()
+  tellAiActivityMappingBlock()
   return normalized
+}
+
+/** Says that sessions belong to other projects now: a rule changed, or the projects themselves. */
+export function tellAiActivityMappingBlock(): void {
+  for (const cb of listeners) cb()
 }
 
 /** Subscribe to mapping changes (same-renderer). Returns an unsubscribe fn. */

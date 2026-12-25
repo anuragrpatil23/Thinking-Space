@@ -1,5 +1,5 @@
 import { shiftTabDayBlock, toTabDayBlock } from '@/kit/UIKit'
-import { defineTabThingsOrch, loadTabLogRowsOrch, loadTabThingsOrch, tabField, tabThingJournalOrch, tabThingLogOrch, type TabRecordBlock } from '@/kit/DataKit'
+import { defineTabThingsOrch, loadTabLogOrch, loadTabThingsOrch, tabField, tabThingJournalOrch, tabThingLogOrch, type TabRecordBlock, type TabUnreadableFileBlock } from '@/kit/DataKit'
 
 // How a plant is stored. A plant is a THING: it owns a folder, because more
 // than one kind of fact gathers around it, each written at its own rhythm.
@@ -35,10 +35,16 @@ export const wateringOf = (plantId: string) =>
 /** The days in a log's rows, oldest first. */
 export const daysOf = (rows: readonly { day: string | null }[]) => rows.map(row => row.day).filter((day): day is string => day !== null).sort()
 
-/** The last day each plant was watered, by its id, read from each one's own log. */
-export async function lastWateredDays(): Promise<Record<string, string | null>> {
+/** `days`: the last day each plant was watered, by its id. One whose log cannot be read has none there: it is not known, which is not "never". */
+export interface LastWatered { days: Record<string, string | null>; unreadable: TabUnreadableFileBlock[] }
+
+export async function lastWateredDays(): Promise<LastWatered> {
   const garden = await loadTabThingsOrch(plants)
-  return Object.fromEntries(await Promise.all(garden.map(async plant => [plant.id, daysOf(await loadTabLogRowsOrch(wateringOf(plant.id))).pop() ?? null] as const)))
+  const logs = await Promise.all(garden.map(async plant => ({ id: plant.id, log: await loadTabLogOrch(wateringOf(plant.id)) })))
+  return {
+    days: Object.fromEntries(logs.filter(({ log }) => log.unreadable.length === 0).map(({ id, log }) => [id, daysOf(log.rows).pop() ?? null])),
+    unreadable: logs.flatMap(({ log }) => log.unreadable),
+  }
 }
 
 /** Where a page listens for those days: a watering from another device, or from Home, is read as soon as its file is here. */

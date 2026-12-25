@@ -27,6 +27,11 @@ describe('the schedule form', () => {
     expect(scheduleOfFormBlock(form, saved)).toEqual({ ...saved, updatedAt: expect.any(String) })
   })
 
+  it('shows Sunday, which launchd also writes as 0, as its Sunday', () => {
+    expect(scheduleFormOfBlock(spec({ schedule: { kind: 'calendar', entries: [{ hour: 7, minute: 0, weekday: 0 }] } })).calendarWeekdays).toEqual([7])
+    expect(scheduleFormOfBlock(spec({ schedule: { kind: 'window', start: { hour: 9, minute: 0 }, stop: { hour: 17, minute: 0 }, weekdays: [0, 6] } })).windowWeekdays).toEqual([7, 6])
+  })
+
   it('says what is missing', () => {
     const form = { ...newScheduleFormBlock(), key: 'water-garden', title: 'Water', ccPrompt: 'Look', ccCwd: '/garden' }
     expect(scheduleFormProblemBlock(form)).toBeNull()

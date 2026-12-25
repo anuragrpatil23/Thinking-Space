@@ -3,8 +3,9 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { DataTableBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TableNameCellBlock, type DataTableColumnBlock } from '@/kit/UIKit'
+import { DataTableBlock, NumberGridBlock, StatCellBlock, StatStripBlock, SummaryPanelBlock, TabPictureBlock, TableNameCellBlock, type DataTableColumnBlock } from '@/kit/UIKit'
 import { markdownTableComponentsBlock } from '@/kit/DocumentKit'
+import { evenColumnChoicesBlock } from '@/services/lego_blocks/units/evenColumnsBlock'
 
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
 
@@ -51,6 +52,32 @@ describe('DataTableBlock: groups that fold', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Year' }))
     // Sorted by year ascending, the groups follow the rows.
     expect(names()).toEqual(['2025', '20262 gaps', 'theme', 'plain'].map(text => (text === '2025' ? '20251' : text)))
+  })
+})
+
+describe('DataTableBlock: a column that says only how its figure is written', () => {
+  const bills = [{ id: 'a', what: 'Tiles', day: '2026-12-03', owed: 2250.5, rooms: ['Bath', 'Hall'] }, { id: 'b', what: 'Paint', day: null, owed: null, rooms: [] }]
+  const columns: Array<DataTableColumnBlock<(typeof bills)[number]>> = [
+    { key: 'what', header: 'What' },
+    { key: 'day', header: 'Day' },
+    { key: 'owed', header: 'Owed', align: 'right', formatValue: value => `€${value.toFixed(2)}`, blank: 'No price yet' },
+    { key: 'half', header: 'Half', align: 'right', value: row => row.owed && row.owed / 2, formatValue: value => `€${value.toFixed(2)}` },
+    { key: 'rooms', header: 'Rooms' },
+  ]
+  it('writes it so in the cell, and a day as a day, not as they are stored', () => {
+    render(<DataTableBlock rows={bills} columns={columns} rowKey={row => row.id} />)
+    const [tiles, paint] = [...document.querySelectorAll('tbody tr')].map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent))
+    expect(tiles.slice(2)).toEqual(['€2250.50', '€1125.25', 'Bath, Hall'])
+    expect(tiles[1]).toMatch(/Dec/)
+    expect(tiles[1]).not.toContain('2026-12')
+    expect(paint.slice(0, 5)).toEqual(['Paint', '—', 'No price yet', '—', '—'])
+  })
+})
+
+describe('TabPictureBlock with a size', () => {
+  it('is no `block`: a phone card sets those in a line, where it would lose its size', () => {
+    const { container } = render(<TabPictureBlock tab="plants" path="personal-tabs/plants/a.jpg" title="Fern" size={44} />)
+    expect((container.firstElementChild as HTMLElement).classList).not.toContain('block')
   })
 })
 
@@ -112,6 +139,31 @@ describe('DataTableBlock: the rest', () => {
   })
 })
 
+describe('a column whose key holds "|" (a cross table: "May|amount")', () => {
+  const months = Array.from({ length: 14 }, (_, at) => ({ id: `row ${at}`, 'May|amount': `may ${at}`, May: 'other' }))
+  const columns = [{ key: 'id', header: 'Name' }, { key: 'May|amount', header: 'Amount' }]
+
+  it('is drawn, and found by its words', () => {
+    render(<DataTableBlock rows={months} columns={columns} rowKey={row => row.id} />)
+    expect(screen.getByText('Amount')).toBeTruthy()
+    expect(screen.getByText('may 13')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /find/i }))
+    fireEvent.change(document.querySelector('.ltm-table-find')!, { target: { value: 'may 13' } })
+    expect(names()).toEqual(['row 13'])
+  })
+
+  it('does not draw the cells again when the page makes the same list of columns anew', () => {
+    const cell = vi.fn((row: (typeof months)[number]) => row.id)
+    const steady = [{ key: 'id', header: 'Name', cell }, columns[1]]
+    const table = () => <DataTableBlock rows={[...months]} columns={steady} rowKey={rowKey} />
+    const rowKey = (row: (typeof months)[number]) => row.id
+    const { rerender } = render(table())
+    const drawn = cell.mock.calls.length
+    rerender(table())
+    expect(cell.mock.calls.length).toBe(drawn)
+  })
+})
+
 describe('NumberGridBlock', () => {
   it('joins headings, dashes what is missing, and sets a line under its row', () => {
     const pick = vi.fn()
@@ -136,6 +188,34 @@ describe('NumberGridBlock', () => {
   it('has no heading row when nothing is written in it', () => {
     render(<NumberGridBlock columns={[{ key: 'v', label: null }]} rows={[{ key: 'r', label: 'Price', cells: ['$4'] }]} />)
     expect(document.querySelector('thead')).toBeNull()
+  })
+})
+
+describe('SummaryPanelBlock across', () => {
+  const figures = (count: number) => Array.from({ length: count }, (_, at) => ({ label: `Bed ${at}`, value: `${at} lb` }))
+  const grid = () => screen.getByText('Bed 0').closest<HTMLElement>('.grid')!
+  const columns = () => grid().style.gridTemplateColumns
+
+  it('puts eight figures in two lines of four, and leaves an empty one out', () => {
+    render(<SummaryPanelBlock across label="Picked" note="This year" rows={[...figures(8), { label: 'Fertiliser', value: '' }]} />)
+    expect(grid().children).toHaveLength(8)
+    expect(columns()).toBe('repeat(4, minmax(0, 1fr))')
+    expect(screen.queryByText('Fertiliser')).toBeNull()
+    expect(screen.getByText('This year')).toBeTruthy()
+  })
+
+  it('has its own figure first, and up to seven on one line', () => {
+    render(<SummaryPanelBlock across label="Picked" value="50 lb" rows={figures(6)} />)
+    expect(grid().firstElementChild!.textContent).toBe('Picked50 lb')
+    expect(columns()).toBe('repeat(7, minmax(0, 1fr))')
+  })
+
+  it('stands even at every width: no cell is left alone on the last line', () => {
+    expect(evenColumnChoicesBlock(6)).toEqual([6, 3, 2, 1])
+    expect(evenColumnChoicesBlock(7)).toEqual([7, 4, 2, 1])
+    expect(evenColumnChoicesBlock(8)).toEqual([4, 3, 2, 1])
+    expect(evenColumnChoicesBlock(13)).toEqual([7, 5, 2, 1])
+    expect(evenColumnChoicesBlock(0)).toEqual([1])
   })
 })
 

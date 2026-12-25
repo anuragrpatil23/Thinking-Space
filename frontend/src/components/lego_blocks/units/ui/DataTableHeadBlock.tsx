@@ -148,7 +148,7 @@ export function DataTableHeadBlock<T>({
           return (
             <th
               key={column.key}
-              ref={(cell) => { cells.current[index] = cell }}
+              ref={(cell) => { if (cell) cells.current[index] = cell /* never null: the selection measures by it before a redraw gives it anew */ }}
               scope="col"
               style={{ ...(isSqueezed && index === 0 ? { width: '100%' } : column.width ? { width: column.width } : {}), ...tablePinStyleBlock(index, pins) }}
               aria-label={more ? nameOf(column) : undefined} title={column.headerTitle}
