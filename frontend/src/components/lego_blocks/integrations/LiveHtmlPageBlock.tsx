@@ -77,15 +77,9 @@ function encodeHtmlAsDataUrl(html: string): string {
   return `data:text/html;charset=utf-8;base64,${btoa(binary)}`
 }
 
-export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTopic, onWebview, allowPopups, className = 'h-full w-full', waiting = null }: LiveHtmlPagePropsBlock) {
-  const electron = isElectron()
-  // undefined = still asking main for the served address; null = none, so the page runs alone.
+/** The page's address in its own served folder. undefined = still asking main; null = none, so the page runs alone. */
+function useServedPageUrlBlock(electron: boolean, path?: string): string | null | undefined {
   const [pageUrl, setPageUrl] = useState<string | null | undefined>(electron ? undefined : null)
-  const speaks = !!drawing && !!html && pageSpeaksDrawingBlock(html)
-  // The page opens at the step and theme it was asked for; later changes go through the handshake, without a reload.
-  const start = useRef({ step: drawing?.step, theme: drawing?.theme })
-  const startHash = speaks ? drawingStartHashBlock(start.current) : ''
-
   useEffect(() => {
     if (!electron) return
     const root = getStoredVaultRoot()
@@ -97,6 +91,16 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTo
     mint(root, path).then(url => { if (live) setPageUrl(url) }).catch(() => { if (live) setPageUrl(null) })
     return () => { live = false }
   }, [electron, path])
+  return pageUrl
+}
+
+export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTopic, onWebview, allowPopups, className = 'h-full w-full', waiting = null }: LiveHtmlPagePropsBlock) {
+  const electron = isElectron()
+  const pageUrl = useServedPageUrlBlock(electron, path)
+  const speaks = !!drawing && !!html && pageSpeaksDrawingBlock(html)
+  // The page opens at the step and theme it was asked for; later changes go through the handshake, without a reload.
+  const start = useRef({ step: drawing?.step, theme: drawing?.theme })
+  const startHash = speaks ? drawingStartHashBlock(start.current) : ''
 
   const dataUrl = useMemo(() => (electron && pageUrl === null && html ? encodeHtmlAsDataUrl(html) + startHash : null), [electron, pageUrl, html, startHash])
   const webviewSrc = pageUrl ? pageUrl + startHash : dataUrl

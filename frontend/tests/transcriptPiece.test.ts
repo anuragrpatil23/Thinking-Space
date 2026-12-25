@@ -67,13 +67,13 @@ describe('reading a transcript a piece at a time', () => {
 
 describe('a load of the sessions', () => {
   it('reads on in one written to lately, and holds nothing of one quiet for more than 20 minutes', async () => {
-    const file = path.join(dir, 'l.jsonl')
+    const file = path.join(dir, 'quiet.jsonl')
     await fsPromises.writeFile(file, `${line(1, 'user', 'one')}\n${line(2, 'assistant', 'two')}\n`, 'utf-8')
     const asked: number[] = []
     vi.stubGlobal('window', { electronAPI: { nativeAiSessionsList: () => undefined, nativeAiSessionRead: () => undefined, nativeAiSessionReadPiece: async (_: string, __: string, offset: number) => { asked.push(offset); return readTranscriptPieceBlock(file, offset, 'claude') } } })
     const load = async (minutesAgo: number) => {
       asked.length = 0
-      return loadAndParseNativeAiSession({ source: 'claude', relPath: 'l.jsonl', mtime: Date.now() / 1000 - minutesAgo * 60, size: (await fsPromises.stat(file)).size })
+      return loadAndParseNativeAiSession({ source: 'claude', relPath: 'quiet.jsonl', mtime: Date.now() / 1000 - minutesAgo * 60, size: (await fsPromises.stat(file)).size })
     }
     const first = await load(1)
     expect(asked[0]).toBe(0)
