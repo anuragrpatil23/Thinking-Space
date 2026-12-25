@@ -4,6 +4,7 @@
 // scroller; nothing runs for each frame of scrolling. The day is not React state: only
 // what shows it is drawn again (`useDayInViewBlock`), never the list.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { scrollParentBlock } from '@/components/lego_blocks/units/scrollParentBlock'
 
 /** This far under the head a day counts as the one at the top. */
@@ -12,8 +13,11 @@ const LINE_PX = 24
 export interface DaysInViewBlock {
   /** For the element the days are in. The scroller is the nearest one around it, or itself; its `scroll-padding-top` is the height of a head that stays. */
   ref: (element: HTMLElement | null) => void
-  /** To the head of a day, also of one that is only being drawn now. */
-  goTo: (day: string) => void
+  /**
+   * To the head of a day, also of one that is only being drawn now. `open` unfolds it, and is drawn before going there:
+   * a folded day near the end cannot reach the top, and is lost once the list grows.
+   */
+  goTo: (day: string, open?: () => void) => void
   subscribe: (listener: () => void) => () => void
   /** Null before anything was measured. */
   current: () => string | null
@@ -96,7 +100,7 @@ export function useDaysInViewBlock(drawn: readonly string[], isWhole = true): Da
       if (element) observe()
       else watch.current()
     },
-    goTo: (day) => { pending.current = day; arrive() },
+    goTo: (day, open) => { if (open) flushSync(open); pending.current = day; arrive() },
     subscribe: (listener) => { listeners.current.add(listener); return () => { listeners.current.delete(listener) } },
     current: () => shown.current,
   }), [arrive, observe])

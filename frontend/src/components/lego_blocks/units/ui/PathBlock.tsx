@@ -23,7 +23,7 @@ export interface PathStepBlock {
 export function PathBlock({ steps, size = 'label', className }: { steps: PathStepBlock[]; size?: 'label' | 'title'; className?: string }) {
   const large = size === 'title'
   return (
-    <nav aria-label="Where this is" className={cn('flex min-w-0 items-center gap-1 overflow-hidden', large ? 'text-title' : 'text-label text-muted-foreground', className)}>
+    <nav aria-label="Where this is" className={cn('flex min-w-0 items-center gap-1 overflow-hidden [@media(pointer:coarse)]:-my-3.5 [@media(pointer:coarse)]:py-3.5', large ? 'text-title' : 'text-label text-muted-foreground', className)}>
       {steps.map(({ key, label, icon: Icon, onOpen, keep, detail }, index) => {
         const room = keep ? 'shrink-0' : onOpen ? 'min-w-8 shrink-[999]' : 'min-w-8 shrink'
         return (

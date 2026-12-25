@@ -25,6 +25,7 @@ export function WorkspaceShellBlock({
   shell,
   sidebar,
   sidebarFooter,
+  isFooterOnPhone = false,
   isSidebarWide = false,
   inspector,
   shellRef,
@@ -38,6 +39,8 @@ export function WorkspaceShellBlock({
   sidebar: ReactNode
   /** Pinned under the sidebar on desktop: how fresh the data is, a sync button. */
   sidebarFooter?: ReactNode
+  /** It also ends the iPhone's list. */
+  isFooterOnPhone?: boolean
   /** For a sidebar that is read (titles, questions), not a list of names. */
   isSidebarWide?: boolean
   /** A column at the right, beside the page, for what is selected on it (an InspectorPanelBlock). Null when nothing is. */
@@ -91,6 +94,7 @@ export function WorkspaceShellBlock({
               !phoneListMode && collapsed && 'pointer-events-none',
             )}>
               {sidebar}
+              {phoneListMode && isFooterOnPhone && sidebarFooter}
             </div>
             {!phoneListMode && sidebarFooter && <div className="ltm-sidebar-ground bg-background/40">{sidebarFooter}</div>}
           </div>

@@ -19,16 +19,20 @@ import { EDGE_ROW_CLASS_BLOCK, SELECTED_ITEM_CLASS_BLOCK } from '@/components/le
  * on their existing `phoneListMode` flag rather than passing a surface prop.
  */
 
-export function PhoneListSectionHeaderBlock({ children, className }: {
+export function PhoneListSectionHeaderBlock({ children, className, onOpen }: {
   children: ReactNode
   className?: string
+  /** The heading opens a page of its own (a project's). */
+  onOpen?: () => void
 }) {
   return (
     <h2 className={cn(
       'px-4 pb-2 pt-6 text-body font-medium text-muted-foreground',
       className,
     )}>
-      {children}
+      {onOpen
+        ? <button type="button" onClick={onOpen} className="-my-3.5 flex w-full items-center gap-1 py-3.5 text-left text-foreground">{children}<ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" /></button>
+        : children}
     </h2>
   )
 }

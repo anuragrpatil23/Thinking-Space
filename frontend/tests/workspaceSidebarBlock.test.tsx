@@ -61,6 +61,16 @@ describe('folding groups and dragged rows', () => {
     <WorkspaceSidebarBlock title="T" sections={[{ id: 's', groups: [{ id: 'g', label: 'Project', items: [row('one'), row('two')], ...group }] }]} {...more} />,
   )
 
+  it('opens a group\'s own page from its heading on the phone, and only where it has one', () => {
+    const onSelect = vi.fn()
+    show({ heading: { current: false, onSelect } }, { phoneListMode: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Project' }))
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    cleanup()
+    show({}, { phoneListMode: true })
+    expect(screen.queryByRole('button', { name: 'Project' })).toBeNull()
+  })
+
   it('starts open when asked, remembers being folded, and shows its mark only while folded', () => {
     localStorage.clear()
     show({ startsOpen: true, foldedTrailing: <i>new inside</i> }, { openGroupsStorageKey: 'k' })
