@@ -9,13 +9,6 @@ import { followRssFeedOrch } from '@/services/orchestrators/rssFollowOrch'
 import { readRssFeedConfigsOrch } from '@/services/orchestrators/rssFeedOrch'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
-vi.mock('@/components/lego_blocks/units/ui/InlineEditorBlock', () => ({
-  preloadInlineEditorBlock: () => {},
-  InlineEditorBlock: ({ value, onChange, onCommit, ariaLabel }: { value: string; onChange: (text: string) => void; onCommit: () => void; ariaLabel: string }) => (
-    <input aria-label={ariaLabel} value={value} onChange={event => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') onCommit() }} />
-  ),
-}))
-
 // Made-up sites.
 const FEED = '<?xml version="1.0"?><rss version="2.0"><channel><title>Garden notes</title><link>https://garden.example</link><description>x</description><item><title>Beans</title><link>https://garden.example/beans</link></item></channel></rss>'
 const SITE = '<html><head><link rel="alternate" type="application/rss+xml" title="Comments" href="/comments/feed"><link rel="alternate" type="application/rss+xml" title="Garden" href="/feed.xml"></head><body>Hello</body></html>'

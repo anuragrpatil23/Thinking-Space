@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { loadRssFeedsBlock } from '@/components/lego_blocks/hooks/shared/useRssFeedsBlock'
-import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { cn } from '@/lib/utils'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { followRssFeedOrch } from '@/services/orchestrators/rssFollowOrch'
@@ -37,8 +37,23 @@ export default function RssFollowFieldBlock({ onFollowed, autoFocus = false, cla
   }
   return (
     <div className={cn('text-left', className)}>
-      <div className="flex items-center gap-2" aria-describedby={problem ? said : undefined}>
-        <SettingsTextInputBlock value={typed} onChange={(next) => { setTyped(next); setProblem(null) }} onCommit={() => { void follow() }} placeholder="Paste a site’s address" ariaLabel="Feed address" inputMode="url" autoFocus={autoFocus} className="min-w-0 flex-1" />
+      <div className="flex items-center gap-2">
+        {/* A plain field: an address needs no text editor, and most people only pass this page by. */}
+        <InputBlock
+          value={typed}
+          onChange={(event) => { setTyped(event.target.value); setProblem(null) }}
+          onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) void follow() }}
+          placeholder="Paste a site’s address"
+          aria-label="Feed address"
+          aria-invalid={problem ? true : undefined}
+          aria-describedby={problem ? said : undefined}
+          inputMode="url"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          autoFocus={autoFocus}
+          className="min-w-0 flex-1"
+        />
         <Button type="button" variant="outline" onClick={() => { void follow() }} disabled={!isAsking && !typed.trim()} busy={isAsking}>Follow</Button>
       </div>
       {problem && <p id={said} role="alert" className="mt-1.5 text-label text-destructive">{problem}</p>}
