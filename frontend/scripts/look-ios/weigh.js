@@ -21,7 +21,9 @@
   if (ask) shell.nativePromise = (plugin, method, options) => {
     if (options?.root === 'look') return ask(plugin, method, options)
     const at = performance.now()
-    const answer = ask(plugin, method, options)
+    // `--set look-slow-ms=150`: every answer about a file comes that much later, as from a folder iCloud is still bringing.
+    const late = /file|vault/i.test(plugin) ? Number(localStorage.getItem('look-slow-ms')) : 0
+    const answer = late > 0 ? new Promise((done) => setTimeout(done, late)).then(() => ask(plugin, method, options)) : ask(plugin, method, options)
     const name = `${plugin}.${method}`
     const out = sizeOf(options)
     if (list.length < 4000) list.push([Math.round(at), name, options?.path ?? options?.newPath ?? ''])
@@ -91,6 +93,12 @@
   const nextFrame = window.requestAnimationFrame.bind(window)
   window.requestAnimationFrame = (act) => nextFrame((at) => { frames++; act(at) })
 
+  // WebKit gives no resource entries for the app's own files: the links a page asks for ahead of an import are the same list.
+  const linked = [...document.querySelectorAll('link[href]')].map((one) => [0, one.getAttribute('href')])
+  new MutationObserver((changes) => {
+    for (const node of changes.flatMap((one) => [...one.addedNodes])) if (node.tagName === 'LINK' && node.href) linked.push([Math.round(performance.now()), node.href])
+  }).observe(document, { childList: true, subtree: true })
+
   // What the system may keep a picture of its own for, the largest first: a whole screen is some 12 MB, twice or three times.
   const layers = () => [...document.querySelectorAll('*')].flatMap((el) => {
     const style = getComputedStyle(el)
@@ -114,7 +122,7 @@
     const said = {
       from: since, to: now, frames,
       paint: performance.getEntriesByType('paint').map((one) => [one.name, Math.round(one.startTime)]),
-      loaded: performance.getEntriesByType('resource').filter((one) => one.startTime >= since).map((one) => [Math.round(one.startTime), one.name.replace(/^capacitor:\/\/localhost\//, '')]),
+      loaded: linked.filter(([at]) => at >= since).map(([at, name]) => [at, name.replace(/^capacitor:\/\/localhost\//, '')]),
       stoodMs: stood.reduce((sum, [, ms]) => sum + ms, 0),
       longest: [...stood].sort((a, b) => b[1] - a[1]).slice(0, 25),
       asked, database, timers, list,
