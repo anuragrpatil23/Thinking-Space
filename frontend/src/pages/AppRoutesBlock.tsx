@@ -17,6 +17,7 @@ import { homeIsCanvasBlock } from '@/services/lego_blocks/integrations/homePageS
 import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import { backToNormalSizeBlock } from '@/services/lego_blocks/units/pinchMagnifyBlock'
 import { type AppWorkspaceTab } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { type WorkspaceTabsPersistentMounts } from '@/components/lego_blocks/units/workspaceTabsStateBlock'
 import { FeedPage as FeedPageBlock, HomeCanvas, ThinkingSpace, NewThought, Settings, Schedules, ReadingPage, VaultGraph as VaultGraphBlock, HomeSection as HomeSectionBlock } from '@/pages/appPagesBlock'
@@ -33,6 +34,17 @@ const PersonalTabPage = memo(PersonalTabHostBlock)
 // Personal tabs that asked to stay loaded (`keepMounted`, F9): kept by KeptPlacesBlock outside its
 // budget, with the same guards as every kept place.
 const ALWAYS_KEPT_TABS = new Set(PERSONAL_TABS_BLOCK.filter(tab => tab.keepMounted).map(tab => personalTabRouteBlock(tab.id)))
+
+/** A place or note that comes to the front is seen at normal size, and the keyboard starts at its page. */
+function usePlaceStartBlock(keptKey: string | null, pathname: string, search: string): void {
+  const file = new URLSearchParams(search).get('file')
+  useEffect(backToNormalSizeBlock, [keptKey, pathname, file])
+  // After the page's own fields and a closing sheet have had their say about the focus
+  useEffect(() => {
+    const frame = requestAnimationFrame(startAtPageBlock)
+    return () => cancelAnimationFrame(frame)
+  }, [keptKey, pathname])
+}
 
 /** The shell's main area: every tab's route, and the tabs kept mounted while hidden. Moved out of App.tsx unchanged (2026-12-18). */
 export default function AppRoutesBlock({
@@ -79,14 +91,10 @@ export default function AppRoutesBlock({
   const homeIsCanvas = homeIsCanvasBlock(useHomePageChoiceBlock())
   // The place in front, for its own scroll position: a kept place or a kept surface comes back
   // where it was left, a page drawn new starts at the top.
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const keptKey = isNewThoughtRoute ? '/new-thought' : isThinkingSpaceRoute ? `/thinking-space#${activeWorkspaceTabId}` : keptPlaceKeyBlock(pathname, homeIsCanvas)
   usePlaceScrollBlock(mainContentRef, keptKey ?? pathname, keptKey !== null)
-  // After the page's own fields and a closing sheet have had their say about the focus
-  useEffect(() => {
-    const frame = requestAnimationFrame(startAtPageBlock)
-    return () => cancelAnimationFrame(frame)
-  }, [keptKey, pathname])
+  usePlaceStartBlock(keptKey, pathname, search)
   // Memoised: a new table draws every kept place's page again (KeptPlacesBlock).
   const routes = useMemo(() => (
     <Routes>

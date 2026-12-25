@@ -8,7 +8,7 @@
 //////////////////////////////
 // Expose vault filesystem and platform detection to renderer
 
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webFrame } from 'electron';
 
 // Capacitor "electron" platform marker. The upstream
 // @capacitor-community/electron runtime (src/rt/electron-rt.ts) bridges native
@@ -519,6 +519,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   linkedFoldersDocReadBytes: (id: string, relPath: string) => ipcRenderer.invoke('linkedFolders:docReadBytes', id, relPath),
   linkedFoldersDocStat: (id: string, relPath: string) => ipcRenderer.invoke('linkedFolders:docStat', id, relPath),
   openExternal: (url: string) => ipcRenderer.invoke('shell:openExternal', url),
+  /** The size of the app's own page, for the zoom row in its menu; only this window's, and only within limits. */
+  appZoomGet: () => webFrame.getZoomLevel(),
+  appZoomSet: (level: number) => { if (typeof level === 'number' && Number.isFinite(level)) webFrame.setZoomLevel(Math.min(4, Math.max(-4, level))); },
   /** Runs ~/.thinking-space/hooks/after-daily-pass.sh when it exists. */
   runAfterDailyPassHook: () => ipcRenderer.invoke('hooks:afterDailyPass') as Promise<{ ran: boolean; code: number | null; output: string }>,
   fetchText: (url: string, options?: { userAgent?: string }) => ipcRenderer.invoke('net:fetchText', url, options) as Promise<{ status: number; body: string }>,

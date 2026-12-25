@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { UI_COLOR_MODE_OPTIONS_BLOCK, UI_THEME_OPTIONS_BLOCK } from '@/components/lego_blocks/units/UIThemeBlock'
 import {
@@ -12,6 +13,7 @@ import {
   themePictureBlock,
 } from '@/components/lego_blocks/units/settingsThemePreviewPaletteBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import { canPinchMagnifyBlock, isPinchMagnifyOnBlock, setPinchMagnifyBlock } from '@/services/lego_blocks/units/pinchMagnifyBlock'
 import { REGION_FORMAT_CHOICES_BLOCK, readRegionFormatBlock, setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { type UIColorModeId, type UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
 import { SELECTION_STYLES_BLOCK, readSelectionStyleBlock, showSelectionStyleBlock, type SelectionStyleBlock } from '@/services/lego_blocks/units/selectionStyleBlock'
@@ -70,7 +72,19 @@ function PictureChoiceBlock({ label, title, isOn, onPick, children }: { label: s
   )
 }
 
-/** Settings ▸ Appearance: the theme, light or dark, the selection's colour and style, and how dates are written. */
+function PinchMagnifyRowBlock() {
+  const [isOn, setIsOn] = useState(isPinchMagnifyOnBlock)
+  return (
+    <SettingsRowBlock
+      label="Pinch to magnify"
+      inline
+      description="Spread two fingers to look closer at anything in the window; pinch back to return."
+      control={<Switch checked={isOn} onCheckedChange={(on) => { setPinchMagnifyBlock(on); setIsOn(on) }} aria-label="Pinch to magnify" />}
+    />
+  )
+}
+
+/** Settings ▸ Appearance: the theme, light or dark, the selection's colour and style, how dates are written, and the pinch. */
 export default function SettingsAppearanceSectionBlock({
   colorModeId,
   explorerSelectedColor,
@@ -213,6 +227,7 @@ export default function SettingsAppearanceSectionBlock({
             </NativeSelectBlock>
           )}
         />
+        {canPinchMagnifyBlock() && <PinchMagnifyRowBlock />}
       </SettingsGroupBlock>
     </>
   )

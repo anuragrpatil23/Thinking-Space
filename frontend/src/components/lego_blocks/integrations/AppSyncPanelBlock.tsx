@@ -1,6 +1,7 @@
 import { useRef, useState, type RefObject } from 'react'
 import AppSyncStatusDialogBlock from '@/components/lego_blocks/integrations/AppSyncStatusDialogBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import { useAppZoomBlock } from '@/components/lego_blocks/hooks/shared/useAppZoomBlock'
 import { appSyncStatusLineBlock, type AppSyncStatusBlock } from '@/components/lego_blocks/units/appSyncStatusBlock'
 import { autoCommitLineBlock } from '@/components/lego_blocks/units/autoCommitLineBlock'
 import { readAutoCommitBlock } from '@/services/lego_blocks/integrations/autoCommitStateBlock'
@@ -64,12 +65,14 @@ export default function AppSyncPanelBlock({
   // Shortcuts are shown only where the app gets them: a browser keeps ⌘T and ⌘N for itself.
   const mod = IS_MAC ? '⌘' : 'Ctrl+'
   const desktop = isElectron()
+  const zoom = useAppZoomBlock()
   const newWindow = desktop ? window.electronAPI?.newWindow : undefined
   const busy = Boolean(status.syncActionRunning || status.gitActionRunning) || status.needsVaultSetup
   const entries: ContextMenuEntryBlock[] = [
     { key: 'tab', label: 'New tab', detail: desktop ? `${mod}T` : undefined, onClick: onNewTab },
     ...(newWindow ? [{ key: 'window', label: 'New window', detail: `${mod}N`, onClick: () => { void newWindow() } }] : []),
     { key: 'search', label: 'Search', detail: `${mod}K`, onClick: onSearch },
+    ...(zoom ? [zoom] : []),
     { key: 'line-1', kind: 'separator' },
     { key: 'sync', label: 'Sync now', disabled: busy, onClick: () => { void runSyncAction('sync') } },
     // Git runs on the computer: the web app has none, so its rows are not there to press

@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { normalizeTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { isAtTabStartBlock, tabStartOfBlock } from '@/services/lego_blocks/units/tabStartBlock'
+import { isWindowMagnifiedBlock } from '@/services/lego_blocks/units/pinchMagnifyBlock'
 import { placeTitleOfBlock } from '@/services/lego_blocks/units/placeTitleBlock'
 import { markHistoryArrivalBlock } from '@/components/lego_blocks/hooks/useScrollMemoryBlock'
 import {
@@ -177,6 +178,8 @@ export function useWorkspaceTabHistoryBlock(inputs: WorkspaceTabHistoryInputsBlo
     const stopSwipe = (window.electronAPI as unknown as {
       onWebviewSwipe?: (cb: (dir: 'left' | 'right') => void) => () => void
     } | undefined)?.onWebviewSwipe?.((swipe) => {
+      // Two fingers sideways slide a magnified window; they do not leave the page
+      if (isWindowMagnifiedBlock()) return
       const direction = swipe === 'left' ? 'back' : 'forward'
       const offer = new CustomEvent(SWIPE_NAVIGATE_EVENT_BLOCK, { detail: { direction }, cancelable: true })
       if (!window.dispatchEvent(offer)) return

@@ -374,6 +374,61 @@ const checks = {
     if (left) fail(`Close Tab on another site’s window: ${left}`)
     console.log(await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.map((menu) => `      ${menu.label}: ${menu.submenu.items.filter(({ type }) => type !== 'separator').map(({ label, accelerator }) => label + (accelerator ? ` (${accelerator})` : '')).join(', ')}`).join('\n')))
   },
+  /** The zoom row of the ⋯ menu: the app's own zoom, the View menu's value, in every window and after a restart. */
+  async zoom() {
+    let { app, page } = live
+    const level = (at = 0) => app.evaluate(({ BrowserWindow }, at) => BrowserWindow.getAllWindows()[at].webContents.getZoomLevel(), at)
+    const view = (item) => app.evaluate(({ Menu, BrowserWindow }, item) => {
+      const window = BrowserWindow.getAllWindows()[0]
+      Menu.getApplicationMenu().items.find(({ label }) => label === 'View').submenu.items.find(({ label }) => label === item).click(undefined, window, window.webContents)
+    }, item)
+    const row = (on) => on.getByRole('group', { name: 'Zoom', exact: true })
+    const says = (words, on = page) => until(`the row saying ${words}`, async () => (await row(on).innerText()).replace(/\s/g, '').includes(words))
+    const openMenu = async (on = page) => { await on.getByRole('button', { name: 'Menu', exact: true }).click(); await row(on).waitFor() }
+    /** How far the menu's right edge and top are from the button it hangs from, in the page's own pixels. */
+    const hangs = () => page.evaluate(() => {
+      const [menu, button] = [document.querySelector('[role="menu"]'), document.querySelector('button[aria-label="Menu"]')].map((el) => el.getBoundingClientRect())
+      return { under: menu.top - button.bottom, right: Math.min(menu.right, window.innerWidth) - button.right, inside: menu.right <= window.innerWidth && menu.bottom <= window.innerHeight }
+    })
+    await go(page, '/thinking-space'); await words(page, 'Garden plan')
+    await openMenu(); await says('100%')
+    const before = await hangs()
+    for (const [name, words, want] of [['more', '110%', 0.5], ['more', '120%', 1], ['more', '131%', 1.5]]) {
+      await page.getByRole('menuitem', { name: `Zoom: ${name}` }).click()
+      await says(words)
+      if (Math.abs(await level() - want) > 0.01) fail(`the row says ${words} and the window is at ${await level()}`)
+      let now
+      await until(`the menu under its button at ${words}`, async () => { now = await hangs(); return now.inside && Math.abs(now.under - before.under) <= 2 && Math.abs(now.right - before.right) <= 2 }, 2000)
+        .catch((error) => fail(`${error.message}: ${JSON.stringify({ before, now })}`))
+    }
+    await picture('zoom-131')
+    // The menu bar and the row are one value, also while the row is open
+    await view('Zoom In'); await says('144%')
+    await view('Zoom Out'); await view('Zoom Out'); await says('120%')
+    await page.getByRole('menuitem', { name: /back to the usual/ }).click(); await says('100%')
+    await page.getByRole('menuitem', { name: 'Zoom: less' }).click(); await says('91%')
+    // Whatever a page asks for, it stays within the limits
+    for (const asked of ['99', 'NaN', '"4"', '-Infinity']) await page.evaluate((text) => window.electronAPI.appZoomSet(text === 'NaN' ? NaN : text === '-Infinity' ? -Infinity : JSON.parse(text)), asked)
+    if (await level() !== 4) fail(`asked for 99, the window is at ${await level()}`)
+    await view('Actual Size'); await page.getByRole('menuitem', { name: 'Zoom: more' }).click(); await says('110%')
+    const next = app.waitForEvent('window')
+    await page.evaluate((route) => window.electronAPI.newWindow(route), '/thinking-space')
+    const second = await next
+    await words(second, 'Garden plan')
+    await openMenu(second)
+    const inSecond = (await row(second).innerText()).match(/\d+%/)[0]
+    await second.close()
+    await page.keyboard.press('Escape')
+    await sleep(1000)
+    await quit();
+    ({ app, page } = await open())
+    await openMenu()
+    const later = (await row(page).innerText()).match(/\d+%/)[0]
+    const real = `${Math.round(1.2 ** await level() * 100)}%`
+    if (later !== real) fail(`after a restart the row says ${later} and the window is at ${real}`)
+    console.log(`      left at 110%: a second window opened at ${inSecond}, the app came back at ${later}`)
+    await view('Actual Size'); await says('100%'); await page.keyboard.press('Escape')
+  },
   /** The error log and crash reports (docs/reference/blocks/problems.md), in the copy's own log folder. */
   async problems() {
     let { app, page } = live
