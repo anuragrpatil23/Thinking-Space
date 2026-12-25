@@ -2,11 +2,37 @@ import { useRef, useState, type RefObject } from 'react'
 import AppSyncStatusDialogBlock from '@/components/lego_blocks/integrations/AppSyncStatusDialogBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { appSyncStatusLineBlock, type AppSyncStatusBlock } from '@/components/lego_blocks/units/appSyncStatusBlock'
+import { autoCommitLineBlock } from '@/components/lego_blocks/units/autoCommitLineBlock'
+import { readAutoCommitBlock } from '@/services/lego_blocks/integrations/autoCommitStateBlock'
+import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
+import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { type AiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
 import { aiEngineLineBlock } from '@/services/lego_blocks/integrations/intelligence/aiEngineLineBlock'
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+
+/** Under the sync line: how the folder's own push went, and for a file that holds it back what to do with it. */
+function autoCommitEntriesBlock(vaultRoot: string): ContextMenuEntryBlock[] {
+  const line = autoCommitLineBlock(vaultRoot)
+  if (!line) return []
+  const [file] = readAutoCommitBlock(vaultRoot).held
+  const settle = async (said: string, work: (orch: typeof import('@/services/orchestrators/autoCommitOrch')) => Promise<void> | void) => {
+    try {
+      await work(await import('@/services/orchestrators/autoCommitOrch'))
+      const next = readAutoCommitBlock(vaultRoot).held[0]
+      showTabNoticeBlock({ text: next ? `${said} Next: ${next.path.split('/').pop()}, in the … menu.` : `${said} The push follows as soon as the folder is quiet.` })
+    } catch (error) {
+      showTabNoticeBlock({ text: `.gitignore could not be changed: ${error instanceof Error ? error.message : String(error)}` })
+    }
+  }
+  return [
+    { key: 'auto-commit-line', kind: 'note', text: line.text, bad: line.isBad },
+    // Git was told of it before: a line in .gitignore would change nothing
+    ...(file && !file.isAdded ? [{ key: 'keep-off', label: 'Keep it off GitHub', onClick: () => { void settle('Added to .gitignore.', orch => orch.keepOffGithubOrch(vaultRoot, file)) } }] : []),
+    ...(file ? [{ key: 'send-anyway', label: 'Send it anyway', onClick: () => { void settle('It will be sent.', orch => orch.sendAnywayOrch(vaultRoot, file)) } }] : []),
+  ]
+}
 
 /**
  * The menu behind the top bar's ⋯ button: things to do, and under the sync and AI groups one line
@@ -53,6 +79,7 @@ export default function AppSyncPanelBlock({
     ] : []),
     { key: 'status', label: 'Sync status…', onClick: () => { toStatus.current = true; setStatusOpen(true) } },
     { key: 'sync-line', kind: 'note', ...appSyncStatusLineBlock(status) },
+    ...(status.gitSyncToolsSupported ? autoCommitEntriesBlock(getStoredVaultRoot() ?? '') : []),
     { key: 'line-2', kind: 'separator' },
     { key: 'runs', label: 'AI engine and runs', onClick: () => setAiRunsOpen(true) },
     { key: 'ai-line', kind: 'note', ...aiEngineLineBlock(aiEngineStatus) },

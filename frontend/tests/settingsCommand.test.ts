@@ -59,6 +59,7 @@ describe('every row of Settings', () => {
   const KEYS: Record<string, string> = {
     'Claude Code': 'secrets.claudeSignIn', 'Local model': 'secrets.localModel', 'Add an AI': 'secrets.claude', 'Google Drive': 'secrets.google',
     'Use these AI sign-ins on your phone': 'secrets.claudeSignIn', 'Bring AI sign-ins from your Mac': 'secrets.claudeSignIn',
+    'Auto-commit and push': 'folder.autoCommit',
   }
   it('is a setting an agent can change, one only the person can, or a button', () => {
     const files = createSettingsFilesBlock({ home, userData, vaultRoot }).all()

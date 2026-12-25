@@ -1,4 +1,8 @@
 import { useEffect } from 'react'
+import { onAutoCommitChangeBlock, readAutoCommitBlock } from '@/services/lego_blocks/integrations/autoCommitStateBlock'
+import { noticeTypingBlock } from '@/services/lego_blocks/units/appAtWorkBlock'
+import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
+import { isGitSyncToolsSupportedOrch } from '@/services/orchestrators/gitSyncToolsOrch'
 import { followSettingsOfOtherWindowsOrch, keepSettingsInStepOrch } from '@/services/orchestrators/pageSettingsOrch'
 import { startProjectsMirrorOrch } from '@/services/orchestrators/projectsMirrorOrch'
 import { readUserProfileOrch } from '@/services/orchestrators/userProfileOrch'
@@ -46,5 +50,29 @@ export function useVaultBackgroundWorkBlock(isOn: boolean) {
   useEffect(() => {
     if (!isOn) return
     return startProjectsMirrorOrch()
+  }, [isOn])
+
+  // In every window: the one that commits asks whether somebody types in any of them
+  useEffect(() => (isGitSyncToolsSupportedOrch() ? noticeTypingBlock() : undefined), [])
+
+  // Commits and pushes the folder twice a day, where that is on. Its code is fetched when it is first turned on.
+  useEffect(() => {
+    const vaultRoot = getStoredVaultRoot()
+    if (!isOn || !vaultRoot || !isGitSyncToolsSupportedOrch()) return
+    let stop: (() => void) | null = null
+    let isGone = false
+    let isAsked = false
+    const start = () => {
+      if (isAsked || !readAutoCommitBlock(vaultRoot).isOn) return
+      isAsked = true
+      void import('@/services/orchestrators/autoCommitOrch').then(({ startAutoCommitOrch }) => { if (!isGone) stop = startAutoCommitOrch(vaultRoot) })
+    }
+    const stopListening = onAutoCommitChangeBlock(start)
+    start()
+    return () => {
+      isGone = true
+      stopListening()
+      stop?.()
+    }
   }, [isOn])
 }

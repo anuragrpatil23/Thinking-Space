@@ -86,6 +86,9 @@ async function runGitOrch(vaultRoot: string, args: string[]): Promise<string> {
   return window.electronAPI!.git(vaultRoot, args)
 }
 
+/** `git status --porcelain` of the vault, as git gives it. */
+export const readGitChangesOrch = (vaultRoot: string): Promise<string> => runGitOrch(resolveGitVaultRootOrch(vaultRoot), ['status', '--porcelain'])
+
 function patchGitSyncStatusEntryOrch(
   vaultRoot: string,
   patch: Partial<GitSyncStatusEntryOrch>,
@@ -113,9 +116,11 @@ export function readGitSyncStatusOrch(vaultRoot?: string | null): GitSyncStatusE
   return entry
 }
 
+/** `beforeCommit` is given `git status --porcelain` once everything is added; what it throws stops the commit. */
 export async function gitCommitAllOrch(
   commitMessage: string,
   vaultRoot?: string | null,
+  beforeCommit?: (added: string) => Promise<void>,
 ): Promise<GitCommitResultOrch> {
   const trimmedMessage = commitMessage.trim()
   if (!trimmedMessage) {
@@ -125,7 +130,7 @@ export async function gitCommitAllOrch(
   const root = resolveGitVaultRootOrch(vaultRoot)
   await runGitOrch(root, ['rev-parse', '--is-inside-work-tree'])
 
-  const pending = await runGitOrch(root, ['status', '--porcelain'])
+  const pending = await readGitChangesOrch(root)
   if (!pending.trim()) {
     return {
       committed: false,
@@ -135,6 +140,7 @@ export async function gitCommitAllOrch(
   }
 
   await runGitOrch(root, ['add', '-A'])
+  if (beforeCommit) await beforeCommit(await readGitChangesOrch(root))
   await runGitOrch(root, ['commit', '-m', trimmedMessage])
   const commitHash = (await runGitOrch(root, ['rev-parse', '--short', 'HEAD'])).trim()
   const finishedAt = Date.now()
