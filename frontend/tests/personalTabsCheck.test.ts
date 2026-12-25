@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { slashPathBlock } from './helpers/slashPathBlock'
 // @ts-expect-error -- a plain script, with no types of its own
 import { checkTabBlock } from '../scripts/personal-tabs-check.mjs'
 
@@ -23,7 +24,7 @@ function readFolder(dir: string): Record<string, string> {
     for (const name of readdirSync(current)) {
       const full = join(current, name)
       if (statSync(full).isDirectory()) walk(full)
-      else if (/\.tsx?$/.test(name)) out[relative(dir, full)] = readFileSync(full, 'utf-8')
+      else if (/\.tsx?$/.test(name)) out[slashPathBlock(dir, full)] = readFileSync(full, 'utf-8')
     }
   }
   walk(dir)
