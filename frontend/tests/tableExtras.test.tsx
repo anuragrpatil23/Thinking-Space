@@ -41,7 +41,7 @@ const word = () => screen.getByRole('button', { name: /^What if/ })
 const field = () => screen.queryByLabelText<HTMLInputElement>(/^Rain on/)
 
 describe('what belongs to a table, but is not always needed', () => {
-  it('has a piece of its own in the middle of the bar, opens in the card of the table, is made only then, and is gone by the same press', () => {
+  it('has a piece of its own in the middle of the bar, opens on a card of its own over the table, is made only then, and is gone by the same press', () => {
     render(<Garden />)
     expect(drawn).not.toHaveBeenCalled()
     expect(word().closest('.ltm-table-middle')).toBeTruthy()
@@ -49,10 +49,27 @@ describe('what belongs to a table, but is not always needed', () => {
     expect(word().textContent).toBe('What if · 2 plants thirsty')
     fireEvent.click(word())
     expect(word().getAttribute('aria-expanded')).toBe('true')
-    expect(field()!.closest('.ltm-table-card')).toBeTruthy()
+    expect(field()!.closest('.ltm-table-card')).toBeNull()
+    // As it is seen: its word, its card, then the table's controls and the table
+    const order = [word(), field()!, screen.getByRole('button', { name: 'Find in the table' }), screen.getByRole('table')]
+    order.slice(1).forEach((one, at) => expect(order[at].compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy())
     expect(screen.getByLabelText('Rain on 2 plants')).toBeTruthy()
     fireEvent.click(word())
     expect(field()).toBeNull()
+    expect(screen.getByRole('button', { name: 'Find in the table' }).compareDocumentPosition(word()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('keeps the keyboard on its word through opening and closing; Esc goes from a field to the word, then closes', () => {
+    render(<Garden />)
+    word().focus()
+    fireEvent.click(word())
+    expect(document.activeElement).toBe(word())
+    field()!.focus()
+    fireEvent.keyDown(field()!, { key: 'Escape' })
+    expect(document.activeElement).toBe(word())
+    fireEvent.keyDown(word(), { key: 'Escape' })
+    expect(field()).toBeNull()
+    expect(document.activeElement).toBe(word())
   })
 
   it('says what is asked in the same place, keeps it while closed, and one press takes it away, open or closed', () => {
@@ -73,6 +90,17 @@ describe('what belongs to a table, but is not always needed', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear What if' }))
     expect(screen.queryByText('If wet')).toBeNull()
     expect(word().textContent).toBe('What if · 2 plants thirsty')
+  })
+
+  it('has a colour of its own on its tab and its card, and none unless it is asked for', () => {
+    const table = (tone?: 'cyan') => <DataTableBlock rows={PLANTS} columns={[{ key: 'name', header: 'Plant' }]} rowKey={plant => plant.id} extras={[{ key: 'rain', label: 'What if', icon: FlaskConical, tone, draw: () => 'Rain' }]} />
+    const toned = () => document.querySelectorAll('.ltm-table-toned.ltm-tint-cyan').length
+    const { rerender } = render(table('cyan'))
+    expect(toned()).toBe(1)
+    fireEvent.click(word())
+    expect(toned()).toBe(2)
+    rerender(table())
+    expect(document.querySelector('.ltm-table-toned')).toBeNull()
   })
 
   it('stands over the table on a phone too, not in a menu', () => {

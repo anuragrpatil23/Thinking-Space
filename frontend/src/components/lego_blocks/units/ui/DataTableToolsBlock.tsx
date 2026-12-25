@@ -1,5 +1,5 @@
 import { drawnTableCellBlock } from '@/services/lego_blocks/units/tableCellDrawnBlock'
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import type { TableCountsBlock } from '@/components/lego_blocks/hooks/units/useTableCountsBlock'
 import { useTableBarRoomBlock } from '@/components/lego_blocks/hooks/units/useTableBarRoomBlock'
@@ -28,7 +28,7 @@ export interface TableLookChoiceBlock { key: string; label: string; icon: Lucide
  * only what the table has. A phone has Filter and Find at the right, beside the count. Where it is narrow,
  * useTableBarRoomBlock says what gives way.
  */
-export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding, columns, onColumns, isColumnsOpen, filters, onFilter, isFilterOpen, group, onGroup, isGroupOpen, looks, look, onLook, isBare, views, kept, counts, action, start, middle, isPhone, menu }: TableNarrowBlock & {
+export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding, columns, onColumns, isColumnsOpen, filters, onFilter, isFilterOpen, group, onGroup, isGroupOpen, looks, look, onLook, isBare, views, kept, counts, action, start, middle, fills, isPhone, menu }: TableNarrowBlock & {
   count: ReactNode
   columns: { shown: number; all: number }
   onColumns?: (anchor: Element) => void
@@ -45,8 +45,10 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
   action?: DataTableActionBlock
   /** The page's own controls. */
   start?: ReactNode
-  /** What belongs to the table and opens over its rows (DataTableExtraTabsBlock). */
-  middle?: ReactNode
+  /** What belongs to the table and opens over it (DataTableExtrasBlock): its tabs, and the card the open one stands on. */
+  middle?: { tabs: ReactNode; card: ReactNode; isOpen: boolean; toneClass: string | false; onKeyDown: (event: KeyboardEvent) => void }
+  /** The table fills the height it has: an open card takes its share of it. */
+  fills: boolean
   /** The middle has a line of its own there, whatever the room. */
   isPhone: boolean
   menu?: ContextMenuEntryBlock[]
@@ -61,10 +63,7 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const closeMenu = useCallback(() => setIsMenuOpen(false), [])
   const narrow = { find, onFind, isFinding, onFinding, filters, onFilter, isFilterOpen, group, onGroup, isGroupOpen }
-  return (
-    <div data-table-tools="" data-not-text="" className="ltm-table-top text-body">
-      <div ref={bar} className="ltm-table-tabs flex items-end gap-x-4">
-      {hasLeft && (
+  const left = hasLeft && (
         <div data-finding={narrows && isFinding ? '' : undefined} className={cn('ltm-table-left flex min-w-0 items-center gap-2', isBare ? 'pb-1' : cn(TAB, 'min-h-9', !narrows && 'pb-1'))}>
           {action && (
             <Button size="sm" aria-label={action.label} onClick={action.onClick} onPointerEnter={action.onPointerEnter} className="ltm-table-action shrink-0">
@@ -81,11 +80,11 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
             </div>
           )}
         </div>
-      )}
-      {middle && (
-        <div className={cn('ltm-table-middle mx-auto flex min-w-0 items-center gap-0.5', isBare ? 'pb-1' : cn(TAB, 'min-h-9', !hasTab && 'ltm-table-middle-last'))}>{middle}</div>
-      )}
-      {hasTab && (
+  )
+  const extra = middle && (
+        <div onKeyDown={middle.onKeyDown} className={cn('ltm-table-middle mx-auto flex min-w-0 min-h-9 items-center gap-0.5', isBare ? 'pb-1' : cn(TAB, middle.toneClass, !hasTab && 'ltm-table-middle-last'))}>{middle.tabs}</div>
+  )
+  const right = hasTab && (
         <div data-finding={isPhone && isFinding ? '' : undefined} className={cn('ltm-table-tab flex min-w-0 max-w-full items-center gap-0.5 text-muted-foreground', !middle && 'ml-auto', isBare ? 'pb-1' : cn(TAB, (hasLeft || middle) && 'min-h-9'))}>
           <span className="min-w-0 truncate pl-1.5 pr-0.5">{count}</span>
           {onColumns && (
@@ -112,7 +111,14 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
           )}
           {menu && isMenuOpen && <ContextMenuBlock entries={menu} position={more} align="end" onClose={closeMenu} />}
         </div>
-      )}
+  )
+  // The keyboard goes through them as they are seen: an open one comes first, then the table's own.
+  const parts = { left, extra, card: middle?.card, right }
+  const order = middle?.isOpen ? ['extra', 'card', 'left', 'right'] as const : ['left', 'extra', 'right', 'card'] as const
+  return (
+    <div data-table-tools="" data-not-text="" className={cn('ltm-table-top text-body', fills && middle?.isOpen && 'flex max-h-[60%] min-h-0 flex-col')}>
+      <div ref={bar} data-open={middle?.isOpen ? '' : undefined} className={cn('ltm-table-tabs flex items-end gap-x-4', fills && 'min-h-0')}>
+        {order.map(part => <Fragment key={part}>{parts[part]}</Fragment>)}
       </div>
     </div>
   )

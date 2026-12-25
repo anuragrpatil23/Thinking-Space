@@ -1,6 +1,6 @@
 import { ChartNoAxesColumn, Rows3 } from 'lucide-react'
 import type { DataTableNowBlock } from '@/components/lego_blocks/hooks/units/useDataTableBlock'
-import { DataTableExtraTabsBlock } from '@/components/lego_blocks/units/ui/DataTableExtrasBlock'
+import { DataTableExtrasBlock, DataTableExtraTabsBlock, tableExtraToneBlock } from '@/components/lego_blocks/units/ui/DataTableExtrasBlock'
 import { DataTableSumBlock } from '@/components/lego_blocks/units/ui/DataTableSumBlock'
 import { DataTableToolsBlock } from '@/components/lego_blocks/units/ui/DataTableToolsBlock'
 
@@ -53,7 +53,8 @@ export function DataTableBarBlock<T>({ table }: { table: DataTableNowBlock<T> })
       counts={counts}
       action={asked.action}
       start={asked.barStart}
-      middle={extras.all.length > 0 && <DataTableExtraTabsBlock table={table} />}
+      middle={extras.all.length > 0 ? { tabs: <DataTableExtraTabsBlock table={table} />, card: <DataTableExtrasBlock table={table} />, isOpen: Boolean(extras.open), toneClass: tableExtraToneBlock(extras), onKeyDown: extras.onKeyDown } : undefined}
+      fills={asked.maxHeight === 'fill'}
       isPhone={columns.isPhone}
       menu={menu.length > 0 ? menu : undefined}
     />

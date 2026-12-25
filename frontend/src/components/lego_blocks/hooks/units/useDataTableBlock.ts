@@ -110,7 +110,7 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
   const narrowed = view.picked ? [...filters.said, { key: TABLE_PICKED_BLOCK, name: 'From the chart', words: view.picked.label, canOpen: false }] : filters.said
   const hasTools = !isEmpty && (asked.tools ?? ((!isPhone || isCards) && asked.cells && !bare && !scrollsInParent && rowTotal >= TOOLS_FROM_ROWS))
   const hasFilter = isFilterable && filters.filterableKeys.size > 0 && (hasTools || (isCards && Boolean(asked.filterable)))
-  const extras = useTableExtrasBlock({ extras: asked.extras, enabled: !isEmpty })
+  const extras = useTableExtrasBlock({ extras: asked.extras, enabled: !isEmpty, card: refs.card })
   /** The page's own things for the left of the bar. */
   const hasStart = Boolean(views || asked.action || asked.barStart || kept.kept.length > 0 || counts.values.length > 0)
   const menu = [...(asked.menu ?? []), ...(!asked.menu || isPhone || isEmpty || isAway ? [] : [columns.sizeEntry])]
