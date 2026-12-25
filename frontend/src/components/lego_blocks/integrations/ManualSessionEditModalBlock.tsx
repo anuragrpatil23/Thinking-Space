@@ -13,6 +13,7 @@ import {
   deleteManualSession,
 } from '@/services/lego_blocks/integrations/manualSessionBlock'
 import type { ManualSessionRecord } from '@/services/lego_blocks/units/manualSessionParserBlock'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 interface Props {
@@ -43,6 +44,14 @@ function msToLocalDate(ms: number): string {
 function msToLocalTime(ms: number): string {
   const d = new Date(ms)
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+/** The date on which a time of day `dayIso` comes. A day runs from waking up to waking up: what is logged for it at
+ *  half past midnight was after midnight, and on the day's own date it would count for the day before. */
+function dateInDay(dayIso: string, time: string): string {
+  const next = new Date(`${dayIso}T${time}`)
+  next.setDate(next.getDate() + 1)
+  const isNight = Number(time.slice(0, 2)) < 6
+  return isNight && next.getTime() <= Date.now() && wakingDayBlock(next) === dayIso ? msToLocalDate(next.getTime()) : dayIso
 }
 /** Project combobox: filter existing projects, or deliberately create a new
  *  label only when nothing matches — keeps "Painting/painting" from splitting. */
@@ -119,8 +128,9 @@ export default function ManualSessionEditModalBlock({
   const [note, setNote] = useState(record?.note ?? '')
   const noteRef = useRef<InlineEditorBlockHandle | null>(null)
   useEffect(() => { preloadInlineEditorBlock() }, [])
-  const [date, setDate] = useState(record ? msToLocalDate(record.startMs) : (defaultDateIso ?? todayLocalIso()))
+  const [pickedDate, setDate] = useState(record ? msToLocalDate(record.startMs) : null)
   const [startTime, setStartTime] = useState(record ? msToLocalTime(record.startMs) : nowLocalTime())
+  const date = pickedDate ?? (defaultDateIso ? dateInDay(defaultDateIso, startTime) : todayLocalIso())
   const initialDurMin = record ? Math.max(1, Math.round((record.endMs - record.startMs) / 60_000)) : 60
   const [hours, setHours] = useState(String(Math.floor(initialDurMin / 60)))
   const [minutes, setMinutes] = useState(String(initialDurMin % 60))
