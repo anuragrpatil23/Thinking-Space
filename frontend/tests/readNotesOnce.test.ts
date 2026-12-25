@@ -6,10 +6,10 @@ import { readNotesOnceOrch, startReadingNotesOnceOrch } from '@/services/orchest
 import { fullSync, getNotesReadUpTo, setNotesReadUpTo, smartSync, syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 
 vi.mock('@/services/lego_blocks/units/debugLogBlock', async original => ({ ...await original<object>(), logError: () => undefined }))
-const app = vi.hoisted(() => ({ isElectron: true }))
-vi.mock('@/services/lego_blocks/integrations/fsBlock', async original => ({ ...await original<object>(), isElectron: () => app.isElectron }))
+const app = vi.hoisted(() => ({ isPhone: false }))
+vi.mock('@/services/lego_blocks/integrations/fsBlock', async original => ({ ...await original<object>(), isCapacitorNative: () => app.isPhone }))
 
-beforeEach(() => { resetVaultCacheBlock(); app.isElectron = true })
+beforeEach(() => { resetVaultCacheBlock(); app.isPhone = false })
 afterEach(async () => { vi.useRealTimers(); await deleteDb() })
 
 const COUNT = 30
@@ -84,13 +84,13 @@ describe('reading all notes once', () => {
     expect(await rows()).toEqual(ALL_ROWS)
   })
 
-  it('is not needed after a full sync, and never begins on the phone or in a browser', async () => {
+  it('is not needed after a full sync, and never begins on the phone', async () => {
     const vault = await oldIndex()
-    app.isElectron = false
+    app.isPhone = true
     vi.useFakeTimers()
     startReadingNotesOnceOrch()
     expect(vi.getTimerCount()).toBe(0)
-    app.isElectron = true
+    app.isPhone = false
     const stop = startReadingNotesOnceOrch()
     expect(vi.getTimerCount()).toBe(1)
     stop()

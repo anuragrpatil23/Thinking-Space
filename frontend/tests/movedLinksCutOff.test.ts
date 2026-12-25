@@ -289,3 +289,18 @@ it('what an app from before left in localStorage is finished too', async () => {
   expect(files()).toEqual(MOVED)
   expect(await leftWrittenDown()).toBe(0)
 })
+
+it('a canvas that could not be read is owed like a note, and shows the new name at the next start', async () => {
+  const canvas = (file: string) => `{"nodes":[{"id":"1","type":"file","file":"${file}"}]}`
+  vault.files.set('Board.canvas', canvas('old/plan.md'))
+  await replaceVaultAssetIndex([{ path: 'Board.canvas', size: 1, mtime: 1 }])
+  const read = vault.fs.read.bind(vault.fs)
+  vault.fs.read = async path => { if (path === 'Board.canvas') throw new Error('not just now'); return read(path) }
+  await (await moveWithLinksOrch('old/plan.md', 'old/idea.md', async () => relocate('old/plan.md', 'old/idea.md'))).mended
+  expect(vault.files.get('a.md')).toBe('See [[old/idea]]\n')
+  expect(told.join()).toMatch(/Board\.canvas/)
+  expect((await unfinishedMovesBlock()).map(move => move.notes)).toEqual([['Board.canvas']])
+  await restart()
+  expect(vault.files.get('Board.canvas')).toBe(canvas('old/idea.md'))
+  expect(await leftWrittenDown()).toBe(0)
+})
