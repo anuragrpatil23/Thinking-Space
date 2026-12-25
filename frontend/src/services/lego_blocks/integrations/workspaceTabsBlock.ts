@@ -194,14 +194,15 @@ export function resolvePreferredSameRouteTabLabel(cachedLabel: string | undefine
 /**
  * The name of the place a route shows, for the iPhone's one tab pill, which names what is on
  * screen rather than the tab: the Feed even when a tab shows it inside its own page
- * (feedAddressBlock), and a note by its own name.
+ * (feedAddressBlock), and a note by its own name. `isListShown`: the iPhone shows the tab's list, and the
+ * page its address names is under it.
  */
-export function getPlaceLabelBlock(route: string, labelByPath: Map<string, string>, feedAddress: string = feedAddressBlock()): string {
+export function getPlaceLabelBlock(route: string, labelByPath: Map<string, string>, { feedAddress = feedAddressBlock(), isListShown = false }: { feedAddress?: string; isListShown?: boolean } = {}): string {
   const { pathname, search } = parseTabRoute(route)
   const feed = parseTabRoute(feedAddress)
   // `show` (WORKSPACE_SHOW_PAGE_PARAM_BLOCK) only tells the tab to open the page, and is gone from its address at once.
   const feedParams = [...feed.search].filter(([key]) => key !== 'show')
-  if (pathname === feed.pathname && feedParams.every(([key, value]) => search.get(key) === value)) return labelByPath.get('/feed') ?? 'Feed'
+  if (!isListShown && pathname === feed.pathname && feedParams.every(([key, value]) => search.get(key) === value)) return labelByPath.get('/feed') ?? 'Feed'
   const filePath = pathname === '/thinking-space' ? search.get('file')?.trim() : undefined
   if (filePath) {
     const name = safeDecodeURIComponent(filePath).split('/').filter(Boolean).pop() || 'File'
