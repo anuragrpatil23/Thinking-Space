@@ -16,7 +16,8 @@ afterEach(() => { cleanup(); delete (window as unknown as { electronAPI?: unknow
 describe('what a session showed', () => {
   it('puts the newest in sight and numbers them in the order they came', async () => {
     const { picture } = show([file(1), file(2), file(3)])
-    expect((await untilDrawnBlock(() => screen.getByAltText('Sketch 3'))).getAttribute('src')).toContain('k3')
+    expect(await untilDrawnBlock(() => screen.getByAltText('Sketch 3'))).toBeTruthy()
+    expect(picture).toHaveBeenCalledWith('s', 'k3')
     expect(screen.getAllByRole('listitem').map(row => row.textContent?.slice(0, 13))).toEqual(['2sketch-2.png', '1sketch-1.png'])
     expect(picture).toHaveBeenCalledTimes(1)
   })
