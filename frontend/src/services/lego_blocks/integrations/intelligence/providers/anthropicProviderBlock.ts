@@ -124,6 +124,8 @@ export class AnthropicProviderBlock implements IntelligenceProvider {
       throw typeof status === 'number' ? Object.assign(err as Error, { httpStatus: status }) : err
     })
     const latencyMs = performance.now() - started
+    // Words can come before it declines: they are no answer. Another question would have one.
+    if (response.stop_reason === 'refusal') throw Object.assign(new Error('Claude declined to answer this.'), { isAboutQuestion: true })
 
     const textParts: string[] = []
     const reasoningParts: string[] = []

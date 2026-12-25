@@ -100,3 +100,9 @@ it('Claude Code stopped by the person, or by its time limit, is said as that', a
   end({ ok: false, error: 'timeout after 60000ms' })
   await expect(slow).rejects.toMatchObject({ name: 'TimeoutError' })
 })
+
+it('what Claude said before it declined is not its answer', async () => {
+  create.mockResolvedValueOnce({ content: [{ type: 'text', text: 'The first half of' }], stop_reason: 'refusal', model: 'claude' })
+  const result = await runContract(words as never, 'declined' as never, { provider: 'anthropic' })
+  expect(result.ok ? result.value : [result.error.kind, isAiAwayBlock(result.error)]).toEqual(['empty-content', false])
+})
