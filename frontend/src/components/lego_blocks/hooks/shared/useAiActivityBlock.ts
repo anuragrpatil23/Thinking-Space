@@ -167,7 +167,10 @@ export function useAiActivityBlock(
 
   // Counts for the pill labels — computed on the range-filtered superset (ignoring
   // the source filter) so each pill shows how many sessions it would surface.
-  const { sourceCounts, readingCounts } = useMemo(() => countSourcesBlock(enrichedSessions, { startIso, endIso }), [enrichedSessions, startIso, endIso])
+  const { sourceCounts, readingCounts } = useMemo(() => countSourcesBlock(
+    actorView === 'both' ? enrichedSessions : enrichedSessions.filter(s => (s.actor === 'agent') === (actorView === 'agents')),
+    { startIso, endIso },
+  ), [enrichedSessions, actorView, startIso, endIso])
 
   const chains = useMemo(() => buildChains(sessions), [sessions])
 
