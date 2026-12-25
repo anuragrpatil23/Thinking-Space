@@ -104,7 +104,8 @@ function standingPlan({ rows, series, layout, isTime, tall, width, isNarrow, say
   return {
     isLying: false, isOver: false, notes: 0, left, top, slot, thick, lanes, panels, heads,
     length: slot * rows.length,
-    height: bottom + (heads.length ? 86 : 66),
+    // The names of days or years stand lower, under their marks: a group's line and name lower still
+    height: bottom + (heads.length ? (isTime ? 100 : 86) : 66),
     domain,
     rows: rows.map((row, at) => ({ row, at: left + slot * (at + 0.5), name: row.name, isShort: false, hasName: (rows.length - 1 - at) % step === 0 })),
     hasTotals,

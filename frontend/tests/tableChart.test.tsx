@@ -147,7 +147,7 @@ describe('DataTableBlock: the chart on its other side', () => {
     })
     expect(labels.map(label => label.textContent)).toEqual(['7 kg', '1 kg'])
     const at = (words: string) => [...container.querySelectorAll('.ltm-science text')].find(text => text.textContent === words)?.getAttribute('x')
-    expect(labels.map(label => label.getAttribute('x'))).toEqual([at('North'), at('South')])
+    expect(labels.map(label => label.getAttribute('transform')!.match(/[\d.]+/)![0])).toEqual([at('North'), at('South')])
   })
 
   it('has no chart inside something of the page\'s own, or where the page says so', () => {

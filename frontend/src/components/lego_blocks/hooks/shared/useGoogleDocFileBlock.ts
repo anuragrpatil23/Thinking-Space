@@ -34,8 +34,8 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
   const [, setBase, baseRef] = useStateNowBlock<FileVersionBlock | null>(null)
   const [loading, setLoading, loadingNow] = useStateNowBlock(true)
   const [error, setError] = useState<string | null>(null)
-  const { save, isBusy, writtenRef, saving, saveError, conflict, clash, forgetOutcome } = useVersionedSaveBlock({
-    path, draftRef, baseRef, clashes: GoogleDocDocumentConflictError,
+  const { save, isSaving, isChoosing, writtenRef, saving, saveError, conflict, clash, forgetOutcome } = useVersionedSaveBlock({
+    path, draftRef, baseRef, isEditingRef: isEditingNow, clashes: GoogleDocDocumentConflictError,
     write: (at, written: GoogleDocDocumentModelBlock, { mtime, hash }) => saveGoogleDocDocument({ path: at, document: written, baseMtime: mtime, baseHash: hash }),
     onLanded: (result, written) => {
       setDocument(result.document)
@@ -99,7 +99,7 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
 
   useVersionedReadAgainBlock(path, {
     read: readGoogleDocDocument,
-    now: () => ({ base: baseRef.current, unsaved: isUnsaved(), busy: loadingNow.current || isBusy() }),
+    now: () => ({ base: baseRef.current, unsaved: isUnsaved(), busy: loadingNow.current || isSaving(), choosing: isChoosing() }),
     clash: read => clash(new GoogleDocDocumentConflictError('This file changed on disk while you were editing.', {
       currentMtime: read.mtime, currentHash: read.hash, currentDocument: read.document,
     })),

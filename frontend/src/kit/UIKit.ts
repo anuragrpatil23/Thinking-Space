@@ -199,6 +199,7 @@ export {
 } from '@/components/lego_blocks/units/ui/ConversationBlock'
 
 // ── Days ──
+export { DAY_VIEWS_BLOCK, DayLineBlock, DayPartBlock, DayTitleBlock, DayViewSwitchBlock, type DayViewBlock } from '@/components/lego_blocks/units/ui/DayTitleBlock'
 export { CalendarMonthBlock, monthOfTabDayBlock } from '@/components/lego_blocks/units/ui/CalendarMonthBlock'
 export { TimelineBlock, type TimelineItemBlock } from '@/components/lego_blocks/units/ui/TimelineBlock'
 export { default as MonthStripBlock, type MonthStripItemBlock } from '@/components/lego_blocks/units/ui/MonthStripBlock'

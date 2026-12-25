@@ -71,8 +71,8 @@ function writeCacheEntry(path: string, entry: Omit<MarkdownReadCacheEntry, 'cach
   return next
 }
 
-async function readMarkdownDocumentShared(path: string): Promise<MarkdownReadCacheEntry> {
-  const existing = markdownReadInFlightByPath.get(path)
+async function readMarkdownDocumentShared(path: string, isAnew = false): Promise<MarkdownReadCacheEntry> {
+  const existing = isAnew ? undefined : markdownReadInFlightByPath.get(path)
   if (existing) return existing
 
   const request = (async (): Promise<MarkdownReadCacheEntry> => {
@@ -127,7 +127,8 @@ export function documentErrorWordsBlock(error: unknown): string {
   return message || 'This file could not be opened.'
 }
 
-export async function readMarkdownDocument(path: string): Promise<{
+/** `anew`: does not join a read that is running. For a file that has just changed: that read may have begun before. */
+export async function readMarkdownDocument(path: string, options?: { anew: boolean }): Promise<{
   path: string
   content: string
   mtime: number
@@ -148,7 +149,7 @@ export async function readMarkdownDocument(
 }>
 export async function readMarkdownDocument(
   path: string,
-  options?: { includeHash?: boolean },
+  options?: { includeHash?: boolean; anew?: boolean },
 ): Promise<{
   path: string
   content: string
@@ -157,7 +158,7 @@ export async function readMarkdownDocument(
   size: number
   hash: string | null
 }> {
-  const cached = await readMarkdownDocumentShared(path)
+  const cached = await readMarkdownDocumentShared(path, options?.anew)
   const includeHash = options?.includeHash ?? true
   return {
     path,

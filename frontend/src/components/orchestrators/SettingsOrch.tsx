@@ -43,6 +43,7 @@ import {
   findSettingsPageBlock,
   lightSettingsRowBlock,
   searchSettingsBlock,
+  tabAccountsSearchEntryBlock,
   type SettingsPageGroupBlock,
   type SettingsPageRefBlock,
   type SettingsSearchEntryBlock,
@@ -108,8 +109,8 @@ const TAB_SEARCH_ENTRIES: SettingsSearchEntryBlock[] = [
   ...PERSONAL_TABS_BLOCK.flatMap(tab => [
     { page: `tab:${tab.id}` as const, label: tab.label, words: `${tab.description ?? ''} name icon rename folders fetch sync background closed` },
     ...(tab.settingsRows ?? []).map(row => ({ page: `tab:${tab.id}` as const, ...row })),
-    ...(tab.accounts ? [{ page: 'accounts' as const, label: 'Used by your tabs', words: `${tab.label} ${tab.description ?? ''} key secret login password sign-in` }] : []),
   ]),
+  ...tabAccountsSearchEntryBlock(PERSONAL_TABS_BLOCK),
   ...EXAMPLE_TABS_BLOCK.map(tab => ({ page: 'example_tabs' as const, label: tab.label, words: `example sample try tab ${tab.example?.who ?? ''}` })),
 ]
 

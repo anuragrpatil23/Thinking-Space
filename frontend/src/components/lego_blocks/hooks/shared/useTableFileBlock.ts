@@ -24,8 +24,8 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
   const [, setBase, baseRef] = useStateNowBlock<FileVersionBlock | null>(null)
   const [loading, setLoading, loadingNow] = useStateNowBlock(true)
   const [error, setError] = useState<string | null>(null)
-  const { save, isBusy, writtenRef, saving, saveError, saved, conflict, clash, forgetOutcome, typedOn } = useVersionedSaveBlock({
-    path, draftRef, baseRef, clashes: TableDocumentConflictError,
+  const { save, isSaving, isChoosing, writtenRef, saving, saveError, saved, conflict, clash, forgetOutcome, typedOn } = useVersionedSaveBlock({
+    path, draftRef, baseRef, isEditingRef: isEditingNow, clashes: TableDocumentConflictError,
     write: (at, written: TableDocumentModelBlock, { mtime, hash }) => saveTableDocument({ path: at, document: written, baseMtime: mtime, baseHash: hash }),
     onLanded: (result, written) => {
       setDocument(result.document)
@@ -83,7 +83,7 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
 
   useVersionedReadAgainBlock(path, {
     read: readTableDocument,
-    now: () => ({ base: baseRef.current, unsaved: isUnsaved(), busy: loadingNow.current || isBusy() }),
+    now: () => ({ base: baseRef.current, unsaved: isUnsaved(), busy: loadingNow.current || isSaving(), choosing: isChoosing() }),
     clash: read => clash(new TableDocumentConflictError('This table changed on disk while you were editing.', {
       currentMtime: read.mtime, currentHash: read.hash, currentDocument: read.document,
     })),

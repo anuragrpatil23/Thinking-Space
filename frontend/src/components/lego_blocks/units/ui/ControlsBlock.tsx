@@ -65,7 +65,8 @@ export const InputBlock = forwardRef<HTMLInputElement, InputBlockProps>(function
   const drawn = DRAWN_CLASS[type]
   const look = drawn ?? (type === 'file' || type === 'hidden' ? '' : bare ? BARE_CLASS : fieldClassBlock(controlSize))
   const numeric = type === 'number' ? 'tabular-nums' : ''
-  return <input ref={ref} type={type} className={cn(look, numeric, className)} {...props} />
+  // data-caret: its caret is the gliding one, where its place can be known (nativeCaretBlock.ts).
+  return <input ref={ref} data-caret="" type={type} className={cn(look, numeric, className)} {...props} />
 })
 
 export interface TextAreaBlockProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -80,6 +81,7 @@ export const TextAreaBlock = forwardRef<HTMLTextAreaElement, TextAreaBlockProps>
   return (
     <textarea
       ref={ref}
+      data-caret=""
       className={cn('resize-none', bare ? BARE_CLASS : cn(FIELD_LOOK, FIELD_FOCUS_CLASS_BLOCK, 'px-3 py-2 text-body leading-relaxed'), className)}
       {...props}
     />

@@ -1,7 +1,9 @@
 import { memo, useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { useScienceLookBlock } from '@/components/lego_blocks/hooks/units/useScienceLookBlock'
-import { SCIENCE_EACH_BLOCK, ScienceAxisXBlock, ScienceAxisYBlock, scienceNumberBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
+import { useScienceMovesBlock } from '@/components/lego_blocks/hooks/units/useScienceMovesBlock'
+import { SCIENCE_EACH_BLOCK, ScienceAxisXBlock, ScienceAxisYBlock, scienceNumberBlock, sciencePillWidthBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
+import { ScienceBarReadBlock } from '@/components/lego_blocks/units/ui/SciencePointedBlock'
 import { ScienceTipBlock, type ScienceTipRowBlock } from '@/components/lego_blocks/units/ui/ScienceFrameBlock'
 import type { ScienceBarRowBlock, ScienceBarsBlock as Props } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartColorBlock, chartPieceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
@@ -31,8 +33,18 @@ function barPath(isLying: boolean, from: number, to: number, along: number, thic
     : `M${along} ${from}V${to - way * r}q0 ${way * r} ${r} ${way * r}H${along + thick - r}q${r} 0 ${r} ${-way * r}V${from}Z`
 }
 
-/** One row in one panel: its pieces, and how much they come to. */
-function Bar({ placed: { row, at }, panel, scale, look }: { placed: ScienceBarPlacedBlock; panel: ScienceBarPanelBlock; scale: ChartScaleBlock; look: Look }) {
+/** What a row comes to in one panel, and where each amount ends: one for the pile, or one for every bar beside another. */
+function endsOf(row: ScienceBarRowBlock, panel: ScienceBarPanelBlock, layout: Props['layout'], count: number): Array<{ value: number; to: number; lane: number; series: number }> {
+  const pieces = scienceBarPiecesBlock(row, panel.series, layout)
+  if (layout === 'side') return pieces.map(piece => ({ value: piece.to, to: piece.to, lane: piece.lane, series: piece.series }))
+  const total = panel.series.length < count ? row.values[panel.series[0]] : scienceBarTotalBlock(row)
+  if (total === null || total === undefined) return []
+  const tops = pieces.map(piece => piece.to)
+  return [{ value: total, to: total < 0 && tops.every(to => to <= 0) ? Math.min(...tops, 0) : Math.max(...tops, 0), lane: 0, series: panel.series[0] }]
+}
+
+/** One row in one panel: its pieces, or (`isWords`, which do not grow with them) how much they come to. */
+function Bar({ placed: { row, at }, panel, scale, look, isWords = false }: { placed: ScienceBarPlacedBlock; panel: ScienceBarPanelBlock; scale: ChartScaleBlock; look: Look; isWords?: boolean }) {
   const { plan, layout, colors, faded, own, hatch, mark } = look
   const say = row.said === undefined ? look.say : () => row.said!
   const { isLying, thick, lanes } = plan
@@ -41,12 +53,16 @@ function Bar({ placed: { row, at }, panel, scale, look }: { placed: ScienceBarPl
   const past = (value: number) => (isLying ? scale(value) > end + 1 : scale(value) < end - 1)
   const pieces = scienceBarPiecesBlock(row, panel.series, layout)
   const isPast = pieces.some(piece => past(piece.to))
-  const total = panel.series.length < colors.length ? row.values[panel.series[0]] : scienceBarTotalBlock(row)
-  const words: Array<{ value: number; to: number; lane: number }> = !plan.hasTotals ? []
-    : layout === 'side' ? pieces.map(piece => ({ value: piece.to, to: piece.to, lane: piece.lane }))
-      : total === null ? [] : [{ value: total, to: total < 0 && pieces.every(piece => piece.to <= 0) ? Math.min(...pieces.map(piece => piece.to), 0) : Math.max(...pieces.map(piece => piece.to), 0), lane: 0 }]
   const colorOf = (series: number) => (row.isRest && layout === 'stack' ? 'var(--science-base-soft)' : own.get(row.key) ?? colors[series])
   const at0 = row.mark ? scale(row.mark.value) : null
+  if (isWords) return endsOf(row, panel, layout, colors.length).map(({ value, to, lane }) => {
+    const bare = past(to) ? end : scale(to)
+    // Never under the row's own mark: past it, where the two would meet.
+    const place = isLying && at0 !== null && to >= 0 && at0 > bare - 3 && at0 < bare + say(value).length * 7.4 + 12 ? at0 + 2 : bare
+    return isLying
+      ? <text key={lane} className="science-value science-bar" transform={`translate(${place + (to < 0 ? -7 : 7)} ${start + (lane + 0.5) * thick + 4.2})`} textAnchor={to < 0 ? 'end' : undefined} style={{ fontSize: thick < 14 ? 11 : 12.5 }}>{say(value)}</text>
+      : <text key={lane} className="science-value science-bar" transform={`translate(${start + (lanes > 1 ? lane + 0.5 : lanes / 2) * thick} ${place + (to < 0 ? 15 : -7)})`} textAnchor="middle" style={{ fontSize: 12.5 }}>{say(value)}</text>
+  })
   return (
     <>
       {pieces.map((piece) => {
@@ -54,48 +70,62 @@ function Bar({ placed: { row, at }, panel, scale, look }: { placed: ScienceBarPl
         if (past(piece.from)) return null
         // A hair of the card between two pieces of one pile.
         const gap = !piece.isEnd && Math.abs(to - from) > 3 ? Math.sign(to - from) : 0
-        return <path key={piece.series} className="science-fades" d={barPath(isLying, from, to - gap, start + piece.lane * thick, lanes > 1 ? thick - 1.5 : thick, piece.isEnd && !isPast)} style={{ fill: row.isExpected ? `url(#${hatch}-${keyId(row.key)})` : colorOf(piece.series), stroke: row.isExpected ? colorOf(piece.series) : undefined, strokeWidth: 1, opacity: faded[piece.series] ? 0.22 : 1 }} />
+        return <path key={piece.series} className="science-bar" d={barPath(isLying, from, to - gap, start + piece.lane * thick, lanes > 1 ? thick - 1.5 : thick, piece.isEnd && !isPast)} style={{ fill: row.isExpected ? `url(#${hatch}-${keyId(row.key)})` : colorOf(piece.series), stroke: row.isExpected ? colorOf(piece.series) : undefined, strokeWidth: 1, opacity: faded[piece.series] ? 0.22 : 1 }} />
       })}
       {isPast && <path d={isLying ? `M${end - 13} ${start - 3}l-5 ${thick * lanes + 6}m9 0l5 ${-thick * lanes - 6}` : `M${start - 3} ${end + 13}l${thick * lanes + 6} -5m0 9l${-thick * lanes - 6} 5`} style={{ stroke: 'var(--science-ground)', strokeWidth: 3, fill: 'none' }} />}
       {row.isExpected && <defs><ScienceHatchBlock id={`${hatch}-${keyId(row.key)}`} color={colorOf(0)} /></defs>}
       {at0 !== null && <path d={isLying ? `M${at0} ${start - (plan.isOver ? 1 : 4)}v${thick * lanes + (plan.isOver ? 5 : 8)}` : `M${start - 4} ${at0}h${thick * lanes + 8}`} style={{ stroke: mark, strokeWidth: 2.5, strokeLinecap: 'round' }} />}
-      {words.map(({ value, to, lane }) => {
-        const bare = past(to) ? end : scale(to)
-        // Never under the row's own mark: past it, where the two would meet.
-        const place = isLying && at0 !== null && to >= 0 && at0 > bare - 3 && at0 < bare + say(value).length * 7.4 + 12 ? at0 + 2 : bare
-        return isLying
-          ? <text key={lane} className="science-value" x={place + (to < 0 ? -7 : 7)} y={start + (lane + 0.5) * thick + 4.2} textAnchor={to < 0 ? 'end' : undefined} style={{ fontSize: thick < 14 ? 11 : 12.5 }}>{say(value)}</text>
-          : <text key={lane} className="science-value" x={start + (lanes > 1 ? lane + 0.5 : lanes / 2) * thick} y={place + (to < 0 ? 15 : -7)} textAnchor="middle" style={{ fontSize: 12.5 }}>{say(value)}</text>
-      })}
     </>
   )
 }
 
+/** How many round amounts a panel's axis has room for. */
+function roundsOf({ isLying, panels }: ScienceBarsPlanBlock, scale: ChartScaleBlock, isWhole?: boolean): number {
+  const count = chartRoomBlock(scale, isLying ? (panels.length > 1 ? 90 : SCIENCE_EACH_BLOCK.x * 0.7) : panels.length > 1 ? 40 : SCIENCE_EACH_BLOCK.y)
+  return isWhole ? Math.max(1, Math.min(count, Math.floor(scale.domain[1] - scale.domain[0]))) : count
+}
+
+/** The amount that is pointed at, on the axis of its panel. */
+interface Answer { panel: number; at: number; words: string; color?: string; /** Where the thin line to the axis begins. */ from: number }
+
+/** The axis of every panel; the one that is read makes room for its answer. */
+function Axes({ plan, scales, axis, width, bottom, answer }: { plan: ScienceBarsPlanBlock; scales: readonly ChartScaleBlock[]; axis: Props['measure']; width: number; bottom: number; answer: Answer | null }) {
+  const { isLying, isOver, left, top, panels } = plan
+  return panels.map((_, at) => {
+    const scale = scales[at]
+    const [low, high] = scale.range
+    const place = isLying ? { left: low, right: high, top, bottom } : { left, right: width, top: high, bottom: low }
+    const rest = { scale, place, count: roundsOf(plan, scale, axis.isWhole), isLog: false, read: answer?.panel === at ? [answer.at] : undefined }
+    const isNamed = isLying ? at === panels.length - 1 : at === 0
+    const own = isNamed ? axis : { ...axis, name: '', unit: undefined }
+    return isLying
+      ? <ScienceAxisXBlock key={at} {...rest} axis={own} hasLines={!isOver} readRoom={answer ? sciencePillWidthBlock(answer.words) / 2 + 4 : undefined} />
+      : <ScienceAxisYBlock key={at} {...rest} axis={own} nameAt={12} />
+  })
+}
+
 /** Everything that stays when the pointer moves: hundreds of bars are drawn once. */
-const Still = memo(function Still({ look, scales, measure, width, isTime }: { look: Look; scales: readonly ChartScaleBlock[]; measure: Props['measure']; width: number; isTime: boolean }) {
-  const { plan, layout, colors } = look
+const Still = memo(function Still({ look, scales, width, isTime }: { look: Look; scales: readonly ChartScaleBlock[]; width: number; isTime: boolean }) {
+  const { plan, colors } = look
   const { isLying, isOver, left, top, length, panels, rows, heads } = plan
-  const axis = layout === 'share' ? { name: 'Share', format: percent } : measure
   const bottom = isLying ? top + length : panels[panels.length - 1].range[0]
-  const roomOf = (scale: ChartScaleBlock, each: number) => { const count = chartRoomBlock(scale, each); return axis.isWhole ? Math.max(1, Math.min(count, Math.floor(scale.domain[1] - scale.domain[0]))) : count }
   return (
     <>
       {panels.map((panel, at) => {
         const scale = scales[at]
         const [low, high] = scale.range
-        const place = isLying ? { left: low, right: high, top, bottom } : { left, right: width, top: high, bottom: low }
         return (
           <g key={at}>
-            {isLying
-              ? <ScienceAxisXBlock scale={scale} axis={at === panels.length - 1 ? axis : { ...axis, name: '', unit: undefined }} place={place} count={roomOf(scale, panels.length > 1 ? 90 : SCIENCE_EACH_BLOCK.x * 0.7)} hasLines={!isOver} isLog={false} />
-              : <ScienceAxisYBlock scale={scale} axis={at === 0 ? axis : { ...axis, name: '', unit: undefined }} place={place} count={roomOf(scale, panels.length > 1 ? 40 : SCIENCE_EACH_BLOCK.y)} nameAt={12} isLog={false} />}
             {panel.name && (
               <g transform={isLying ? `translate(${low} 13)` : `translate(${left} ${high - 10})`}>
                 <circle cx={4} cy={-4} r={4} style={{ fill: colors[panel.series[0]] }} />
                 <text className="science-name" x={14}>{panel.name}</text>
               </g>
             )}
-            {rows.map(placed => <Bar key={placed.row.key} placed={placed} panel={panel} scale={scale} look={look} />)}
+            <g className={isLying ? 'science-grows-over' : 'science-grows-up'} style={{ transformOrigin: isLying ? `${scale(0)}px 0` : `0 ${scale(0)}px` }}>
+              {rows.map(placed => <Bar key={placed.row.key} placed={placed} panel={panel} scale={scale} look={look} />)}
+            </g>
+            {plan.hasTotals && <g className="science-comes">{rows.map(placed => <Bar key={placed.row.key} isWords placed={placed} panel={panel} scale={scale} look={look} />)}</g>}
             <path d={isLying && isOver ? rows.map(({ at }) => `M${scale(0)} ${at - (plan.thick * plan.lanes) / 2 - 2}v${plan.thick * plan.lanes + 4}`).join('') : isLying ? `M${scale(0)} ${top}V${bottom}` : `M${left} ${scale(0)}H${width}`} style={{ stroke: 'var(--science-mark-strong)', strokeWidth: 1.1 }} />
           </g>
         )
@@ -118,12 +148,29 @@ const Still = memo(function Still({ look, scales, measure, width, isTime }: { lo
       {heads.map((head, at) => (isLying
         ? <text key={at} className="science-key" x={0} y={head.at}>{head.name}</text>
         : <g key={at}>
-            <text className="science-key" textAnchor="middle" x={head.at} y={bottom + 44}>{head.name}</text>
-            <path className="science-hair" d={`M${head.from + 6} ${bottom + 29}H${head.to - 6}`} style={{ stroke: 'var(--science-mark)' }} />
+            <text className="science-key" textAnchor="middle" x={head.at} y={bottom + (isTime ? 58 : 44)}>{head.name}</text>
+            <path className="science-hair" d={`M${head.from + 6} ${bottom + (isTime ? 41 : 29)}H${head.to - 6}`} style={{ stroke: 'var(--science-mark)' }} />
           </g>))}
     </>
   )
 })
+
+/** The amount at the end of the bar that is pointed at: of several beside each other, the nearest. */
+function answerOf({ placed: { row, at }, on, look: { plan, layout, colors, own, say }, scales }: { placed: ScienceBarPlacedBlock; on: { x: number; y: number }; look: Look; scales: readonly ChartScaleBlock[] }): Answer | null {
+  const { isLying, isOver, panels, thick, lanes } = plan
+  const start = at - (thick * lanes) / 2
+  const [along, over] = isLying ? [on.y + (isOver ? 9 : 0), on.x] : [on.x, on.y]
+  const away = (range: readonly [number, number]) => Math.max(Math.min(...range) - over, over - Math.max(...range), 0)
+  const panel = panels.reduce((best, one, place) => (away(one.range) < away(panels[best].range) ? place : best), 0)
+  const ends = endsOf(row, panels[panel], layout, colors.length)
+  if (ends.length === 0) return null
+  const gap = (lane: number) => Math.abs(start + (lane + 0.5) * thick - along)
+  const near = ends.reduce((best, one) => (gap(one.lane) < gap(best.lane) ? one : best))
+  const [low, high] = scales[panel].range
+  const end = Math.max(Math.min(low, high), Math.min(Math.max(low, high), scales[panel](near.to)))
+  const isPile = layout === 'stack' && panels.length === 1 && colors.length > 1
+  return { panel, at: end, words: row.said ?? say(near.value), color: isPile ? undefined : own.get(row.key) ?? colors[near.series], from: start + (isLying ? (near.lane + 1) * thick : near.lane * thick) }
+}
 
 /** Bars for amounts: upright while each name fits under its bar, else lying with the names at the left, one line each. */
 export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: number; isNarrow: boolean; props: Props }) {
@@ -144,6 +191,10 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
   const { isLying, isOver, slot, top, length, panels } = plan
   const pointed = plan.rows.find(placed => placed.row.key === on?.key) ?? null
   const bottom = isLying ? top + length : panels[panels.length - 1].range[0]
+
+  const moves = useScienceMovesBlock(width)
+  // A share of a whole has no amount of its own on the axis, only the sum so far: there the box says it
+  const answer = pointed && on && layout !== 'share' ? answerOf({ placed: pointed, on, look, scales }) : null
 
   // Each bar with its amount and its words: the box covers others only where it must, and never the one it tells of
   const way = useMemo(() => plan.rows.map(({ row, at }) => {
@@ -172,6 +223,9 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
   }
   const told = pointed && (tip?.(pointed.row) ?? { title: pointed.row.name, side: pointed.row.more ?? pointed.row.group, rows: [...tipRowsOf(pointed.row, props, colors, say).map(row => (rowColors.has(pointed.row.key) && row.color ? { ...row, color: rowColors.get(pointed.row.key), value: pointed.row.said ?? row.value } : row)), ...(pointed.row.mark ? [{ key: '#mark', color: mark, name: pointed.row.mark.words, value: '' }] : [])] })
 
+  // One amount, and its name in full beside the bar: the axis has said it all
+  const isAllSaid = answer !== null && series.length === 1 && !tip && pointed !== null && pointed.hasName && !pointed.isShort && !pointed.row.more && !pointed.row.mark
+
   return (
     <div ref={hostRef} className="relative">
       {legend && series.length > 1 && panels.length === 1 && (
@@ -189,9 +243,11 @@ export function ScienceBarsPictureBlock({ width, isNarrow, props }: { width: num
         >
           {pointed && <rect x={isLying ? -6 : pointed.at - slot / 2} y={isLying ? pointed.at - slot / 2 - (isOver ? 9 : 0) : top - 6} width={isLying ? width + 12 : slot} height={isLying ? slot : bottom - top + 6} rx={6} style={{ fill: 'color-mix(in srgb, var(--science-ink) 5%, transparent)' }} />}
           {marks && isLying && <MarksWords marks={marks} plan={plan} scale={scales[0]} color={mark!} width={width} />}
-          <Still look={look} scales={scales} measure={measure} width={width} isTime={isTime} />
+          <Axes plan={plan} scales={scales} axis={layout === 'share' ? { name: 'Share', format: percent } : measure} width={width} bottom={bottom} answer={answer} />
+          <g className={moves}><Still look={look} scales={scales} width={width} isTime={isTime} /></g>
+          {answer && <ScienceBarReadBlock isLying={isLying} at={answer.at} from={answer.from} edge={isLying ? bottom : plan.left} scale={scales[answer.panel]} count={roundsOf(plan, scales[answer.panel], measure.isWhole)} words={answer.words} color={answer.color} width={width} />}
         </svg>
-        {told && on && <ScienceTipBlock x={on.x} y={on.y} edge={width} way={way} never={way.filter((_, at) => plan.rows[at] === pointed)} title={told.title} side={told.side} rows={told.rows} />}
+        {told && on && !isAllSaid && <ScienceTipBlock x={on.x} y={on.y} edge={width} way={way} never={way.filter((_, at) => plan.rows[at] === pointed)} title={told.title} side={told.side} rows={told.rows} />}
       </div>
     </div>
   )

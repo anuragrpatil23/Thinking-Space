@@ -1,5 +1,7 @@
 import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useScienceMovesBlock } from '@/components/lego_blocks/hooks/units/useScienceMovesBlock'
 import { ScienceAxisYBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
+import { ScienceBarReadBlock } from '@/components/lego_blocks/units/ui/SciencePointedBlock'
 import { ScienceTipBlock, type ScienceTipRowBlock } from '@/components/lego_blocks/units/ui/ScienceFrameBlock'
 import type { SciencePartsBlock as Props } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartScaleBlock, type ChartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
@@ -7,6 +9,7 @@ import {
   SCIENCE_FEW_BLOCK, sciencePartHuesBlock, sciencePartsKeyBlock, scienceReadWholesBlock, scienceSharesBlock, scienceStandingBarsBlock,
   type ScienceHueOfPartBlock, type ScienceKeyWordBlock, type ScienceReadWholeBlock, type ScienceStandingBarBlock, type ScienceStandingRowBlock,
 } from '@/services/lego_blocks/units/sciencePartsReadBlock'
+import { cn } from '@/lib/utils'
 
 export interface SciencePartsStateBlock { isShare: boolean }
 
@@ -30,14 +33,14 @@ function Bar({ bar, look }: { bar: ScienceStandingBarBlock; look: Look }) {
   const radius = Math.min(4, (floor - top) / 2)
   return (
     <>
-      <path d={`M${x - width / 2} ${floor}V${top + radius}q0 ${-radius} ${radius} ${-radius}H${x + width / 2 - radius}q${radius} 0 ${radius} ${radius}V${floor}Z`} style={{ fill: 'var(--science-whole)' }} />
+      <path className="science-bar" d={`M${x - width / 2} ${floor}V${top + radius}q0 ${-radius} ${radius} ${-radius}H${x + width / 2 - radius}q${radius} 0 ${radius} ${radius}V${floor}Z`} style={{ fill: 'var(--science-whole)' }} />
       {read.filled.map(({ part, from, value }) => {
         const hue = hues.get(part.key)!
         const end = y((from + value) * per) + (hue.isStriped ? inset : 0)
         const high = y(from * per) - end - (hue.isStriped && from === 0 ? 0 : hue.isStriped ? inset / 2 : 0)
         // A part of one in a thousand is still seen; the stripes of one are not worth a mark.
         if (value <= 0 || (hue.isStriped && high < 1)) return null
-        return <rect key={part.key} className="science-fades" x={x - width / 2 + inset} y={end} width={width - 2 * inset} height={Math.max(0.6, high)} style={{ fill: fillOf(hue, look.stripes), opacity: lit && lit !== part.key ? 0.16 : 1 }} />
+        return <rect key={part.key} className="science-bar" x={x - width / 2 + inset} y={end} width={width - 2 * inset} height={Math.max(0.6, high)} style={{ fill: fillOf(hue, look.stripes), opacity: lit && lit !== part.key ? 0.16 : 1 }} />
       })}
     </>
   )
@@ -103,6 +106,7 @@ export function SciencePartsPictureBlock({ width, isNarrow, props, state }: { wi
   const { parts, measure, rest, onPick } = props
   const { isShare } = state
   const stripes = useId()
+  const moves = useScienceMovesBlock(width)
   const [on, setOn] = useState<string | null>(null)
   const [lit, setLit] = useState<string | null>(null)
   const shares = scienceSharesBlock(props)
@@ -156,14 +160,17 @@ export function SciencePartsPictureBlock({ width, isNarrow, props, state }: { wi
         {placed.map(({ row, panelAt, nameAt, headAt, top, bottom }, at) => {
           const y = chartScaleBlock([0, isShare ? 1 : most], [bottom, top])
           const look: Look = { hues, stripes, y, isShare, width: bar, lit }
+          const rounds = isShare ? 4 : isNarrow ? 3 : 5
+          // As shares every bar ends at the whole: the axis has nothing to add
+          const readAt = pointed?.at === at && !isShare ? y(pointed.one.read.size) : null
           return (
             <g key={at}>
               {panelAt !== null && <text className="science-key" x={0} y={panelAt}>{row.panel}</text>}
-              <ScienceAxisYBlock scale={y} axis={axis} place={{ left, right: width, top, bottom }} count={isShare ? 4 : isNarrow ? 3 : 5} nameAt={nameAt} isLog={false} />
+              <ScienceAxisYBlock scale={y} axis={axis} place={{ left, right: width, top, bottom }} count={rounds} nameAt={nameAt} isLog={false} read={readAt === null ? undefined : [readAt]} />
               {row.groups.map(group => <GroupHead key={`${group.name}${group.from}`} name={group.name} group={group} y={headAt} unit={measure.name} />)}
               {row.groups.flatMap(group => group.bars).map(one => (
                 <g key={one.read.whole.key} className="science-fades" style={{ opacity: pointed && !same(one.read, pointed.one.read) ? 0.55 : 1 }}>
-                  <Bar bar={one} look={look} />
+                  <g className={cn('science-grows-up', moves)} style={{ transformOrigin: `0 ${bottom}px` }}><Bar bar={one} look={look} /></g>
                   {one.read.shares.map((own, place) => (
                     <text key={place} className="science-number" textAnchor="middle" x={one.x} y={bottom + 20 + place * LINE} style={own && own.of >= SCIENCE_FEW_BLOCK ? { fill: 'var(--science-ink)', fontSize: 11.5, fontWeight: 600 } : { fontSize: 11.5, opacity: 0.5 }}>{own ? percent(own.estimate.value) : '–'}</text>
                   ))}
@@ -171,6 +178,7 @@ export function SciencePartsPictureBlock({ width, isNarrow, props, state }: { wi
                 </g>
               ))}
               <path d={`M${left} ${bottom}H${width}`} style={{ stroke: 'var(--science-mark)', strokeWidth: 1.2 }} />
+              {readAt !== null && <ScienceBarReadBlock at={readAt} from={pointed!.one.x - bar / 2} edge={left} scale={y} count={rounds} words={count(pointed!.one.read.size)} width={width} />}
               {shares.map((share, place) => (
                 <g key={share.name} transform={`translate(0 ${bottom + 20 + place * LINE})`}>
                   <circle cx={isNarrow ? left - 24 : 4} cy={-4} r={4} style={{ fill: hues.get(share.part)?.color }} />

@@ -109,7 +109,7 @@ export function ScienceLinesPictureBlock(own: PictureProps) {
       >
         <defs><clipPath id={clip}><rect className="science-open" x={left} y={top - 14} width={Math.max(0, right - left)} height={bottom - top + 14} /></clipPath></defs>
         <ScienceAxisXBlock scale={x} axis={xAxis} place={place} isLog={xLog} read={now && !xAxis.places ? [x(places[now.at])] : undefined} onSwitch={canLogX ? () => { clearNow(); change({ xLog: !xLog, view: null }) } : undefined} />
-        <ScienceAxisYBlock scale={y} axis={isDifference ? { ...yAxis, name: `${yAxis.name} minus ${lines.find(one => one.isBaseline)?.name}` } : yAxis} place={place} isLog={yLog} read={readY ? [y(readY.value)] : undefined} onSwitch={canLogY ? () => { clearNow(); change({ yLog: !yLog }) } : undefined} />
+        <ScienceAxisYBlock isNameHidden={part !== null} scale={y} axis={isDifference ? { ...yAxis, name: `${yAxis.name} minus ${lines.find(one => one.isBaseline)?.name}` } : yAxis} place={place} isLog={yLog} read={readY ? [y(readY.value)] : undefined} onSwitch={canLogY ? () => { clearNow(); change({ yLog: !yLog }) } : undefined} />
         {part && <rect x={x(part[0])} y={top - 14} width={Math.max(1, x(part[1]) - x(part[0]))} height={bottom - top + 14} style={{ fill: 'hsl(var(--info))', opacity: 0.12, pointerEvents: 'none' }} />}
         <ScienceStillLinesBlock plot={plot} clip={clip} show={state.show} isSmooth={state.smooth > 0} focus={focus} near={now?.line ?? null} levels={levels} />
         <ScienceLineNamesBlock plot={plot} width={width} under={under} isNarrow={isNarrow} stretch={stretch} focus={focus} onFocus={setFocus} />

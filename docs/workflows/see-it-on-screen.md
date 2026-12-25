@@ -31,6 +31,9 @@ Motion on; `--motion` types without it. It fails when a key costs over three tim
 `npm run look -- still` types in a note that just fills its window, in Files, in the side drawer and as a new note, with scroll
 bars that take room, and fails when the text moves (about a minute). Run it after a change to what stands around the editor.
 
+`npm run look -- walk [--walks N] [--from SEED]` goes through random steps in an open note with the real editor (typing, Done, a rename,
+another writer, a slow disk) and fails when a word is lost (12 s a walk). `tests/savingWalk.test.tsx` does thousands, with a stand-in for the editor.
+
 `npm run look -- search [--vault small|lived] [--throttle 4]` times ⌘K, five rounds of it: run it before and after a change to search,
 at the same moment on two builds when the Mac is busy.
 

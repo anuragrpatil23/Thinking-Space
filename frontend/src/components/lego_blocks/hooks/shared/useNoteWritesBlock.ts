@@ -9,9 +9,11 @@ import { getThoughtForEdit } from '@/services/orchestrators/thoughtsOrch'
 
 /** What writes the note of New Note, one after the other. Two saves at once made a new note twice, and a save
  *  during a move wrote to the file it was moved from. `saveNow` is one save of the latest render. */
-export function useNoteWritesBlock({ text: { contentRef, savedRef }, file, isTodo, saveNow }: {
+export function useNoteWritesBlock({ text: { contentRef, savedRef }, file, targetPath, isTodo, saveNow }: {
   text: NoteTextBlock
   file: NoteFileBlock
+  /** Where the note is, or will be read from. */
+  targetPath: string | null
   isTodo: boolean
   saveNow: () => Promise<void>
 }) {
@@ -54,9 +56,11 @@ export function useNoteWritesBlock({ text: { contentRef, savedRef }, file, isTod
     const isSaved = () => contentRef.current === savedRef.current && file.knownRef.current?.path === path
     if (isTodo || !path || !file.knownRef.current?.version || !isSaved()) return
     const onDisk = await getThoughtForEdit(path).catch(() => null) // gone, or half written: the next change reads again
+    if (file.knownRef.current?.path !== path) return false // renamed during the read: what was written is under the new name
     if (onDisk && onDisk.hash !== file.knownRef.current?.version?.hash && isSaved()) file.hold(path, onDisk, onDisk.content)
   }), [alone, contentRef, file, isTodo, savedRef])
-  useFileChangedElsewhereBlock(isTodo ? '' : file.known?.path ?? '', () => { void readAgain() }, { onReturn: true })
+  // From the moment it is asked for: what was written between the read and the first draw never showed
+  useFileChangedElsewhereBlock(isTodo ? '' : file.known?.path ?? targetPath ?? '', () => (file.awaited && !file.knownRef.current ? false : readAgain()), { onReturn: true })
 
   // Back from To Do: the note that waited aside heard of nothing
   const wasAside = useRef(isTodo)

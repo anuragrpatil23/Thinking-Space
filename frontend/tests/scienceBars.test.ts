@@ -62,6 +62,15 @@ describe('where the bars stand', () => {
   })
 })
 
+it('reckons words no narrower than the interface draws them, so that a long name stays clear of its bar', () => {
+  // Measured in Chrome in the interface's letters, at 12.5 px
+  const drawn: Array<[string, number]> = [['The very tall climbing bean from the far corner of the lower', 344.2], ['Reading papers and taking notes', 192], ['Meetings with the group', 142.2], ['Broad beans, second sowing', 168], ['UNITED STATES OF AMERICA', 173.8]]
+  for (const [words, width] of drawn) {
+    expect(chartWordsWidthBlock(words, 12.5), words).toBeGreaterThanOrEqual(width)
+    expect(chartWordsWidthBlock(words, 12.5), words).toBeLessThan(width * 1.06)
+  }
+})
+
 describe('the pieces of a bar', () => {
   it('pile up on both sides of zero, and as shares of the whole', () => {
     const ends = (values: number[], layout: ScienceBarsBlock['layout']) => scienceBarPiecesBlock(row('a', values), values.map((_, at) => at), layout).map(piece => [piece.from, piece.to, piece.isEnd])

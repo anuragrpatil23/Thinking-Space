@@ -38,9 +38,16 @@
   --science-hair: #1f2536;
   --science-pill: #f3f5fa;
   --science-pill-ink: #10131b;
-  background: radial-gradient(120% 90% at 60% 0, #1a2032 0, #10131b 62%);
+  isolation: isolate;
+}
+/* The night's ground reaches out past the chart, which stays where it is: another look never moves it. */
+.ltm-science[data-look='night']::before {
+  content: '';
+  position: absolute;
+  inset: -7px -14px -6px;
+  z-index: -1;
   border-radius: 14px;
-  padding: 14px 16px 10px;
+  background: radial-gradient(120% 90% at 60% 0, #1a2032 0, #10131b 62%);
 }
 .ltm-science[data-look='paper'] { --science-paper: color-mix(in srgb, #6f8fd0 9%, var(--science-ground)); --science-paper-strong: color-mix(in srgb, #6f8fd0 19%, var(--science-ground)); }
 
@@ -64,6 +71,14 @@
 .ltm-science .science-line { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .ltm-science .science-thickens { transition: stroke-width 120ms; }
 .ltm-science .science-fades { transition: opacity 140ms; }
+/* A bar grows from its foot once, as the chart opens, its amount comes after it; another choice slides it. */
+.ltm-science .science-bar { transition: opacity 140ms; }
+.ltm-science .science-moving .science-bar { transition: opacity 140ms, d 420ms cubic-bezier(0.25, 0.7, 0.2, 1), transform 420ms cubic-bezier(0.25, 0.7, 0.2, 1), y 420ms cubic-bezier(0.25, 0.7, 0.2, 1), height 420ms cubic-bezier(0.25, 0.7, 0.2, 1); }
+.ltm-science .science-grows-up { animation: ltm-science-up 520ms cubic-bezier(0.25, 0.7, 0.2, 1); }
+.ltm-science .science-grows-over { animation: ltm-science-open 520ms cubic-bezier(0.25, 0.7, 0.2, 1); }
+.ltm-science .science-comes { animation: ltm-science-comes 200ms 380ms ease-out backwards; }
+@keyframes ltm-science-up { from { transform: scaleY(0); } }
+@keyframes ltm-science-comes { from { opacity: 0; } }
 
 /* The axis is the switch between linear and log. */
 .ltm-science .science-bed { fill: color-mix(in srgb, var(--science-ink) 5%, transparent); opacity: 0; transition: opacity 160ms; }
@@ -82,4 +97,4 @@
 :root[data-keyboard-nav] .ltm-science .science-press:focus-visible > .science-wash { stroke: hsl(var(--ring)); stroke-width: 2; }
 .ltm-science .science-open { transform-box: fill-box; transform-origin: left; animation: ltm-science-open 620ms cubic-bezier(0.25, 0.7, 0.2, 1); }
 @keyframes ltm-science-open { from { transform: scaleX(0); } }
-@media (prefers-reduced-motion: reduce) { .ltm-science .science-open { animation: none; } .ltm-science * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ltm-science :is(.science-open, .science-grows-up, .science-grows-over, .science-comes) { animation: none; } .ltm-science * { transition: none !important; } }

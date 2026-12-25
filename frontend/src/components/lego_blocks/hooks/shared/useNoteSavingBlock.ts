@@ -159,7 +159,7 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
   }
   const settle = useNoteSaveRefusedBlock({ note, text, file, destination, setFilename, notices })
   useNoteDeletedBlock({ text, file, forgetDraft: journals.note.resolve })
-  const writes = useNoteWritesBlock({ text, file, isTodo, saveNow })
+  const writes = useNoteWritesBlock({ text, file, targetPath, isTodo, saveNow })
 
   /** ⌘S: now, instead of when typing rests. Silent when there is nothing to do:
    *  a reflex that raises an error teaches people to stop pressing it. */

@@ -8,6 +8,7 @@ import {
   findSettingsPageBlock,
   resolveSettingsPageBlock,
   searchSettingsBlock,
+  tabAccountsSearchEntryBlock,
 } from '@/components/lego_blocks/units/settingsPagesBlock'
 
 describe('Settings pages', () => {
@@ -62,5 +63,14 @@ describe('Settings pages', () => {
     ['clear cache', 'advanced'],
   ])('finds "%s" on %s', (words, page) => {
     expect(searchSettingsBlock(words).map(entry => entry.page)).toContain(page)
+  })
+
+  it('names the place of the tabs’ keys once, however many tabs have any', () => {
+    const tabs = [{ label: 'Weather', accounts: {} }, { label: 'Statements', description: 'Bank files', accounts: {} }, { label: 'Plants' }]
+    for (const query of ['key', 'weather', 'bank']) {
+      const found = searchSettingsBlock(query, tabAccountsSearchEntryBlock(tabs)).filter(entry => entry.label === 'Used by your tabs')
+      expect(found, query).toHaveLength(1)
+    }
+    expect(tabAccountsSearchEntryBlock([{ label: 'Plants' }])).toEqual([])
   })
 })

@@ -244,6 +244,13 @@ function foldBlock(text: string): string {
   return text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
 }
 
+/** The part of Accounts with the tabs' own keys: one place, so one answer, found by the words of every tab that has any. */
+export function tabAccountsSearchEntryBlock(tabs: ReadonlyArray<{ label: string; description?: string; accounts?: unknown }>): SettingsSearchEntryBlock[] {
+  const own = tabs.filter(tab => tab.accounts)
+  if (own.length === 0) return []
+  return [{ page: 'accounts', label: 'Used by your tabs', words: `${own.map(tab => `${tab.label} ${tab.description ?? ''}`).join(' ')} key secret login password sign-in` }]
+}
+
 /**
  * The entries that match every word of `query`, best first: a match on the row's own
  * words before one on its other words. `extra` adds entries (each personal tab's page).

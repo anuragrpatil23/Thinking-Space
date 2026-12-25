@@ -23,6 +23,14 @@ Everything here comes from UIKit (Thinking Space's own, not Apple's): `import { 
 | `ViewTabsBlock` | A strip of tabs over the one view they share, when there can be many or the person makes them: `tabs` (`ViewTabBlock[]`: `id`, `label`, `icon?`, `count?`, `disabled?`, `title?`), `value`, `onChange`, `ariaLabel`. `add` (`{ label, onAdd }`) ends it with "+ Sheet". The arrow keys move between tabs, and a long strip scrolls sideways. | The tab's own views: the sidebar. Two to four fixed choices, or another way to show the same thing: `WorkspaceSegmentedBlock`. Narrowing a list: `ChipBlock`. |
 | `WorkspaceFactRowBlock` | One label-and-value row inside your own panel. `tone` colours the value, `divided` starts a group, `dense` sets rows closer in a small window. | A whole set of facts: `SummaryPanelBlock`. |
 
+## A page by days
+
+| Piece | Use it for | Not for |
+|---|---|---|
+| `DayViewSwitchBlock` | "All \| By day". Keep the choice (a `DayViewBlock`) with `useTabChoiceBlock(key, 'all', DAY_VIEWS_BLOCK)`. | Any other choice: `WorkspaceSegmentedBlock`. |
+| `DayTitleBlock` | By day: the title with its day, "Feed for Dec 25 ‹ ›". A click on the date opens the calendar. `DayLineBlock` is the same as a line under a phone's title. | A date in a form: `DateFieldBlock`. |
+| `DayPartBlock` | All: one of the days under one another, on a soft ground, with `says` for how it went. `fold` makes an old one a line in a `ListAndReadingBlock`. | A history read as a story: `TimelineBlock`. |
+
 ## Beside the page, or over it
 
 Choose by what the person wants to do:
