@@ -234,7 +234,7 @@ describe('when, and under which heading', () => {
 it('what is written for AI stands together at the end, unless the folder\'s map has a place for it', () => {
   const lines = new Map(['CLAUDE.md', 'AGENTS.md', 'a.md'].map((path, at) => [path, { changedAt: Date.now() - at * 40 * 86_400_000, words: '' }]))
   const paths = ['CLAUDE.md', 'AGENTS.md', 'a.md', 'my claude.md']
-  expect(phoneFileGroupsBlock(paths, lines, null).slice(-1)[0]).toEqual({ heading: 'For AI', paths: ['AGENTS.md', 'CLAUDE.md'], isForAi: true })
+  expect(phoneFileGroupsBlock(paths, lines, null).slice(-1)).toEqual([{ heading: 'For AI', paths: ['AGENTS.md', 'CLAUDE.md'], isForAi: true }])
   expect(phoneFileGroupsBlock(paths, lines, null).flatMap(group => group.paths).sort()).toEqual([...paths].sort())
   expect(phoneFileGroupsBlock(['CLAUDE.md', 'a.md'], lines, [{ heading: 'Read first', paths: ['CLAUDE.md'] }])).toEqual([{ heading: null, paths: ['a.md'] }, { heading: 'Read first', paths: ['CLAUDE.md'] }])
 })

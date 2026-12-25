@@ -8,6 +8,12 @@ import { setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 import { renameVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
 
+// The links to it are changed afterwards, and have tests of their own: here that ran on after the test's window was gone
+vi.mock('@/services/orchestrators/movedPathReferencesOrch', async original => ({
+  ...await original<object>(),
+  moveWithLinksOrch: async (_from: string, _to: string, move: () => Promise<unknown>) => { await move(); return { mended: Promise.resolve() } },
+}))
+
 const disk = { names: [] as string[], tellsCapitalsApart: false }
 const found = (path: string) => disk.names.find(name => (disk.tellsCapitalsApart ? name === path : name.toLowerCase() === path.toLowerCase()))
 const rename = vi.fn(async (_root: string, from: string, to: string) => {

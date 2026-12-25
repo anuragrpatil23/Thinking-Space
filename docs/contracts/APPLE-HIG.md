@@ -65,6 +65,7 @@ Every popover, menu, hover card, dialog and sheet keeps these by itself, because
 | Escape | Closes the top one only. Inside an editor it leaves editing first. | the same |
 | A press outside | Closes a popover or menu and does what was pressed. A sheet or dialog has a scrim, which only closes it. | the same |
 | Keyboard | Opened with the keyboard, the focus goes in; a dialog always takes it. Tab stays inside. Closed, the focus goes back. Opened from a menu's row, it gives the focus back to the menu's button. In a menu: arrows, Home, End and a row's first letters. | `useOverlayBlock`; `PopoverBlock` for anything with `role="menu"` |
+| A screen reader | Under a sheet or dialog it does not hear the page, only what is announced (`aria-live`). Closed, the page is as it was. | `pageBehindBlock.ts` |
 | Mounted while closed, so that it can slide | Closed, Tab and a screen reader pass it by (two such sheets were ten unseen stops on every page, 2026-12-23). Open, it does all of the above. | `KeptSheetFocusBlock` |
 | Its place is hidden behind another | A menu closes; anything that may hold typed text is hidden, not removed (switching-places.md). | `useOverlayBlock` |
 | Reduce Motion | It appears without moving. | `themes/motion.css` |

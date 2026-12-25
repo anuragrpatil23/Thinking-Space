@@ -20,7 +20,7 @@ import ThisWeekDigestBlock from '@/components/lego_blocks/integrations/ThisWeekD
 import HomeBoardFeedBlock from '@/components/lego_blocks/integrations/HomeBoardFeedBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
-import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { useDarkTopBlock } from '@/components/lego_blocks/hooks/shared/useDarkTopBlock'
 import type { CanvasThemeTokens } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 
@@ -72,12 +72,12 @@ function bringTilesUp({ currentTarget }: FocusEvent<HTMLElement>) {
 export default function HomeFlatOrch() {
   const { resolvedColorMode } = useUIThemeBlock()
 
-  // On Capacitor (iPhone) the backdrop follows time-of-day so the flat home
+  // In the apps (iPhone, iPad, Mac) the backdrop follows time-of-day so the flat home
   // picks up the same day/night hues the canvas uses. On web/PWA we follow the
   // app color mode only (`followPhase: false`) so the backdrop always matches
   // the UI — that removes the old readability hazard where a night backdrop
   // sat under light-mode text, so no cream fallback is needed.
-  const followPhase = isCapacitorNative()
+  const followPhase = isCapacitorNative() || isElectron()
   const theme = useCanvasThemeBlock({ followPhase })
   const navigate = useNavigate()
   const { layout } = useUILayoutBlock()

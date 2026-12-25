@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { unwrittenDraftBlock } from '@/services/lego_blocks/integrations/unwrittenDraftBlock'
 import { comeBackBlock, isNewNoteRouteBlock, leavePlaceBlock, NEW_NOTE_ROUTE_BLOCK, openOnDraftBlock, stayedBlock } from '@/services/lego_blocks/units/leftPlaceBlock'
 
@@ -18,9 +18,10 @@ export function useLeftPlaceBlock({ currentRoute, goBackTo, needsVaultSetup }: {
   goRef.current = goBackTo
   const started = useRef(false)
   useEffect(() => {
-    if (needsVaultSetup || started.current || !isCapacitorNative()) return
+    if (needsVaultSetup || started.current || !(isCapacitorNative() || isElectron())) return
     started.current = true
-    const left = comeBackBlock()
+    // The desktop app opens on the tab that was in front (startNavigationBlock); only the unwritten words are looked for
+    const left = isElectron() ? null : comeBackBlock()
     if (routeRef.current !== '/') return
     if (left && !isNewNoteRouteBlock(left)) return goRef.current(left)
     // New Note, or Home: words that are in no file yet come first. The person may have gone on meanwhile.

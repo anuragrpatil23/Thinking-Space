@@ -93,6 +93,22 @@ it('a note that was never a file comes back in front with its words, and lands i
   await waitFor(() => expect(result.current).toMatchObject({ saving: false, lastSavedAt: expect.any(Number) }))
 })
 
+it('the Mac opens on its own tab, not on a note left there, and still brings back words that are in no file', async () => {
+  vault = createMemoryVaultFsBlock({ 'old/x.md': 'x' })
+  Object.assign(window, { electronAPI: { isElectron: true } })
+  try {
+    leavePlaceBlock('/thinking-space?file=a.md')
+    const goBackTo = vi.fn()
+    renderHook(() => useLeftPlaceBlock({ currentRoute: '/', goBackTo, needsVaultSetup: false }))
+    await Promise.all(looks)
+    expect(goBackTo).not.toHaveBeenCalled()
+    cleanup()
+    writeHotDraftBlock({ id: 'mac', targetPath: 'thoughts/mac.md', content: 'typed on the Mac', updatedAt: new Date().toISOString() } as never)
+    renderHook(() => useLeftPlaceBlock({ currentRoute: '/', goBackTo, needsVaultSetup: false }))
+    await waitFor(() => expect(goBackTo).toHaveBeenCalledWith('/new-thought'))
+  } finally { delete (window as { electronAPI?: unknown }).electronAPI }
+})
+
 it('a long note is remembered by a short mark, not by its words', async () => {
   vault = createMemoryVaultFsBlock({})
   writeHotDraftBlock({ ...DRAFT, content: 'word '.repeat(50_000), updatedAt: new Date().toISOString() })

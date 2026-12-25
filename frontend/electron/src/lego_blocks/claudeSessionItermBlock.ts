@@ -84,7 +84,8 @@ export function createItermBlock({ run, launchDir, asker }: ItermDepsBlock) {
     const folder = await fs.mkdtemp(path.join(launchDir, 'tab-'));
     const file = path.join(folder, 'run');
     if (!PLAIN_PATH.test(file)) throw new ClaudeSessionProblemBlock('A new tab could not be prepared.');
-    await fs.writeFile(file, `rm -rf ${quotedBlock(folder)}\n${command}\n`, { mode: 0o600 });
+    // It runs once. iTerm gives a new tab in this window the same file again: by then it is a plain shell.
+    await fs.writeFile(file, `rm -f ${quotedBlock(file)}; echo 'exec /bin/zsh -il' > ${quotedBlock(file)}\n${command}\n`, { mode: 0o600 });
     try {
       // The person's own login shell, so that `claude` is found; without its "update now?", which would hold the tab up.
       return await ask(script, [`/usr/bin/env DISABLE_AUTO_UPDATE=true /bin/zsh -li ${file}`, ...args], true);
