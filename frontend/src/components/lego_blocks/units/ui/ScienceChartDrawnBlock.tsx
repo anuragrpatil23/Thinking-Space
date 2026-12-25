@@ -62,7 +62,7 @@ function Lines({ back, ...props }: ScienceLinesBlock & { back?: { label: string;
     rows: places.map((at, place) => [xAxis.places?.find(one => one.at === at)?.label ?? at, ...drawn.flatMap(({ amounts }) => { const own = amounts[place]; return (hasBand ? [own?.value, own?.low, own?.high] : [own?.value]).map(value => (value === undefined ? null : Number(value.toPrecision(5)))) })]),
   })
   return (
-    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note}{note && props.note ? ' ' : ''}{props.note}</>} options={options || undefined} numbers={numbers} bare={props.bare} className={props.className}>
+    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note}{note && props.note ? ' ' : ''}{props.note}</>} options={options || undefined} numbers={numbers} bare={props.bare} choices={props.choices} className={props.className}>
       {(width, isNarrow) => (places.length === 0 ? <Nothing /> : <ScienceLinesPictureBlock width={width} isNarrow={isNarrow} props={props} drawn={drawn} places={places} state={{ ...state, isDifference, xLog: state.xLog && places[0] > 0 }} change={change} />)}
     </ScienceFrameBlock>
   )
@@ -105,7 +105,7 @@ function Compare(props: ScienceCompareBlock) {
     ]),
   })
   return (
-    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note}{note && props.note ? ' ' : ''}{props.note}</>} options={options || undefined} numbers={numbers} bare={props.bare} className={props.className}>
+    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note}{note && props.note ? ' ' : ''}{props.note}</>} options={options || undefined} numbers={numbers} bare={props.bare} choices={props.choices} className={props.className}>
       {(width, isNarrow) => (rows.length === 0 ? <Nothing /> : <ScienceComparePictureBlock width={width} isNarrow={isNarrow} props={props} rows={compared} state={{ ...state, isDifference }} change={change} />)}
     </ScienceFrameBlock>
   )
@@ -122,7 +122,7 @@ function Relation(props: ScienceRelationBlock) {
   const note = state.fit === 'none' ? 'The hills show where the dots gather.' : `Line: least squares${xLog ? ` on the log of ${xAxis.name.toLowerCase()}` : ''}. Band: 95% interval of the line, not of single dots.`
   const numbers = () => ({ headings: ['Name', ...(isGrouped ? ['Group'] : []), ...[xAxis, yAxis].map(axis => (axis.unit ? `${axis.name} (${axis.unit})` : axis.name))], rows: dots.map(dot => [dot.name, ...(isGrouped ? [dot.group ?? ''] : []), Number(dot.x.toPrecision(5)), Number(dot.y.toPrecision(5))]) })
   return (
-    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note} {props.note}</>} numbers={numbers} bare={props.bare} className={props.className} options={FITS.filter(one => isGrouped || one.key !== 'each').map(one => <ScienceChoiceBlock key={one.key} on={state.fit === one.key} onClick={() => setState(now => ({ ...now, fit: one.key }))}>{one.label}</ScienceChoiceBlock>)}>
+    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note} {props.note}</>} numbers={numbers} bare={props.bare} choices={props.choices} className={props.className} options={FITS.filter(one => isGrouped || one.key !== 'each').map(one => <ScienceChoiceBlock key={one.key} on={state.fit === one.key} onClick={() => setState(now => ({ ...now, fit: one.key }))}>{one.label}</ScienceChoiceBlock>)}>
       {(width, isNarrow) => (dots.length === 0 ? <Nothing /> : <ScienceRelationPictureBlock width={width} isNarrow={isNarrow} props={props} state={{ ...state, xLog }} change={patch => setState(now => ({ ...now, ...patch }))} />)}
     </ScienceFrameBlock>
   )
@@ -138,7 +138,7 @@ function Spread(props: ScienceSpreadBlock) {
     rows: groups.map((group) => { const sorted = [...group.values].sort((a, b) => a - b); return [group.name, sorted.length, ...[0, 0.25, 0.5, 0.75, 1].map(share => (sorted.length ? Number(chartQuantileBlock(sorted, share).toPrecision(5)) : null))] }),
   })
   return (
-    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note} {props.note}</>} numbers={numbers} bare={props.bare} className={props.className} options={<ScienceChoiceBlock on={state.hasDots} onClick={() => change({ hasDots: !state.hasDots })}>Every value</ScienceChoiceBlock>}>
+    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note} {props.note}</>} numbers={numbers} bare={props.bare} choices={props.choices} className={props.className} options={<ScienceChoiceBlock on={state.hasDots} onClick={() => change({ hasDots: !state.hasDots })}>Every value</ScienceChoiceBlock>}>
       {(width, isNarrow) => (groups.every(group => group.values.length === 0) ? <Nothing /> : <ScienceSpreadPictureBlock width={width} isNarrow={isNarrow} props={props} state={state} change={change} />)}
     </ScienceFrameBlock>
   )
@@ -150,7 +150,7 @@ function Many(props: ScienceManyBlock) {
   const [open, setOpen] = useState<string | null>(null)
   const large = charts.find(chart => chart.name === open)
   // One of them large is a chart of lines like any other, with a way back.
-  if (large) return <Lines kind="lines" x={xAxis} y={yAxis} lines={large.lines} title={large.name} subtitle={props.title} note={props.note} runWord={runWord} bare={props.bare} className={props.className} back={{ label: `All ${charts.length}`, onClick: () => setOpen(null) }} />
+  if (large) return <Lines kind="lines" x={xAxis} y={yAxis} lines={large.lines} title={large.name} subtitle={props.title} note={props.note} runWord={runWord} bare={props.bare} choices={props.choices} className={props.className} back={{ label: `All ${charts.length}`, onClick: () => setOpen(null) }} />
   const count = charts[0]?.lines[0]?.points[0]?.runs?.length ?? 0
   const note = `${count > 1 ? `Line: mean of ${count} ${runWord}. Band: 95% interval. ` : ''}${isOwn ? 'Every chart has its own scale, so heights do not compare.' : 'All on the same scales, so heights compare.'}`
   const numbers = () => ({
@@ -158,7 +158,7 @@ function Many(props: ScienceManyBlock) {
     rows: charts.map(chart => [chart.name, ...chart.lines.flatMap((line) => { const last = line.points[line.points.length - 1]; const own = last && scienceAmountBlock(last); return (count > 1 ? [own?.value, own?.low, own?.high] : [own?.value]).map(value => (value === undefined ? null : Number(value.toPrecision(5)))) })]),
   })
   return (
-    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note} {props.note}</>} numbers={numbers} bare={props.bare} className={props.className} options={<><ScienceChoiceBlock on={!isOwn} onClick={() => setIsOwn(false)}>Same scale</ScienceChoiceBlock><ScienceChoiceBlock on={isOwn} onClick={() => setIsOwn(true)}>Own scale</ScienceChoiceBlock></>}>
+    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note} {props.note}</>} numbers={numbers} bare={props.bare} choices={props.choices} className={props.className} options={<><ScienceChoiceBlock on={!isOwn} onClick={() => setIsOwn(false)}>Same scale</ScienceChoiceBlock><ScienceChoiceBlock on={isOwn} onClick={() => setIsOwn(true)}>Own scale</ScienceChoiceBlock></>}>
       {(width, isNarrow) => (charts.length === 0 ? <Nothing /> : <ScienceManyPictureBlock width={width} isNarrow={isNarrow} props={props} isOwn={isOwn} onOpen={setOpen} />)}
     </ScienceFrameBlock>
   )
@@ -187,7 +187,7 @@ function Parts(props: SciencePartsBlock) {
     ]),
   })
   return (
-    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note} {props.note}</>} numbers={numbers} bare={props.bare} className={props.className} options={canShare && <><ScienceChoiceBlock on={!isShare} onClick={() => setIsShare(false)}>Count</ScienceChoiceBlock><ScienceChoiceBlock on={isShare} onClick={() => setIsShare(true)}>Share</ScienceChoiceBlock></>}>
+    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note} {props.note}</>} numbers={numbers} bare={props.bare} choices={props.choices} className={props.className} options={canShare && <><ScienceChoiceBlock on={!isShare} onClick={() => setIsShare(false)}>Count</ScienceChoiceBlock><ScienceChoiceBlock on={isShare} onClick={() => setIsShare(true)}>Share</ScienceChoiceBlock></>}>
       {(width, isNarrow) => (wholes.length === 0 || parts.length === 0 ? <Nothing /> : <SciencePartsPictureBlock width={width} isNarrow={isNarrow} props={props} state={{ isShare: isShare && canShare }} />)}
     </ScienceFrameBlock>
   )
@@ -202,7 +202,7 @@ function Bars(props: ScienceBarsBlock) {
     rows: rows.map(row => [...(isGrouped ? [row.group ?? ''] : []), row.name, ...row.values, ...(hasTotal ? [scienceBarTotalBlock(row)] : [])]),
   })
   return (
-    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{layout === 'share' ? 'Each bar is a whole, and its colours their shares of it. ' : ''}{props.note}</>} numbers={numbers} bare={props.bare} className={props.className}>
+    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{layout === 'share' ? 'Each bar is a whole, and its colours their shares of it. ' : ''}{props.note}</>} numbers={numbers} bare={props.bare} choices={props.choices} className={props.className}>
       {(width, isNarrow) => (rows.length === 0 ? <Nothing /> : <ScienceBarsPictureBlock width={width} isNarrow={isNarrow} props={props} />)}
     </ScienceFrameBlock>
   )
@@ -215,7 +215,7 @@ function Time(props: ScienceTimeBlock) {
     rows: scienceTimesBlock(lines).map(at => [props.x ? at : scienceTimeDayBlock(at), ...lines.map(line => scienceTimeValueBlock(line, at))]),
   })
   return (
-    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={props.note} numbers={numbers} bare={props.bare} fills={props.tall === 'fill'} turn={props.turn} tall={typeof props.tall === 'number' ? props.tall : undefined} className={props.className}>
+    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={props.note} numbers={numbers} bare={props.bare} choices={props.choices} fills={props.tall === 'fill'} turn={props.turn} tall={typeof props.tall === 'number' ? props.tall : undefined} className={props.className}>
       {width => (lines.every(line => line.points.length === 0) && !props.pieces?.length ? <Nothing /> : <ScienceTimePictureBlock width={width} props={props} />)}
     </ScienceFrameBlock>
   )

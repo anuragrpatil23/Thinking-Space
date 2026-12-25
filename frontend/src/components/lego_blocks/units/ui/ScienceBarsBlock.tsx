@@ -7,7 +7,7 @@ import type { ScienceBarRowBlock, ScienceBarsBlock as Props } from '@/components
 import { chartColorBlock, chartPieceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import { chartWordsWidthBlock } from '@/services/lego_blocks/units/chartNamesBlock'
 import { chartRoomBlock, chartScaleBlock, type ChartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
-import { scienceBarPiecesBlock, scienceBarsPlanBlock, scienceBarTotalBlock, type ScienceBarPanelBlock, type ScienceBarPlacedBlock, type ScienceBarsPlanBlock } from '@/services/lego_blocks/units/scienceBarsReadBlock'
+import { scienceBarPiecesBlock, scienceBarsPlanBlock, scienceMarkWordsFitBlock, scienceBarTotalBlock, type ScienceBarPanelBlock, type ScienceBarPlacedBlock, type ScienceBarsPlanBlock } from '@/services/lego_blocks/units/scienceBarsReadBlock'
 
 /** What every part is drawn with. */
 interface Look { plan: ScienceBarsPlanBlock; layout: Props['layout']; colors: readonly string[]; faded: readonly boolean[]; say: (value: number) => string; /** By the row's key, where it has a colour of its own. */ own: ReadonlyMap<string, string>; hatch: string; mark?: string }
@@ -194,13 +194,14 @@ function MarksWords({ marks, plan, scale, color, width }: { marks: NonNullable<P
   const first = plan.rows.find(({ row }) => row.mark)
   if (!first) return null
   const x = scale(first.row.mark!.value)
-  const long = chartWordsWidthBlock(`${marks.words}${marks.more ?? ''}`, 12.5)
-  const hasMore = marks.more && long < width
-  const start = Math.max(0, Math.min(x - 1, width - (hasMore ? long : chartWordsWidthBlock(marks.words, 12.5))))
+  const isOneLine = scienceMarkWordsFitBlock(marks, width)
+  const under = isOneLine ? undefined : marks.more!.replace(/^[,;]\s*/, '')
+  const start = Math.max(0, Math.min(x - 1, width - (under ? Math.max(chartWordsWidthBlock(marks.words, 12.5), chartWordsWidthBlock(under, 12.5)) : chartWordsWidthBlock(`${marks.words}${marks.more ?? ''}`, 12.5))))
   return (
     <g pointerEvents="none">
-      <text className="science-name" x={start} y={12}>{marks.words}{hasMore && <tspan>{marks.more}</tspan>}</text>
-      <path d={`M${x} 18V${first.at - (plan.thick * plan.lanes) / 2 - 6}`} style={{ stroke: color, strokeWidth: 1.25, strokeDasharray: '2 3' }} />
+      <text className="science-name" x={start} y={12}>{marks.words}{isOneLine && marks.more && <tspan>{marks.more}</tspan>}</text>
+      {under && <text x={start} y={28} style={{ fontSize: 12 }}>{under}</text>}
+      <path d={`M${x} ${under ? 34 : 18}V${first.at - (plan.thick * plan.lanes) / 2 - 6}`} style={{ stroke: color, strokeWidth: 1.25, strokeDasharray: '2 3' }} />
     </g>
   )
 }

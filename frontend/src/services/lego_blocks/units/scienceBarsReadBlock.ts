@@ -113,6 +113,9 @@ function standingPlan({ rows, series, layout, isTime, tall, width, isNarrow, say
 
 const nameOf = (row: ScienceBarRowBlock) => (row.more ? `${row.name}  ${row.more}` : row.name)
 
+/** Whether all that is said over the marks fits in one line; the quiet part goes under the rest where it does not. */
+export const scienceMarkWordsFitBlock = (marks: NonNullable<ScienceBarsBlock['marks']>, width: number) => !marks.more || chartWordsWidthBlock(`${marks.words}${marks.more}`, 12.5) < width
+
 function lyingPlan({ rows, series, layout, width: whole, isNarrow, say, marks }: Given): ScienceBarsPlanBlock {
   const all = series.map((_, at) => at)
   const noted = Math.max(...rows.map(row => (row.note ? chartWordsWidthBlock(row.note, SIZE) + 18 : 0)))
@@ -131,7 +134,7 @@ function lyingPlan({ rows, series, layout, width: whole, isNarrow, say, marks }:
   const thick = lanes > 1 ? 11 : few ? 20 : 15
   const slot = lanes * thick + (lanes > 1 ? 12 : few ? 14 : 9) + (isOver ? 18 : 0)
   const runs = headsOf(rows)
-  const top = isSplit ? 26 : marks ? 32 : 6
+  const top = isSplit ? 26 : marks ? (scienceMarkWordsFitBlock(marks, whole) ? 32 : 48) : 6
   let y = top
   const placed: ScienceBarPlacedBlock[] = []
   const heads: Array<ScienceBarsPlanBlock['heads'][number]> = []
