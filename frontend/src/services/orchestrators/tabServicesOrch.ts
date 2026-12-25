@@ -260,9 +260,13 @@ export function toTabCsvOrch(header: string[], rows: Array<Array<string | number
   return `${[header, ...rows].map(row => row.map(cell).join(',')).join('\n')}\n`
 }
 
-/** Hand some text over as a file: into the downloads, or on the iPhone and iPad to the share sheet. Straight from the tap, not after a wait. */
+/**
+ * Hand some text over as a file: into the downloads, or on the iPhone and iPad to the share sheet. Straight from the tap, not after a wait.
+ * A CSV with more than plain letters gets the mark that tells Excel it is UTF-8; without it "Café" opens there as "CafÃ©".
+ */
 export function downloadTabTextFileOrch(fileName: string, text: string, mimeType = 'text/plain'): void {
-  downloadFileBlock(fileName, [text], `${mimeType};charset=utf-8`)
+  const needsMark = /\.csv$/i.test(fileName) && !text.startsWith('\uFEFF') && /[^\u0000-\u007F]/.test(text) // eslint-disable-line no-control-regex
+  downloadFileBlock(fileName, needsMark ? ['\uFEFF', text] : [text], `${mimeType};charset=utf-8`)
 }
 
 export async function copyTabTextOrch(text: string): Promise<void> {

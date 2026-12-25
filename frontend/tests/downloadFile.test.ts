@@ -46,3 +46,12 @@ it('is a download everywhere else', () => {
   expect(clicked).toEqual(['weight.csv'])
   expect(share).not.toHaveBeenCalled()
 })
+
+it('marks a CSV with accents as UTF-8, so that Excel shows them, and no other file', () => {
+  app.isPhone = true
+  downloadTabTextFileOrch('weight.csv', 'day,note\n2026-12-03,Café\n', 'text/csv')
+  downloadTabTextFileOrch('note.txt', 'Café', 'text/plain')
+  const [csv, txt] = share.mock.calls.map(([{ files }]) => files[0].size)
+  // é is two bytes, the mark three.
+  expect([csv, txt]).toEqual(['day,note\n2026-12-03,Café\n'.length + 1 + 3, 5])
+})
