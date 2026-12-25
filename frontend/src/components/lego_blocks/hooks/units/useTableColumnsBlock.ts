@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react'
+import { useSameListBlock } from '@/components/lego_blocks/hooks/units/useSameListBlock'
 import { useTableLayoutBlock } from '@/components/lego_blocks/hooks/units/useTableLayoutBlock'
 import { useTableRoomBlock } from '@/components/lego_blocks/hooks/units/useTableRoomBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
@@ -32,8 +33,8 @@ export function useTableColumnsBlock<T>({ asked, refs, isPhone }: { asked: DataT
   const canArrange = !isPhone && headings && !hasSpans
   const arranged = useMemo(() => (canArrange ? laidOutColumnsBlock(columns, layout, fixed) : columns), [columns, layout, fixed, canArrange])
   const room = useTableRoomBlock({ frame: refs.frame, needs: columns.flatMap(column => column.needs ?? []), fills: maxHeight === 'fill', enabled: !isCards && rows.length > 0 })
-  const shownKeys = arranged.filter(column => !(isPhone && column.hideOnPhone) && room.hasRoomFor(column.needs)).map(column => column.key).join('|')
-  const shown = useMemo(() => { const keys = new Set(shownKeys.split('|')); return arranged.filter(column => keys.has(column.key)) }, [arranged, shownKeys])
+  const shownKeys = useSameListBlock(arranged.filter(column => !(isPhone && column.hideOnPhone) && room.hasRoomFor(column.needs)).map(column => column.key))
+  const shown = useMemo(() => { const keys = new Set(shownKeys); return arranged.filter(column => keys.has(column.key)) }, [arranged, shownKeys])
   const size = isPhone || !asked.menu ? TABLE_SIZE_BLOCK.usual : layout.size ?? TABLE_SIZE_BLOCK.usual
   return {
     layout,
@@ -51,7 +52,7 @@ export function useTableColumnsBlock<T>({ asked, refs, isPhone }: { asked: DataT
     shown,
     /** How many cells a line has, with the one for its "more" menu; a card is one. */
     cellCount: isCards ? 1 : shown.length + (asked.rowActions ? 1 : 0),
-    /** The keys of `shown`, joined by `|`: the same words while the same columns show. */
+    /** The keys of `shown`, the same list while the same columns show. */
     shownKeys,
     hidden: layout.hidden ?? [],
     /** Every column, hidden or not, in the person's order. */

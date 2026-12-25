@@ -112,6 +112,31 @@ describe('DataTableBlock: the rest', () => {
   })
 })
 
+describe('a column whose key holds "|" (a cross table: "May|amount")', () => {
+  const months = Array.from({ length: 14 }, (_, at) => ({ id: `row ${at}`, 'May|amount': `may ${at}`, May: 'other' }))
+  const columns = [{ key: 'id', header: 'Name' }, { key: 'May|amount', header: 'Amount' }]
+
+  it('is drawn, and found by its words', () => {
+    render(<DataTableBlock rows={months} columns={columns} rowKey={row => row.id} />)
+    expect(screen.getByText('Amount')).toBeTruthy()
+    expect(screen.getByText('may 13')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /find/i }))
+    fireEvent.change(document.querySelector('.ltm-table-find')!, { target: { value: 'may 13' } })
+    expect(names()).toEqual(['row 13'])
+  })
+
+  it('does not draw the cells again when the page makes the same list of columns anew', () => {
+    const cell = vi.fn((row: (typeof months)[number]) => row.id)
+    const steady = [{ key: 'id', header: 'Name', cell }, columns[1]]
+    const table = () => <DataTableBlock rows={[...months]} columns={steady} rowKey={rowKey} />
+    const rowKey = (row: (typeof months)[number]) => row.id
+    const { rerender } = render(table())
+    const drawn = cell.mock.calls.length
+    rerender(table())
+    expect(cell.mock.calls.length).toBe(drawn)
+  })
+})
+
 describe('NumberGridBlock', () => {
   it('joins headings, dashes what is missing, and sets a line under its row', () => {
     const pick = vi.fn()

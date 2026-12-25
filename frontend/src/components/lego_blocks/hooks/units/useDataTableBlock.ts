@@ -90,7 +90,7 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
   const widths = useTableWidthsBlock({ asked, columns, pinCount, isAway, refs })
   const selection = useTableSelectionBlock({
     asked, columns, shown, readOf, grouped, pinCount, refs,
-    arrangement: `${isAway}|${grouped}|${layout.group}|${sort?.key}|${sort?.direction}|${shownKeys}`,
+    arrangement: `${isAway}|${grouped}|${layout.group}|${sort?.key}|${sort?.direction}|${JSON.stringify(shownKeys)}`,
     order: view,
   })
   const spec = useTableRowSpecBlock({ asked, columns, grouped, pinCount, reads: view.reads, foldRow: shown.foldRow, onLook: selection.toggleLook })

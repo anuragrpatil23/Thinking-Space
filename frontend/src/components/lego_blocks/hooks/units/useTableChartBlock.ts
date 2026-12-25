@@ -21,8 +21,8 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, r
   card: RefObject<HTMLElement | null>
   enabled: boolean
   reads: ReadonlyArray<TableColumnReadBlock<T>>
-  /** The columns on screen, joined by `|`: the chart offers these. */
-  shownKeys: string
+  /** The columns on screen, the same list while they stay: the chart offers these. */
+  shownKeys: string[]
   /** The rows the table shows now. */
   rows: T[]
   /** What the table calls its rows. */
@@ -36,8 +36,7 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, r
   const isChart = enabled && side === 'chart'
 
   const { fields, measures } = useMemo(() => {
-    const keys = shownKeys.split('|')
-    const seen = keys.flatMap(key => reads.find(read => read.key === key && read.stored) ?? [])
+    const seen = shownKeys.flatMap(key => reads.find(read => read.key === key && read.stored) ?? [])
     return {
       fields: seen.filter(read => read.kind !== 'number').map((read): TableChartFieldBlock<T> => {
         const isDate = read.kind === 'date'
@@ -45,7 +44,7 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, r
           key: read.key,
           name: isDate ? `${read.name} (month)` : read.name,
           isDate,
-          isName: read.key === keys[0] && !isDate,
+          isName: read.key === shownKeys[0] && !isDate,
           of: isDate ? row => String(read.stored!(row) ?? '').slice(0, 7) : row => String(read.stored!(row) ?? ''),
           say: isDate ? month => formatTabMonthBlock(`${month}-01`) : read.say,
         }
