@@ -96,12 +96,14 @@ export function scienceNearestTimeBlock(times: readonly number[], at: number): n
 }
 
 /** The last amount a line has at or before a time; null before its first, after its last, and in a gap. */
-export function scienceTimeValueBlock({ points, look }: ScienceTimeLineBlock, at: number): number | null {
+export function scienceTimeValueBlock({ points, look, readsNearest }: ScienceTimeLineBlock, at: number): number | null {
   let [low, high] = [0, points.length]
   while (low < high) { const middle = (low + high) >> 1; if (points[middle].at <= at) low = middle + 1; else high = middle }
   const point = points[low - 1]
   if (!point) return null
   if (point.at === at || look === 'steps') return point.value
+  const next = points[low]
+  if (readsNearest && next) return at - point.at <= next.at - at ? point.value : next.value
   return null
 }
 

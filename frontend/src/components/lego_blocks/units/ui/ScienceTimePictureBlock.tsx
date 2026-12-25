@@ -1,7 +1,8 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { useScienceLookBlock } from '@/components/lego_blocks/hooks/units/useScienceLookBlock'
 import { useSciencePointerBlock } from '@/components/lego_blocks/hooks/units/useSciencePointerBlock'
+import { useScienceTogetherBlock } from '@/components/lego_blocks/hooks/units/useScienceTogetherBlock'
 import { useSlidingScalesBlock } from '@/components/lego_blocks/hooks/units/useSlidingScalesBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { ScienceAxisXBlock, ScienceAxisYBlock, ScienceDotMarkBlock, scienceNumberBlock, SciencePillBlock, sciencePillWidthBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
@@ -12,7 +13,7 @@ import { ScienceTimeBehindBlock, scienceTimeCanLogBlock, ScienceTimeFrontBlock, 
 import type { ScienceTimeBlock as Props, ScienceTimeLineBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartColorBlock, chartPieceLineBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import { chartScaleBlock, type ChartRulerMarkBlock, type ChartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
-import { SCIENCE_TIME_NARROW_BLOCK, scienceChangeWordsBlock, scienceTimeDayBlock, scienceTimeEdgeWidthBlock, scienceTimeRulerBlock, scienceTimesBlock, scienceTimeSpanBlock, scienceTimeStretchBlock, scienceTimeValueBlock, scienceTimeWordsBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
+import { SCIENCE_TIME_NARROW_BLOCK, scienceChangeWordsBlock, scienceNearestTimeBlock, scienceTimeDayBlock, scienceTimeEdgeWidthBlock, scienceTimeRulerBlock, scienceTimesBlock, scienceTimeSpanBlock, scienceTimeStretchBlock, scienceTimeValueBlock, scienceTimeWordsBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
 
 /** The same nothing each time, so that what is worked out once stays. */
 const NONE: readonly never[] = []
@@ -64,7 +65,8 @@ function useTimePlot({ width, height, props, isLog: wantsLog, view, jumps }: { w
     return [props.from ?? Math.min(...ends), props.to ?? Math.max(...ends)]
   }, [times, props.pieces, props.from, props.to])
   // Another range of the page's is another whole: what was zoomed into is gone.
-  const ends = view && view[0] >= whole[0] && view[1] <= whole[1] ? view : whole
+  // Charts read together show one stretch, also one that ended before it.
+  const ends = view && (props.together || (view[0] >= whole[0] && view[1] <= whole[1])) ? view : whole
   const canLog = useMemo(() => scienceTimeCanLogBlock(props), [props])
   const isLog = wantsLog && canLog
   const say = props.say ?? yAxis.format ?? usual
@@ -133,7 +135,11 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
   const { lines, y: yAxis, strip, tip } = props
   const { ref, height } = useTall(props.tall)
   const [isLogAsked, setIsLogAsked] = useState(Boolean(yAxis.log))
-  const [view, setView] = useState<Ends | null>(null)
+  const { together } = props
+  const shared = useScienceTogetherBlock(together)
+  const [ownView, setOwnView] = useState<Ends | null>(null)
+  const view = together ? shared.view : ownView
+  const setView = together ? together.zoom : setOwnView
   const [jumps, setJumps] = useState(0)
   const [item, setItem] = useState<string | null>(null)
   const { hostRef, plot, settled, colors, times, first, last, whole, ends, canLog, isLog, say, hasTop } = useTimePlot({ width, height, props, isLog: isLogAsked, view, jumps })
@@ -146,25 +152,31 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
   const jumpTo = (next: Ends | null) => { setView(next); setJumps(now => now + 1) }
 
   const { now, clearNow, part, clearPart, on: listens } = useSciencePointerBlock({
-    x, area: plot, places: times, from: first, to: last, lines: lines.map((_, at) => at), whole, ends, view: isPart ? ends : null, canZoom,
+    x, area: plot, places: times, from: first, to: last, lines: lines.flatMap((line, at) => (line.isBehind ? [] : [at])), whole, ends, view: isPart ? ends : null, canZoom,
     // A pinch follows the fingers; a way back in one go slides.
     onView: next => (next ? setView(next) : jumpTo(null)),
     heightOf: (line, at) => { const value = scienceTimeValueBlock(lines[line], times[at]); return value === null ? null : y(value) },
     onPress: at => props.onPick?.(times[at]),
   })
-  const on = now ? times[now.at] : null
-  const read = on === null ? [] : lines.flatMap((line, at) => { const value = scienceTimeValueBlock(line, on); return value === null ? [] : [{ key: line.key, line: at, name: line.name, color: colors[at], y: y(value), words: say(value) }] })
+  const own = now ? times[now.at] : null
+  const pointerId = plot.id
+  useEffect(() => { together?.point(pointerId, own) }, [together, pointerId, own])
+  useEffect(() => () => together?.point(pointerId, null), [together, pointerId])
+  /** Pointed at in another chart: the nearest place here, unless this one had not begun or was over. */
+  const isFollowing = own === null && shared.at !== null && last >= first && shared.at >= times[first] && shared.at <= times[last]
+  const on = isFollowing ? times[scienceNearestTimeBlock(times, shared.at!)] : own
+  const read = on === null ? [] : lines.flatMap((line, at) => { const value = line.isBehind ? null : scienceTimeValueBlock(line, on); return value === null ? [] : [{ key: line.key, line: at, name: line.name, color: colors[at], y: y(value), words: say(value) }] })
   /** The line the axis at the side reads: the nearest one. */
   const near = now && now.line !== null ? read.findIndex(one => one.line === now.line) : -1
   const nearest = near < 0 ? null : read[near]
   const changes = useMemo(() => (!part ? [] : lines.flatMap((line, at): Change[] => {
     // A level says nothing here: it does not change.
-    const found = line.points.length > 2 ? scienceTimeStretchBlock(line, part[0], part[1]) : null
+    const found = line.points.length > 2 && !line.isBehind ? scienceTimeStretchBlock(line, part[0], part[1]) : null
     return found ? [{ key: line.key, name: line.name, color: colors[at], ...found }] : []
   })), [part, lines, colors])
   const held = strip?.items.find(one => one.key === item)
   /** Several lines that go on: a level has only its two ends, and says itself. */
-  const isMany = lines.filter(line => line.points.length > 2).length > 1
+  const isMany = lines.filter(line => line.points.length > 2 && !line.isBehind).length > 1
   const told = on === null ? null : tip?.(on)
   const place = { left, right, top: top - 12, bottom }
   const box = (words: ReactNode) => <div className="text-popover-foreground">{words}</div>
@@ -186,7 +198,7 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
           {part && <Stretch part={part} plot={plot} changes={changes} sayAt={sayAt} />}
           {on !== null && <SciencePointedBlock at={x(on)} dots={read} near={near < 0 ? null : near} xAxis={{ scale: x, marks: below.ruler }} yAxis={{ scale: y, count }} place={place} words={sayAt(on)} width={width} />}
         </svg>
-        {on !== null && !part && !held && (told || !tip) && (tip || isMany) && (
+        {on !== null && !isFollowing && !part && !held && (told || !tip) && (tip || isMany) && (
           <ScienceTipBlock
             x={x(on)} y={nearest?.y ?? top + 40} edge={right} floor={bottom} roof={top - (props.today || hasTop ? 32 : 16)} spans={width < SCIENCE_TIME_NARROW_BLOCK} way={words.covered}
             never={nearest ? [{ x0: 0, x1: left - 13, y0: nearest.y - 10, y1: nearest.y + 10 }, ...read.map(one => ({ x0: x(on) - 6, x1: x(on) + 6, y0: one.y - 6, y1: one.y + 6 }))] : undefined}

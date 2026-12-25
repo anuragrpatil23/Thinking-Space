@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ChartColorBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import type { ScienceTogetherBlock } from '@/services/lego_blocks/units/scienceTogetherBlock'
 
 // What ScienceChartBlock is given, by kind. The words are the ones a person
 // would use of their own data; what is worked out from them (means, intervals,
@@ -275,6 +276,12 @@ export interface ScienceTimeLineBlock {
   hasFill?: boolean
   /** Joined also over the days it has nothing for. */
   joinsGaps?: boolean
+  /** Read between its points too, as the nearest of them: for lines that were not measured at the same places. */
+  readsNearest?: boolean
+  /** Faint behind the others and never read: a line as it was before it was smoothed. */
+  isBehind?: boolean
+  /** From where to where it goes round the line: the lowest and highest of several. Faint, in the line's colour. */
+  band?: ReadonlyArray<{ at: number; low: number; high: number }>
   /** Held against a level: what lies between the two, very faint, in one colour over it and in another under it. */
   against?: { value: number; over: ChartColorBlock; under: ChartColorBlock }
   width?: number
@@ -331,7 +338,7 @@ export interface ScienceTimeBlock extends Common {
   /** Along an amount in place of days: every `at` is then that amount. */
   x?: ScienceAxisBlock
   turn?: ScienceTurnBlock
-  /** `isInTitle`: the chart's title says it already, so it is not written over the axis too. */
+  /** `isInTitle`: the chart's title says it already, so it is not written over the axis too. Along an amount (`x`), `log`, true or false, also offers the switch. */
   y: ScienceAxisBlock & { isInTitle?: boolean }
   /** The exact amount under the pointer, where the axis writes it rounded; the axis' way when left out. */
   say?: (value: number) => string
@@ -352,6 +359,8 @@ export interface ScienceTimeBlock extends Common {
   lit?: string | null
   /** A press on a day. */
   onPick?: (at: number) => void
+  /** The charts it is read with: they point at the same place and show the same stretch. */
+  together?: ScienceTogetherBlock
   /** The page's own words for a day, in a box, in place of the lines' amounts. The axes say the day and the amount already: null where there is no more to say. One line without `tip` has no box. */
   tip?: (at: number) => ReactNode
   /** How high the picture is; `fill` takes the height its parent has. */
