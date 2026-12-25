@@ -7,7 +7,7 @@
 :root,
 .dark[data-selection='white'] .ltm-tile,
 [data-ltm-window='dark'] .ltm-window-part :is(.ltm-tile, .ltm-popover) {
-  --night-tint: initial; --night-lift: initial; --night-over: initial; --night-press: initial;
+  --night-tint: initial; --night-lift: initial; --night-over: initial; --night-press: initial; --night-blue: initial;
   --on-darkest: initial; --on-lightest: initial; --on-more: initial;
   --tone-blue: 215 51% 47%; --tone-blue-strong: 224 64% 33%; --tone-blue-vivid: 217 91% 60%; --tone-blue-solid: 215 51% 47%;
   --tone-indigo: 245 45% 50%; --tone-indigo-strong: 242 47% 34%; --tone-indigo-vivid: 239 84% 67%; --tone-indigo-solid: 243 75% 59%;
@@ -33,7 +33,7 @@
 .dark,
 [data-ltm-window='dark'] .ltm-window-part {
   /* What a tint, a chip at rest and what is on have at night only (the classes at the end). */
-  --night-tint: 26%; --night-lift: 35%; --night-over: 6%; --night-press: 12%;
+  --night-tint: 26%; --night-lift: 35%; --night-over: 6%; --night-press: 12%; --night-blue: 45%;
   --on-darkest: 0.5; --on-lightest: 0.68; --on-more: 14%;
   --tone-blue: 213 94% 68%; --tone-blue-strong: 213 97% 87%;
   --tone-indigo: 230 94% 82%; --tone-indigo-strong: 228 96% 89%;

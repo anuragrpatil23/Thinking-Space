@@ -4,7 +4,6 @@ import { DataTableBarBlock, DataTableCountBlock } from '@/components/lego_blocks
 import { DataTableBoxBlock } from '@/components/lego_blocks/units/ui/DataTableBoxBlock'
 import { DataTableCellMenuBlock } from '@/components/lego_blocks/units/ui/DataTableCellMenuBlock'
 import type DataTableChart from '@/components/lego_blocks/units/ui/DataTableChartBlock'
-import { DataTableExtrasBlock } from '@/components/lego_blocks/units/ui/DataTableExtrasBlock'
 import { DataTableFiltersOnBlock } from '@/components/lego_blocks/units/ui/DataTableFiltersOnBlock'
 import { DataTableMenusBlock } from '@/components/lego_blocks/units/ui/DataTableMenusBlock'
 import { DataTableSumBlock } from '@/components/lego_blocks/units/ui/DataTableSumBlock'
@@ -122,7 +121,6 @@ export function DataTableBlock<T>(props: DataTablePropsBlock<T>) {
         <DataTableMenusBlock table={table} />
         <DataTableCellMenuBlock table={table} />
         <QuickLook table={table} />
-        <DataTableExtrasBlock table={table} />
         {narrowed.length > 0 && (
           <DataTableFiltersOnBlock
             filters={narrowed}
