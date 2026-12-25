@@ -50,6 +50,13 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
     setKnown(knownRef.current)
   }, [putContent, savedRef])
 
+  /** Another note comes: from this moment nothing typed belongs to the old file, also before the page is drawn. The
+   *  first words of a new note went into the note before it, over all that was there (2026-12-25). */
+  const letGo = useCallback(() => {
+    knownRef.current = null
+    setKnown(null)
+  }, [])
+
   /** The same file, at another place. */
   const follow = useCallback((path: string) => {
     if (!knownRef.current) return
@@ -143,6 +150,7 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
     hold,
     arrive,
     startAnew,
+    letGo,
     tasksWereSent,
     follow,
     followAside,
