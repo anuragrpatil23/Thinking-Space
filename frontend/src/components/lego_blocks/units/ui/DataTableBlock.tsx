@@ -109,7 +109,7 @@ export function DataTableBlock<T>(props: DataTablePropsBlock<T>) {
     refs.frame.current?.parentElement?.parentElement?.querySelector<HTMLInputElement>('.ltm-table-find')?.select()
   }
   return (
-    <div className={cn(fills && 'flex h-full min-h-0 flex-1 flex-col', asked.className)} onKeyDown={hasTools && !inText ? findHere : undefined}>
+    <div className={cn('ltm-table-whole', fills && 'flex h-full min-h-0 flex-1 flex-col', asked.className)} onKeyDown={hasTools && !inText ? findHere : undefined}>
       {isUnderBar && <DataTableBarBlock table={table} />}
       <div
         ref={refs.card}
