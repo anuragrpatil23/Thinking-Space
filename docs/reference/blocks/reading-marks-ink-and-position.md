@@ -86,7 +86,8 @@ Part of the [key blocks reference](README.md). **Open when:** touching highlight
   - **Open at a mark** (`readingJumpBlock`): the Reading tab leaves a one-shot,
     in-memory note (path + page / CFI / mark id) and navigates to the file; the
     reader takes it once it has the document. It expires after 30s so a reader
-    opened later still opens where the reader left off. The PDF reader also
+    opened later still opens where the reader left off. A note takes one with
+    only words too (`openFile(path, { at })` in the kit). The PDF reader also
     listens for the event, for a document that is already open.
   - No list of marks beside the page: the PDF reader had one behind a toolbar
     button, removed 2026-12-13 as not needed. The Reading tab lists them.

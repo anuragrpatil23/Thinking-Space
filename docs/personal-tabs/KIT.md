@@ -184,15 +184,16 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | I need to… | Use |
 |---|---|
 | show a note's text with its lists, tables and code | `MarkdownTextBlock` |
-| show a line or two the AI wrote (bold, italic, bullets) | `LightMarkdownTextBlock` |
-| let someone type in place (a note on a value, a cell, a box on a board) | `InlineEditorBlock` |
-| let the person mark passages in a text (a transcript, a letter, an answer) | `MarkableTextBlock` |
+| show a line or two the AI wrote | `LightMarkdownTextBlock` |
+| let someone type in place (a note, a cell, a board's box) | `InlineEditorBlock` |
+| let the person mark passages in a text (a transcript, a letter) | `MarkableTextBlock` |
 | let the person write by hand, with the Pencil | `InkSheetBlock`, kept with `joinInkFencedBlock` |
 | guess which topic, person or project a new text belongs to | `nearestTextBlock` |
 | bring in files the person already has (statements, receipts, exports) | copy `starter-statements` ([STARTERS.md](STARTERS.md)) |
 | read a PDF's text with positions, a spreadsheet's cells, a zip's files (protected ones too) | `readTabPdfTextOrch`, `readTabSheetOrch`, `readTabZipOrch` + `useTabDocumentPasswordsBlock` |
+| know which files were read lately | `loadLastOpenedFilesOrch` |
 | show a PDF's real pages in the tab (protected ones too) | `TabPdfViewBlock` |
-| give the person an Excel workbook (several sheets, formats, frozen header, print layout) | `saveTabWorkbookOrch` |
+| give the person an Excel workbook (several sheets, formats, print layout) | `saveTabWorkbookOrch` |
 
 ### ServiceKit: the web, keys, mail, and data that fetches itself: [open its page](kit/servicekit.md)
 

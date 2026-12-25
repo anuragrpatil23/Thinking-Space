@@ -12,6 +12,7 @@ export { markdownTableComponentsBlock, MarkdownTableBlock } from '@/components/l
 export { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle, type InlineEditorBlockProps } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 export { useReadVaultFileBlock, type ReadVaultFileOptionsBlock } from '@/components/lego_blocks/hooks/useReadVaultFileBlock'
 export { useOpenVaultFileBlock } from '@/components/lego_blocks/hooks/useOpenVaultFileBlock'
+export { loadLastOpenedFilesOrch } from '@/services/orchestrators/lastOpenedFilesOrch'
 
 // ── Marking words, writing by hand ──
 export { MarkableTextBlock, type TextMarkBlock, type TextMarkChoiceBlock } from '@/components/lego_blocks/units/ui/MarkableTextBlock'

@@ -115,11 +115,15 @@ function isStaticWebSecretKeyBlock(key: StorageKey): boolean {
   return IS_STATIC_WEB_BUILD_BLOCK && STATIC_WEB_SECRET_KEYS_BLOCK.has(key)
 }
 
-/** Delete any secret an earlier web build may have left in this browser. */
+// What the Google sign-in left, which never worked. By name: the code that used them goes.
+const OLD_GOOGLE_KEYS_BLOCK = ['ltm-google-drive-auth', 'ltm-google-drive-oauth-client-id', 'ltm-google-drive-account-email']
+
+/** Delete what an old sign-in left, and any secret an earlier web build may have left in this browser. */
 export function purgeStaticWebSecretsBlock(): void {
-  if (!IS_STATIC_WEB_BUILD_BLOCK) return
   try {
     if (typeof localStorage === 'undefined') return
+    for (const key of OLD_GOOGLE_KEYS_BLOCK) localStorage.removeItem(key)
+    if (!IS_STATIC_WEB_BUILD_BLOCK) return
     for (const key of STATIC_WEB_SECRET_KEYS_BLOCK) localStorage.removeItem(key)
   } catch {
     // Restricted runtime: nothing was stored either.
