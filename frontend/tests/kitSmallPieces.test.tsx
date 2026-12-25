@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
-import { InitialMarkBlock, PathBlock, SliderFieldBlock, TextLinkBlock, TileBlock, openTabUndoBlock, showTabNoticeBlock } from '@/kit/UIKit'
+import { InitialMarkBlock, ListRowBlock, PathBlock, SliderFieldBlock, TextLinkBlock, TileBlock, openTabUndoBlock, showTabNoticeBlock } from '@/kit/UIKit'
 import { dismissTabNoticeBlock, getTabNoticesBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { TAB_UNDO_MS_BLOCK } from '@/services/lego_blocks/units/tabUndoBlock'
 
@@ -145,5 +145,13 @@ describe('showTabNoticeBlock', () => {
     for (const notice of getTabNoticesBlock().filter(({ id }) => ids.includes(id))) void notice.action?.run()
     expect(undo).toHaveBeenCalledTimes(2)
     ids.forEach(dismissTabNoticeBlock)
+  })
+})
+
+describe('ListRowBlock', () => {
+  it('has the arrow where a press opens it, and none where a press ticks it', () => {
+    const arrows = (row: React.ReactElement) => { const { container } = render(row); const count = container.querySelectorAll('svg').length; cleanup(); return count }
+    expect(arrows(<ListRowBlock title="Eggs" onClick={() => {}} />)).toBe(1)
+    expect(arrows(<ListRowBlock title="Eggs" ticks onClick={() => {}} />)).toBe(0)
   })
 })
