@@ -18,7 +18,7 @@ export function useNoteJournalsBlock({ text, file, targetPath, isTodo }: {
   targetPath: string | null
   isTodo: boolean
 }) {
-  const { content, contentRef, onKeyRef, savedRef, textNow } = text
+  const { content, contentRef, onKeyRef, savedRef } = text
   const note = useNoteDraftJournalBlock()
   const tasks = useNoteDraftJournalBlock('tasks')
 
@@ -28,9 +28,9 @@ export function useNoteJournalsBlock({ text, file, targetPath, isTodo }: {
   }
 
   const keep = () => {
-    const typed = textNow()
-    // Between a note and its to-dos this render still has the other one's text.
-    if (typed !== contentRef.current || !bufferHasUnsavedTextBlock(typed, savedRef.current)) return
+    const typed = contentRef.current
+    // Between a note and its to-dos the text may already be the other one's.
+    if (!file.isTextOf(isTodo) || !bufferHasUnsavedTextBlock(typed, savedRef.current)) return
     record(typed)
   }
   // From the key itself, because a key draws nothing; and when the text or its place changed otherwise.
