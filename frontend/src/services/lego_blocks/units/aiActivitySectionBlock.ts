@@ -21,6 +21,8 @@ export interface SectionRecord {
   sortOrder: number
   origin: string
   body: string
+  /** Topics a tab keeps that stand here while no line has them, in a line's own form: `#148 Its title`. */
+  topics?: string[]
 }
 
 export const SECTION_RECORD_KIND = 'section'
@@ -76,6 +78,7 @@ export function parseSectionBlock(content: string): SectionRecord | null {
   const body = rest.slice(close.index + close[0].length).replace(/^\n+/, '').trim()
   const sortOrder = typeof parsed.sort_order === 'number' && Number.isFinite(parsed.sort_order) ? parsed.sort_order : 0
 
+  const topics = Array.isArray(parsed.topics) ? parsed.topics.filter(topic => typeof topic === 'string') : []
   return {
     uuid: asString(parsed.uuid),
     key,
@@ -84,6 +87,7 @@ export function parseSectionBlock(content: string): SectionRecord | null {
     sortOrder,
     origin: asString(parsed.origin),
     body,
+    ...(topics.length > 0 ? { topics } : {}),
   }
 }
 
@@ -101,6 +105,7 @@ export function serializeSectionBlock(record: SectionRecord): string {
     sort_order: record.sortOrder,
     origin: record.origin,
   }
+  if (record.topics?.length) frontmatter.topics = record.topics
   const yamlStr = yaml
     .dump(frontmatter, { lineWidth: -1, noRefs: true, sortKeys: false, quotingType: '"' })
     .trimEnd()

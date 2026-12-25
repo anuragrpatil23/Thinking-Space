@@ -9,11 +9,12 @@
 import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 import type { AssignmentProposalBlock } from '@/services/lego_blocks/units/assignmentProposalBlock'
 import type { AssignmentVerdictBlock } from '@/services/lego_blocks/units/assignmentVerdictBlock'
+import type { SectionRecord } from '@/services/lego_blocks/units/aiActivitySectionBlock'
 import type { UndertakingComment, UndertakingRecord } from '@/services/lego_blocks/units/aiActivityUndertakingBlock'
 import { SELF_FILERS_BLOCK, claimsOfMadeLinesBlock, planFilingBlock } from '@/services/lego_blocks/units/sessionFilingBlock'
 import { appendProposalsBlock, appendVerdictsBlock, readAllVerdictsBlock, readProposalsBlock } from '@/services/lego_blocks/integrations/assignmentLogStoreBlock'
 import {
-  changeUndertakingBlock, deleteUndertakingBlock, getUndertakingBlock, lineResolverBlock, listUndertakingFilesBlock, readUndertakingFilesBlock, writeUndertakingBlock,
+  changeSectionBlock, changeUndertakingBlock, deleteUndertakingBlock, getUndertakingBlock, lineResolverBlock, listSectionRecordsBlock, listUndertakingFilesBlock, readUndertakingFilesBlock, writeUndertakingBlock,
 } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import { listProjectSessionDigestsBlock, readProjectSessionDigestsBlock, listSessionProjectsBlock, patchSessionUndertakingBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
@@ -121,8 +122,35 @@ async function fileTopicNow({ line, topic, sessions }: TopicFiling): Promise<{ k
   if (line) for (const { projectId: home, record: other } of before) {
     if (other.key !== record.key) await changeUndertakingBlock(home, other.key, now => ({ ...now, topics: others(now) }))
   }
+  // The line has a section of its own, so the topic is in one place only.
+  await sectionTopicNow(topic, null)
   await fileNow(projectId)
   return { key: record.key, title: record.title }
+}
+
+/** Puts a topic under a section while no line has it, and takes it from any other; null only takes it away. */
+export const sectionTopicOrch = (topic: TopicFiling['topic'], to: { projectId: string; section: string } | null): Promise<void> => inTurn(() => sectionTopicNow(topic, to))
+
+async function sectionTopicNow({ number, title }: TopicFiling['topic'], to: { projectId: string; section: string } | null): Promise<void> {
+  const others = ({ topics }: SectionRecord) => (topics ?? []).filter(entry => !entry.startsWith(`#${number} `))
+  // There first, so that a change that is cut off leaves it in two places and not in none.
+  if (to && !await changeSectionBlock(to.projectId, to.section, now => ({ ...now, topics: [...others(now), `#${number} ${title}`] }))) throw new Error('That section is not in So Far any more.')
+  const projects = await getVaultFS().list('ai-activity/thinking-organizer').then(found => found.folders, () => [])
+  for (const projectId of projects) for (const record of await listSectionRecordsBlock(projectId)) {
+    if (projectId === to?.projectId && record.key === to.section) continue
+    if (others(record).length !== (record.topics ?? []).length) await changeSectionBlock(projectId, record.key, now => ({ ...now, topics: others(now) }))
+  }
+}
+
+/** The section of So Far a topic stands in: its line's, else the one it was put under itself; null for neither. */
+export async function sectionOfTopicOrch(number: number): Promise<{ key: string; title: string } | null> {
+  const [line] = await linesOfTopic(number)
+  const projects = line ? [line.projectId] : await getVaultFS().list('ai-activity/thinking-organizer').then(found => found.folders, () => [])
+  for (const projectId of projects) {
+    const found = (await listSectionRecordsBlock(projectId)).find(({ key, topics }) => (line ? key === line.record.section : topics?.some(entry => entry.startsWith(`#${number} `))))
+    if (found) return { key: found.key, title: found.title }
+  }
+  return null
 }
 
 // ── What the person does in the index ──

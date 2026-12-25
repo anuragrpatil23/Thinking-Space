@@ -9,9 +9,11 @@ import { cn } from '@/lib/utils'
  * done with it, as icons at the right; and its views as tabs, on the one hairline that ends it. It never scrolls away.
  * It is the header alone: what it stands over, and how that scrolls, is the page's.
  */
-export function PageHeaderBlock({ title, path, mark, label, detail, actions, maxButtons, trailing, back, onExpand, onClose, tabs, className }: {
+export function PageHeaderBlock({ title, titleBox, path, mark, label, detail, actions, maxButtons, trailing, back, onExpand, onClose, tabs, className }: {
   /** Two lines at most; the whole of it is in the tooltip. */
   title: string
+  /** In place of the title while it is written: a box that types in the title's own type. */
+  titleBox?: ReactNode
   /** What it sits in, small over the title: a PathBlock, a word. */
   path?: ReactNode
   /** Before the title: an InitialMarkBlock, a logo. */
@@ -35,7 +37,7 @@ export function PageHeaderBlock({ title, path, mark, label, detail, actions, max
   className?: string
 }) {
   const hasLine = Boolean(path || label)
-  const name = <h2 title={title} className={cn('line-clamp-2 text-heading font-bold leading-snug tracking-tight text-foreground [overflow-wrap:anywhere]', !hasLine && 'min-w-0 flex-1 py-0.5')}>{title}</h2>
+  const name = titleBox ? <div className="min-w-0 flex-1 text-heading font-bold leading-snug tracking-tight text-foreground">{titleBox}</div> : <h2 title={title} className={cn('line-clamp-2 text-heading font-bold leading-snug tracking-tight text-foreground [overflow-wrap:anywhere]', !hasLine && 'min-w-0 flex-1 py-0.5')}>{title}</h2>
   return (
     <header className={cn('shrink-0 border-b border-border bg-sheet px-5', className)}>
       <div className={cn('flex items-center gap-3 pt-2', tabs ? 'pb-1' : 'pb-2.5')}>

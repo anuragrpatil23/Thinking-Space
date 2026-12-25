@@ -47,4 +47,5 @@ Give the button `busy` with `useTabTaskBlock` ([UIKit](uikit-states.md)): an ans
 
 | Piece | What it does |
 |---|---|
-| `readSoFarSectionsOrch` | The sections of one project in So Far, and its lines with the topics each names, as a `SoFarSectionsBlock` `{ sections, lines }`: for a tab that puts its own things where they belong there. `readSoFarSectionsOrch(project)` takes any name of the project; `null` when So Far has no sections for it. It reads and never writes. |
+| `readSoFarSectionsOrch` | The sections of one project in So Far, and its lines with the topics each names, as a `SoFarSectionsBlock` `{ sections, lines }` (a section names the topics that stand in it while no line has them): for a tab that puts its own things where they belong there. `readSoFarSectionsOrch(project)` takes any name of the project; `null` when So Far has no sections for it. It reads and never writes. |
+| `putTopicInSectionOrch` | Puts a topic of the tab under a section of So Far, in place of the one it was under: `await putTopicInSectionOrch({ project, section, topic: { number, title } })`; `section: null` for none. Once a line names the topic, the line's section speaks. |
