@@ -4,12 +4,12 @@ import KeptPlacesBlock from '@/components/lego_blocks/units/KeptPlacesBlock'
 import { KEPT_PLACES_BUDGET_BLOCK, keptPlaceKeyBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
 import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 import { UnknownAddressBlock } from '@/components/lego_blocks/units/UnknownAddressBlock'
 import Home from '@/pages/Home'
 import PersonalTabHostBlock from '@/components/lego_blocks/integrations/PersonalTabHostBlock'
 import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
+import { AppNoticeHostBlock, TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabNoticeHostBlock'
 import { KeptLayerBlock } from '@/components/lego_blocks/units/KeptLayerBlock'
 import { usePlaceScrollBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
@@ -180,6 +180,7 @@ export default function AppRoutesBlock({
           routes={routes}
         />
       </div>
+      <AppNoticeHostBlock />
     </main>
     </div>
   )
