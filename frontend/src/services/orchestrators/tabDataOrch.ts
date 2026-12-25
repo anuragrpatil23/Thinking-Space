@@ -20,6 +20,7 @@ import {
   type TabRecordBlock,
   type TabValuesBlock,
 } from '@/services/lego_blocks/units/tabRecordCodecBlock'
+import { keepWrittenFrontmatterBlock } from '@/services/lego_blocks/units/frontmatterKeepWrittenBlock'
 import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { announceTabWriteBlock, inTurnBlock, onTabWriteBlock, resetTabWriteTurnsBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 
@@ -314,13 +315,13 @@ export async function updateTabRecordOrch<F extends TabFieldsBlock>(
     merged.updated = new Date().toISOString()
     if (!merged.created) merged.created = merged.updated
     const record = merged as TabRecordBlock<F>
-    await writeVerified(path, encodeTabRecordBlock({
+    await writeVerified(path, keepWrittenFrontmatterBlock(was, encodeTabRecordBlock({
       fields: collection.fields,
       marker: markerOf(collection),
       record,
       previousFrontmatter: decoded.frontmatter,
       changed: Object.keys(change).filter(name => (change as Record<string, unknown>)[name] !== undefined),
-    }), was)
+    })), was)
     return record
   }))
   recordFileCache.delete(path)
@@ -645,7 +646,7 @@ export async function setTabThingAsideOrch<F extends TabFieldsBlock>(things: Tab
     }
     const record = { ...decoded.record, setAside: aside, updated: new Date().toISOString() }
     const { set_aside: _dropped, ...kept } = decoded.frontmatter
-    await writeVerified(path, encodeTabRecordBlock({ fields: things.fields, marker: markerOf(things), record, previousFrontmatter: kept }), was)
+    await writeVerified(path, keepWrittenFrontmatterBlock(was, encodeTabRecordBlock({ fields: things.fields, marker: markerOf(things), record, previousFrontmatter: kept })), was)
     return record
   }))
   announceTabWriteBlock(things.tab)
