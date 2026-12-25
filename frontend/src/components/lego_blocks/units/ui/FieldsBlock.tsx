@@ -436,9 +436,10 @@ export function TagsFieldBlock({
   const [draft, setDraft] = useState('')
   const inputRef = useRef<HTMLInputElement | null>(null)
   const add = (raw: string) => {
-    const tag = raw.trim().replace(/,+$/, '').trim()
     setDraft('')
-    if (tag && !value.some(existing => existing.toLowerCase() === tag.toLowerCase())) onChange([...value, tag])
+    // "oak, pine" pasted is two: a comma ends a tag, wherever it came from.
+    const next = raw.split(',').map(tag => tag.trim()).reduce((tags, tag) => (tag && !tags.some(existing => existing.toLowerCase() === tag.toLowerCase()) ? [...tags, tag] : tags), value)
+    if (next !== value) onChange(next)
   }
   const offered = draft.trim()
     ? suggestions.filter(tag => tag.toLowerCase().startsWith(draft.trim().toLowerCase()) && !value.includes(tag)).slice(0, 5)

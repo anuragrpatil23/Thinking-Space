@@ -6,7 +6,7 @@ import { hapticBlock } from '@/services/lego_blocks/units/hapticBlock'
 import { moveToTrashLabelBlock, trashNameBlock } from '@/services/lego_blocks/integrations/trashNameBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
-import { deleteVaultPathOrch, listFolderEntries, trashVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
+import { deleteVaultPathOrch, isLinkPathOrch, listFolderEntries, trashVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
 
 export function tellAppOfFileChangeBlock(): void {
   dispatchGlobalSyncRefreshBlock({ source: 'unknown', requestedAt: Date.now(), vaultSyncAttempted: false, vaultSyncSucceeded: false })
@@ -22,8 +22,13 @@ export async function sayingSoWhenSlowBlock<T>(path: string, work: Promise<T>): 
   return work.finally(() => window.clearTimeout(timer))
 }
 
+/** Deleting a link takes the link alone, so nothing of what it points at may be said to go. */
+const LINK_TO_FOLDER = 'It is a link to a folder elsewhere. Only the link goes; the files stay where they are.'
+const LINK_TO_FILE = 'It is a link to a file elsewhere. Only the link goes; the file stays where it is.'
+
 /** What goes along with a folder, as far as one look at it tells: "It holds 3 folders and 12 files." */
 async function whatIsIn(folder: string): Promise<string> {
+  if (await isLinkPathOrch(folder)) return LINK_TO_FOLDER
   const { folders, files } = await listFolderEntries(folder).catch(() => ({ folders: [], files: [] }))
   const said = (count: number, one: string) => (count > 0 ? [`${count} ${one}${count === 1 ? '' : 's'}`] : [])
   const holds = [...said(folders.length, 'folder'), ...said(files.length, 'file')].join(' and ')
@@ -57,7 +62,12 @@ export function useDeletePathBlock(): {
   const { confirm, confirmDialog } = useConfirmDialogBlock()
   const deleteFile = useCallback(async (path: string, { undoIsSeen = false } = {}) => {
     if (undoIsSeen && !isElectron()) hapticBlock('delete') // nothing asks first, so no question is there to be felt
-    else if (!await confirm({ title: `Move “${isElectron() ? leafNameOf(path) : shownFileNameBlock(leafNameOf(path))}” to ${trashNameBlock()}?`, confirmLabel: moveToTrashLabelBlock(), destructive: true })) return false
+    else if (!await confirm({
+      title: `Move “${isElectron() ? leafNameOf(path) : shownFileNameBlock(leafNameOf(path))}” to ${trashNameBlock()}?`,
+      description: await isLinkPathOrch(path) ? LINK_TO_FILE : undefined,
+      confirmLabel: moveToTrashLabelBlock(),
+      destructive: true,
+    })) return false
     return moveToTrash(path)
   }, [confirm])
   const deleteFolder = useCallback(async (path: string) => {

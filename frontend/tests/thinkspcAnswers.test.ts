@@ -142,6 +142,7 @@ describe('what an answer says', () => {
     expect(lean.data.node).toMatchObject({ uuid: 'a', key: 'a-key', title: 'Oats', status: 'active', filePath: 'a.md', bodyExcerpt: 'Words.' })
     expect(Object.values(lean.data.node).filter(value => value === '' || (Array.isArray(value) && value.length === 0))).toEqual([])
     expect((await vault.ask(['--json', 'organizer.node.get', '--uuid', 'a'])).json).toMatchObject({ requestId: expect.any(String), data: { node: { searchText: expect.any(String), tags: [] } } })
+    expect((await vault.ask(['skill', 'get', '--name', 'sessions', '--json'])).json.data).toMatchObject({ name: 'sessions', contract: expect.any(Object) })
     expect((await vault.ask(['--text', '--brief', 'read_note', '--path', 'a.md'])).stdout).toContain('Words.')
     expect((await vault.ask(['--text', '--brief', 'organizer.node.get', '--uuid', 'b'])).stdout).toBe('There is no such node.\n')
   })

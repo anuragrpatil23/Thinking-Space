@@ -45,3 +45,13 @@ it('a summary that tells of logging in is a summary', async () => {
   const result = 'Fixed the sign-in: it now says “Please run /login”.'
   expect(await answerTo({ is_error: false, result })).toMatchObject({ ok: true, content: result })
 })
+
+it('a refusal is no answer, also when it is not called an error', async () => {
+  const refused = { subtype: 'success', is_error: false, stop_reason: 'refusal', result: 'I can\u2019t help with this.' }
+  expect(await answerTo(refused)).toMatchObject({ ok: false, isAboutQuestion: true, error: 'I can\u2019t help with this.' })
+})
+
+it('an answer that was cut off is not given on as a whole one', async () => {
+  const cut = { subtype: 'success', is_error: false, stop_reason: 'max_tokens', result: 'The week began with' }
+  expect(await answerTo(cut)).toMatchObject({ ok: false, isAboutQuestion: true })
+})

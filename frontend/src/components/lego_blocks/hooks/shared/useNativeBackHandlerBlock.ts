@@ -60,9 +60,11 @@ interface UseNativeBackHandlerOptions {
   steps?: () => number
   /** For a page of another address that lies over this one: that address. Else it counts only while its own place is in front. */
   under?: string
+  /** With `under`: that page was opened from here, so its own place's steps do not count (nativeStepsBlock). */
+  alone?: boolean
 }
 
-export function useNativeBackHandlerBlock({ active, onBack, route, steps, under }: UseNativeBackHandlerOptions): void {
+export function useNativeBackHandlerBlock({ active, onBack, route, steps, under, alone }: UseNativeBackHandlerOptions): void {
   const now = useRef({ onBack, steps })
   now.current = { onBack, steps }
   // Asked, not registered anew: a page that comes back to the front keeps its place under the article over it
@@ -76,6 +78,7 @@ export function useNativeBackHandlerBlock({ active, onBack, route, steps, under 
       count: () => now.current.steps?.() ?? 1,
       isInFront: () => inFront.current,
       under,
+      alone,
     })
-  }, [active, inFront, route, under])
+  }, [active, alone, inFront, route, under])
 }

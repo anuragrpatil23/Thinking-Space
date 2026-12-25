@@ -31,3 +31,11 @@ export function isOwnFlag(capability: string, word: string): boolean {
   const name = word.slice(2).split('=')[0]
   return FOR_ALL.has(name) || name === 'text-stdin' || (capabilityFlags(capability) ?? []).some(({ flag }) => flag === name.replace(/-file$/, ''))
 }
+
+/** `--json` as the last word, where most put it, asks for the answer as JSON too, unless the command has a flag of that name. */
+export function outputFlagFirst(typed: string[]): string[] {
+  if (typed.length < 2 || typed[typed.length - 1] !== '--json') return typed
+  const words = typed.filter(word => !/^--(json|text|brief|full)$/.test(word))
+  const isOwn = [words[0], `${words[0]}.${words[1]}`].some(name => capabilityFlags(name)?.some(({ flag }) => flag === 'json'))
+  return isOwn ? typed : ['--json', ...typed.slice(0, -1)]
+}

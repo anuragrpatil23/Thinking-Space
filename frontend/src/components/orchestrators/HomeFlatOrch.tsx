@@ -1,4 +1,4 @@
-import { Suspense, memo, useCallback, useRef, type FocusEvent, type ReactNode } from 'react'
+import { Suspense, memo, useCallback, type FocusEvent, type ReactNode } from 'react'
 import { isMovingByKeyboardBlock } from '@/services/lego_blocks/units/keyboardNavBlock'
 import MoonSceneFitBlock from '@/components/lego_blocks/units/MoonSceneFitBlock'
 import SkyBackdropBlock from '@/components/lego_blocks/units/SkyBackdropBlock'
@@ -11,17 +11,11 @@ import HomeTodayCardBlock from '@/components/lego_blocks/integrations/HomeTodayC
 import { scrollerOfBlock, useHomeStageBlock } from '@/components/lego_blocks/hooks/shared/useHomeStageBlock'
 import { deriveAppSurfaceBlock } from '@/services/lego_blocks/units/appSurfaceBlock'
 import { requestAppBlock } from '@/services/lego_blocks/units/appRequestsBlock'
+import HomeNotesTileBlock from '@/components/lego_blocks/integrations/HomeNotesTileBlock'
+import { useWaysFromHomeBlock } from '@/components/lego_blocks/hooks/shared/useWaysFromHomeBlock'
 import RssHomeTileBlock from '@/components/lego_blocks/units/RssHomeTileBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useNavigate } from 'react-router-dom'
-import {
-  HOME_SECTION_PAGES_BLOCK,
-  type HomeSectionBlock,
-} from '@/services/lego_blocks/units/homeSectionPagesBlock'
-import {
-  pushNativeNavigationBlock,
-  setNativeNavigationStackBlock,
-} from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
 import ThisWeekDigestBlock from '@/components/lego_blocks/integrations/ThisWeekDigestBlock'
 import HomeBoardFeedBlock from '@/components/lego_blocks/integrations/HomeBoardFeedBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
@@ -91,32 +85,10 @@ export default function HomeFlatOrch() {
   // Today's line is the iPhone's: an iPad's narrow window is laid out as a phone and stays as it was.
   const { iPhoneHandsetMode, iPadNarrowMode } = deriveAppSurfaceBlock(layout)
   const showsToday = iPhoneHandsetMode && !iPadNarrowMode
-  const { stageRef, stageAreaRef, welcomeGroupRef, sceneRef, tilesRef, todayRef } = useHomeStageBlock(phone, showsToday)
-  // On the iPhone shell a section's page is a native push: Swift slides it in
-  // and shows a back arrow. The stack is set first so it is [home, page] when
-  // the push lands — that count is what the back gesture and arrow check (same
-  // ordering ThinkingSpaceOrch documents). Anywhere else, or if the bridge
-  // rejects, it is a plain route change.
+  const { stageRef, stageAreaRef, welcomeGroupRef, sceneRef, tilesRef, todayRef, isTouched, touch } = useHomeStageBlock(phone, showsToday)
+  const { openSection, openNote } = useWaysFromHomeBlock(layout.surface === 'capacitor-ios' && phone)
   // Stable, so the memoised AI activity tile is not drawn again when Home is.
-  const openSectionRef = useRef<(section: HomeSectionBlock) => void>(() => {})
-  const openAiActivity = useCallback(() => openSectionRef.current('ai-activity'), [])
-  const openSection = (section: HomeSectionBlock) => {
-    const { path } = HOME_SECTION_PAGES_BLOCK[section]
-    if (!(layout.surface === 'capacitor-ios' && phone)) {
-      navigate(path)
-      return
-    }
-    void (async () => {
-      try {
-        await setNativeNavigationStackBlock(['/'])
-        await pushNativeNavigationBlock(path)
-      } catch (err) {
-        console.warn(`[Home] native push to ${path} failed, falling back to navigate`, err)
-        navigate(path)
-      }
-    })()
-  }
-  openSectionRef.current = openSection
+  const openAiActivity = useCallback(() => openSection('ai-activity'), [openSection])
 
   // When the resolved backdrop is dark but the app color mode is still light
   // (only on Capacitor, where the phase forces a night backdrop), scope a
@@ -149,6 +121,8 @@ export default function HomeFlatOrch() {
 
             <div
               ref={stageRef}
+              onTouchStart={touch}
+              onFocus={touch}
               className="ltm-home-stage sticky top-0 h-[100svh] pb-[calc(var(--ltm-safe-top,0px)+1.5rem)]"
             >
               <div ref={stageAreaRef} className="relative h-full">
@@ -169,7 +143,7 @@ export default function HomeFlatOrch() {
                     <div ref={todayRef} className="ltm-home-today ltm-home-fade absolute inset-x-0 z-[1]">
                       <HomeTodayCardBlock
                         theme={theme}
-                        onRead={path => navigate(`/thinking-space?file=${encodeURIComponent(path)}`)}
+                        onRead={path => openNote(`/thinking-space?file=${encodeURIComponent(path)}`)}
                         onWrite={() => requestAppBlock('todays-note')}
                       />
                     </div>
@@ -181,7 +155,8 @@ export default function HomeFlatOrch() {
                   </>
                 )}
 
-                {/* One wide tile and two half tiles, parked where they will
+                {/* On the iPhone the latest notes, wide, and four half tiles; in an iPad's
+                    narrow window one wide tile and the rest in halves. Parked where they will
                     land (`--tiles-top`, measured). If the board is empty its
                     tile renders nothing, and the tile left alone on the second
                     row takes the full width instead of half of it. */}
@@ -190,9 +165,10 @@ export default function HomeFlatOrch() {
                   onFocus={bringTilesUp}
                   className="ltm-home-tiles absolute inset-x-0 grid grid-cols-2 gap-4 [&>*:last-child:nth-child(even)]:col-span-2"
                 >
-                  <div className="col-span-2">
+                  {showsToday && <HomeNotesTileBlock theme={theme} isSeen={isTouched} onOpen={openNote} />}
+                  <div className={showsToday ? undefined : 'col-span-2'}>
                     <FlatPanel theme={theme} tile>
-                      <AiActivityHomeTileBlock onOpen={openAiActivity} />
+                      <AiActivityHomeTileBlock onOpen={openAiActivity} isHalf={showsToday} />
                     </FlatPanel>
                   </div>
                   <FlatPanel theme={theme} tile>

@@ -120,6 +120,11 @@ export function tidyTableSumBlock(value: number, { decimals, isAverage, isMoney 
 /** Whether a column's figures are money, by how it writes one. */
 export const isTableMoneyBlock = (say?: (value: number) => string): boolean => say !== undefined && /\p{Sc}/u.test(say(1))
 
+/** Whether a column keeps 0.4 and shows 40%. */
+export const isTableShareBlock = (say?: (value: number) => string): boolean => say !== undefined && /100.*%|%.*100/.test(say(1))
+/** 0.07 as 7, without what multiplying leaves behind (7.000000000000001). */
+export const tablePercentBlock = (share: number): number => Number((share * 100).toPrecision(12))
+
 /** The total and average of a run of values; empty ones are left out of both. `null` when there is no figure. */
 export function sumTableValuesBlock(values: Iterable<TableStoredValueBlock>, isMoney = false): TableSumBlock | null {
   let count = 0
