@@ -32,15 +32,15 @@ export function requestReadingJumpBlock(jump: ReadingJumpBlock, now: number = Da
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(READING_JUMP_EVENT_BLOCK))
 }
 
+/** The jump for this document, left where it is: for a reader that has yet to find the place. */
+export function peekReadingJumpBlock(path: string, now: number = Date.now()): ReadingJumpBlock | null {
+  if (pending && now - pending.at > JUMP_TTL_MS_BLOCK) pending = null
+  return pending?.jump.path === path ? pending.jump : null
+}
+
 /** The jump for this document, once. Null when there is none or it is stale. */
 export function takeReadingJumpBlock(path: string, now: number = Date.now()): ReadingJumpBlock | null {
-  if (!pending) return null
-  if (now - pending.at > JUMP_TTL_MS_BLOCK) {
-    pending = null
-    return null
-  }
-  if (pending.jump.path !== path) return null
-  const { jump } = pending
-  pending = null
+  const jump = peekReadingJumpBlock(path, now)
+  if (jump) pending = null
   return jump
 }

@@ -3,7 +3,7 @@ import { useTextSelectionBlock } from '@/components/lego_blocks/hooks/units/useT
 import { noteTextNodesBlock, touchesNoteTextBlock } from '@/components/lego_blocks/units/noteTextBlock'
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
-import { takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
+import { peekReadingJumpOrch, takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
 import { useShownHighlightsBlock } from '@/components/lego_blocks/hooks/shared/useShownHighlightsBlock'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import {
@@ -92,6 +92,17 @@ function rangeOfOffsetsBlock(index: TextIndexBlock, start: number, end: number):
   return range
 }
 
+/* "Open at this mark", or at these words: brought into view once they are
+   there, and asked for until then. */
+function bringAskedIntoViewBlock(path: string, index: TextIndexBlock, painted: ReadonlyMap<string, Range>): void {
+  const jump = peekReadingJumpOrch(path)
+  const words = jump?.quote && !jump.markId ? locateReadingQuoteOrch(index.text, { quote: jump.quote }) : null
+  const target = jump?.markId ? painted.get(jump.markId) : words && rangeOfOffsetsBlock(index, words.start, words.end)
+  if (!target) return
+  takeReadingJumpOrch(path)
+  target.startContainer.parentElement?.scrollIntoView({ block: 'center' })
+}
+
 export default function ReadingTextMarksBlock({ containerRef, source, contentKey }: {
   /** The element whose text is being read. */
   containerRef: React.RefObject<HTMLElement | null>
@@ -158,11 +169,7 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
         painted.set(id, range)
       }
       paintedRef.current = painted
-      /* "Open at this mark" from the Reading tab: once the marks are placed,
-         bring the one asked for into view. */
-      const jump = painted.size > 0 ? takeReadingJumpOrch(sourceRef.current.path) : null
-      const target = jump?.markId ? painted.get(jump.markId) : undefined
-      target?.startContainer.parentElement?.scrollIntoView({ block: 'center' })
+      bringAskedIntoViewBlock(sourceRef.current.path, index, painted)
       for (const color of READING_HIGHLIGHT_COLORS_BLOCK) {
         const ranges = byColor.get(color.key)
         putHighlight(highlightName(color.key), ranges ? new Highlight(...ranges) : null)

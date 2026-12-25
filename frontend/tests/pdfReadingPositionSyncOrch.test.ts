@@ -65,6 +65,10 @@ describe('pdfReadingPositionSyncOrch', () => {
       { path: 'books/a.pdf', page: 50, at: 2000 },
     ])
     expect(await readLastReadDocumentsOrch(1)).toHaveLength(1)
+
+    files.set('books-too/d.pdf', '')
+    files.set(`${DIR}/dddddd.json`, JSON.stringify({ 'books-too/d.pdf': { page: 1, offset: 0, at: 9000 } }))
+    expect((await readLastReadDocumentsOrch(1, 'books')).map(({ path }) => path)).toEqual(['books/c.epub'])
   })
 
   it('says where a reader was, and whether there is a shelf to list', () => {

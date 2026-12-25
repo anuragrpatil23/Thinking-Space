@@ -130,10 +130,11 @@ async function isGoneOrch(path: string): Promise<boolean> {
   }
 }
 
-/** The PDFs and books read last, on any device, newest first; without those that are no longer in the vault. */
-export async function readLastReadDocumentsOrch(limit: number): Promise<LastReadDocumentOrch[]> {
+/** The PDFs and books read last, on any device, newest first; without those that are no longer in the vault. `folder`: only what is in it. */
+export async function readLastReadDocumentsOrch(limit: number, folder = ''): Promise<LastReadDocumentOrch[]> {
   const newest = new Map<string, LastReadDocumentOrch>()
   for (const entry of [documentsInOrch(ownPositionsOrch()), ...await readEveryDeviceOrch(documentsInOrch)].flat()) {
+    if (folder && !entry.path.startsWith(`${folder}/`)) continue
     if (entry.at > (newest.get(entry.path)?.at ?? 0)) newest.set(entry.path, entry)
   }
   const found: LastReadDocumentOrch[] = []

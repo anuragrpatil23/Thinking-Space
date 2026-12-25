@@ -31,7 +31,7 @@
  "src/components/lego_blocks/integrations/PdfDocumentBlock.tsx › PdfDocumentBlock": 303,
  "src/components/lego_blocks/integrations/ProjectWorkRowBlock.tsx › ProjectWorkRowBlock": 194,
  "src/components/lego_blocks/integrations/ReaderDocumentRuntimeBlock.tsx › ReaderDocumentRuntimeBlock": 231,
- "src/components/lego_blocks/integrations/ReadingTextMarksBlock.tsx › ReadingTextMarksBlock": 203,
+ "src/components/lego_blocks/integrations/ReadingTextMarksBlock.tsx › ReadingTextMarksBlock": 199,
  "src/components/lego_blocks/integrations/RssFeedPanelBlock.tsx › RssFeedPanelBlock": 192,
  "src/components/lego_blocks/integrations/RssPhoneListBlock.tsx › RssPhoneListBlock": 196,
  "src/components/lego_blocks/integrations/RssReelCardBlock.tsx › RssReelCardBlock": 200,

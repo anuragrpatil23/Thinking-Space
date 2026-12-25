@@ -143,6 +143,7 @@ export async function recordReadingReviewOrch(key: string, grade: ReadingReviewG
 
 export {
   READING_JUMP_EVENT_BLOCK as READING_JUMP_EVENT_ORCH,
+  peekReadingJumpBlock as peekReadingJumpOrch,
   requestReadingJumpBlock as requestReadingJumpOrch,
   takeReadingJumpBlock as takeReadingJumpOrch,
 } from '@/services/lego_blocks/units/readingJumpBlock'

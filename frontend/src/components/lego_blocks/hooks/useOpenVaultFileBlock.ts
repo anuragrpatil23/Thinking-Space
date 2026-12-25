@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { requestReadingJumpBlock } from '@/services/lego_blocks/units/readingJumpBlock'
 import { tabVaultFileRouteOrch } from '@/services/orchestrators/tabServicesOrch'
 
 /**
@@ -8,8 +9,13 @@ import { tabVaultFileRouteOrch } from '@/services/orchestrators/tabServicesOrch'
  *
  *   const openFile = useOpenVaultFileBlock()
  *   openFile(record.path)
+ *
+ * `openFile(path, { at: 'words' })` opens a note where those words first stand, as they read on the page.
  */
-export function useOpenVaultFileBlock(): (path: string) => void {
+export function useOpenVaultFileBlock(): (path: string, options?: { at?: string }) => void {
   const navigate = useNavigate()
-  return useCallback((path: string) => { navigate(tabVaultFileRouteOrch(path)) }, [navigate])
+  return useCallback((path: string, { at }: { at?: string } = {}) => {
+    if (at) requestReadingJumpBlock({ path, quote: at })
+    navigate(tabVaultFileRouteOrch(path))
+  }, [navigate])
 }
