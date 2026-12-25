@@ -1,3 +1,4 @@
+import { drawnTableCellBlock } from '@/services/lego_blocks/units/tableCellDrawnBlock'
 import { heldRowNameBlock, HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import { memo, type CSSProperties, type ReactNode } from 'react'
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
@@ -91,7 +92,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
     }
     const span = Math.min(column.span?.(row) ?? 1, columns.length - index)
     covered = span - 1
-    const value = column.cell ? column.cell(row, place) : (row as Record<string, unknown>)[column.key]
+    const value = drawnTableCellBlock(column, row, place)
     const blank = value === null || value === undefined || value === ''
     const onCell = column.onCellClick?.(row)
     const opens = !isWhole && index === opensAt && onOpen && !onCell

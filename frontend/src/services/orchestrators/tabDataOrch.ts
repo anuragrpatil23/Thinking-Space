@@ -4,6 +4,7 @@ import { contentHashBlock } from '@/services/lego_blocks/units/contentHashBlock'
 import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { decodeDelimitedTableBlock } from '@/services/lego_blocks/units/csvTableCodecBlock'
 import { decodeListCellBlock, encodeListCellBlock } from '@/services/lego_blocks/units/listCellBlock'
+import { formatTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import {
   coerceTabFieldBlock,
   createTabRecordIdBlock,
@@ -533,6 +534,12 @@ function addToLog<F extends TabFieldsBlock>(log: TabLogBlock<F>, raw: RawLog, va
   return rowOf(log, row)
 }
 
+/** In a log with a `key` no second row gets a key that is taken: every reader takes one row a day for granted. */
+function assertKeyIsFree(column: string | undefined, raw: RawLog, row: Record<string, string>): void {
+  const key = column && row[column]
+  if (key && raw.rows.some(entry => entry.id !== row.id && entry[column] === key)) throw new Error(`There is an entry for ${formatTabDayBlock(key) || key} already.`)
+}
+
 /** Change one row, found by its id. */
 export async function updateTabLogRowOrch<F extends TabFieldsBlock>(log: TabLogBlock<F>, id: string, patch: Partial<TabValuesBlock<F>>): Promise<TabLogRowBlock<F>> {
   return changeLog(log, (raw) => {
@@ -542,6 +549,7 @@ export async function updateTabLogRowOrch<F extends TabFieldsBlock>(log: TabLogB
       const field = log.columns[name]
       if (field && value !== undefined) row[name] = cellOf(value === null ? null : coerceTabFieldBlock(field, value))
     }
+    if (log.key && patch[log.key] !== undefined) assertKeyIsFree(log.key, raw, row)
     return rowOf(log, row)
   })
 }
@@ -555,6 +563,7 @@ export async function removeTabLogRowOrch<F extends TabFieldsBlock>(log: TabLogB
   })
   return {
     restore: () => changeLog(log, (raw) => {
+      assertKeyIsFree(log.key, raw, taken.row)
       if (!raw.rows.some(entry => entry.id === id)) raw.rows.splice(Math.min(taken.index, raw.rows.length), 0, taken.row)
       return rowOf(log, taken.row)
     }),

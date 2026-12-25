@@ -26,9 +26,20 @@ export function DataTableEditorBlock({ place, name, words, isTyped, isRight, onE
 }) {
   const field = useRef<HTMLInputElement>(null)
   const isDone = useRef(false)
+  const latestEnd = useRef(onEnd)
+  latestEnd.current = onEnd
   useEffect(() => {
-    field.current?.focus({ preventScroll: true })
-    if (!isTyped) field.current?.select()
+    const input = field.current!
+    input.focus({ preventScroll: true })
+    if (!isTyped) input.select()
+    // Taken away with words in it (the page left by a shortcut, its row gone from sight): a browser
+    // tells of no blur then, and they are kept as if it had been left.
+    return () => {
+      // Still standing: React's strict mode only tries the clean-up. Opened by typing, `words` is new itself.
+      if (isDone.current || input.isConnected || (input.value === words && !isTyped)) return
+      isDone.current = true
+      latestEnd.current(input.value)
+    }
   // Once, when it opens.
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const end = (keep: boolean) => {
