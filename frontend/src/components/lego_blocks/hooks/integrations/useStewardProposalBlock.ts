@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import {
   applyStewardMetadataToFileOrch,
@@ -73,6 +73,13 @@ export function useStewardProposalBlock({ resolvedFilePath, onApplySuggestion, o
     }
   }, [onRunningChange])
 
+  /** The file that is open now: an answer about the one before is not shown on it, nor written into it. */
+  const openFile = useRef(resolvedFilePath)
+  useEffect(() => {
+    openFile.current = resolvedFilePath
+    return () => { openFile.current = '' }
+  }, [resolvedFilePath])
+
   useEffect(() => {
     setLoading(false)
     setError(null)
@@ -98,6 +105,7 @@ export function useStewardProposalBlock({ resolvedFilePath, onApplySuggestion, o
     setMessage(null)
     try {
       const suggestion = await generateStewardMetadataSuggestionForFileOrch(resolvedFilePath)
+      if (openFile.current !== resolvedFilePath) return
       setProposal({
         suggestion,
         generatedAt: new Date().toISOString(),
@@ -106,11 +114,12 @@ export function useStewardProposalBlock({ resolvedFilePath, onApplySuggestion, o
       const source = suggestion.usedAi
         ? `AI (${suggestion.provider}${suggestion.model ? `/${suggestion.model}` : ''})`
         : 'heuristics'
-      setMessage(`Generated purpose proposal from ${source}. Review and accept or reject.`)
+      if (suggestion.aiProblem) setError(`This is a guess from the file’s name and words. The AI could not be used: ${suggestion.aiProblem}`)
+      else setMessage(`Generated purpose proposal from ${source}. Review and accept or reject.`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to generate steward metadata')
+      if (openFile.current === resolvedFilePath) setError(err instanceof Error ? err.message : 'Failed to generate steward metadata')
     } finally {
-      setLoading(false)
+      if (openFile.current === resolvedFilePath) setLoading(false)
     }
   }, [fileAvailable, resolvedFilePath])
 

@@ -18,6 +18,8 @@ export interface StewardMetadataSuggestion {
   provider?: AiProvider
   model?: string
   usedAi: boolean
+  /** Why it is a guess and not the AI's, when the AI was asked. */
+  aiProblem?: string
   telemetry?: AiTelemetryEvent
   similarity?: StewardSimilaritySnapshot
 }
@@ -268,6 +270,7 @@ export async function generateStewardMetadataSuggestionForFileOrch(filePath: str
     if (!parsed) {
       return {
         ...fallback,
+        aiProblem: 'The AI answered in a form that could not be read.',
         provider: response.provider,
         model: response.model,
         telemetry: telemetryEvent,
@@ -278,6 +281,7 @@ export async function generateStewardMetadataSuggestionForFileOrch(filePath: str
     if (!ai) {
       return {
         ...fallback,
+        aiProblem: 'The AI answered in a form that could not be read.',
         provider: response.provider,
         model: response.model,
         telemetry: telemetryEvent,
@@ -304,8 +308,8 @@ export async function generateStewardMetadataSuggestionForFileOrch(filePath: str
       telemetry: telemetryEvent,
       similarity,
     }
-  } catch {
-    return fallback
+  } catch (error) {
+    return { ...fallback, aiProblem: error instanceof Error ? error.message : String(error) }
   }
 }
 
