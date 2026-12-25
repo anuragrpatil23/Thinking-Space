@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useKeptLoadBlock } from '@/components/lego_blocks/hooks/shared/useKeptLoadBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { onTabDataChangedOrch, type TabUnreadableFileBlock } from '@/services/orchestrators/tabDataOrch'
@@ -21,6 +21,12 @@ export interface TabLoadedBlock<T> {
   reload: () => Promise<void>
   /** Change what is shown right away, before the file is written. */
   setValue: (next: T | ((current: T) => T)) => void
+  /**
+   * Shows `change` while `write` puts it in the file, whatever a read says that began before it: from iCloud a read
+   * takes a second, came back with the file as it was, and the next change was made to that (2026-12-25).
+   * `change` can be asked again on its own answer, so it sets and does not add. Throws what `write` throws.
+   */
+  showWhile: <R>(change: (current: T) => T, write: () => Promise<R>) => Promise<R>
 }
 
 /**
@@ -81,5 +87,19 @@ export function useTabLoadedBlock<T>(
     }
   }, [reload, tab])
 
-  return { status, value, fromCache, unreadable: extra ?? NONE, error, reload, setValue }
+  const [onTheirWay, setOnTheirWay] = useState<ReadonlyArray<(current: T) => T>>([])
+  const shown = useMemo(() => onTheirWay.reduce((now, change) => change(now), value), [onTheirWay, value])
+  const showWhile = useCallback(async <R,>(change: (current: T) => T, write: () => Promise<R>): Promise<R> => {
+    setOnTheirWay(all => [...all, change])
+    try {
+      const result = await write()
+      // Until the read that the write itself asked for is back
+      setValue(change)
+      return result
+    } finally {
+      setOnTheirWay(all => all.filter(one => one !== change))
+    }
+  }, [setValue])
+
+  return { status, value: shown, fromCache, unreadable: extra ?? NONE, error, reload, setValue, showWhile }
 }

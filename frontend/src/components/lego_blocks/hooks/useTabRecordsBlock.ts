@@ -38,7 +38,7 @@ export function useTabRecordsBlock<F extends TabFieldsBlock>(collection: TabColl
     const { records, unreadable } = await loadTabRecordsOrch(collection)
     return { value: records, unreadable }
   }, collection.folder, 'records')
-  const { setValue, reload } = loaded
+  const { setValue, showWhile, reload } = loaded
   // Changes whose save failed, by item: shown over what the vault says until they are in it.
   const [unsaved, setUnsaved] = useState<ReadonlyMap<string, TabRecordPatchBlock<F>>>(() => new Map())
   const unsavedRef = useRef(unsaved)
@@ -64,9 +64,11 @@ export function useTabRecordsBlock<F extends TabFieldsBlock>(collection: TabColl
   const update = useCallback<UseTabRecordsBlock<F>['update']>(async (id, patch) => {
     const all = { ...unsavedRef.current.get(id), ...patch }
     if (unsavedRef.current.has(id)) noteUnsaved(id, all)
-    setValue(current => current.map(record => (record.id === id ? { ...record, ...patch } : record)))
     try {
-      await updateTabRecordOrch(collection, id, all)
+      await showWhile(
+        current => current.map(record => (record.id === id ? { ...record, ...patch } : record)),
+        () => updateTabRecordOrch(collection, id, all),
+      )
       // Only when nothing was added to it while this was on its way.
       const waiting = unsavedRef.current.get(id)
       if (waiting && Object.entries(waiting).every(([name, value]) => (all as Record<string, unknown>)[name] === value)) noteUnsaved(id, null)
@@ -81,7 +83,7 @@ export function useTabRecordsBlock<F extends TabFieldsBlock>(collection: TabColl
       })
       return false
     }
-  }, [collection, noteUnsaved, setValue])
+  }, [collection, noteUnsaved, showWhile])
   const updateRef = useRef(update)
   updateRef.current = update
 
