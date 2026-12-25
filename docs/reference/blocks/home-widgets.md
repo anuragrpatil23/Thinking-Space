@@ -9,7 +9,7 @@ A widget is a small live card on the canvas. The person puts it where they like;
 - **A tab brings its own** with `widgets` in its manifest (`TabWidgetBlock`, described on the kit's page [uikit-tab.md](../../personal-tabs/kit/uikit-tab.md)). `widgetsBlock.ts` puts the tab's id before the widget's (`starter-plants/to-water`) and gives it one way out, into its own tab. A tab that is gone leaves its card, with the name.
 - **The card** (`WidgetCardBlock.tsx`) loads a widget once it has been seen. One that fails is a quiet line with its name; Home goes on.
 - **How much it shows goes by the card's size**, with a container query, never by a setting.
-- **On the phone** a widget is a card on the Board page (`HomeBoardFeedBlock.tsx`), at its canvas height up to 380.
+- **On the phone** Latest notes also stands on Home's second screen ([ios-phone-pages.md](ios-phone-pages.md)); else a widget is a card on the Board page (`HomeBoardFeedBlock.tsx`), at its canvas height up to 380.
 - **No timers.** A widget reads again when what it shows has changed, and when Home is shown again (`useLatestNotesBlock.ts`).
 
 **Latest notes** takes its order from the index, going along it from the newest and stopping at twelve; only a note without a row there (no `uuid`) is read for its first words. It leaves out what `ownNoteBlock.ts` says is not somebody's writing: records of AI sessions, tabs' data, templates, drawings, and the paths the person leaves out of their activity in Settings. A note an agent wrote or changed is not told apart: nothing in the file says so.

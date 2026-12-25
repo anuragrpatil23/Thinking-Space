@@ -6,13 +6,15 @@ import { logWarn } from '@/services/lego_blocks/units/debugLogBlock'
 
 /** The inside of a widget's card. It loads once the card has been seen, and stays. A widget this app does not have, or
  *  one that fails, is a quiet line with its name: the card keeps its place, and nothing else on Home notices. */
-export default function WidgetCardBlock({ widgetId, name, width, height, isSeen, isDark }: {
+export default function WidgetCardBlock({ widgetId, name, width, height, isSeen, isDark, open }: {
   widgetId: string
   name: string
   width: number
   height: number
   isSeen: boolean
   isDark: boolean
+  /** Goes to an address its own way; else the app's usual one. */
+  open?: (address: string) => void
 }) {
   const navigate = useNavigate()
   const [wasSeen, setWasSeen] = useState(isSeen)
@@ -24,7 +26,7 @@ export default function WidgetCardBlock({ widgetId, name, width, height, isSeen,
       {!widget ? quiet(`${name || 'This widget'} is not in this app`) : wasSeen && (
         <RuntimeErrorBoundaryBlock onError={report => logWarn(`The widget ${widget.name} could not load.`, report.message, 'Home')} renderFallback={() => quiet(`${widget.name} could not load`)}>
           <Suspense fallback={null}>
-            <widget.Component width={width} height={height} open={navigate} />
+            <widget.Component width={width} height={height} open={open ?? navigate} />
           </Suspense>
         </RuntimeErrorBoundaryBlock>
       )}
