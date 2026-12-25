@@ -266,6 +266,8 @@ async function openSession(opts) {
   const errors = []
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${String(e).slice(0, 200)}`))
   page.on('console', (m) => {
+    // What a kit piece says to whoever builds with it, such as why it is drawn another way than asked
+    if (m.type() === 'warning' && m.text().startsWith('[kit]')) console.log(`  ${m.text()}`)
     if (m.type() !== 'error') return
     // The browser says "Failed to load resource" without saying which: that is only in the message's place.
     const asked = m.text().startsWith('Failed to load resource') ? ` ${m.location().url}` : ''

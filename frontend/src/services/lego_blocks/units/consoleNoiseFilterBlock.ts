@@ -31,6 +31,9 @@ export function isLibraryConsoleNoiseBlock(text: string): boolean {
 /** The console's own debug line, whatever the filter below mutes: what the main process listens for (tellMainOfErrorBlock). */
 export const rawConsoleDebugBlock = console.debug.bind(console)
 
+/** What a kit piece tells whoever builds a tab with it, in development only: never muted. */
+const isToTheBuilder = (first: unknown): boolean => typeof first === 'string' && first.startsWith('[kit] ')
+
 let installed = false
 
 function readFlag(): boolean {
@@ -64,7 +67,7 @@ export function installConsoleNoiseFilterBlock(): void {
   for (const level of FILTERED_LEVELS) {
     const original = console[level].bind(console)
     console[level] = (...args: unknown[]) => {
-      if (readFlag()) original(...args)
+      if (readFlag() || isToTheBuilder(args[0])) original(...args)
     }
   }
   // Pattern-targeted console.error filter — only drops known library-warning

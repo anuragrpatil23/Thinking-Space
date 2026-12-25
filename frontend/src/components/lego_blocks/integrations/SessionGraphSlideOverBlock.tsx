@@ -116,7 +116,8 @@ export default function SessionGraphSlideOverBlock({ chain, onClose }: SessionGr
       `}</style>
       <div className="absolute inset-0" onClick={onClose} />
       <div
-        className="absolute right-0 top-0 flex h-full flex-col overflow-hidden border-l border-border/40 bg-background shadow-2xl"
+        role="dialog" aria-modal="true" aria-label={`${projectLabelBlock(chain.project)} in graph`} tabIndex={-1}
+        className="absolute right-0 top-0 flex h-full flex-col overflow-hidden border-l border-border/40 bg-background shadow-2xl outline-none"
         data-ltm-sheet="" style={{
           width: `min(94vw, ${sheet.width}px)`,
           animation: 'ltm-session-graph-slideover-in 220ms cubic-bezier(0.22, 1, 0.36, 1)',

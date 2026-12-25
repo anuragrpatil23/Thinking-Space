@@ -210,6 +210,55 @@ describe('SummaryPanelBlock across', () => {
     expect(columns()).toBe('repeat(7, minmax(0, 1fr))')
   })
 
+  const money = [{ label: 'Rent', value: '$60', amount: 60, history: [5, 5] }, { label: 'Food', value: '$30', amount: 30 }]
+  const parts = (over: object = {}) => render(<SummaryPanelBlock across look="parts" label="Left" value="$10" amount={10} whole={{ amount: 100, words: 'of $100' }} rows={money} {...over} />)
+  const bar = () => document.querySelector('[data-parts]')
+
+  it('as parts: one bar, and each part says its name, its figure and its share', () => {
+    parts()
+    expect([...bar()!.children].map(part => (part as HTMLElement).style.flexGrow)).toEqual(['60', '30', '10'])
+    expect(document.body.textContent).toContain('Left, 10% of the whole$10of $100')
+    expect(document.body.textContent).toContain('Rent, 60% of the whole$60')
+  })
+
+  it.each([
+    ['more was spent than came in', { amount: -10, rows: [money[0], { ...money[1], amount: 50 }] }, 'below zero'],
+    ['they do not come to the whole', { whole: { amount: 150, words: 'of $150' } }, 'come to 100'],
+    ['one has no amount', { rows: [money[0], { label: 'Food', value: '$30' }] }, 'no `amount`'],
+    ['nothing is said of the whole', { whole: undefined }, '`whole` is missing'],
+    ['there is one figure', { value: undefined, rows: [{ ...money[0], amount: 100 }] }, 'one part alone'],
+    ['there are too many to tell apart', { amount: 0, rows: Array.from({ length: 11 }, (_, at) => ({ label: `P${at}`, value: '$9', amount: 100 / 11 })) }, 'more than 10'],
+  ])('is plain, with every figure, and says why, when %s', (_when, over, why) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    parts(over)
+    expect(bar()).toBeNull()
+    expect(document.querySelectorAll('[data-figure]').length).toBeGreaterThan(0)
+    expect(warn.mock.calls.flat().join()).toContain(why)
+    warn.mockRestore()
+  })
+
+  it('rounded shares are still a whole', () => {
+    parts({ value: undefined, amount: undefined, rows: ['a', 'b', 'c'].map(label => ({ label, value: '33%', amount: 33 })) })
+    expect(bar()!.children).toHaveLength(3)
+  })
+
+  it('with lines: one under each figure that has a history, said in words, and the room of the others stays', () => {
+    render(<SummaryPanelBlock across look="lines" label="Left" value="$10" history={[4, null, 12, 10]} rows={money} />)
+    expect(document.querySelectorAll('svg')).toHaveLength(2)
+    expect(document.querySelectorAll('.h-\\[30px\\]')).toHaveLength(3)
+    expect(document.body.textContent).toContain('From 4 to 10, lowest 4, highest 12.')
+  })
+
+  it('without any history it is plain, and is not told so when it was asked for plain', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { rerender } = render(<SummaryPanelBlock across label="Left" rows={[money[1]]} />)
+    expect(warn).not.toHaveBeenCalled()
+    rerender(<SummaryPanelBlock across look="lines" label="Left" rows={[money[1]]} />)
+    expect(document.querySelector('svg')).toBeNull()
+    expect(warn.mock.calls.flat().join()).toContain('`history`')
+    warn.mockRestore()
+  })
+
   it('stands even at every width: no cell is left alone on the last line', () => {
     expect(evenColumnChoicesBlock(6)).toEqual([6, 3, 2, 1])
     expect(evenColumnChoicesBlock(7)).toEqual([7, 4, 2, 1])

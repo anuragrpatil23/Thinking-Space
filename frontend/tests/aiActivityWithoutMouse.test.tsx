@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import AiActivityDayTimelineBlock from '@/components/lego_blocks/units/AiActivityDayTimelineBlock'
+import AiActivityTrendChartBlock from '@/components/lego_blocks/units/AiActivityTrendChartBlock'
 import AiPlanUsageChartBlock from '@/components/lego_blocks/units/AiPlanUsageChartBlock'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { dayPillsBlock, placeDayPillsBlock } from '@/services/lego_blocks/units/aiActivityDayTimelineBlock'
@@ -38,4 +39,13 @@ it('plan usage is there in words, day by day', () => {
   expect(day.textContent).toContain('15%')
   expect(day.textContent).toContain('Not from a session here 3%; Garden, agents 4%; Garden 8%')
   expect(quiet.textContent).toContain('0%')
+})
+
+it('the trend is there in words, day by day, the longest first', () => {
+  const days = [{ date: '2026-01-02' }, { date: '2026-01-03' }] as never
+  const projects = [{ name: 'Map' }, { name: 'Garden' }] as never
+  render(<AiActivityTrendChartBlock days={days} projects={projects} todayIso="2026-01-03" chains={[chain('Map', 0, 7), chain('Garden', 60, 150)]} />)
+  const [, day, quiet] = within(screen.getByRole('table', { name: 'Time spent each day' })).getAllByRole('row')
+  expect(day.textContent).toMatch(/Garden 1h 30m; Map 7m$/)
+  expect(quiet.textContent).toMatch(/Nothing$/)
 })

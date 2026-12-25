@@ -32,3 +32,17 @@ On `ChartBlock`, beyond `kind`, `data`, `xKey` and `series`:
 Round steps for a scale you work out yourself: `chartStepBlock(span, count)`, the 1, 2, 5 or 10 that gives about `count` amounts; `gridPictureScaleBlock(values)`, the whole scale of the bars over a `NumberGridBlock` (`low`, `high`, `ticks`, and `at` in percent of the height).
 
 A colour is one value or a `ChartColorBlock` with one for each mode.
+
+## The look of figures across a page
+
+A `SummaryPanelBlock` with `across` has a `look` (`SummaryLookBlock`):
+
+| `look` | It fits when | It needs |
+|---|---|---|
+| `plain` (left out) | the figures stand each for itself: a price, a count, a date | nothing |
+| `lines` | how each figure moved matters as much as where it stands: weight, hours, spending month by month | `history` on the rows, and on the panel for the large figure: numbers, oldest first. A figure without one has no line and keeps its room |
+| `parts` | the figures are one whole cut up: where the money, the week or the storage went | `amount` on every row, and `whole` (`{ amount, words }`, such as "of $48,200.00 that came in"). `amount` on the panel when the large figure is a part too: what is left |
+
+Parts are a whole when there are two to ten, none is below zero, and together they come to the whole within 1%, which is what rounding takes. Where more was spent than came in, they are none. A look that is not true of the figures is drawn plain, and in development the console and `npm run look` say why (`[kit] …`), so data that changes never shows a false bar.
+
+**Ask the person which one, once, when the tab is made**, in their words and with your own suggestion and why: "Your five figures add up to what came in. I would show them as one bar, so you see at once where it went. Or with a small line under each for how it moved, or just the numbers. Which do you like?" Offer only the looks that are true of their figures; if that is only the plain one, do not ask. They can have it changed later by saying so: it is one word in the code.
