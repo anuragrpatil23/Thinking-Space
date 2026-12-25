@@ -6,7 +6,7 @@ import yaml from 'js-yaml'
 
 import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 import { propertyLinesBlock } from '@/services/lego_blocks/units/propertyLinesBlock'
-import { parseNote, stringifyNote, type YAMLNote } from '@/services/lego_blocks/units/yamlNoteBlock'
+import { isMadeUpTimeBlock, parseNote, stringifyNote, type YAMLNote } from '@/services/lego_blocks/units/yamlNoteBlock'
 
 type Fields = Record<string, unknown>
 
@@ -59,16 +59,17 @@ export function rewriteNoteBlock(content: string, note: YAMLNote): string {
   const parts = /^(\s*---[^\n]*\n)([\s\S]*?)(^---\s*)$/m.exec(head)
   if (!parts) return stringifyNote(note)
   const [, open, properties, close] = parts
-  const own = readFields(properties) ?? {}
-  // `parseNote` makes up what a note lacks; when it was made is made up anew each time
   const fields = { ...note.frontmatter } as Fields
-  const { created_at: made } = before.frontmatter
-  if (!('created_at' in own) && Math.abs(Date.parse(String(fields.created_at)) - Date.parse(made)) < 60_000) fields.created_at = made
+  const had = { ...before.frontmatter } as Fields
+  for (const key of ['created_at', 'updated_at'] as const) {
+    if (isMadeUpTimeBlock(before, key)) delete had[key]
+    if (isMadeUpTimeBlock(note, key)) delete fields[key]
+  }
 
   // A note of ours has no empty properties: one set to nothing goes. One the file has empty stays.
-  for (const [key, value] of Object.entries(fields)) if (value === null && (before.frontmatter as unknown as Fields)[key] !== null) delete fields[key]
+  for (const [key, value] of Object.entries(fields)) if (value === null && had[key] !== null) delete fields[key]
 
-  const next = changedPropertiesTextBlock(properties, before.frontmatter as unknown as Fields, fields)
+  const next = changedPropertiesTextBlock(properties, had, fields)
   if (next === null) return stringifyNote(note)
   const body = editorLineEndingsBlock(note.body)
   const isFirstText = !before.body && !!body

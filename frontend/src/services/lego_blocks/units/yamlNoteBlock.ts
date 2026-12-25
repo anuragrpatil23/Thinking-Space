@@ -225,7 +225,21 @@ export function parseNote(content: string): YAMLNote | null {
   if (!parsed || typeof parsed !== 'object') return null
 
   const frontmatter = normalizeFrontmatter(parsed)
-  return { frontmatter, body }
+  const note = { frontmatter, body }
+  madeUpTimes.set(note, {
+    ...(!parsed.created_at && { created_at: frontmatter.created_at }),
+    ...(!parsed.updated_at && { updated_at: frontmatter.updated_at }),
+  })
+  return note
+}
+
+type NoteTimes = Pick<YAMLFrontmatter, 'created_at' | 'updated_at'>
+const madeUpTimes = new WeakMap<YAMLNote, Partial<NoteTimes>>()
+
+/** Whether this moment is the one `parseNote` put in because the note says none, anew at each reading. False once somebody set it. */
+export function isMadeUpTimeBlock(note: YAMLNote, key: keyof NoteTimes): boolean {
+  const madeUp = madeUpTimes.get(note)?.[key]
+  return madeUp !== undefined && madeUp === note.frontmatter[key]
 }
 
 /**

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { patchNoteFrontmatterBlock } from '@/services/lego_blocks/integrations/aiSynthesisInfraBlock'
 import { healWikiLinksForNote } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
@@ -51,6 +51,18 @@ describe('a note written again', () => {
     expect(next).toBe(NOTE
       .replace("aliases:\n- the lamp   # its old name\n- 'it''s lit'\n", '')
       .replace('10:00:00.000Z\n', '10:00:00.000Z\nparent: rooms\n'))
+  })
+
+  it('writes no moment into a note that says none, however long the change took, but keeps one that was set', () => {
+    vi.useFakeTimers({ now: Date.parse('2026-08-03T10:00:00Z') })
+    try {
+      const bare = '---\ntitle: Lamps\n---\nWarm.\n'
+      const note = parseNote(bare) as YAMLNote
+      vi.advanceTimersByTime(120_000)
+      expect(rewriteNoteBlock(bare, note)).toBe(bare)
+      note.frontmatter.updated_at = new Date().toISOString()
+      expect(rewriteNoteBlock(bare, note)).toBe('---\ntitle: Lamps\nupdated_at: "2026-08-03T10:02:00.000Z"\n---\nWarm.\n')
+    } finally { vi.useRealTimers() }
   })
 
   it('keeps Windows line ends, and takes a new text', () => {
