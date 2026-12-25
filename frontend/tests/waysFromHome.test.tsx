@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// A note opened from the iPhone's Home: Back leads to Home, though the note stands in Files, which has steps of its own.
+// A note opened from the iPhone's Home: Back leads to Home, though the note stands in Files, whose list is another place.
 import { act, cleanup, render } from '@testing-library/react'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -10,22 +10,25 @@ vi.mock('@/services/lego_blocks/units/topChromeNativeBridgeBlock', async load =>
   setNativeNavigationStackBlock: async (stack: string[]) => { shell.stack = stack },
   pushNativeNavigationBlock: async (path: string) => { shell.push?.(path) },
 }))
+import { useRef } from 'react'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { invokeNativeBackHandlerBlock, useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
+import { useDocumentStageBlock } from '@/components/lego_blocks/hooks/shared/useDocumentStageBlock'
 import { useWaysFromHomeBlock } from '@/components/lego_blocks/hooks/shared/useWaysFromHomeBlock'
-import { nativeStackBlock, setNativeFrontBlock } from '@/services/lego_blocks/units/nativeStepsBlock'
+import { useWorkspaceTabHistoryBlock } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
+import { setNativeFrontBlock } from '@/services/lego_blocks/units/nativeStepsBlock'
 
 const FILES = '/thinking-space'
 const at = (path: string) => `${FILES}?file=${encodeURIComponent(path)}`
-const filesBack = vi.fn()
+const done = vi.fn()
 let ways: ReturnType<typeof useWaysFromHomeBlock>
 let go: (address: string) => void
 let address = ''
+let isDrawing = false
 function Home() { ways = useWaysFromHomeBlock(true); return null }
-/** Files, two folders in, with the note of its address open: three steps. */
 function Files() {
-  const isOpen = useLocation().search !== ''
-  useNativeBackHandlerBlock({ active: isOpen, route: FILES, steps: () => 3, onBack: filesBack })
+  const stage = useDocumentStageBlock({ onPhone: true })
+  useNativeBackHandlerBlock({ active: isDrawing && stage.file !== null, route: FILES, onBack: () => { done(); isDrawing = false; return false } })
   return null
 }
 function App() {
@@ -34,35 +37,45 @@ function App() {
   shell.push = go
   address = pathname + search
   setNativeFrontBlock(pathname)
+  useWorkspaceTabHistoryBlock({ activeTabId: 'one', currentRoute: address, tabIds: ['one'], pendingNavigationRef: useRef(null) })
   return <>
     <RouteActivityProviderBlock active={pathname === '/'}><Home /></RouteActivityProviderBlock>
     <RouteActivityProviderBlock active={pathname === FILES}><Files /></RouteActivityProviderBlock>
   </>
 }
-const back = () => act(async () => { await invokeNativeBackHandlerBlock() })
+/** As useNativePushNavigationBlock does it: true, and the address is the page's own to change. */
+const back = async () => { let stays = false; await act(async () => { stays = await invokeNativeBackHandlerBlock() }); return stays }
 
 beforeEach(async () => {
-  filesBack.mockClear()
+  isDrawing = false
+  done.mockClear()
   await act(async () => { render(<MemoryRouter><App /></MemoryRouter>) })
 })
 afterEach(cleanup)
 
-it('Back leads to Home in one step, a second time too', async () => {
+it('Back leads to Home in one step, a second time too, and past a link followed in it', async () => {
   for (const note of ['Areas/Garden, this year.md', 'thoughts/2026-12-25.md']) {
     await act(async () => { ways.openNote(at(note)) })
     expect(address).toBe(at(note))
-    expect(nativeStackBlock(FILES)).toEqual(['/', FILES])
-    await back()
+    if (note.startsWith('thoughts')) await act(async () => { go(at('b.md')) })
+    expect(await back()).toBe(true)
     expect(address).toBe('/')
   }
-  expect(filesBack).not.toHaveBeenCalled()
 })
 
-it('after a link in the note, and for a note opened in Files, Back is that of Files', async () => {
-  await act(async () => { ways.openNote(at('a.md')) })
-  await act(async () => { go(at('b.md')) })
-  expect(nativeStackBlock(FILES)).toEqual([FILES, FILES, FILES, FILES])
-  await act(async () => { go(at('a.md')) })
+it('a drawing being edited is saved by Back first, and left by the next', async () => {
+  isDrawing = true
+  await act(async () => { ways.openNote(at('a.excalidraw.md')) })
   await back()
-  expect(filesBack).toHaveBeenCalledTimes(1)
+  expect(done).toHaveBeenCalledTimes(1)
+  expect(address).toBe(at('a.excalidraw.md'))
+  await act(async () => { go(at('b.md')) })
+  await back()
+  expect(address).toBe('/')
+})
+
+it('a note opened in Files goes back to the list there', async () => {
+  await act(async () => { go(FILES) })
+  await act(async () => { go(at('a.md')) })
+  expect(await back()).toBe(false) // the phone then asks for the list
 })

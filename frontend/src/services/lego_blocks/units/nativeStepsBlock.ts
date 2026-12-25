@@ -15,8 +15,6 @@ export interface NativeStepBlock {
   isInFront: () => boolean
   /** The address of a page that lies over this place, and from which Back leads here. */
   under?: string
-  /** The page under it was opened from here, past its own place's list: Back leads here, and that place's steps do not count. */
-  alone?: boolean
 }
 
 const entries: NativeStepBlock[] = []
@@ -25,11 +23,7 @@ const listeners = new Set<() => void>()
 let front: string | null = null
 
 const tell = () => { for (const listener of [...listeners]) listener() }
-const live = () => {
-  const inFront = entries.filter(entry => (entry.under === undefined ? entry.isInFront() : front === null || front === entry.under))
-  const alone = inFront.filter(entry => entry.alone)
-  return alone.length > 0 ? alone.slice(-1) : inFront
-}
+const live = () => entries.filter(entry => (entry.under === undefined ? entry.isInFront() : front === null || front === entry.under))
 
 export function addNativeStepBlock(entry: NativeStepBlock): () => void {
   entries.push(entry)
