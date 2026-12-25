@@ -14,8 +14,8 @@ const PHONE_ALONE = { note: '[html[data-ltm-ios-phone=true]_&]:!flex', list: '[h
 const NOT_ALONE = { note: '', list: '', caption: '', captionOfList: '' }
 
 /** Latest notes. The card's size says how much: the last note with its first lines, then names, then names with a line or two. */
-export default function LatestNotesWidgetBlock({ open }: WidgetPropsBlock) {
-  const notes = useLatestNotesBlock(MOST)
+export default function LatestNotesWidgetBlock({ open, withoutToday }: WidgetPropsBlock) {
+  const notes = useLatestNotesBlock(MOST, false, withoutToday)
   if (!notes) return null
   const last = notes[0]
   const alone = notes.length === 1 ? PHONE_ALONE : NOT_ALONE

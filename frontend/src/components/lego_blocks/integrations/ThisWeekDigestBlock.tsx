@@ -130,7 +130,7 @@ function WorkedOnTile({ sections, totals, durLabel, loading, setMode, isDark, on
           loading
             ? 'Reading the sessions…'
             : totals.chains > 0
-              ? `${formatTabCountBlock(totals.chains, 'chain')} · ${formatTabCountBlock(totals.msgs, 'message')}`
+              ? formatTabCountBlock(totals.chains, 'piece of work', 'pieces of work')
               : setMode
                 ? 'Nothing these two sets'
                 : 'Nothing yet this week'
@@ -199,7 +199,7 @@ function DigestSection({ section, isFirst, usableHours, isDark }: { section: Wee
           <span className="flex items-baseline gap-3">
             <span
               className="w-[calc(3.5rem*var(--grow-small,1))] text-right text-label tabular-nums text-foreground/80"
-              title={`${formatTabCountBlock(section.chains.length, 'chain')} · ${formatTabCountBlock(section.msgs, 'message')}`}
+              title={`${formatTabCountBlock(section.chains.length, 'piece of work', 'pieces of work')} · ${formatTabCountBlock(section.msgs, 'message')}`}
             >
               {fmtDurationMsBlock(section.totalMs)}
             </span>

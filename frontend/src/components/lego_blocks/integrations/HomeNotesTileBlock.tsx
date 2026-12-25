@@ -19,7 +19,7 @@ export default function HomeNotesTileBlock({ theme, isSeen, onOpen }: {
         boxShadow: HOME_TILE_SHADOW_BLOCK,
       }}
     >
-      <WidgetCardBlock widgetId="latest-notes" name="Latest notes" width={370} height={202} isSeen={isSeen} isDark={theme.isDark} open={onOpen} />
+      <WidgetCardBlock widgetId="latest-notes" name="Latest notes" width={370} height={202} isSeen={isSeen} isDark={theme.isDark} open={onOpen} withoutToday />
     </div>
   )
 }
