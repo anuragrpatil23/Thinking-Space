@@ -7,12 +7,12 @@ import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react'
  * across the card (`own`), on a phone always. While something is searched for it stays on as many lines as it had, so that the rows do not
  * move; the action, the menus and the looks step aside for the field.
  */
-const ONE_LINE = ['', 'tight', 'tight few', 'tight few short']
+const ONE_LINE = ['', 'tight', 'tight few']
 const TWO_LINES = ['lines', 'lines few', 'lines tight few']
 const FINDING = ['', 'tight', 'tight few', 'tight few aside', 'tight few aside short']
 
 /** With something in the middle: it stays between the two while they and its name fit. */
-const MIDDLE = ['', 'bare', 'bare tight', 'bare tight few', 'bare tight few short']
+const MIDDLE = ['', 'bare', 'bare tight', 'bare tight few']
 const own = (steps: string[]) => steps.map(step => `own ${step}`.trim())
 
 /** Measured from the page as it is, and written on it as a mark: nothing is drawn again. */
