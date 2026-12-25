@@ -127,7 +127,7 @@ export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised
             >
               {Icon && <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />}
               <KeepWidthBlock truncate>{label}</KeepWidthBlock>
-              {count !== undefined && <span className="shrink-0 font-normal tabular-nums">{count}</span>}
+              {count !== undefined && <span className="shrink-0 font-normal tabular-nums">{count.toLocaleString()}</span>}
             </button>
           )
         })}

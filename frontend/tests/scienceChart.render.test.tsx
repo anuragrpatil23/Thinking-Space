@@ -30,6 +30,31 @@ describe('ScienceChartBlock', () => {
     expect(container.textContent).toContain('Line: mean of 3 seeds. Band: 95% interval of the mean.')
   })
 
+  it('has its two buttons on a page\'s own card: what it is drawn on, and copying, which says why there is no picture', async () => {
+    const table = { table: <p>Ours</p>, isTable: true, onTurn: () => {} }
+    const day = Date.UTC(2026, 0, 1)
+    const time: ScienceChartPropsBlock = { kind: 'time', bare: 'titled', title: 'Price', y: { name: 'Price' }, lines: [{ key: 'price', name: 'Price', points: [{ at: day, value: 1 }, { at: day + 864e5, value: 2 }] }] }
+    const container = await show(time)
+    fireEvent.click(screen.getByRole('button', { name: 'Drawn on' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Night' }))
+    expect(container.querySelector('.ltm-science')?.classList.contains('dark')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Copy the picture' }).disabled).toBe(false)
+    cleanup()
+    render(<ScienceChartBlock {...time} turn={table} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy' }))
+    expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Copy the picture' }).disabled).toBe(true)
+    expect(screen.getByText('The table is shown, not the chart')).toBeTruthy()
+    expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Copy the numbers' }).disabled).toBe(false)
+  })
+
+  it('leaves the title to a card whose tab says it', async () => {
+    const container = await show({ ...LINES, bare: 'tabbed', choices: <button type="button">1Y</button> })
+    expect(container.querySelector('h3')).toBeNull()
+    expect(screen.getByRole('button', { name: '1Y' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy()
+  })
+
   it('changes to a log scale by pressing the axis, and to differences', async () => {
     const container = await show(LINES)
     fireEvent.click(screen.getByRole('button', { name: /^Steps: linear scale/ }))
@@ -133,10 +158,82 @@ describe('ScienceChartBlock', () => {
     fireEvent.keyDown(two.querySelector('svg')!, { key: 'ArrowRight' })
     expect(two.querySelector('.bg-popover')?.textContent).toContain('Low$20.00')
     cleanup()
-    const own = await show({ ...TIME, tip: at => (at === DAYS[1].at ? 'reported' : null) } as ScienceChartPropsBlock)
+    const own = await show({ ...TIME, tip: (at: number) => (at === DAYS[1].at ? 'reported' : null) } as ScienceChartPropsBlock)
     fireEvent.keyDown(own.querySelector('svg')!, { key: 'ArrowRight' })
     expect(own.querySelector('.bg-popover')).toBeNull()
     fireEvent.keyDown(own.querySelector('svg')!, { key: 'ArrowRight' })
     expect(own.querySelector('.bg-popover')?.textContent).toBe('reported')
+  })
+
+  const drag = (svg: SVGSVGElement, from: number, to: number) => {
+    fireEvent.pointerDown(svg, { clientX: from, clientY: 150, pointerId: 1 })
+    fireEvent.pointerMove(svg, { clientX: (from + to) / 2, clientY: 150, pointerId: 1 })
+    fireEvent.pointerMove(svg, { clientX: to, clientY: 150, pointerId: 1 })
+    fireEvent.pointerUp(svg, { clientX: to, clientY: 150, pointerId: 1 })
+  }
+
+  it('over days a drag says the change and zooms in, a double-click goes back, and a drag is no press', async () => {
+    const onPick = vi.fn()
+    const container = await show({ ...TIME, onPick } as ScienceChartPropsBlock)
+    const svg = container.querySelector('svg')!
+    drag(svg, 300, 600)
+    expect(onPick).not.toHaveBeenCalled()
+    expect(container.textContent).toMatch(/Jan \d+ to Feb \d+, 2026/)
+    expect(container.textContent).toMatch(/\+\d+% \+\$\d+\.00/)
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    expect(svg.getAttribute('aria-label')).not.toContain('Jan 1, 2026')
+    fireEvent.doubleClick(svg)
+    expect(svg.getAttribute('aria-label')).toContain('Jan 1, 2026')
+    expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull()
+    fireEvent.pointerDown(svg, { clientX: 400, clientY: 150 })
+    fireEvent.pointerUp(svg, { clientX: 400, clientY: 150 })
+    expect(onPick).toHaveBeenCalledTimes(1)
+  })
+
+  it('over days a press on the amounts makes them a log scale, where every one is above zero and they differ enough', async () => {
+    const container = await show({ ...TIME, lines: [{ key: 'price', name: 'Price', points: DAYS.map(({ at }, day) => ({ at, value: 10 + day * 3 })) }] } as ScienceChartPropsBlock)
+    fireEvent.click(screen.getByRole('button', { name: /^Price: linear scale/ }))
+    expect(screen.getByRole('button', { name: /^Price: log scale/ })).toBeTruthy()
+    expect(container.querySelector('path')).toBeTruthy()
+    cleanup()
+    await show({ ...TIME, lines: [{ key: 'price', name: 'Price', points: DAYS.map(({ at }, day) => ({ at, value: day - 5 })) }] } as ScienceChartPropsBlock)
+    expect(screen.queryByRole('button', { name: /scale/ })).toBeNull()
+  })
+
+  it('says on the axis how much a bar comes to, and needs no box where its name stands beside it', async () => {
+    const container = await show({ kind: 'bars', title: 'Sold', measure: { name: 'Sold' }, layout: 'stack', series: [{ key: 'a', name: 'Sold' }], rows: [{ key: 'n', name: 'North', values: [41] }, { key: 's', name: 'South', values: [23] }] })
+    fireEvent.keyDown(container.querySelector('.ltm-science svg[role=group]')!, { key: 'ArrowRight' })
+    expect(container.querySelector('.science-pill')?.textContent).toBe('41')
+    expect(container.querySelector('.bg-popover')).toBeNull()
+  })
+
+  it('keeps the line of a group clear of the years over it', async () => {
+    const rows = [2023, 2024, 2025, 2026].map(year => ({ key: `${year}`, name: `${year}`, group: year < 2025 ? 'Before' : 'After', values: [year - 2020] }))
+    const container = await show({ kind: 'bars', isTime: true, measure: { name: 'Sold' }, layout: 'stack', series: [{ key: 'a', name: 'Sold' }], rows })
+    const year = [...container.querySelectorAll('text')].find(text => text.textContent === '2023')!
+    const line = container.querySelector('path.science-hair[d*="H"][style*="science-mark"]')!
+    expect(Number(line.getAttribute('d')!.match(/ ([\d.]+)H/)![1])).toBeGreaterThan(Number(year.getAttribute('y')) + 6)
+  })
+
+  it('does not join a point that stands apart in small charts either', async () => {
+    const chart = (name: string, apart?: string) => ({ name, lines: [{ name: 'Sold', points: [1, 2, 3].map(x => ({ x, runs: [x], ...(x === 3 && apart ? { apart } : {}) })) }] })
+    const container = await show({ kind: 'many', x: { name: 'Year' }, y: { name: 'Sold' }, charts: [chart('Whole'), chart('Short', 'three months only')] })
+    const ends = [...container.querySelectorAll('path.science-line')].map(path => path.getAttribute('d')!.match(/[\d.]+/g)!.slice(-2)[0])
+    const starts = [...container.querySelectorAll('path.science-line')].map(path => path.getAttribute('d')!.match(/[\d.]+/g)![0])
+    expect(Number(ends[1]) - Number(starts[1])).toBeCloseTo((Number(ends[0]) - Number(starts[0])) / 2, 0)
+  })
+
+  it('says the share of each group in a stretch that is dragged over', async () => {
+    const container = await show({ kind: 'spread', measure: { name: 'Time', range: [0, 100] }, groups: [{ name: 'Fast', values: [10, 20, 30, 40] }, { name: 'Slow', values: [60, 70, 80, 90] }] })
+    const chart = container.querySelector('.ltm-science svg[role=group]')!
+    const [from, to] = [200, 330]
+    fireEvent.pointerDown(chart, { clientX: from, clientY: 40, pointerType: 'mouse' })
+    fireEvent.pointerMove(chart, { clientX: to, clientY: 40, pointerType: 'mouse' })
+    fireEvent.pointerUp(chart, { clientX: to, clientY: 40, pointerType: 'mouse' })
+    expect(container.querySelectorAll('.science-pill').length).toBeGreaterThan(0)
+    expect([...container.querySelectorAll('.science-key')].map(one => one.textContent)).toContain('0%')
+    fireEvent.pointerDown(chart, { clientX: from, clientY: 40, pointerType: 'mouse' })
+    fireEvent.pointerUp(chart, { clientX: from, clientY: 40, pointerType: 'mouse' })
+    expect([...container.querySelectorAll('.science-key')].map(one => one.textContent)).not.toContain('0%')
   })
 })

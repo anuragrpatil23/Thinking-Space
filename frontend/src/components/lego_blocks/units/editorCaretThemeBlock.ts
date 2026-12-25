@@ -6,6 +6,20 @@
 // that also owns the font. Holds no font imports, so a surface that keeps the
 // page's own type pays nothing for Plex Mono.
 
+/** The caret's look and pace, once: the editors read them below, and a plain field through `nativeCaretBlock`. */
+export const CARET_LOOK_BLOCK = {
+  widthPx: 2.5,
+  color: 'var(--ltm-explorer-selected-color, hsl(var(--primary)))',
+  opacity: 0.8,
+  acrossMs: 70,
+  downMs: 100,
+  ease: 'cubic-bezier(0.33, 1, 0.68, 1)',
+  /** CodeMirror's: shown for the first half, gone for the second. */
+  blinkMs: 1200,
+  /** CodeMirror's: it stands this far before the place between two letters. */
+  beforePx: 0.6,
+} as const
+
 /** The gliding caret. Needs `drawSelection` (CM6 draws `.cm-cursor` only then). */
 export const EDITOR_GLIDE_CARET_THEME_SPEC_BLOCK = {
   // Thicker, iA-style caret in the user's own accent — `--ltm-explorer-selected-color`
@@ -18,14 +32,14 @@ export const EDITOR_GLIDE_CARET_THEME_SPEC_BLOCK = {
   // iA Writer's does instead of teleporting. Horizontal is quicker than
   // vertical — a line change should feel like a step, not a swoop.
   '.cm-cursor, .cm-dropCursor': {
-    borderLeftWidth: '2.5px',
-    borderLeftColor: 'var(--ltm-explorer-selected-color, hsl(var(--primary)))',
+    borderLeftWidth: `${CARET_LOOK_BLOCK.widthPx}px`,
+    borderLeftColor: CARET_LOOK_BLOCK.color,
     // Slightly translucent on purpose. CM's default hairline caret was never
     // pixel-aligned, so it antialiased across two columns and read as softer
     // than its own colour; widening it to 2.5px snapped it to whole pixels
     // and made it fully saturated. This puts that softness back as something
     // deliberate rather than an artifact of sub-pixel placement.
-    opacity: '0.8',
+    opacity: String(CARET_LOOK_BLOCK.opacity),
     // easeOutCubic, not the quint this started as: quint dumps almost all the
     // travel into the first few milliseconds and then crawls, which reads as
     // a snap followed by a lag rather than one movement. Cubic spreads it.
@@ -33,7 +47,7 @@ export const EDITOR_GLIDE_CARET_THEME_SPEC_BLOCK = {
     // — a line change moves the caret much further than a character does, so
     // matching durations would make vertical jumps look like teleports. Kept
     // at the same ~1.45x ratio the 90/130 pair had.
-    transition: 'left 70ms cubic-bezier(0.33, 1, 0.68, 1), top 100ms cubic-bezier(0.33, 1, 0.68, 1)',
+    transition: `left ${CARET_LOOK_BLOCK.acrossMs}ms ${CARET_LOOK_BLOCK.ease}, top ${CARET_LOOK_BLOCK.downMs}ms ${CARET_LOOK_BLOCK.ease}`,
   },
   // No soft-fade blink here, deliberately. CM6 does not blink `.cm-cursor` —
   // `drawSelection` animates the enclosing `.cm-cursorLayer` with a hard
@@ -56,7 +70,7 @@ export const EDITOR_GLIDE_CARET_THEME_SPEC_BLOCK = {
  *  UIKit's there; only the colour is ours. Never set it where `drawSelection`
  *  is on: that hides the native caret with `caret-color: transparent`, and
  *  re-colouring it would paint two. */
-export const EDITOR_NATIVE_CARET_COLOR_BLOCK = 'var(--ltm-explorer-selected-color, hsl(var(--primary)))'
+export const EDITOR_NATIVE_CARET_COLOR_BLOCK = CARET_LOOK_BLOCK.color
 
 /** Selection tint, riding the user's accent (see `--ltm-editor-selection` in
  *  styles/reading.css), so it belongs to the same family as the caret rather than

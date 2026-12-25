@@ -21,7 +21,8 @@ const inHtml = (value: TableStoredValueBlock) => (value === null ? '' : String(v
 
 export function copiedTableBlock(rows: readonly TableStoredValueBlock[][]): CopiedTableBlock {
   return {
-    text: rows.map(row => row.map(inText).join('\t')).join('\n'),
+    // One cell goes into a sentence as often as into a sheet: its own quotes stay as they are.
+    text: rows.length === 1 && rows[0].length === 1 && !/[\t\n\r]/.test(String(rows[0][0])) ? String(rows[0][0] ?? '') : rows.map(row => row.map(inText).join('\t')).join('\n'),
     html: `<table>${rows.map(row => `<tr>${row.map(value => `<td>${inHtml(value)}</td>`).join('')}</tr>`).join('')}</table>`,
   }
 }

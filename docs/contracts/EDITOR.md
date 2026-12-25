@@ -47,7 +47,9 @@ Remaining phases: tables-as-widgets, click-position→cursor mapping, per-profil
 
 A box where someone types a few words — a note on a number, a table cell, a rename, a form field, a comment, a chat composer — is `InlineEditorBlock` (in the kit). It is the same CM6 engine with the same caret, glide and selection as New Note, read from one place: `editorCaretThemeBlock`. Do not style a `<textarea>` or a text `<input>` to look like one, and do not copy the caret rules into another theme.
 
-- Left native on purpose: numbers and prices (numeric keypad, number-only typing), dates and times, search/filter boxes, pickers with arrow-key lists or autocomplete, and anything holding a secret.
+- Left a plain field on purpose: numbers and prices (numeric keypad, number-only typing), dates and times, search/filter boxes, pickers with arrow-key lists or autocomplete, and anything holding a secret.
+- A plain field glides too (`InputBlock`, `TextAreaBlock`): `nativeCaretBlock` paints the caret as the background of the field that has the keyboard, with `CARET_LOOK_BLOCK`, the editors' own look and pace. No element, no second place for its values.
+- Whatever it is not sure of keeps the browser's caret, in the accent: a selection, an input method, a drag, right-to-left text, the end of a wrapped line, a number, a date, an email, a password, a touch screen, any browser but Chromium. Never two carets, never none. A change there passes `npm run look -- caret-place` (its place against the browser's, in pictures); `npm run look -- caret` shows a glide in any box.
 - Any keyboard handler that decides "is the person typing?" must also count `isContentEditable`, not only `INPUT`/`TEXTAREA`. Otherwise single-key shortcuts fire while someone types in a box (it nearly did in the assignment queue and the EPUB reader, 2026-12-11).
 - CodeMirror stays off the startup path: import `InlineEditorBlock`, never `InlineEditorSurfaceBlock`.
 

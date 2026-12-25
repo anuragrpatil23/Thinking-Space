@@ -91,7 +91,7 @@ A bed and its plants, a company and its positions, an experiment and its parts. 
 - `childrenOf(row, isOpen)` gives what is under a row; return some even when it is shut for rows that always show. `rowStartsOpen` says how it starts.
 - A click on a row that folds folds it. Where such a row also opens something, `foldsBy={() => 'arrow'}`: its arrow folds it, a click opens it.
 - A sort orders the top rows, and what is under each within it. Give `sortable={false}` where the order means something (stages, steps).
-- A copy sets a row in by four spaces for each step down. On the iPhone a card is set in under its parent's.
+- A copy of rows sets each in by four spaces for each step down. On the iPhone a card is set in under its parent's.
 - `rowActions` returns `[]` for rows that have none.
 
 **Rows under rows are all looked at.** Find, the filters and the chart take every row at any depth, folded or not. What matches is shown unfolded; the rows that only lead to it stay in sight, quiet, and are not counted; a row that matches keeps what is under it. Folded groups open while something is searched for, and are as before after it. Where a row's figures are the total of what is under it, say so with `isTotalRow={row => …}`: they are drawn and copied, but left out of the sum in the bar and of the chart, which says how many it left out. Nothing is then added up twice. Such a row is not in the number of rows either, unless it is a thing of its own as well (`countsTotalRows`). Where what is under a row is only a part of it (the steps of an experiment), `countsTopRows` counts the top rows alone: "4 experiments".

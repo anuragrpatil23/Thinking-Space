@@ -34,4 +34,4 @@ export { useWeekShareUsedBlock } from '@/components/lego_blocks/hooks/useWeekSha
 export type { WeekShareUsedBlock } from '@/services/lego_blocks/units/weekShareUsedBlock'
 
 // ── So Far ──
-export { readSoFarSectionsOrch, type SoFarSectionsBlock } from '@/services/orchestrators/soFarSectionsOrch'
+export { putTopicInSectionOrch, readSoFarSectionsOrch, type SoFarSectionsBlock } from '@/services/orchestrators/soFarSectionsOrch'

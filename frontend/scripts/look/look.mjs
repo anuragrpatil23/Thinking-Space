@@ -9,6 +9,8 @@
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--phone] [--url URL] [--throttle N]   (times the file list on folders of 500, 2,000 and 5,000)
 //   npm run look -- typing [--url URL] [--profile short|long]   (times each key in a short note and in one of 5,000 lines: scripts/look/typingBench.mjs)
+//   npm run look -- caret "route@Label" "CSS of the box" …   (does the cursor glide there? its place in every frame: scripts/look/caretCheck.mjs)
+//   npm run look -- caret-place   (is the caret drawn in a plain field where the browser's own would be? against pictures: scripts/look/caretPlaceCheck.mjs)
 //   npm run look -- activity --add-files FIXTURE.json [--shots DIR] [--out FILE]   (the AI activity page on long ranges: scripts/look/aiActivityBench.mjs)
 //   npm run look -- swap FROM TO [--home-canvas] [--phone]   (is a switch an instant swap? every frame looked at: scripts/look/swapCheck.mjs)
 //   npm run look -- switch [--url URL] [--throttle N] [--out FILE] [--add-files FILE] [--phone]   (times every switch between the rail's places, and counts the work; "tab/x@Label" also times a step inside one)
@@ -48,6 +50,8 @@ import { benchSwitches } from './switchBench.mjs'
 import { benchTyping } from './typingBench.mjs'
 import { checkStill } from './stillCheck.mjs'
 import { walkTyping } from './typingWalk.mjs'
+import { checkCaret } from './caretCheck.mjs'
+import { checkCaretPlaces } from './caretPlaceCheck.mjs'
 import { benchSearch } from './searchBench.mjs'
 import { benchAiActivity } from './aiActivityBench.mjs'
 import { checkSwap } from './swapCheck.mjs'
@@ -458,6 +462,8 @@ try {
   else if (argv[0] === 'search') await benchSearch(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'walk') await walkTyping(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'still') await checkStill(parseArgs(argv.slice(1)), { openSession })
+  else if (argv[0] === 'caret-place') await checkCaretPlaces(parseArgs(argv.slice(1)), { openSession })
+  else if (argv[0] === 'caret') await checkCaret(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'typing') await benchTyping(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'activity') await benchAiActivity(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'explorer') await benchExplorer(parseArgs(argv.slice(1)), { openSession })

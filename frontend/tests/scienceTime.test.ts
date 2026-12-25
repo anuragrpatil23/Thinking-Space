@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ScienceTimeLineBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
-import { scienceNearestTimeBlock, scienceTimeClearBlock, scienceTimeEdgePlacesBlock, scienceTimeInsideWordsBlock, scienceTimeInTheWayBlock, scienceTimePathBlock, scienceTimePieceWordsBlock, scienceTimeRulerBlock, scienceTimeValueBlock, scienceTimeWordsBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
+import { scienceChangeWordsBlock, scienceNearestTimeBlock, scienceTimeClearBlock, scienceTimeEdgePlacesBlock, scienceTimeInsideWordsBlock, scienceTimeInTheWayBlock, scienceTimePathBlock, scienceTimePieceWordsBlock, scienceTimeRulerBlock, scienceTimeSpanBlock, scienceTimeStretchBlock, scienceTimeValueBlock, scienceTimeWordsBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
 
 const day = (words: string) => Date.parse(`${words}T12:00:00Z`)
 const x = chartScaleBlock([0, 100], [50, 450])
@@ -49,6 +49,24 @@ describe('a line over days', () => {
     const points: Array<[number, number]> = [[0, 1], [10, 2]]
     expect([scienceTimeValueBlock(line(points), 10), scienceTimeValueBlock(line(points), 5), scienceTimeValueBlock(line(points, { look: 'steps' }), 5)]).toEqual([2, null, 1])
     expect([scienceNearestTimeBlock([0, 10, 20], 14), scienceNearestTimeBlock([0, 10, 20], 16), scienceNearestTimeBlock([0], 9)]).toEqual([1, 2, 0])
+  })
+})
+
+describe('a stretch of days', () => {
+  it('goes from the first to the last amount in it, and says by how much and by what share', () => {
+    const one = line([[0, null], [10, 40], [20, 50], [30, 60], [40, null]])
+    expect(scienceTimeStretchBlock(one, 5, 45)).toEqual({ from: { at: 10, value: 40 }, to: { at: 30, value: 60 } })
+    expect(scienceTimeStretchBlock(one, 25, 35)).toBeNull()
+    const dollars = (value: number) => `$${value.toFixed(2)}`
+    expect(scienceChangeWordsBlock(40, 60, dollars)).toEqual({ much: '+$20.00', share: '+50%' })
+    expect(scienceChangeWordsBlock(60, 40, dollars)).toEqual({ much: '−$20.00', share: '−33%' })
+    // Nothing grows by a share of a loss, and shares are apart by points.
+    expect(scienceChangeWordsBlock(-5, 5, dollars).share).toBeNull()
+    expect(scienceChangeWordsBlock(40, 55, value => `${value}%`)).toEqual({ much: '+15 points', share: null })
+  })
+  it('names its days, the year once where it is one', () => {
+    expect(scienceTimeSpanBlock(day('2026-03-03'), day('2026-06-02'))).toBe('Mar 3 to Jun 2, 2026')
+    expect(scienceTimeSpanBlock(day('2025-12-30'), day('2026-01-02'))).toBe('Dec 30, 2025 to Jan 2, 2026')
   })
 })
 

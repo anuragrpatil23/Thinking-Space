@@ -105,6 +105,27 @@ export function scienceTimeValueBlock({ points, look }: ScienceTimeLineBlock, at
   return null
 }
 
+/** What a line has at both ends of a stretch: its first and last known amounts in it. Null where it has not two. */
+export function scienceTimeStretchBlock({ points }: Pick<ScienceTimeLineBlock, 'points'>, from: number, to: number): { from: { at: number; value: number }; to: { at: number; value: number } } | null {
+  const known = points.filter((point): point is { at: number; value: number } => point.value !== null && point.at >= from && point.at <= to)
+  return known.length < 2 ? null : { from: known[0], to: known[known.length - 1] }
+}
+
+/** A change in words: how much, and how much of what it was. Shares are apart by points, and nothing grows by a share of zero or less. */
+export function scienceChangeWordsBlock(from: number, to: number, say: (value: number) => string): { much: string; share: string | null } {
+  const sign = to > from ? '+' : to < from ? '−' : ''
+  const much = `${sign}${say(Math.abs(to - from))}`
+  if (much.endsWith('%')) return { much: much.replace(/%$/, ' points'), share: null }
+  const share = from > 0 && to >= 0 ? Math.abs(to / from - 1) * 100 : null
+  return { much, share: share === null ? null : `${sign}${share.toLocaleString('en-US', { maximumFractionDigits: share < 10 ? 1 : 0 })}%` }
+}
+
+/** "Mar 3 to Jun 2, 2026", with the first year where it is another. */
+export function scienceTimeSpanBlock(from: number, to: number): string {
+  const isOneYear = new Date(from).getUTCFullYear() === new Date(to).getUTCFullYear()
+  return `${isOneYear ? scienceTimeDayBlock(from).replace(/, \d+$/, '') : scienceTimeDayBlock(from)} to ${scienceTimeDayBlock(to)}`
+}
+
 /** A straight line from day to day, broken where an amount is missing. Every day is in it: nothing is averaged. */
 export function scienceTimePathBlock(line: ScienceTimeLineBlock, x: ChartScaleBlock, y: ChartScaleBlock): string {
   let path = ''
@@ -246,7 +267,7 @@ export function scienceTimeInsideWordsBlock(edge: readonly ScienceTimeEdgeBlock[
   })
 }
 export const scienceTimeEdgeWidthBlock = (edge: readonly ScienceTimeEdgeBlock[]): number =>
-  (edge.length === 0 ? 0 : Math.ceil(Math.max(...edge.map(one => Math.max(chartWordsWidthBlock(one.label, 13) + (one.isBadge ? 18 : 0), one.note ? chartWordsWidthBlock(one.note, 11.5) : 0)))) + 12)
+  (edge.length === 0 ? 0 : Math.ceil(Math.max(...edge.map(one => Math.max(chartWordsWidthBlock(one.label, 13) + (one.isBadge ? 18 : 0), one.note ? chartWordsWidthBlock(one.note, 11.5) : 0)))) + 16)
 
 /** A day in full: "Mar 4, 2026". */
 export const scienceTimeDayBlock = (at: number) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })

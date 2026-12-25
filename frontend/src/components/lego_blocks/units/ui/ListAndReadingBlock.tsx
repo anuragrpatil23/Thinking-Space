@@ -7,7 +7,7 @@
 // Not for a thing with many properties to compare (a table), and not for a
 // thing opened beside a page now and then (ResizablePaneBlock).
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { keepOneTabStopBlock } from '@/components/lego_blocks/hooks/units/useOneTabStopBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -29,10 +29,14 @@ const READING_MIN_PX = 400
 /** Whether the row being picked was reached with an arrow key, perhaps on the way to another. */
 const PassingContext = createContext<{ current: boolean }>({ current: false })
 
-export function ListAndReadingBlock({ title, action, list, isReading, onBack, onBackInside, bar, children }: {
+export function ListAndReadingBlock({ title, titleBox, action, under, list, isReading, onBack, onBackInside, bar, children }: {
   title: string
+  /** Shown in place of its words: a title with a control in it (DayTitleBlock). */
+  titleBox?: ReactNode
   /** The one main thing to do here, at the right of the title. */
   action?: ReactNode
+  /** A line under the title: what the list shows (DayViewSwitchBlock). */
+  under?: ReactNode
   /** ReadingListGroupBlocks holding ReadingListRowBlocks. */
   list: ReactNode
   /** On a narrow window: whether the person opened something, so it shows in place of the list. */
@@ -71,7 +75,7 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, on
     <WorkspacePaneFillBlock>
       <div ref={hold} className="flex min-h-0 min-w-0 flex-1">
         {!(isNarrow && isReading) && (
-          <ListPaneBlock title={title} action={action} isNarrow={isNarrow} isPhone={isPhone}>{list}</ListPaneBlock>
+          <ListPaneBlock title={title} titleBox={titleBox} action={action} under={under} isNarrow={isNarrow} isPhone={isPhone}>{list}</ListPaneBlock>
         )}
         {frame && (!isNarrow || isReading) && (
           <section aria-label="Reading" className="flex min-w-0 flex-1 flex-col">
@@ -89,7 +93,7 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, on
   )
 }
 
-function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: string; action?: ReactNode; isNarrow: boolean; isPhone: boolean; children: ReactNode }) {
+function ListPaneBlock({ title, titleBox, action, under, isNarrow, isPhone, children }: { title: string; titleBox?: ReactNode; action?: ReactNode; under?: ReactNode; isNarrow: boolean; isPhone: boolean; children: ReactNode }) {
   const pane = useRef<HTMLElement | null>(null)
   const isPassing = useRef(false)
   const { width, handle } = useResizableSheetBlock('reading-list', LIST_PX, { minWidth: LIST_MIN_PX, edge: 'right' })
@@ -139,9 +143,10 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
       )}
     >
       <div className="flex items-center justify-between gap-3 pl-2.5 pr-1">
-        <h1 className="min-w-0 truncate text-page font-bold leading-8 tracking-tight text-foreground" title={title}>{title}</h1>
+        <h1 className={cn('min-w-0 text-page font-bold leading-8 tracking-tight text-foreground', !titleBox && 'truncate')} title={titleBox ? undefined : title}>{titleBox ?? title}</h1>
         {action}
       </div>
+      {under && <div className="mt-2 flex items-center justify-between gap-3 pl-2.5 pr-1">{under}</div>}
       <PassingContext.Provider value={isPassing}>{children}</PassingContext.Provider>
     </section>
   )
@@ -176,7 +181,7 @@ const DOT_SAYS = { waiting: 'Waiting for you', new: 'New', done: 'Done', busy: '
  * is for those rows.
  */
 export function ReadingListRowBlock({ dot = 'none', title, detail, hint, numbered, meta, trailing, isPicked = false, isStrong = false, inset = false, depth = 0, expanded, onClick }: {
-  /** Amber for what waits for the person, blue for what is new, grey for what is dealt with, green for what is being worked on, a ring for what rests. Say it in words too. */
+  /** Amber for what waits for the person, blue for what is new, a grey tick for what is dealt with, green for what is being worked on, a ring for what rests. Say it in words too. */
   dot?: keyof typeof DOTS
   title: ReactNode
   detail?: ReactNode
@@ -212,7 +217,7 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, numbere
         className={cn('flex min-w-0 flex-1 rounded-control text-left', FOCUS_RING_CLASS_BLOCK, 'focus-visible:ring-inset', inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5' : expanded === undefined ? 'gap-2.5 p-2.5' : 'gap-1.5 py-2 pl-1.5')}
       >
         {expanded === undefined
-          ? !numbered && <span className={cn('mt-1.5 shrink-0 rounded-full', inset ? 'h-1.5 w-1.5' : 'h-2 w-2', DOTS[dot])} />
+          ? !numbered && (dot === 'done' ? <Check aria-hidden strokeWidth={2.5} className="-mx-0.5 mt-1 h-3 w-3 shrink-0 text-muted-foreground/70" /> : <span className={cn('mt-1.5 shrink-0 rounded-full', inset ? 'h-1.5 w-1.5' : 'h-2 w-2', DOTS[dot])} />)
           : <ChevronRight className={cn('mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-90')} />}
         <span className="min-w-0 flex-1">
           <span className={cn('flex items-baseline justify-between gap-2 leading-snug text-foreground', inset ? 'text-body' : 'text-reading', isStrong && 'font-semibold')}>

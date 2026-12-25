@@ -198,6 +198,7 @@ export {
 } from '@/components/lego_blocks/units/ui/ConversationBlock'
 
 // ── Days ──
+export { DAY_VIEWS_BLOCK, DayLineBlock, DayPartBlock, DayTitleBlock, DayViewSwitchBlock, type DayViewBlock } from '@/components/lego_blocks/units/ui/DayTitleBlock'
 export { CalendarMonthBlock, monthOfTabDayBlock } from '@/components/lego_blocks/units/ui/CalendarMonthBlock'
 export { TimelineBlock, type TimelineItemBlock } from '@/components/lego_blocks/units/ui/TimelineBlock'
 export { default as MonthStripBlock, type MonthStripItemBlock } from '@/components/lego_blocks/units/ui/MonthStripBlock'
@@ -224,7 +225,7 @@ export {
   type DonutSliceBlock,
 } from '@/components/lego_blocks/units/ui/ChartBlock'
 export { ScienceChartBlock } from '@/components/lego_blocks/units/ui/ScienceChartBlock'
-export { ScienceHeadBlock, ScienceFootBlock } from '@/components/lego_blocks/units/ui/ScienceHeadBlock'
+export { ScienceHeadBlock, ScienceFootBlock, SCIENCE_CHOICE_UNDER_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/ScienceHeadBlock'
 export { CHART_HUES_BLOCK, chartLineBlock, chartSurfaceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 export type { ScienceChartPropsBlock, ScienceTimeBlock, ScienceTimeLineBlock, ScienceTimePieceBlock, ScienceTimeBandBlock, ScienceTimeEdgeBlock, ScienceTimeStripItemBlock, ScienceTurnBlock, ScienceBarsBlock, ScienceBarRowBlock, ScienceBarSeriesBlock, ScienceLineBlock, ScienceRowBlock, ScienceDotBlock, ScienceAxisBlock, SciencePartBlock, ScienceWholeBlock, ScienceShareBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 
