@@ -157,12 +157,15 @@ export interface DataTablePropsBlock<T> {
   rows: T[]
   columns: Array<DataTableColumnBlock<T>>
   rowKey: (row: T) => string
-  /** Opens a row: a click on its first cell (`opensFrom`), a double-click on another, or Enter. */
+  /** Opens a row: a click on any cell but one that can be changed (`edit`) or has a press of its own (`onCellClick`), or Enter. */
   onRowClick?: (row: T) => void
   /** Rows that open nothing, among others that do: they are not pressed and do not light up. */
   rowOpens?: (row: T) => boolean
-  /** Right-click on a row, at the pointer: for a page that opens its own menu there. */
-  onRowContextMenu?: (row: T, x: number, y: number) => void
+  /**
+   * What a right-click on a row offers of the tab's own. The table draws the menu, begins it with Copy and puts Open
+   * and its own entries around these. `on` is the element pressed, for a cell that holds several things.
+   */
+  rowMenu?: (row: T, on: Element) => ContextMenuEntryBlock[]
   /** Extra classes for one row: a glow on the row just returned to. */
   rowClassName?: (row: T) => string | false | null | undefined
   /** Hover text for a whole row. */
@@ -233,7 +236,7 @@ export interface DataTablePropsBlock<T> {
   initialSort?: TableSortBlock
   /** `false` when a click picks or opens the whole row and there is nothing to select or copy: a short list of choices. */
   cells?: boolean
-  /** The column whose cell opens the row, when it is not the first: the name, where the first is a day, a number or a mark. */
+  /** The column that names the row, when it is not the first (a day, a number, a mark): set stronger, the title of its card on the iPhone, and what a screen reader presses. */
   opensFrom?: string
   /**
    * What the person's columns, widths, order and sort are remembered under, on

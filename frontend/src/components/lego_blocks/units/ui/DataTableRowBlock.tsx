@@ -1,19 +1,20 @@
 import { drawnTableCellBlock } from '@/services/lego_blocks/units/tableCellDrawnBlock'
 import { heldRowNameBlock, HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
-import { memo, type CSSProperties, type ReactNode } from 'react'
+import { memo, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import type { DataTableColumnBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
+import { isTableCellChangedBlock, pressTableRowBlock } from '@/components/lego_blocks/units/tableCellPressBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 // Solid tints, mixed into the panel's own colour: a pinned cell takes its
 // row's background, and the rest of the row slides under it.
 export const TABLE_ROW_TONE_CLASS_BLOCK: Record<DataTableRowToneBlock, string> = {
-  info: 'bg-[color-mix(in_srgb,hsl(var(--card))_92%,hsl(var(--info)))] [&:hover:not([data-in])]:bg-[color-mix(in_srgb,hsl(var(--card))_86%,hsl(var(--info)))]',
-  good: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--success)))] [&:hover:not([data-in])]:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--success)))]',
-  warn: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--warning)))] [&:hover:not([data-in])]:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--warning)))]',
+  info: 'bg-[color-mix(in_srgb,hsl(var(--card))_92%,hsl(var(--info)))] [&:hover:not([data-in],:has(>:is([data-edit],[data-own-press]):hover))]:bg-[color-mix(in_srgb,hsl(var(--card))_86%,hsl(var(--info)))]',
+  good: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--success)))] [&:hover:not([data-in],:has(>:is([data-edit],[data-own-press]):hover))]:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--success)))]',
+  warn: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--warning)))] [&:hover:not([data-in],:has(>:is([data-edit],[data-own-press]):hover))]:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--warning)))]',
   quiet: 'text-muted-foreground',
 }
 
@@ -38,12 +39,17 @@ export interface DataTableRowSpecBlock<T> {
   rowActions?: (row: T) => ContextMenuEntryBlock[]
   onRowClick?: (row: T) => void
   rowOpens?: (row: T) => boolean
-  onRowContextMenu?: (row: T, x: number, y: number) => void
+  /** The tab has entries of its own for a row's menu. */
+  hasMenu: boolean
+  /** Opens a row's menu where no cell does (`DataTableBoxBlock`). */
+  onMenu?: (line: number, event: MouseEvent) => void
   /** Folds a row, by its key. */
   onFold: (key: string) => void
   foldsBy?: (row: T) => 'row' | 'arrow'
-  /** Cells are selected: only the cell in this column opens the row. -1: the whole row does. */
-  opensAt: number
+  /** Cells are selected, and this column names the row. -1: none are, and the row is pressed whole. */
+  nameAt: number
+  /** Cells whose column allows it can be changed, and are selected by a press; any other opens the row. */
+  canChange: boolean
   pad: string
   pins: number
   grouped: boolean
@@ -72,12 +78,16 @@ interface DataTableRowProps<T> {
 }
 
 function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position, isPicked, isLeading, from, to }: DataTableRowProps<T>) {
-  const { columns, pad, pins, opensAt, rowActions, onRowClick, onRowContextMenu } = spec
+  const { columns, pad, pins, nameAt, rowActions, onRowClick, onMenu } = spec
   const byArrow = folds && spec.foldsBy?.(row) === 'arrow'
   const place: DataTableRowPlaceBlock = { depth, folds, open, position, grouped: spec.grouped, onFold: byArrow ? () => spec.onFold(rowId) : undefined }
   const actions = rowActions?.(row) ?? []
   const onOpen = folds && !byArrow ? () => spec.onFold(rowId) : onRowClick && spec.rowOpens?.(row) !== false ? () => onRowClick(row) : undefined
-  const isWhole = opensAt < 0
+  const isWhole = nameAt < 0
+  const isEdited = (column: DataTableColumnBlock<T>) => spec.canChange && isTableCellChangedBlock(column, row)
+  const doesOpen = (column: DataTableColumnBlock<T> | undefined) => Boolean(column && !isWhole && onOpen && !column.onCellClick?.(row) && !isEdited(column))
+  // A screen reader has one button for the row: its name, or the first cell that opens it.
+  const buttonAt = doesOpen(columns[nameAt]) ? nameAt : columns.findIndex(doesOpen)
   const tone = spec.rowTone?.(row)
   const note = spec.rowNote?.(row, open)
   const panel = spec.rowPanel?.(row, open)
@@ -95,7 +105,8 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
     const value = drawnTableCellBlock(column, row, place)
     const blank = value === null || value === undefined || value === ''
     const onCell = column.onCellClick?.(row)
-    const opens = !isWhole && index === opensAt && onOpen && !onCell
+    const opens = doesOpen(column)
+    const isName = index === nameAt && Boolean(onOpen) && !onCell
     const words = blank ? (column.blank === undefined ? '—' : column.blank) : (value as ReactNode)
     const isPlain = typeof words === 'string' || typeof words === 'number'
     // The keyboard goes from cell to cell and opens with Enter (useTableCellsBlock); the role is for VoiceOver.
@@ -105,23 +116,24 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
         data-col={index}
         data-own-press={onCell ? '' : undefined}
         data-opens={opens ? '' : undefined}
+        data-edit={isEdited(column) ? '' : undefined}
         aria-colindex={isWindowed ? index + 1 : undefined}
         colSpan={span > 1 ? span : undefined}
         title={column.cellTitle?.(row)}
         style={tablePinStyleBlock(index, pins)}
-        onClick={onCell ? (event) => { event.stopPropagation(); onCell() } : opens ? onOpen : undefined}
+        onClick={onCell ? (event) => { event.stopPropagation(); onCell() } : opens ? event => pressTableRowBlock(event, onOpen!) : undefined}
         className={cn(
           pad,
           column.align === 'right' && 'text-right tabular-nums',
           blank && 'text-muted-foreground/60',
           onCell && 'transition-colors hover:bg-muted/50',
-          opens && 'ltm-table-opens',
+          isName && 'ltm-table-name',
           typeof column.className === 'function' ? column.className(row) : column.className,
           index < pins && ['sticky z-[1] bg-inherit', index === pins - 1 && 'ltm-table-pin-edge'],
         )}
       >
-        {index === Math.max(0, opensAt) && !spec.inText && (onRowContextMenu || !isWhole) && <HoldActionsBlock of={isPlain ? String(words) : heldRowNameBlock(row, column.key)} className="-my-1 mr-1 align-middle" />}
-        {opens && !place.onFold ? <span role="button" className={isPlain ? undefined : 'contents'}>{words}</span> : words}
+        {index === Math.max(0, nameAt) && !spec.inText && (spec.hasMenu || !isWhole) && <HoldActionsBlock of={isPlain ? String(words) : heldRowNameBlock(row, column.key)} className="-my-1 mr-1 align-middle" />}
+        {index === buttonAt && !place.onFold ? <span role="button" data-row-name="" className={isPlain ? undefined : 'contents'}>{words}</span> : words}
       </td>
     )
     const tip = column.tip?.(row)
@@ -142,10 +154,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
             onOpen()
           }
         } : undefined}
-        onContextMenu={onRowContextMenu ? (event) => {
-          event.preventDefault()
-          onRowContextMenu(row, event.clientX, event.clientY)
-        } : undefined}
+        onContextMenu={onMenu ? event => onMenu(line, event) : undefined}
         tabIndex={isWhole && onOpen ? 0 : undefined}
         className={cn(
           spec.isCompact ? '[clip-path:inset(0_round_6px)]' : 'border-t border-border/70',
@@ -153,7 +162,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
           pins > 0 && 'bg-card',
           (onOpen || !isWhole) && 'transition-colors focus-visible:outline-none',
           // A pinned cell is solid, so a pinned table's hover is a solid tint across the row.
-          !isPicked && (onOpen || (!isWhole && !spec.inText)) && (pins > 0 ? '[&:hover:not([data-in])]:bg-muted focus-visible:bg-muted' : '[&:hover:not([data-in])]:bg-muted/50 focus-visible:bg-muted/50'),
+          !isPicked && onOpen && (pins > 0 ? '[&:hover:not([data-in],:has(>:is([data-edit],[data-own-press]):hover))]:bg-muted focus-visible:bg-muted' : '[&:hover:not([data-in],:has(>:is([data-edit],[data-own-press]):hover))]:bg-muted/50 focus-visible:bg-muted/50'),
           // A picked row has its own fill, and keeps it under the pointer.
           tone && (!isPicked || tone === 'quiet') && TABLE_ROW_TONE_CLASS_BLOCK[tone],
           isPicked && SELECTED_ITEM_CLASS_BLOCK,

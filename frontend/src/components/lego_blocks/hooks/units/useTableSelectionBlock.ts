@@ -17,7 +17,7 @@ import { tableColumnNameBlock, type TableColumnReadBlock } from '@/services/lego
  * rows come anew the selection stays on the rows it was on; `arrangement` says
  * when they stand so differently that it ends.
  */
-export function useTableSelectionBlock<T>({ asked, columns, shown, readOf, grouped, pinCount, arrangement, order, refs }: {
+export function useTableSelectionBlock<T>({ asked, columns, shown, readOf, grouped, pinCount, arrangement, order, refs, opened, forget }: {
   asked: DataTableAskedBlock<T>
   columns: TableColumnsBlock<T>
   shown: TableShownLinesBlock<T>
@@ -28,6 +28,9 @@ export function useTableSelectionBlock<T>({ asked, columns, shown, readOf, group
   /** What the rows' order hangs on: the selection is looked after when one of these is another. */
   order: { sorted: T[]; sight: unknown }
   refs: DataTableRefsBlock
+  /** The row last opened: the keyboard goes on from it. */
+  opened: string | null
+  forget: () => void
 }) {
   const { rows, rowKey, childrenOf, rowFolds, foldsBy, onRowClick, rowOpens, onEdit, inText, isTotalRow } = asked
   const { lines, count, windowed, flipped, foldRow } = shown
@@ -49,7 +52,13 @@ export function useTableSelectionBlock<T>({ asked, columns, shown, readOf, group
   }
   const reveal = (line: number, column: number) => revealTableCellBlock({ box: box.current, body: body.current, head: heads.current[column] ?? null, scrollsDown: Boolean(asked.maxHeight), line, column, pins: pinCount, lineHeight: windowed.lineHeight() })
 
+  const openedLine = () => {
+    if (opened !== null) for (let at = 0; at < count; at += 1) { const one = lines.at(at); if (one?.kind === 'row' && one.item.key === opened) return at }
+    return null
+  }
+
   const cells = useTableCellsBlock({
+    startsAt: openedLine,
     inText,
     enabled: hasCells && count > 0,
     box,
@@ -77,6 +86,18 @@ export function useTableSelectionBlock<T>({ asked, columns, shown, readOf, group
     },
   })
   const { store } = cells
+  useEffect(() => (opened === null ? undefined : store.subscribe(() => { if (store.get()) forget() })), [store, opened, forget])
+
+  // Back from a row's own page: the keyboard is on that row again, unless something else has it.
+  const isBack = useRef(opened !== null)
+  useEffect(() => {
+    if (!isBack.current || !hasCells || count === 0) return
+    isBack.current = false
+    const line = openedLine()
+    if (line === null || (document.activeElement && document.activeElement !== document.body)) return
+    box.current?.focus({ preventScroll: true })
+    if (asked.maxHeight) reveal(line, 0)
+  }) // Only once, when its rows are there.
 
   const rowAt = (at: number) => { const line = lines.at(at); return line?.kind === 'row' ? { row: line.item.row, key: line.item.key } : null }
   const edits = useTableEditsBlock({
@@ -129,6 +150,8 @@ export function useTableSelectionBlock<T>({ asked, columns, shown, readOf, group
     openLine,
     /** Whether "Open" says something for this row: it opens a page of its own, and is not one that only folds. */
     canOpen: (row: T, folds: boolean) => Boolean(onRowClick) && rowOpens?.(row) !== false && (!folds || foldsBy?.(row) === 'arrow'),
+    /** What a copy of one cell gives. */
+    valueAt: (line: number, column: number) => copiedTableLineBlock(values, line, column, column)?.[0] ?? null,
     look,
     showLook,
     toggleLook,

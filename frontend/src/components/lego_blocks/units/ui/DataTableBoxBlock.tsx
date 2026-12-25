@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import type { DataTableNowBlock } from '@/components/lego_blocks/hooks/units/useDataTableBlock'
 import { DataTableBodyBlock } from '@/components/lego_blocks/units/ui/DataTableBodyBlock'
 import { DataTableCellEditBlock } from '@/components/lego_blocks/units/ui/DataTableCellEditBlock'
@@ -7,7 +7,6 @@ import { DataTableSelectionBlock } from '@/components/lego_blocks/units/ui/DataT
 import type { DataTableColumnBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { nextTableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { moveTableColumnBlock, TABLE_SIZE_BLOCK } from '@/services/lego_blocks/units/tableLayoutBlock'
-import { isInTableSelectionBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 import { tableColumnNameBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { cn } from '@/lib/utils'
 
@@ -48,30 +47,20 @@ function Head<T>({ table }: { table: DataTableNowBlock<T> }) {
 /** The shared table itself, in the box it scrolls in, with the selected cells over it and the cell being typed in. Its children stand under the rows. */
 export function DataTableBoxBlock<T>({ table, children }: { table: DataTableNowBlock<T>; children?: ReactNode }) {
   const { asked, refs, columns, pins, isAway, isEmpty, headStays, widths, shown, selection, menus, markEdges } = table
-  const { compact, bare, inText, maxHeight, scrollsInParent, onRowContextMenu } = asked
+  const { compact, bare, inText, maxHeight, scrollsInParent } = asked
   const { isCards, hasCells, size } = columns
   const fills = maxHeight === 'fill'
   // Its first columns: a table has no title of its own, and these say which one it is
   const name = `Table: ${columns.shown.slice(0, 3).map(tableColumnNameBlock).filter(Boolean).join(', ')}`
   const { edits, store } = selection
 
-  const showCellMenu = (event: MouseEvent, at: { line: number; column: number }) => {
-    event.preventDefault()
-    menus.showCell({ x: event.clientX, y: event.clientY, line: at.line, column: at.column })
-  }
   const presses = {
     tabIndex: 0,
     role: 'group',
     'aria-label': `${name}. The arrow keys move between cells.`,
     ...selection.handlers,
-    // On a block of several cells the menu is the block's, also where a page has a menu for its rows.
-    onContextMenuCapture: (event: MouseEvent) => {
-      const at = onRowContextMenu && selection.cellAt(event.target)
-      const now = store.get()
-      if (!at || !now || (now.line === now.toLine && now.column === now.toColumn) || !isInTableSelectionBlock(now, at.line, at.column)) return
-      event.stopPropagation()
-      showCellMenu(event, at)
-    },
+    // While a cell's menu is open the keys are the menu's: Esc closes it, and Enter does not open the row behind it.
+    onKeyDown: (event: KeyboardEvent) => { if (!menus.cell) selection.handlers.onKeyDown(event) },
     onContextMenu: (event: MouseEvent) => {
       // From the keyboard (Shift+F10) it comes on the box, which has the focus: it is meant for the cell one is on.
       const on = event.target === event.currentTarget ? store.get() : null
@@ -85,10 +74,11 @@ export function DataTableBoxBlock<T>({ table, children }: { table: DataTableNowB
       const at = selection.cellAt(event.target)
       // The words selected in a cell have the system's own menu.
       if (!at || (inText && window.getSelection()?.isCollapsed === false)) return
-      selection.pick(at.line, at.column)
-      // A tab with a menu of its own keeps it.
-      if (onRowContextMenu || event.defaultPrevented) return
-      showCellMenu(event, at)
+      const isNew = selection.pick(at.line, at.column)
+      // Something in the cell opened a menu of its own.
+      if (event.defaultPrevented) return
+      event.preventDefault()
+      menus.showCell({ x: event.clientX, y: event.clientY, line: at.line, column: at.column, on: event.target as Element, isNew })
     },
   }
   return (

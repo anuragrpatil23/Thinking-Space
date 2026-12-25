@@ -3,11 +3,12 @@ import { createTableCellsCopyBlock } from '@/components/lego_blocks/units/tableC
 import { dragTableCellsBlock } from '@/components/lego_blocks/units/tableCellsDragBlock'
 import { pressTableCellsKeyBlock } from '@/components/lego_blocks/units/tableCellsKeysBlock'
 import { tableCellAtBlock, tableHasKeyboardBlock, type TableCellEditsBlock, type TableCellsNowBlock } from '@/components/lego_blocks/units/tableCellsPartsBlock'
+import { ownPressInCellBlock } from '@/components/lego_blocks/units/tableCellPressBlock'
 import { createTableSelectionStoreBlock, isInTableSelectionBlock, type TableSelectionBlock, type TableSelectionStoreBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 import type { TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
-/** What lies in a cell and answers a press itself. */
-const OWN_PRESS = 'button, a, input, select, textarea, label, [role="button"], [contenteditable="true"], [data-own-press]'
+/** On a Mac a click with the control key is a right-click; elsewhere it is what Cmd is there. */
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
 /** One selection at a time in the whole window: Cmd+C has one meaning. */
 let selecting: TableSelectionStoreBlock | null = null
@@ -21,8 +22,8 @@ export interface TableCellsBlock {
   /** Moves the selection along with its rows, keeping what was said. */
   follow: (next: TableSelectionBlock | null) => void
   copy: (withHeadings: boolean) => void
-  /** Selects one cell unless it is in the block already (a right-click). */
-  pick: (line: number, column: number) => void
+  /** Selects one cell unless it is in the block already (a right-click); says whether it did. */
+  pick: (line: number, column: number) => boolean
   /** The line and column a pointer is on, from the cell's own marks. */
   cellAt: (target: EventTarget | null) => { line: number; column: number; cell: HTMLTableCellElement } | null
   /** For the box that scrolls. */
@@ -44,7 +45,7 @@ const SAID_MS = 8_000
  * selection is for: copying, Enter to open the row, Space for a quick look.
  * It changes no state of the table's: the store tells the rectangle and the bar.
  */
-export function useTableCellsBlock({ enabled, box, lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, edits, inText = false }: {
+export function useTableCellsBlock({ enabled, box, lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, startsAt, edits, inText = false }: {
   enabled: boolean
   /** The cells are part of a text: a press leaves its words to be selected, and only a drag into another cell selects cells. */
   inText?: boolean
@@ -62,13 +63,15 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
   onLook: (line: number) => void
   /** Brings a cell into view, drawn or not. */
   reveal: (line: number, column: number) => void
+  /** Where the keyboard is while nothing is selected: the line of the row last opened. */
+  startsAt: () => number | null
   /** Given when cells can be changed. */
   edits?: TableCellEditsBlock
 }): TableCellsBlock {
   const [store] = useState(createTableSelectionStoreBlock)
   const [said, setSaid] = useState('')
-  const latest = useRef<TableCellsNowBlock>({ lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, edits })
-  latest.current = { lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, edits }
+  const latest = useRef<TableCellsNowBlock>({ lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, startsAt, edits })
+  latest.current = { lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, startsAt, edits }
   const isFollowing = useRef(false)
   useEffect(() => {
     if (!said) return
@@ -99,7 +102,8 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
 
   const cells = useMemo((): Omit<TableCellsBlock, 'said'> => {
     const parts = { box, store, latest }
-    const press = { dragged: false }
+    // `taken`: the press did its work on the way down, and the click that follows opens nothing.
+    const press = { dragged: false, taken: false }
     const cellAt: TableCellsBlock['cellAt'] = target => tableCellAtBlock(box, target)
     const { copy, onCopy } = createTableCellsCopyBlock(parts, setSaid)
 
@@ -111,36 +115,50 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
       cellAt,
       pick: (line, column) => {
         const at = store.get()
-        if (!at || !isInTableSelectionBlock(at, line, column)) store.set({ line, column, toLine: line, toColumn: column })
+        if (at && isInTableSelectionBlock(at, line, column)) return false
+        store.set({ line, column, toLine: line, toColumn: column })
+        return true
       },
       handlers: {
         onPointerDown: (event) => {
           press.dragged = false
-          if (!enabled || event.button !== 0 || !(event.target instanceof Element) || event.target.closest(OWN_PRESS)) return
+          press.taken = false
+          if (!enabled || event.button !== 0 || !(event.target instanceof Element)) return
           const at = cellAt(event.target)
           if (!at) return
+          const own = ownPressInCellBlock(event.target, at.cell)
+          if (own && own !== at.cell) return
+          // The menu that follows is for what is selected, or takes this cell.
+          if (event.ctrlKey && isMac()) return
           const now = store.get()
-          // On a Mac this is the right-click: the menu that follows is for what is selected.
-          if (event.ctrlKey && now && isInTableSelectionBlock(now, at.line, at.column)) return
-          if (event.shiftKey && now) { event.preventDefault(); store.set({ ...now, toLine: at.line, toColumn: at.column }); press.dragged = true }
-          // A press on the name opens the row when it is let go there; only a drag from it selects.
+          const one = { line: at.line, column: at.column, toLine: at.line, toColumn: at.column }
+          const opens = at.cell.dataset.opens !== undefined
+          if (event.shiftKey && now) { event.preventDefault(); store.set({ ...now, toLine: at.line, toColumn: at.column }); press.taken = true }
           else if (inText) store.set(null)
-          else if (at.cell.dataset.opens === undefined) store.set({ line: at.line, column: at.column, toLine: at.line, toColumn: at.column })
-          if (!inText || press.dragged) box.current?.focus({ preventScroll: true })
+          else if (event.metaKey || event.ctrlKey || event.shiftKey) { store.set(one); press.taken = true }
+          else if (!opens && !own) store.set(one)
+          else if (now) {
+            // A press beside a block lets it go, and only the next one opens; one cell is no work to lose, so there it opens at once.
+            press.taken = opens && (now.line !== now.toLine || now.column !== now.toColumn)
+            store.set(null)
+          }
+          if (!inText || press.taken) box.current?.focus({ preventScroll: true })
           // A finger scrolls; it does not drag a block.
-          if (event.pointerType !== 'touch') dragTableCellsBlock(parts, { line: at.line, column: at.column }, press, inText)
+          if (event.pointerType !== 'touch') dragTableCellsBlock(parts, { line: at.line, column: at.column, x: event.clientX, y: event.clientY }, press, inText)
         },
-        // The click that ends a drag is not a click on the row.
+        // The click that ends a drag, or a press that selected, is not a click on the row.
         onClickCapture: (event) => {
-          if (!press.dragged) return
+          if (!press.dragged && !press.taken) return
           press.dragged = false
+          press.taken = false
           event.preventDefault()
           event.stopPropagation()
         },
         onDoubleClick: (event) => {
-          if (!enabled || !(event.target instanceof Element) || event.target.closest(OWN_PRESS)) return
+          if (!enabled || !(event.target instanceof Element)) return
           const at = cellAt(event.target)
-          if (at && at.cell.dataset.opens === undefined && !latest.current.edits?.start(at.line, at.column)) latest.current.onOpen(at.line)
+          // A cell that opens its row did so with the first click.
+          if (at && !ownPressInCellBlock(event.target, at.cell) && at.cell.dataset.opens === undefined && !latest.current.edits?.start(at.line, at.column)) latest.current.onOpen(at.line)
         },
         onKeyDown: (event) => { if (enabled) pressTableCellsKeyBlock(parts, event) },
         onPaste: (event) => {

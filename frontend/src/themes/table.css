@@ -51,9 +51,11 @@ table[data-shared-table] > thead + tbody > tr:first-child > td { border-top-widt
 .ltm-table-widen:hover::after,
 .ltm-table-widen[data-pulled]::after { background: var(--accent-line); }
 
-/* The cell that opens its row: the hand over it and the weight of its name say so, and nothing else. */
-.ltm-table-opens { cursor: pointer; font-weight: 600; }
-.ltm-table-opens .text-muted-foreground, tr[data-table-card] .font-semibold .text-muted-foreground { font-weight: 400; }
+/* The cell that names a row that opens. That a press opens it shows as the whole row lighting up; a cell that can be
+   changed lights up alone. */
+.ltm-table-name { font-weight: 600; }
+td[data-edit]:hover { background-color: hsl(var(--muted)); }
+.ltm-table-name .text-muted-foreground, tr[data-table-card] .font-semibold .text-muted-foreground { font-weight: 400; }
 
 /* The bar over the card (DataTableToolsBlock): up to three tabs that are part of it. The card comes after them and draws
    its line over their feet. What gives way where it is narrow is measured and marked in data-room

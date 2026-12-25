@@ -1,21 +1,26 @@
 import { tableCellAtBlock, type TableCellsPartsBlock } from '@/components/lego_blocks/units/tableCellsPartsBlock'
 
+/** A press that moved this far is a drag, also within its own cell. */
+const DRAGS_FROM_PX = 4
+
 /**
  * Selects from a pressed cell to where the pointer goes. While it is down and beyond the box's edge,
  * the table goes on scrolling and the block with it. Runs only then (docs/contracts/ENERGY.md).
  */
-export function dragTableCellsBlock({ box, store }: TableCellsPartsBlock, start: { line: number; column: number }, press: { dragged: boolean }, inText: boolean) {
+export function dragTableCellsBlock({ box, store }: TableCellsPartsBlock, start: { line: number; column: number; x: number; y: number }, press: { dragged: boolean }, inText: boolean) {
   const pointer = { x: 0, y: 0 }
   let frame = 0
   const to = (target: Element | null) => {
     const at = tableCellAtBlock(box, target)
-    if (!at || (!press.dragged && at.line === start.line && at.column === start.column)) return
+    if (!at) return
+    const isHere = at.line === start.line && at.column === start.column
+    if (!press.dragged && isHere && (inText || !(Math.hypot(pointer.x - start.x, pointer.y - start.y) >= DRAGS_FROM_PX))) return
     if (inText) {
       if (!press.dragged) box.current?.focus({ preventScroll: true })
       window.getSelection()?.removeAllRanges()
     }
     press.dragged = true
-    store.set({ ...start, toLine: at.line, toColumn: at.column })
+    store.set({ line: start.line, column: start.column, toLine: at.line, toColumn: at.column })
   }
   const pull = () => {
     frame = 0

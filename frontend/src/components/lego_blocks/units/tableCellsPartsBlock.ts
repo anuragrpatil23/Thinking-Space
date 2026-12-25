@@ -22,6 +22,7 @@ export interface TableCellsNowBlock {
   onOpen: (line: number) => void
   onLook: (line: number) => void
   reveal: (line: number, column: number) => void
+  startsAt: () => number | null
   edits?: TableCellEditsBlock
 }
 
