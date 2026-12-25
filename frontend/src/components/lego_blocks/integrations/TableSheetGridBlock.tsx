@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { tableCellCssBlock, tableCellShownBlock } from '@/services/lego_blocks/units/tableCellLookBlock'
 import {
   sanitizeFormatBlock,
+  tableCellNameBlock,
   tableColumnOfKeyBlock,
   tableGridRowsBlock,
   type TableGridRowBlock,
@@ -66,11 +67,18 @@ export function TableSheetGridBlock({ path, table, sheet, edits, isEditing, onOp
     return () => window.cancelAnimationFrame(frame)
   }, [reveal])
 
+  // The arrows move the grid's own mark and not the focus: what it is on is said here. Written past React, which would draw every cell again.
+  const said = useRef<HTMLParagraphElement>(null)
+  const say = (cell: { row: number; col: number } | null) => {
+    if (said.current) said.current.textContent = cell && `${tableCellNameBlock(cell.row, cell.col)}: ${tableCellShownBlock(rows[cell.row]?.[cell.col], table) || 'empty'}`
+  }
+
   const menu = useTableGridMenuBlock({ root: rootRef, isEditing, columnCount, fixed: sheet.fixed, onDeleteColumn: edits.deleteColumn, onOpenOutside })
 
   return (
     <>
       {looks && <style>{looks}</style>}
+      <p ref={said} aria-live="polite" className="sr-only" />
       <div ref={rootRef}>
         <DataSheetGrid<TableGridRowBlock>
           // The grid keeps the columns it started with, and they say which cells can be typed in: so also by mode.
@@ -89,7 +97,7 @@ export function TableSheetGridBlock({ path, table, sheet, edits, isEditing, onOp
           lockRows={!isEditing || Boolean(sheet.fixed)}
           disableContextMenu={!isEditing}
           addRowsComponent={false}
-          onActiveCellChange={({ cell }) => edits.onActiveCell(cell)}
+          onActiveCellChange={({ cell }) => { say(cell); edits.onActiveCell(cell) }}
           onSelectionChange={({ selection }) => edits.onSelection(selection)}
         />
       </div>

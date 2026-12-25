@@ -24,7 +24,11 @@ export interface EditorSlashMenuPositionBlock {
   bottom?: number
 }
 
+/** A command's row in the menu `id`: the editor points at it while its own caret keeps the focus. */
+export const editorSlashRowIdBlock = (id: string, commandId: string) => `${id}-${commandId}`
+
 export interface EditorSlashCommandMenuBlockProps {
+  id: string
   sections: readonly EditorCommandSectionBlock[]
   activeId: string | null
   position: EditorSlashMenuPositionBlock
@@ -33,6 +37,7 @@ export interface EditorSlashCommandMenuBlockProps {
 }
 
 export default function EditorSlashCommandMenuBlock({
+  id,
   sections,
   activeId,
   position,
@@ -68,12 +73,14 @@ export default function EditorSlashCommandMenuBlock({
           'ring-1 ring-black/[0.04] dark:ring-white/[0.06]',
           'py-1.5',
         )}
+        id={id}
         role="listbox"
         aria-label="Insert"
       >
         {sections.map((section, sectionIndex) => (
-          <div key={section.group}>
+          <div key={section.group} role="group" aria-label={section.group}>
             <div
+              aria-hidden
               className={cn(
                 'px-3 pb-1 text-caption font-semibold text-muted-foreground',
                 sectionIndex === 0 ? 'pt-1' : 'pt-2.5',
@@ -87,6 +94,7 @@ export default function EditorSlashCommandMenuBlock({
               return (
                 <button
                   key={command.id}
+                  id={editorSlashRowIdBlock(id, command.id)}
                   ref={isActive ? activeRowRef : undefined}
                   type="button"
                   role="option"
