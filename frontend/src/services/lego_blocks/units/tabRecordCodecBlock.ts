@@ -165,7 +165,7 @@ export function coerceTabFieldBlock<T>(field: TabFieldBlock<T>, raw: unknown): T
 const UNREAD = Symbol('unread')
 
 /** Whether the note holds something here that the field cannot be read from: "about 400" in a number. */
-function isUnreadBlock(field: TabFieldBlock<unknown>, raw: unknown): boolean {
+export function isUnreadBlock(field: TabFieldBlock<unknown>, raw: unknown): boolean {
   return !isEmptyTabValue(raw) && coerceTabFieldBlock<unknown>({ ...field, fallback: UNREAD }, raw) === UNREAD
 }
 

@@ -1,6 +1,6 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { parseTabDayBlock, toTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
-import type { TableColumnKindBlock, TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
+import { isTableShareBlock, type TableColumnKindBlock, type TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
 // What a person types or pastes into the shared table, read as its column
 // stores it. What does not fit is refused: `undefined`, never a guess.
@@ -94,7 +94,7 @@ export function readTableNumberBlock(words: string, formatValue?: (value: number
     const own = formatValue && [formatValue(1), formatValue(2)].find(said => unitOf(said) === unit)
     if (!own) return undefined
     // A share kept as 0.4 and written as 40%.
-    if (unit === '%' && /100/.test(formatValue!(1))) scale = 100
+    if (isTableShareBlock(formatValue)) scale = 100
     left = left.toLowerCase().replace(unit, '').replace(/\s+/g, '')
   }
   left = left.replace(/^\+/, '')
