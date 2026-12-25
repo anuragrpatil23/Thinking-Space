@@ -21,6 +21,7 @@ import {
   fmtDurationMsBlock,
   mergedDurationMsBlock,
 } from '@/services/lego_blocks/units/aiActivityStatsBlock'
+import ChartAsTableBlock from '@/components/lego_blocks/units/ChartAsTableBlock'
 import { CHART_GUTTER_PX, getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
@@ -158,6 +159,12 @@ export default function AiActivityTrendChartBlock({
     })
   }, [days, visibleProjects, durMsByDateProject])
 
+  // The hours of each day in words, the longest first
+  const inWords = useMemo(() => days.map(({ date }) => {
+    const parts = visibleProjects.map(({ name }) => ({ name, ms: durMsByDateProject.get(date)?.get(name) ?? 0 })).filter(({ ms }) => ms > 0).sort((a, b) => b.ms - a.ms)
+    return { key: date, cells: [formatTooltipDate(date), parts.map(({ name, ms }) => `${projectLabelBlock(name)} ${fmtDurationMsBlock(ms)}`).join('; ') || 'Nothing'] }
+  }), [days, visibleProjects, durMsByDateProject])
+
   const yMax = useMemo(() => {
     let max = 0
     for (const row of data) {
@@ -183,6 +190,8 @@ export default function AiActivityTrendChartBlock({
   }, [hostRef])
 
   return (
+    <div className="relative min-w-0">
+    <ChartAsTableBlock caption="Time spent each day" head={['Day', 'On']} rows={inWords} />
     <div ref={hostRef} className="h-44 min-w-0">
       {ready && (
         <ResponsiveContainer
@@ -317,6 +326,7 @@ export default function AiActivityTrendChartBlock({
           </ComposedChart>
         </ResponsiveContainer>
       )}
+    </div>
     </div>
   )
 }
