@@ -83,6 +83,13 @@ export function isPopoverOpenBlock(): boolean {
   return top !== undefined && !top.modal
 }
 
+/** The iPhone's Back: closes what is on top, as Escape does. False when nothing lies over the page. */
+export function closeTopOverlayBlock(): boolean {
+  const top = stack[stack.length - 1]
+  top?.onEscape()
+  return top !== undefined
+}
+
 /** A press the page cannot hear, on the iPhone's and iPad's own bars: outside of everything in the page. */
 export function pressOutsidePageBlock(): void {
   pressed(document.documentElement)

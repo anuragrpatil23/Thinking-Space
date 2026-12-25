@@ -70,7 +70,7 @@ export function hasUriSchemeBlock(value: string): boolean {
 
 /** One name for the two ways an accent is kept (é as one letter, or e and its mark, as macOS and its archives had it)
  *  and for capitals: what finds a file by what a link says. */
-export const foundByBlock = (path: string): string => path.normalize('NFC').toLowerCase()
+export const foundByBlock = (path: string): string => (mayHaveAccentsBlock(path) ? path.normalize('NFC') : path).toLowerCase()
 
 const accentedPaths = new WeakMap<readonly string[], Map<string, string>>()
 

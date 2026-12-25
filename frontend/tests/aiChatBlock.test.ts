@@ -88,4 +88,20 @@ describe.each(['electron', 'capacitor'] as const)('aiChatBlock on %s', (platform
     await expect(sendChatBlock('opensource-ai', HELLO)).rejects.toThrow('No local server')
     expect(sent).toEqual([])
   })
+
+  it('takes no answer that was cut off for a whole one', async () => {
+    const claude = await chatOn(platform, { claude: { apiKey: 'sk-ant-key-123456' } }, { body: JSON.stringify({ content: [{ type: 'text', text: 'The first ha' }], stop_reason: 'max_tokens' }) })
+    await expect(claude.sendChatBlock('claude', HELLO)).rejects.toThrow('cut off')
+    vi.resetModules()
+    const openai = await chatOn(platform, { openai: { apiKey: 'sk-openai-123456' } }, { body: '{"choices":[{"finish_reason":"length","message":{"content":"The first ha"}}]}' })
+    await expect(openai.sendChatBlock('openai-codex', HELLO)).rejects.toThrow('cut off')
+  })
+
+  it.each([
+    ['the connection ended', '', 'cut off'],
+    ['a limit was reached', 'data: {"type":"response.failed","response":{"error":{"message":"You have reached your usage limit"}}}', 'You have reached your usage limit'],
+  ])('a Codex answer that stops in the middle is not used: %s', async (_why, last, says) => {
+    const { sendChatBlock } = await chatOn(platform, { codexSignIn: SIGN_IN }, { body: `data: {"type":"response.output_text.delta","delta":"The first ha"}\n${last}` })
+    await expect(sendChatBlock('openai-codex', HELLO)).rejects.toThrow(says)
+  })
 })

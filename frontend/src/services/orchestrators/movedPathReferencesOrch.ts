@@ -1,7 +1,7 @@
 import {
   getBacklinksForPathPrefix,
   getLinkingNotesUnderPath,
-  getVaultAssetIndexRecords,
+  getVaultAssetIndexPaths,
   getVaultFileIndexPaths,
   updateLinkSourcePaths,
   updateLinkTargets,
@@ -119,7 +119,7 @@ async function readWhereItIs(fs: VaultFS, path: string, id: string): Promise<{ p
 /** Obsidian's canvases that show what moved follow it. Not from the phone, as the board on Home: iCloud may have yet to bring them. */
 async function moveOnCanvases(fs: VaultFS, from: string, to: string, before: (path: string) => string): Promise<void> {
   if (fs.readAside) return
-  const canvases = (await getVaultAssetIndexRecords()).map(file => before(afterLastMoves(file.path))).filter(path => /\.canvas$/i.test(path))
+  const canvases = (await getVaultAssetIndexPaths()).map(path => before(afterLastMoves(path))).filter(path => /\.canvas$/i.test(path))
   if (canvases.length === 0) return
   const notes = (await getVaultFileIndexPaths()).map(path => before(afterLastMoves(path)))
   for (const path of canvases) {
@@ -151,7 +151,7 @@ export async function rewriteMovedPathReferencesOrch(
   if (affected.length > 0) {
     // Candidate paths for link resolution, as they were before the move
     const notesBeforeMove = [...new Set(notePaths.map(before))]
-    const assets = !isNote(from) || inside.length > 0 || affected.some(path => remapPathAfterMoveBlock(path, from, to) !== path) ? (await getVaultAssetIndexRecords()).map(asset => afterLastMoves(asset.path)) : []
+    const assets = !isNote(from) || inside.length > 0 || affected.some(path => remapPathAfterMoveBlock(path, from, to) !== path) ? (await getVaultAssetIndexPaths()).map(afterLastMoves) : []
     const filesBeforeMove = new Set([...notesBeforeMove, ...assets.map(before)])
     const candidatePathsBeforeMove = isNote(from) ? notesBeforeMove : [...filesBeforeMove]
 

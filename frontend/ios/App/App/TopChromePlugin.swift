@@ -239,6 +239,10 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
         notifyListeners("topChromeCreateTap", data: [:])
     }
 
+    func emitNewTabTap() {
+        notifyListeners("topChromeNewTabTap", data: [:])
+    }
+
     func emitExpandBottomTap() {
         notifyListeners("topChromeExpandBottomTap", data: [:])
     }

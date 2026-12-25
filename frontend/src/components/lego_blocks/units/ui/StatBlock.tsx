@@ -1,5 +1,6 @@
-import type { ComponentType, ReactNode } from 'react'
+import { useRef, type ComponentType, type ReactNode } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { useEvenColumnsBlock } from '@/components/lego_blocks/hooks/units/useEvenColumnsBlock'
 import { panelClassBlock, WorkspaceFactRowBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
@@ -86,13 +87,15 @@ export function StatRowBlock({ children }: { children: ReactNode }) {
  * own: several sit in a StatStripBlock, or in a grid beside the thing they are
  * about. `tone` colours the number only where good and bad are meant.
  */
-export function StatCellBlock({ label, value, beside, sub, tone, children, className }: {
-  label: string
+export function StatCellBlock({ label, value, beside, sub, tone, size = 'lg', children, className }: {
+  label: ReactNode
   value?: ReactNode
   /** A few words after the number: "below its high". */
   beside?: ReactNode
   sub?: ReactNode
   tone?: 'up' | 'down' | 'warn' | 'none' | null
+  /** `md`: a smaller number, where more than four stand together (a SummaryPanelBlock `across` does it by itself). */
+  size?: 'lg' | 'md'
   /** In place of the number, when the cell says something else (a status, a control). */
   children?: ReactNode
   className?: string
@@ -103,8 +106,10 @@ export function StatCellBlock({ label, value, beside, sub, tone, children, class
       <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
         {children ?? (
           <span
+            data-figure=""
             className={cn(
-              'text-2xl font-semibold leading-none tracking-tight tabular-nums text-foreground',
+              'font-semibold leading-none tracking-tight tabular-nums text-foreground',
+              size === 'lg' ? 'text-2xl' : 'text-title',
               tone === 'up' && 'text-success',
               tone === 'down' && 'text-destructive',
               tone === 'warn' && 'text-warning',
@@ -146,18 +151,39 @@ export interface SummaryRowBlock {
   divided?: boolean
 }
 
+/** SummaryPanelBlock `across`: a cell for each figure, a hairline between them. */
+function SummaryAcross({ label, value, note, rows, children, className }: { label: string; value?: ReactNode; note?: ReactNode; rows: SummaryRowBlock[]; children?: ReactNode; className?: string }) {
+  const grid = useRef<HTMLDivElement>(null)
+  const hasFirst = value !== undefined
+  useEvenColumnsBlock(grid, rows.length + (hasFirst ? 1 : 0))
+  return (
+    <WorkspacePanelBlock className={cn('overflow-hidden text-body', className)}>
+      {!hasFirst && <p className="px-4 pb-1 pt-3 font-semibold text-foreground">{label}</p>}
+      {/* Each cell has a line at its left and its top; the outer ones lie under the panel's edge. */}
+      <div ref={grid} className={cn('-ml-px grid [&>*]:border-l [&>*]:border-t [&>*]:border-border [&>*]:px-4 [&>*]:py-3 [&[data-first-wide]>:first-child]:col-span-2 [&:not([data-stacked])_[data-figure]]:whitespace-nowrap', hasFirst && '-mt-px')}>
+        {hasFirst && <StatCellBlock label={label} value={value} />}
+        {rows.map((row, index) => <StatCellBlock key={index} size="md" label={row.label} value={row.value} sub={row.sub} tone={row.tone} />)}
+      </div>
+      {note && <p className="border-t border-border px-4 py-2 text-label text-muted-foreground">{note}</p>}
+      {children && <div className="border-t border-border px-4 py-2">{children}</div>}
+    </WorkspacePanelBlock>
+  )
+}
+
 /**
  * A page's answer in a few numbers: a small label, optionally one large
  * figure with a line under it, then rows of label and value. It is what goes
  * in a TabPageBlock's `aside` ("Studied · 23 businesses · This year 23 · …"),
  * and, without the large figure, the facts about one thing on its own page.
  * A row whose value is empty is left out, so the panel never has holes.
+ * Above a table of the full width: `across`.
  */
 export function SummaryPanelBlock({
   label,
   value,
   note,
   rows = [],
+  across = false,
   children,
   className,
 }: {
@@ -167,11 +193,17 @@ export function SummaryPanelBlock({
   /** One quiet line under the figure: "Latest: Dune, Dec 8". */
   note?: ReactNode
   rows?: SummaryRowBlock[]
+  /**
+   * The same figures side by side, above a table that needs the page's whole width: `value` first and a little
+   * larger, up to seven on a line, more in even lines, `note` and `children` at the foot. `divided` says nothing here.
+   */
+  across?: boolean
   /** Anything else that belongs in the panel, under the rows. */
   children?: ReactNode
   className?: string
 }) {
   const filled = rows.filter(row => row.value !== null && row.value !== undefined && row.value !== '' && row.value !== false)
+  if (across) return <SummaryAcross label={label} value={value} note={note} rows={filled} className={className}>{children}</SummaryAcross>
   return (
     <WorkspacePanelBlock className={cn('px-4 pb-2 pt-3.5 text-body', className)}>
       <p className="font-semibold text-foreground">{label}</p>

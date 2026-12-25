@@ -62,7 +62,7 @@ export interface NoteContentMetaBlock {
  *
  *  `none` seeds nothing: it means "no kind tag", not "no folder". */
 export function noteKindFolderBlock(kind: NoteKindBlock): string | null {
-  if (kind === 'thought') return 'thoughts'
+  if (kind === 'thought') return THOUGHTS_FOLDER_BLOCK
   if (kind === 'meeting') return 'meetings'
   if (kind === 'todo') return 'todos'
   return null
@@ -74,6 +74,14 @@ export function noteKindFolderBlock(kind: NoteKindBlock): string | null {
 
 export function todayFilenameBlock(): string {
   return `${todayDateStrBlock()}.md`
+}
+
+/** Where the thoughts written on a day go when nothing else was chosen. The day's first is that day's note: New Note
+ *  opens on it, and Home on the iPhone shows its first line. */
+export const THOUGHTS_FOLDER_BLOCK = 'thoughts'
+
+export function todaysNotePathBlock(): string {
+  return `${THOUGHTS_FOLDER_BLOCK}/${todayFilenameBlock()}`
 }
 
 export function todayDateStrBlock(): string {

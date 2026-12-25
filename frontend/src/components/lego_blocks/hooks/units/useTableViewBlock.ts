@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSameListBlock } from '@/components/lego_blocks/hooks/units/useSameListBlock'
 import { orderTableRowsBlock, sortTableRowsBlock, tableSortKeysBlock, type TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { filterTableRowsBlock, isTableFilterAllBlock, rangeTableRowsBlock, type TableFilterColumnBlock, type TableFiltersBlock, type TableRangesBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { tableSightBlock, tableTreeBlock } from '@/services/lego_blocks/units/tableTreeBlock'
@@ -9,13 +10,6 @@ function sortReadOf<T>(columns: ReadonlyArray<TableValueColumnBlock<T>>, key: st
   const column = columns.find(entry => entry.key === key)
   if (!column || column.sortValue === false) return null
   return column.sortValue || column.value || (row => (row as Record<string, unknown>)[key])
-}
-
-/** The same rows in the same order: the list from before is kept, so what hangs on it is not done again. */
-function useSameRows<T>(rows: T[]): T[] {
-  const kept = useRef(rows)
-  if (kept.current !== rows && (kept.current.length !== rows.length || rows.some((row, at) => row !== kept.current[at]))) kept.current = rows
-  return kept.current
 }
 
 /** Up to this many cells, Find answers at once; more are gone through in turns. */
@@ -80,17 +74,17 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
   countsTopRows?: boolean
   rowKey: (row: T) => string
   columns: ReadonlyArray<TableValueColumnBlock<T>>
-  /** The columns on screen, joined by `|`: Find never matches words the person cannot see. */
-  shownKeys: string
+  /** The columns on screen, the same list while they stay: Find never matches words the person cannot see. */
+  shownKeys: string[]
   sort: TableSortBlock | null
   /** Which columns get a filter: every one with a stored value, only those with a `filterValue`, or none. */
   filterable: 'all' | 'named' | 'none'
   initialFilters?: TableFiltersBlock
   onFiltersChange?: (filters: TableFiltersBlock, shownRows: T[]) => void
 }) {
-  const rows = useSameRows(given)
+  const rows = useSameListBlock(given)
   const tree = useMemo(() => (childrenOf ? tableTreeBlock(rows, childrenOf) : null), [rows, childrenOf])
-  const all = useSameRows(tree?.rows ?? rows)
+  const all = useSameListBlock(tree?.rows ?? rows)
   const [filters, setFilters] = useState<TableFiltersBlock>(initialFilters ?? {})
   const [ranges, setRanges] = useState<TableRangesBlock>({})
   const [words, setWords] = useState('')
@@ -98,7 +92,7 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
   const [picked, setPicked] = useState<{ label: string; keys: ReadonlySet<string> } | null>(null)
 
   const reads = useMemo(() => columns.map(column => tableColumnReadBlock(column, all)), [columns, all])
-  const seen = useMemo(() => { const keys = new Set(shownKeys.split('|')); return reads.filter(read => keys.has(read.key)) }, [reads, shownKeys])
+  const seen = useMemo(() => { const keys = new Set(shownKeys); return reads.filter(read => keys.has(read.key)) }, [reads, shownKeys])
   const filterColumns = useMemo(() => (filterable === 'none' ? [] : columns.flatMap((column, at): Array<TableFilterColumnBlock<T>> => {
     if (column.filterValue) return [{ key: column.key, filterValue: column.filterValue }]
     const { stored, kind } = reads[at]
@@ -109,19 +103,19 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
   })), [columns, reads, filterable])
   const numberOf = useCallback((key: string) => reads.find(read => read.key === key && read.kind === 'number')?.stored, [reads])
 
-  const kept = useSameRows(useMemo(
+  const kept = useSameListBlock(useMemo(
     () => rangeTableRowsBlock(filterTableRowsBlock(all, filterColumns, filters), numberOf, ranges),
     [all, filterColumns, filters, numberOf, ranges],
   ))
   const keyOf = useRef(rowKey)
   keyOf.current = rowKey
   const found = useFoundRows(kept, seen, words)
-  const matched = useSameRows(useMemo(() => (picked ? found.filter(row => picked.keys.has(keyOf.current(row))) : found), [found, picked]))
+  const matched = useSameListBlock(useMemo(() => (picked ? found.filter(row => picked.keys.has(keyOf.current(row))) : found), [found, picked]))
   const isAll = matched.length === all.length
   // The bar of a chart is exactly its rows; what a filter or Find leaves keeps what is under it.
   const sight = useMemo(() => (tree && !isAll ? tableSightBlock(tree, new Set(matched.map(row => keyOf.current(row))), row => keyOf.current(row), !picked) : null), [tree, isAll, matched, picked])
-  const shown = useSameRows(useMemo(() => (!tree ? matched : sight ? rows.filter(row => sight.inSight.has(keyOf.current(row))) : rows), [tree, sight, matched, rows]))
-  const counted = useSameRows(isTotalRow ? matched.filter(row => !isTotalRow(row)) : matched)
+  const shown = useSameListBlock(useMemo(() => (!tree ? matched : sight ? rows.filter(row => sight.inSight.has(keyOf.current(row))) : rows), [tree, sight, matched, rows]))
+  const counted = useSameListBlock(isTotalRow ? matched.filter(row => !isTotalRow(row)) : matched)
 
   const told = useRef<T[] | null>(null)
   const tell = useRef(onFiltersChange)

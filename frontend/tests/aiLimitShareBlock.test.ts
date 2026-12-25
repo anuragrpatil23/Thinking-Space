@@ -205,6 +205,16 @@ describe('buildLimitLedgerBlock', () => {
     expect(totals(ledger).a.weekly).toBeCloseTo(14)
   })
 
+  it('keeps counting after a wipe that only the readings from /usage show', () => {
+    // Work in the desktop app alone: its sessions have spend and no reading, and /usage has readings and no spend.
+    const usage = (minutes: number, weekly: number) => sample(minutes, 'usage-command', null, weekly, null)
+    const ledger = buildLimitLedgerBlock([
+      ...[0, 4, 9, 14, 19, 24].map((minutes, spend) => sample(minutes, 'a', null, null, spend)),
+      usage(0, 60), usage(5, 66), usage(10, 0), usage(15, 0), usage(20, 3), usage(25, 8),
+    ])
+    expect(totals(ledger)).toEqual({ a: { session: 0, weekly: 14 } })
+  })
+
   it('counts nothing for the provider lowering the meter to a level above zero', () => {
     // 2026-12-10: 94% → 44% with the reset still days out, read as 44 points of use.
     const ledger = buildLimitLedgerBlock([

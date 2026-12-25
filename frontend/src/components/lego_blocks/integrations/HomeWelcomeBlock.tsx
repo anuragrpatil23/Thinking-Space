@@ -51,6 +51,7 @@ export default function HomeWelcomeBlock({ showQuote = false, airy = false, stag
   // is CSS driven by a variable the stage sets (see `.ltm-home-stage` in
   // styles/phone-home.css); this block only says which line is which.
   const fadeClass = stage ? 'ltm-home-fade' : undefined
+  const fadeAs = (name: string) => (stage ? `ltm-home-fade ${name}` : undefined)
 
   return (
     <div
@@ -86,7 +87,7 @@ export default function HomeWelcomeBlock({ showQuote = false, airy = false, stag
       </h1>
       {project && project.mission.trim() && (
         <p
-          className={fadeClass}
+          className={fadeAs('ltm-home-mission')}
           style={{
             fontSize: grownSizeBlock(14),
             color: theme.anchorEyebrow,
@@ -110,7 +111,7 @@ export default function HomeWelcomeBlock({ showQuote = false, airy = false, stag
       )}
       {quote && (
         <p
-          className={fadeClass}
+          className={fadeAs('ltm-home-quote')}
           style={{
             fontSize: grownSizeBlock(13),
             color: theme.anchorEyebrow,

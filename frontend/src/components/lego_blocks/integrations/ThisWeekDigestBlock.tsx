@@ -42,7 +42,7 @@ function providerBadgeFor(provider: AiActivityRangeSummaryProvider): { label: st
       return { label: 'local', className: 'text-success' }
     case 'off':
     default:
-      return { label: 'Rules based', className: 'text-muted-foreground' }
+      return { label: 'Not written by AI', className: 'text-muted-foreground' }
   }
 }
 
@@ -240,7 +240,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
   // 30d covers both the current week and the last two 3-day sets (max reach
   // back is ~6 days). The card filters down to its own window itself, so the
   // preset only needs to be wide enough.
-  const activity = useAiActivityBlock('30d')
+  const activity = useAiActivityBlock('30d', 'me')
 
   const setMode = useStoredChoice(AI_ACTIVITY_SET_MODE_EVENT, getAiActivitySetMode)
 

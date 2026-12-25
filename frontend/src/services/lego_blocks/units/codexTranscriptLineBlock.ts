@@ -27,6 +27,9 @@ function codexTotalTokens(total: Fields): SessionTokens {
   }
 }
 
+const NO_TOKENS: SessionTokens = { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 }
+const sumOf = ({ input, output, cacheRead }: SessionTokens): number => input + output + cacheRead
+
 /**
  * The turn a line is, or null. Only turns count for the sittings: `token_count`, `turn_context` and the like come
  * at idle moments and would hide that the person was away.
@@ -59,12 +62,32 @@ function turnOf(type: unknown, payload: Fields): { isUser: boolean; body: string
 export function codexLinesBlock(record: TranscriptRecordBlock): (event: Fields) => void {
   /** Kept beside each limit reading, so that the limit shares can tell which session was spending when a meter moved. */
   let runningTokens = 0
+  /**
+   * What the session spent so far. Codex's own total starts again where a session is resumed, mostly a day or
+   * more later, or goes back to an earlier turn; `last_token_usage` beside it is what this one turn used. So a
+   * total that fell adds that turn. (Taken as it stood, all a resumed sitting spent was lost, 2026-12-25.)
+   */
+  let spent: SessionTokens = NO_TOKENS
+  let given: SessionTokens = NO_TOKENS
+
+  const spentBy = (info: Fields, total: Fields): SessionTokens => {
+    const now = codexTotalTokens(total)
+    const turn = codexTotalTokens((info.last_token_usage as Fields | undefined) ?? {})
+    // A total that is this one turn began with it, also where that turn is larger than all there was before.
+    const isNewCount = sumOf(now) < sumOf(given) || (sumOf(now) === sumOf(turn) && sumOf(now) !== sumOf(given))
+    const step = isNewCount ? turn : null
+    const added = (key: 'input' | 'output' | 'cacheRead') => spent[key] + (step ? step[key] : now[key] - given[key])
+    spent = { input: added('input'), output: added('output'), cacheRead: added('cacheRead'), cacheCreation: 0 }
+    given = now
+    return spent
+  }
 
   const takeTokenCount = (payload: Fields, ts: number) => {
-    const total = (payload.info as Fields | undefined)?.total_token_usage as Fields | undefined
-    if (total) {
-      const tokens = codexTotalTokens(total)
-      runningTokens = numericFieldBlock(total, 'input_tokens') + tokens.output
+    const info = payload.info as Fields | undefined
+    const total = info?.total_token_usage as Fields | undefined
+    if (info && total) {
+      const tokens = spentBy(info, total)
+      runningTokens = sumOf(tokens)
       if (Number.isFinite(ts)) record.usage.push({ ts, model: record.model, tokens })
     }
     // The limits are reported also where no usage is.

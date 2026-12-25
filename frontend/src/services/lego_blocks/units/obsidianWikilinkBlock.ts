@@ -68,7 +68,8 @@ function extensionVariants(path: string): string[] {
 type CandidateLookup = Map<string, string | Set<string>>
 
 function addLookupKey(map: CandidateLookup, key: string, path: string): void {
-  const normalizedKey = foundByBlock(normalizeLinkPathBlock(key))
+  // A piece of a tidied path is tidy, but for what is left of "folder/.md": tidying each again was a third of the work.
+  const normalizedKey = foundByBlock(key.endsWith('/') ? normalizeLinkPathBlock(key) : key)
   if (!normalizedKey) return
   const existing = map.get(normalizedKey)
   if (existing === undefined) map.set(normalizedKey, path)
@@ -100,7 +101,7 @@ function buildCandidateLookupUncached(candidatePaths: string[]): CandidateLookup
     const withoutMd = stripMarkdownExtension(path)
     addLookupKey(map, withoutMd, path)
 
-    const fileName = leafLinkPathBlock(path)
+    const fileName = path.slice(path.lastIndexOf('/') + 1)
     addLookupKey(map, fileName, path)
     addLookupKey(map, stripMarkdownExtension(fileName), path)
   }

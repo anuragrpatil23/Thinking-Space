@@ -21,7 +21,9 @@ import { fullSync, getLastSyncTimestamp, smartSync, syncSingleFile } from '@/ser
 // closed after notes were written has more than one batch of those.
 const NOTES = 40
 const WRITTEN_AT_ONCE = 200
-const MANY_NOTES = WRITTEN_AT_ONCE + 40
+/** So many are read ahead of the one being handled. */
+const READ_AHEAD = 64
+const MANY_NOTES = WRITTEN_AT_ONCE + READ_AHEAD + 40
 type Vault = ReturnType<typeof createDiskVaultBlock>
 
 const bigVault = (notes = NOTES): Vault => createDiskVaultBlock(Object.fromEntries([
@@ -225,13 +227,28 @@ describe('a file that never answers', () => {
     expect(await getNodeCount()).toBe(NOTES)
   })
 
+  it('one that is slow to come from iCloud does not keep the other files waiting', async () => {
+    const vault = bigVault()
+    const read = vault.fs.read
+    let bring = () => {}
+    const brought = new Promise<void>(resolve => { bring = resolve })
+    let others = 0
+    vault.fs.read = async path => {
+      if (path === 'notes/n0.md') await brought
+      else if (++others === NOTES) bring() // it comes only when every other file has been asked for
+      return read(path)
+    }
+    expect((await smartSync(vault.fs)).errors).toEqual([])
+    expect(await getNodeCount()).toBe(NOTES)
+  })
+
   it('leaves the rest for the next sync when many do not answer', async () => {
     limitsPassAtOnce()
     const vault = bigVault()
     const read = vault.fs.read
     vault.fs.read = path => { vault.calls.read.push(path); return new Promise(() => {}) }
     expect((await smartSync(vault.fs)).errors).toHaveLength(FILES)
-    expect(vault.calls.read.length).toBeLessThan(20)
+    expect(vault.calls.read.length).toBeLessThan(25) // 16 at once, then one for each given up before the last
 
     vault.fs.read = read
     expect((await comeBack(vault)).result.errors).toEqual([])
@@ -295,7 +312,7 @@ describe('the app was closed in the middle of a full sync', () => {
   it('goes on from what it has, and ends with every note and link', async () => {
     const vault = bigVault(MANY_NOTES)
     const read = vault.fs.read
-    const stop = stopReadsAfter(vault, WRITTEN_AT_ONCE + 20)
+    const stop = stopReadsAfter(vault, WRITTEN_AT_ONCE + READ_AHEAD + 20)
     void (await startApp()).sync.smartSync(vault.fs)
     await stop.stopped
     vault.fs.read = read

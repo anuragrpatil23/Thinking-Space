@@ -2,8 +2,30 @@
 // date or number format, the header row and first column frozen if asked. A CSV cannot carry a
 // number's display format, so Excel showed 1234567.5 until someone formatted the column.
 // exceljs (MIT) is loaded only when a workbook is made, never at startup.
+// How it prints (paper, repeated headings, footer): tabWorkbookPrintBlock.ts.
+
+import type { Row, Worksheet } from 'exceljs'
+import { checkTabWorkbookPrintBlock, printTabWorkbookSheetBlock, type TabWorkbookPrintBlock } from '@/services/lego_blocks/units/tabWorkbookPrintBlock'
 
 export type TabWorkbookCellBlock = string | number | boolean | null | undefined
+
+/** A cell that says itself how it is shown, whatever its column says. */
+export interface TabWorkbookFormattedCellBlock {
+  value: TabWorkbookCellBlock
+  /** An Excel number format, for a figure whose size or sign wants its own. */
+  numberFormat?: string
+  bold?: boolean
+  italic?: boolean
+}
+
+/** A row that is more than its cells. */
+export interface TabWorkbookRowBlock {
+  cells: Array<TabWorkbookCellBlock | TabWorkbookFormattedCellBlock>
+  /** `total`: bold, a line above and a double one under it. `group`: the shaded title of the rows after it. */
+  look?: 'bold' | 'italic' | 'total' | 'group'
+  /** On paper this row starts a new page, so that what belongs together is not cut. */
+  startsPage?: boolean
+}
 
 export interface TabWorkbookColumnBlock {
   header: string
@@ -28,8 +50,12 @@ export interface TabWorkbookColumnBlock {
 export interface TabWorkbookSheetBlock {
   name: string
   columns: TabWorkbookColumnBlock[]
-  rows: TabWorkbookCellBlock[][]
-  /** Keep the header row (`rows: 1`) and the first column (`columns: 1`) in view while scrolling. */
+  rows: Array<TabWorkbookRowBlock | TabWorkbookRowBlock['cells']>
+  /** Lines over the header row: a title, the period, a note. */
+  above?: Array<TabWorkbookRowBlock | TabWorkbookRowBlock['cells']>
+  /** How it prints. Without it, as Excel would. */
+  print?: TabWorkbookPrintBlock
+  /** Keep the header row (`rows: 1`, with the lines `above` it) and the first column (`columns: 1`) in view while scrolling. */
   freeze?: { rows?: number; columns?: number }
 }
 
@@ -48,8 +74,68 @@ export function checkTabWorkbookBlock(sheets: TabWorkbookSheetBlock[]): string |
     if (names.has(name.toLowerCase())) return `Two sheets are called "${name}".`
     names.add(name.toLowerCase())
     if (!Array.isArray(sheet.columns) || sheet.columns.length === 0) return `The sheet "${name}" has no columns.`
+    const print = checkTabWorkbookPrintBlock(sheet.name, sheet.print)
+    if (print) return print
   }
   return null
+}
+
+/** exceljs writes a font as it is given: without a name and a size, programs differ in what they take. */
+const FONT = { name: 'Calibri', size: 11 }
+const THIN = { style: 'thin' } as const
+
+const rowOf = (row: TabWorkbookSheetBlock['rows'][number]): TabWorkbookRowBlock => (Array.isArray(row) ? { cells: row } : row)
+const cellOf = (cell: TabWorkbookRowBlock['cells'][number]): TabWorkbookFormattedCellBlock => (typeof cell === 'object' && cell !== null ? cell : { value: cell })
+
+function formatOf(column: TabWorkbookColumnBlock): string | undefined {
+  if (column.kind === 'date') return column.dateFormat ?? 'dd/mm/yyyy'
+  if (column.kind === 'number') return column.numberFormat ?? (column.grouping === 'indian' ? TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK : '#,##0.00')
+  return undefined
+}
+
+function storedValue(value: TabWorkbookCellBlock, kind: TabWorkbookColumnBlock['kind']): string | number | boolean | Date | null {
+  if (value === null || value === undefined || value === '') return null
+  const day = kind === 'date' && typeof value === 'string' ? DAY.exec(value) : null
+  // A real date, at midnight UTC, so Excel shows the same day everywhere.
+  return day ? new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))) : value
+}
+
+/** The row's look over the whole width of the sheet, its empty cells too, then what single cells say. */
+function dressRow(added: Row, { cells, look }: TabWorkbookRowBlock, columnCount: number): void {
+  for (let at = 0; at < Math.max(columnCount, cells.length); at += 1) {
+    const { numberFormat, bold, italic } = cellOf(cells[at])
+    if (!look && !numberFormat && !bold && !italic) continue
+    const cell = added.getCell(at + 1)
+    if (numberFormat) cell.numFmt = numberFormat
+    if (look || bold || italic) cell.font = { ...FONT, bold: bold ?? (look !== undefined && look !== 'italic'), italic: italic ?? look === 'italic' }
+    if (look === 'total') cell.border = { top: THIN, bottom: { style: 'double' } }
+    if (look === 'group') cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEDEDED' } }
+  }
+}
+
+function fillSheet(worksheet: Worksheet, sheet: TabWorkbookSheetBlock): void {
+  const rows = sheet.rows.map(rowOf)
+  const above = (sheet.above ?? []).map(rowOf)
+  worksheet.columns = sheet.columns.map((column, index) => {
+    const widest = Math.max(column.header.length, ...rows.slice(0, 2000).map(({ cells }) => String(cellOf(cells[index]).value ?? '').length))
+    const numFmt = formatOf(column)
+    return { width: column.width ?? Math.min(60, Math.max(8, widest + 2)), style: numFmt ? { numFmt } : {} }
+  })
+  const add = (row: TabWorkbookRowBlock, kindOf: (at: number) => TabWorkbookColumnBlock['kind']) => {
+    const added = worksheet.addRow(row.cells.map((cell, at) => storedValue(cellOf(cell).value, kindOf(at))))
+    dressRow(added, row, sheet.columns.length)
+    // exceljs puts the break after a row.
+    if (row.startsPage && added.number > 1) worksheet.getRow(added.number - 1).addPageBreak()
+    return added
+  }
+  for (const line of above) {
+    // A title is nobody's column: a year over a column of money stays a year.
+    const added = add(line, () => 'text')
+    line.cells.forEach((cell, at) => { if (!cellOf(cell).numberFormat) added.getCell(at + 1).numFmt = 'General' })
+  }
+  worksheet.addRow(sheet.columns.map(column => column.header)).font = { ...FONT, bold: true }
+  // What a row has past the last column is left out, as it always was.
+  for (const row of rows) add({ ...row, cells: sheet.columns.map((_, at) => row.cells[at]) }, at => sheet.columns[at].kind)
 }
 
 /** The workbook as .xlsx bytes. */
@@ -59,32 +145,14 @@ export async function buildTabWorkbookBlock(sheets: TabWorkbookSheetBlock[]): Pr
   const ExcelJS = (await import('exceljs')).default
   const workbook = new ExcelJS.Workbook()
   for (const sheet of sheets) {
+    const above = sheet.above?.length ?? 0
     const freezeRows = Math.max(0, Math.floor(sheet.freeze?.rows ?? 0))
     const freezeColumns = Math.max(0, Math.floor(sheet.freeze?.columns ?? 0))
     const worksheet = workbook.addWorksheet(sheet.name.trim(), {
-      views: freezeRows || freezeColumns ? [{ state: 'frozen', xSplit: freezeColumns, ySplit: freezeRows }] : [],
+      views: freezeRows || freezeColumns ? [{ state: 'frozen', xSplit: freezeColumns, ySplit: freezeRows && freezeRows + above }] : [],
     })
-    worksheet.columns = sheet.columns.map((column, index) => {
-      const widest = Math.max(column.header.length, ...sheet.rows.slice(0, 2000).map(row => String(row[index] ?? '').length))
-      return {
-        header: column.header,
-        width: column.width ?? Math.min(60, Math.max(8, widest + 2)),
-        style: column.kind === 'date' ? { numFmt: column.dateFormat ?? 'dd/mm/yyyy' } : column.kind === 'number' ? { numFmt: column.numberFormat ?? (column.grouping === 'indian' ? TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK : '#,##0.00') } : {},
-      }
-    })
-    worksheet.getRow(1).font = { bold: true }
-    for (const row of sheet.rows) {
-      worksheet.addRow(sheet.columns.map((column, index) => {
-        const value = row[index]
-        if (value === null || value === undefined || value === '') return null
-        if (column.kind === 'date' && typeof value === 'string') {
-          const day = DAY.exec(value)
-          // A real date, at midnight UTC, so Excel shows the same day everywhere.
-          return day ? new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))) : value
-        }
-        return value
-      }))
-    }
+    fillSheet(worksheet, sheet)
+    if (sheet.print) printTabWorkbookSheetBlock(worksheet, sheet.print, above + 1)
   }
   return new Uint8Array(await workbook.xlsx.writeBuffer())
 }

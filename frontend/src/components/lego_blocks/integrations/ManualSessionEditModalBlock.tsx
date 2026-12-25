@@ -13,6 +13,7 @@ import {
   deleteManualSession,
 } from '@/services/lego_blocks/integrations/manualSessionBlock'
 import type { ManualSessionRecord } from '@/services/lego_blocks/units/manualSessionParserBlock'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 interface Props {
@@ -43,6 +44,15 @@ function msToLocalDate(ms: number): string {
 function msToLocalTime(ms: number): string {
   const d = new Date(ms)
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+const wholeNumber = (typed: string): number => Math.max(0, parseInt(typed, 10) || 0)
+/** The date on which a time of day `dayIso` comes. A day runs from waking up to waking up: what is logged for it at
+ *  half past midnight was after midnight, and on the day's own date it would count for the day before. */
+function dateInDay(dayIso: string, time: string): string {
+  const next = new Date(`${dayIso}T${time}`)
+  next.setDate(next.getDate() + 1)
+  const isNight = Number(time.slice(0, 2)) < 6
+  return isNight && next.getTime() <= Date.now() && wakingDayBlock(next) === dayIso ? msToLocalDate(next.getTime()) : dayIso
 }
 /** Project combobox: filter existing projects, or deliberately create a new
  *  label only when nothing matches — keeps "Painting/painting" from splitting. */
@@ -119,8 +129,9 @@ export default function ManualSessionEditModalBlock({
   const [note, setNote] = useState(record?.note ?? '')
   const noteRef = useRef<InlineEditorBlockHandle | null>(null)
   useEffect(() => { preloadInlineEditorBlock() }, [])
-  const [date, setDate] = useState(record ? msToLocalDate(record.startMs) : (defaultDateIso ?? todayLocalIso()))
+  const [pickedDate, setDate] = useState(record ? msToLocalDate(record.startMs) : null)
   const [startTime, setStartTime] = useState(record ? msToLocalTime(record.startMs) : nowLocalTime())
+  const date = pickedDate ?? (defaultDateIso ? dateInDay(defaultDateIso, startTime) : todayLocalIso())
   const initialDurMin = record ? Math.max(1, Math.round((record.endMs - record.startMs) / 60_000)) : 60
   const [hours, setHours] = useState(String(Math.floor(initialDurMin / 60)))
   const [minutes, setMinutes] = useState(String(initialDurMin % 60))
@@ -131,16 +142,14 @@ export default function ManualSessionEditModalBlock({
     const ms = Date.parse(`${date}T${startTime}`)
     return Number.isFinite(ms) ? ms : null
   }, [date, startTime])
-  const durationMs = useMemo(() => {
-    const h = Math.max(0, parseInt(hours || '0', 10) || 0)
-    const m = Math.max(0, parseInt(minutes || '0', 10) || 0)
-    return (h * 60 + m) * 60_000
-  }, [hours, minutes])
+  const durationMs = (wholeNumber(hours) * 60 + wholeNumber(minutes)) * 60_000
 
+  /** Saving was tried: from then on the form says what is missing. */
+  const [tried, setTried] = useState(false)
   const isValid = !!project.trim() && startMs != null && durationMs >= 60_000
 
   const handleSave = async () => {
-    if (!isValid || startMs == null) return
+    if (!isValid || startMs == null) { setTried(true); return }
     setSaving(true)
     setError(null)
     const proj = project.trim()
@@ -185,6 +194,7 @@ export default function ManualSessionEditModalBlock({
   return (
     <DialogBlock
       title={isEdit ? 'Edit logged session' : 'Log a session'}
+      description={isEdit ? undefined : 'Add time you spent without an AI, such as painting or reading on paper.'}
       width={448}
       busy={saving}
       onClose={onClose}
@@ -197,7 +207,7 @@ export default function ManualSessionEditModalBlock({
             </Button>
           )}
           <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="button" onClick={handleSave} disabled={!saving && !isValid} busy={saving}>
+          <Button type="button" onClick={handleSave} busy={saving}>
             {isEdit ? 'Save' : 'Log session'}
           </Button>
         </>
@@ -205,7 +215,7 @@ export default function ManualSessionEditModalBlock({
     >
     <div className="space-y-3 text-label leading-4">
       <label className="flex flex-col gap-1">
-        <span className="text-caption text-muted-foreground">Project / activity</span>
+        <span className="text-caption text-muted-foreground">Project or activity</span>
         <ProjectCombobox value={project} onChange={setProject} projects={knownProjects} />
       </label>
 
@@ -287,9 +297,9 @@ export default function ManualSessionEditModalBlock({
         </div>
       </div>
 
-      {!isValid && (
-        <div className="text-caption text-warning">
-          Pick a project, a start time, and at least a minute of duration.
+      {tried && !isValid && (
+        <div role="alert" className="text-caption text-warning">
+          {!project.trim() ? 'Say which project or activity it was.' : startMs == null ? 'Give it a date and a start time.' : 'It needs at least a minute.'}
         </div>
       )}
       {error && (

@@ -11,9 +11,9 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
 }))
 vi.mock('@/services/lego_blocks/integrations/dbBlock', async (original) => ({
   ...await original<typeof import('@/services/lego_blocks/integrations/dbBlock')>(),
-  getVaultAssetIndexRecords: async () => {
+  getVaultAssetIndexPaths: async () => {
     vault.reads += 1
-    return (vault.listed ?? vault.files).map(path => ({ path, mtime: 0, size: 1 }))
+    return vault.listed ?? vault.files
   },
   onCacheTablesWrittenBlock: (_tables: string[], listener: () => void) => { vault.written.push(listener); return () => undefined },
 }))
@@ -32,6 +32,11 @@ describe('a picture named only by its file name', () => {
   it('is found in another folder, however its name is capitalised', async () => {
     holds(['Pictures/Harbour.png'])
     expect(await find('harbour.png')).toBe('Pictures/Harbour.png')
+  })
+
+  it('is found for a drawing named without its ending', async () => {
+    holds(['Pictures/Harbour.excalidraw', 'Pictures/Harbour.png'])
+    expect(await find('harbour')).toBe('Pictures/Harbour.excalidraw')
   })
 
   it('is the one nearest to the note when there are several', async () => {

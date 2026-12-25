@@ -39,3 +39,44 @@ it('takes it for the decimal point everywhere else, and a point too', () => {
   expect(typed('de-DE', '71.9')).toEqual([71.9, '71.9'])
   expect(typed('en-US', '-3.25')).toEqual([-3.25, '-3.25'])
 })
+
+/** A form as a tab writes one: what Save gets. */
+function Form({ onSave, start = null, ...field }: { onSave: (value: number | null) => void; start?: number | null; step?: number; min?: number; max?: number }) {
+  const [value, setValue] = useState<number | null>(start)
+  return <form onSubmit={(event) => { event.preventDefault(); onSave(value) }}><NumberFieldBlock label="Weight" value={value} onChange={setValue} {...field} /></form>
+}
+
+it('keeps the figure that was typed where it is on the step already', () => {
+  for (const [words, step] of [['70.1', 0.1], ['0.3', 0.1], ['1.15', 0.05], ['12', 1], ['0.0003', 0.0001]] as const) {
+    const given: Array<number | null> = []
+    function Page() {
+      const [value, setValue] = useState<number | null>(null)
+      return <NumberFieldBlock label="Weight" step={step} value={value} onChange={(next) => { given.push(next); setValue(next) }} />
+    }
+    render(<Page />)
+    const field = screen.getByLabelText('Weight') as HTMLInputElement
+    fireEvent.change(field, { target: { value: words } })
+    fireEvent.blur(field)
+    expect(given[given.length - 1]).toBe(Number(words))
+    expect(field.value).toBe(words)
+    cleanup()
+  }
+})
+
+it('a figure between two steps goes to the nearest, without stray digits', () => {
+  render(<Form onSave={() => {}} step={0.1} />)
+  const field = screen.getByLabelText('Weight') as HTMLInputElement
+  fireEvent.change(field, { target: { value: '70.12' } })
+  fireEvent.blur(field)
+  expect(field.value).toBe('70.1')
+})
+
+it('Enter saves what leaving the field would: never less than the least', () => {
+  let saved: number | null = null
+  render(<Form onSave={(value) => { saved = value }} min={0} />)
+  const field = screen.getByLabelText('Weight') as HTMLInputElement
+  fireEvent.change(field, { target: { value: '-5' } })
+  // A browser sends the form after Enter was heard in the field
+  if (fireEvent.keyDown(field, { key: 'Enter' })) fireEvent.submit(field.form!)
+  expect(saved).toBe(0)
+})

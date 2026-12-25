@@ -120,6 +120,15 @@ const tint = '#ff0000'
     expect(check('plants', { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': bare }).problems.map(problem => problem.what)).toContain('a kit-exception with no reason')
   })
 
+  it('reads a Windows checkout (CRLF) as it reads any other', () => {
+    const crlf = (text: string) => text.replace(/\n/g, '\r\n')
+    const excused = GOOD_PAGE.replace('hello', '{/* told */}\n// kit-exception: a slider\n<input type="range" />')
+    const result = check('plants', { 'tab.tsx': crlf(GOOD_TAB), 'PlantsTabOrch.tsx': crlf(excused) })
+    expect(result.problems).toEqual([])
+    expect(result.notes).toEqual(check('plants', { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': excused }).notes)
+    expect(result.notes).toMatchObject([{ kind: 'exception', text: 'a slider' }])
+  })
+
   it('says that a piece has a newer name, and lets the old one pass', () => {
     const files = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'readBlock.ts': "import { SyncAwayBlock } from '@/kit/UIKit'\n// DocumentProblemBlock in a comment is no use of it\nexport const away = () => new SyncAwayBlock('Not now')\n" }
     const result = checkTabBlock('plants', files)

@@ -7,6 +7,7 @@
 // when an article joins it or the prompt changes.
 
 import { setPassItemBlock, type PassItemBlock, type PassItemStateBlock } from '@/services/lego_blocks/units/passQueueBlock'
+import { isAiAwayBlock } from '@/services/lego_blocks/units/intelligence/intelligenceErrorsBlock'
 import { runContract } from '@/services/orchestrators/intelligenceOrch'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
@@ -191,8 +192,6 @@ export interface RssTopicPassBlock {
   model: string
 }
 
-const providerDownBlock = (message: string) => /not configured|no model|unavailable|ECONNREFUSED|fetch failed/i.test(message)
-
 /** An article the AI read from a source outside the reading list. */
 export interface RssOutsideItemBlock {
   item: RssFeedItemBlock
@@ -329,7 +328,7 @@ export async function runRssTopicThemePassOrch(
       pass.failed += 1
       pass.error = result.ok ? 'The model gave no usable themes.' : result.error.message
       mark(i, 'failed', pass.error ?? undefined)
-      if (!result.ok && providerDownBlock(result.error.message)) { pass.providerDown = true; break }
+      if (!result.ok && isAiAwayBlock(result.error)) { pass.providerDown = true; break }
       // A batch the model cannot place goes under Other news, so it is not asked again and again
       await changeRssTopicsBlock(day, state => mergeRssThemesBlock(state, batch, [], feedTopicThemesContract.promptVersion, earlier))
       notifyBlock()
@@ -380,7 +379,7 @@ export async function runRssTopicSortPassOrch(
       pass.failed += 1
       pass.error = result.ok ? 'The model gave no usable topics.' : result.error.message
       mark(i, 'failed', pass.error ?? undefined)
-      if (!result.ok && providerDownBlock(result.error.message)) { pass.providerDown = true; break }
+      if (!result.ok && isAiAwayBlock(result.error)) { pass.providerDown = true; break }
       // A batch the model cannot sort is set aside for the day, so it is not asked again and again
       await changeRssTopicsBlock(day, state => ({ ...state, skipped: [...state.skipped, ...batch.map(item => item.id)] }))
     }
@@ -417,6 +416,14 @@ export async function runRssTopicCardPassOrch(
         text: (item.aiSummary?.text.replace(/\n/g, ' ') ?? plainArticleTextBlock(item.description ?? '')).slice(0, FEED_TOPIC_CARD_TEXT_CHARS_BLOCK),
       })),
     }, { provider, scope: 'feed' })
+    // An AI that is away is not the topic's fault: it is asked again next time
+    if (!result.ok && isAiAwayBlock(result.error)) {
+      pass.failed += 1
+      pass.error = result.error.message
+      pass.providerDown = true
+      mark(topic.id, 'failed', pass.error)
+      break
+    }
     // Written or not, the topic is settled for these members: a failure is not asked again until one joins
     const detail = result.ok && result.value ? (result.value as unknown as string) : null
     await changeRssTopicsBlock(day, state => ({
@@ -434,7 +441,6 @@ export async function runRssTopicCardPassOrch(
       pass.failed += 1
       pass.error = result.ok ? 'The model gave no usable key details.' : result.error.message
       mark(topic.id, 'failed', pass.error ?? undefined)
-      if (!result.ok && providerDownBlock(result.error.message)) { pass.providerDown = true; break }
     }
   }
   return pass
@@ -485,7 +491,7 @@ export async function runRssOutsidePassOrch(
       pass.failed += 1
       pass.error = result.ok ? 'The model gave no usable places.' : result.error.message
       mark(i, 'failed', pass.error ?? undefined)
-      if (!result.ok && providerDownBlock(result.error.message)) { pass.providerDown = true; break }
+      if (!result.ok && isAiAwayBlock(result.error)) { pass.providerDown = true; break }
       // A batch the model cannot place is skipped, so it is not asked again and again
       await changeRssTopicsBlock(day, now => mergeRssOutsideBlock(now, batch, []))
     }
@@ -531,7 +537,7 @@ export async function runRssThemeNotePassOrch(
       })),
     }, { provider, scope: 'feed' })
     // A provider that is down is not the theme's fault: try it again next run
-    if (!result.ok && providerDownBlock(result.error.message)) {
+    if (!result.ok && isAiAwayBlock(result.error)) {
       pass.failed += 1
       pass.error = result.error.message
       pass.providerDown = true

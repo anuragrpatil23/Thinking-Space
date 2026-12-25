@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { ensureChainDigestOrch } from '@/services/orchestrators/aiActivityChainDigestOrch'
 import { isRangeSettledBlock, isSettledBlock } from '@/services/lego_blocks/units/aiActivityLivenessBlock'
@@ -76,6 +76,10 @@ export function useProjectRangeSummaryBlock({
     [projectId, rangeStartDate, rangeEndDate, chains],
   )
 
+  /** The range on screen: what was asked for another one is stored there, and not shown here. */
+  const shownKey = useRef(inputKey)
+  useEffect(() => { shownKey.current = inputKey }, [inputKey])
+
   const run = useCallback(
     async (refresh: boolean, providerOverride?: AiActivityRangeSummaryProvider) => {
       if (chains.length === 0) return
@@ -92,14 +96,14 @@ export function useProjectRangeSummaryBlock({
           refresh,
           providerOverride,
         })
-        setSummary(result)
+        if (shownKey.current === inputKey) setSummary(result)
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err))
+        if (shownKey.current === inputKey) setError(err instanceof Error ? err.message : String(err))
       } finally {
-        setLoading(false)
+        if (shownKey.current === inputKey) setLoading(false)
       }
     },
-    [chains, projectId, projectLabel, rangeStartDate, rangeEndDate],
+    [chains, inputKey, projectId, projectLabel, rangeStartDate, rangeEndDate],
   )
 
   // Load-or-generate whenever the effective input changes, or the range has become quiet enough to

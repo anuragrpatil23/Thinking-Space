@@ -63,7 +63,7 @@ export async function askTabAiShapeOrch<S extends TabAiShapeBlock>(ask: AskTabAi
     promptVersion: ask.version,
     outputSchema: ask.shape,
     buildRequest: (words: string) => ({ system: ask.instructions, messages: [{ role: 'user' as const, content: words }], temperature: 0 }),
-    finalize: (value: Infer<S>) => ({ value, meta: {} }),
+    finalize: (value: Infer<S>) => (typeof value === 'string' && !value.trim() ? null : { value, meta: {} }),
   })
   const answer = await runContract(contract, question, {
     ...(ask.onlyOnThisMac ? { onlyThisComputer: true, model } : {}),

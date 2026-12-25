@@ -4,14 +4,14 @@ import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { Check, Plus } from 'lucide-react'
 import AiActivityDayTokensBlock from '@/components/lego_blocks/units/AiActivityDayTokensBlock'
 import { cn } from '@/lib/utils'
-import { isReadingSource, isManualSource, type ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import { isManualSource, isTalkBlock, type ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { getManualSession } from '@/services/lego_blocks/integrations/manualSessionBlock'
 import type { ManualSessionRecord } from '@/services/lego_blocks/units/manualSessionParserBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import AiActivitySittingDetailBlock from '@/components/lego_blocks/integrations/AiActivitySittingDetailBlock'
 import AiActivitySittingRowBlock from '@/components/lego_blocks/units/AiActivitySittingRowBlock'
 import { chainsMarkdownBlock, dayTokensBlock } from '@/components/lego_blocks/units/aiActivityChainTextBlock'
-import ChainTranscriptSlideOverBlock from '@/components/lego_blocks/integrations/ChainTranscriptSlideOverBlock'
+import ChainTranscriptSlideOverLazyBlock from '@/components/lego_blocks/integrations/ChainTranscriptSlideOverLazyBlock'
 import ReadingSessionEditModalBlock from '@/components/lego_blocks/integrations/ReadingSessionEditModalBlock'
 import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
@@ -322,8 +322,7 @@ function RowMenu({ at, canPeek, onClose, onPeek, onTranscript, onCopyRow, onCopy
           onClick: () => { onPeek(at.chain); onClose() },
         },
         canPeek &&
-          !isManualSource(at.chain.source) &&
-          !isReadingSource(at.chain.source) && {
+          at.chain.sessions.some(isTalkBlock) && {
             key: 'open-transcript',
             label: 'Open transcript',
             onClick: () => { onTranscript(at.chain); onClose() },
@@ -456,7 +455,7 @@ export default function AiActivityDayTableBlock({
         </TableFrame>
       )}
       <AiActivityDayTokensBlock totals={dayTotals} chainCount={sorted.length} folded={stacked} />
-      <ChainTranscriptSlideOverBlock chain={transcriptChain} onClose={() => setTranscriptChain(null)} />
+      <ChainTranscriptSlideOverLazyBlock chain={transcriptChain} onClose={() => setTranscriptChain(null)} />
       {rowMenu && (
         <RowMenu
           at={rowMenu}

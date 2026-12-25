@@ -30,6 +30,7 @@ import { useTopBarLayoutBlock } from '@/components/lego_blocks/hooks/shared/useT
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useVaultBackgroundWorkBlock, useVaultSettingsInStepBlock } from '@/components/lego_blocks/hooks/shared/useVaultBackgroundWorkBlock'
 import { useNewNoteTabBlock } from '@/components/lego_blocks/hooks/shared/useNewNoteTabBlock'
+import { useAppRequestsBlock } from '@/components/lego_blocks/hooks/shared/useAppRequestsBlock'
 import { useLeftPlaceBlock } from '@/components/lego_blocks/hooks/shared/useLeftPlaceBlock'
 import { useVaultSetupGateBlock } from '@/components/lego_blocks/hooks/shared/useVaultSetupGateBlock'
 import { useVaultUiPreferencesBlock } from '@/components/lego_blocks/hooks/shared/useVaultUiPreferencesBlock'
@@ -47,7 +48,6 @@ import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFol
 import { readSchedulerSettingsBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
 import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 import { getTabLabel, getPlaceLabelBlock, ownTabNameBlock, tabCardBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
-import { onAppRequestBlock } from '@/services/lego_blocks/units/appRequestsBlock'
 import { deriveAppSurfaceBlock } from '@/services/lego_blocks/units/appSurfaceBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
@@ -187,6 +187,7 @@ function App() {
 
   // The same function every time: the closed panel stays mounted, and a switch of place skips it
   const closeAiRuns = useCallback(() => setAiRunsOpen(false), [])
+  const openAiRuns = useCallback(() => setAiRunsOpen(true), [])
 
   const handleRequestVaultSwitch = useCallback(() => {
     setDrawerOpen(false)
@@ -208,10 +209,7 @@ function App() {
 
   const { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction } = useGitActionsBlock({ needsVaultSetup, gitSyncToolsSupported })
 
-  // iPhone dock: the + means "create note". iPad pill: the + sits beside the tabs (Safari
-  // semantics), a plain new tab, which lands on Home.
-  const openNewNote = useNewNoteTabBlock(openPlaceInTab)
-  const openNativeCreateSurface = iPhoneMode ? openNewNote : handleCreateWorkspaceTab
+  const { openNewNote, openTodaysNote } = useNewNoteTabBlock({ openPlaceInTab, selectTab: handleSelectWorkspaceTab, tabs: workspaceTabItems, activeTabId: activeWorkspaceTabId, currentRoute, onPhone: iPhoneMode })
 
   useTabSwitchTimingBlock(location.pathname, tabSwitchPerfRef)
 
@@ -227,13 +225,7 @@ function App() {
     void runSyncAction('sync')
   }, [runSyncAction])
 
-  // What a page asks of the app around it (Settings: open AI Runs, the debug console, read the folder again).
-  useEffect(() => onAppRequestBlock((request) => {
-    if (request === 'ai-runs') setAiRunsOpen(true)
-    else if (request === 'debug-console') openDebugPanel()
-    else if (request === 'new-note') { if (useNativeTopChrome) openNewNote(); else navigate('/new-thought') }
-    else void runSyncAction('sync')
-  }), [navigate, openDebugPanel, openNewNote, runSyncAction, useNativeTopChrome])
+  useAppRequestsBlock({ openAiRuns, openDebugPanel, openNewNote, openTodaysNote, runSyncAction, useNativeTopChrome })
 
   const drawerSwipeAway = useDrawerGesturesBlock({ commandPaletteOpen, compactNav, currentRoute, drawerOpen, iPhoneMode, keyboardVisible, setCommandPaletteOpen, setDrawerOpen, tabOwnsSidebarSwipe, useNativeTopChrome })
 
@@ -258,7 +250,7 @@ function App() {
     totalCount: ambientSyncTotal,
   } = useAmbientSyncActivityBlock(useNativeTopChrome)
 
-  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel: shellTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, drawerOpen, handleCloseWorkspaceTab, handleGlobalRefresh, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openNativeCreateSurface, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showSettingsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
+  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel: shellTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, drawerOpen, handleCloseWorkspaceTab, handleGlobalRefresh, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openNewNote, handleCreateWorkspaceTab, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showSettingsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
 
   useVaultBackgroundWorkBlock(!needsVaultSetup && windowContext.isBackgroundAuthority)
 

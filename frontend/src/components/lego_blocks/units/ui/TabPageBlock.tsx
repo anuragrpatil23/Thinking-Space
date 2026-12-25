@@ -77,7 +77,7 @@ export function TabPageBlock({
   const page = (
     <PageBarBlock title={title} ground={onSheet ? 'bg-paper' : isPhone ? 'bg-background' : 'bg-ground'} className={cn('mx-auto flex w-full flex-col gap-4 text-body text-foreground', !wide && (lead || aside ? 'max-w-[1480px]' : 'max-w-[1080px]'), isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
       {lead ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(290px,340px)]">
+        <div className={cn('grid grid-cols-1 gap-4', aside && 'lg:grid-cols-[minmax(0,1fr)_minmax(290px,340px)]')}>
           <div className="flex min-w-0 flex-col gap-4">{header}{lead}</div>
           {aside && <aside className="flex min-w-0 flex-col gap-4">{aside}</aside>}
         </div>

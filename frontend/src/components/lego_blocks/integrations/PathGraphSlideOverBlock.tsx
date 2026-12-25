@@ -100,7 +100,8 @@ export default function PathGraphSlideOverBlock({ target, onClose }: PathGraphSl
   const title = target.kind === 'folder'
     ? `${leafName(target.path) || 'Your folder'} · in graph`
     : `${leafName(target.path)} · in graph`
-  const subtitle = target.kind === 'folder'
+  // Nothing is said about its links before the graph is there.
+  const subtitle = !selection ? target.path : target.kind === 'folder'
     ? (litCount > 0 ? `${litCount} note${litCount === 1 ? '' : 's'} in this folder` : 'no notes in this folder are in the graph')
     : (litCount > 0
         ? `this note + ${litCount - 1} linked note${litCount - 1 === 1 ? '' : 's'}`

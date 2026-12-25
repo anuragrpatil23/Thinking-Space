@@ -44,6 +44,14 @@ describe("today's topics", () => {
 })
 
 describe('rssDistinctHeadlinesBlock', () => {
+  it('keeps topics and headlines apart that are not in Latin letters', () => {
+    const day = mergeRssTopicsBlock(emptyRssTopicsDayBlock('2026-10-30'), [item('a'), item('b'), item('c')], [
+      { n: 1, kind: 'subject', name: '半导体出口' }, { n: 2, kind: 'subject', name: 'Выборы в Чили' }, { n: 3, kind: 'subject', name: '半导体出口' },
+    ])
+    expect(day.topics.map(t => [t.name, t.members])).toEqual([['半导体出口', ['a', 'c']], ['Выборы в Чили', ['b']]])
+    expect(rssDistinctHeadlinesBlock([{ title: '2026年の予算案' }, { title: '2026年の選挙' }])).toHaveLength(2)
+  })
+
   it('folds a wire piece re-published through the day into one row, keeping the latest', () => {
     const wrap = 'Stocks Fall Sharply on Intel and Amazon Sell-offs and Crypto Weakness'
     const rows = rssDistinctHeadlinesBlock([
