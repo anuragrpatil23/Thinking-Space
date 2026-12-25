@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnnotationMode, type PDFDocumentProxy, type PDFPageProxy } from 'pdfjs-dist'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { letPictureGoBlock } from '@/components/lego_blocks/hooks/units/useLetPicturesGoBlock'
 import type { PdfCropBoxBlock } from '@/services/lego_blocks/units/pdfMarginCropBlock'
 import { applyPdfPaperThemeToImageDataBlock, type PdfPaperThemeBlock } from '@/services/lego_blocks/units/pdfPaperThemeBlock'
@@ -145,6 +146,25 @@ export function usePdfPageRasterBlock({ doc, pageNumber, plan, crop, paperTheme,
     }
   }, [doc, pageNumber])
 
+  /* Behind another tab or place only the page in view keeps its picture, so that coming back shows it at once.
+     The pages drawn ahead above and below it are 22 MB each of graphics memory, for every PDF open in a tab
+     (measured 2026-12-25); they are drawn ahead again on return. */
+  const [drawing, setDrawing] = useState(0)
+  const letGoRef = useRef(false)
+  useRouteActivityListenerBlock((active) => {
+    const host = canvasHostRef.current
+    if (active) {
+      if (letGoRef.current) setDrawing((count) => count + 1)
+      letGoRef.current = false
+      return
+    }
+    const box = host?.getBoundingClientRect()
+    if (!host?.firstChild || !box || (box.bottom > 0 && box.top < window.innerHeight)) return
+    letPictureGoBlock(host.querySelector('canvas'))
+    host.replaceChildren()
+    letGoRef.current = true
+  })
+
   /* Raster. Keyed on the bitmap size rather than on the scale, so a pinch that
      stays inside one rung of the quantization ladder never cancels an
      in-flight render or schedules a redundant one. */
@@ -214,7 +234,7 @@ export function usePdfPageRasterBlock({ doc, pageNumber, plan, crop, paperTheme,
       renderTask?.cancel()
     }
   }, [
-    deferRaster, isPrimary, doc, pageNumber, planKey, cropKey, paperTheme,
+    deferRaster, drawing, isPrimary, doc, pageNumber, planKey, cropKey, paperTheme,
     crop.left, crop.top, plan.canvasHeight, plan.canvasWidth, plan.outputScale, plan.rasterScale,
   ])
 

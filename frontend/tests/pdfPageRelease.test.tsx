@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import PdfPageCanvasBlock from '@/components/lego_blocks/units/PdfPageCanvasBlock'
 
 // The real library needs a browser's DOMMatrix; the page only takes two names from it.
@@ -47,6 +48,24 @@ describe('a PDF page leaving the drawn window', () => {
     await waitFor(() => expect(pictures.length).toBeGreaterThan(1))
     view.unmount()
     await waitFor(() => expect(pictures.every(each => each.width === 0)).toBe(true))
+    vi.restoreAllMocks()
+  })
+
+  it.each([['in view keeps its picture', 100, true], ['drawn ahead lets it go, and is drawn again on return', 5000, false]])('behind another tab a page %s', async (_, top, isKept) => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as never)
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 140 } as DOMRect)
+    const { doc } = fakeDoc()
+    const tab = (active: boolean) => <RouteActivityProviderBlock active={active}>{show(doc, false)}</RouteActivityProviderBlock>
+    const view = render(tab(true))
+    const picture = () => view.container.querySelector('canvas')
+    await waitFor(() => expect(picture()?.width).toBe(100))
+    await new Promise(resolve => setTimeout(resolve, 30))
+    const before = picture()
+    view.rerender(tab(false))
+    expect(picture()).toBe(isKept ? before : null)
+    view.rerender(tab(true))
+    await waitFor(() => expect(picture()?.width).toBe(100))
+    expect(picture() === before).toBe(isKept)
     vi.restoreAllMocks()
   })
 })
