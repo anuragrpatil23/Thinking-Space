@@ -31,4 +31,22 @@ describe('a PDF page leaving the drawn window', () => {
     view.unmount()
     await waitFor(() => expect(cleanup).toHaveBeenCalledTimes(1))
   })
+
+  it('gives back the picture that was replaced and the one it had last', async () => {
+    const { doc } = fakeDoc()
+    const pictures: HTMLCanvasElement[] = []
+    const make = document.createElement.bind(document)
+    vi.spyOn(document, 'createElement').mockImplementation(((name: string) => { const made = make(name); if (name === 'canvas') pictures.push(made as HTMLCanvasElement); return made }) as never)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as never)
+    const view = render(show(doc, false))
+    const onPage = () => view.container.querySelector('canvas')
+    await waitFor(() => expect(onPage()?.width).toBe(100))
+    view.rerender(show(doc, true))
+    view.rerender(show(doc, false)) // drawn again
+    await waitFor(() => expect(pictures.filter(each => each.width === 100)).toEqual([onPage()]))
+    await waitFor(() => expect(pictures.length).toBeGreaterThan(1))
+    view.unmount()
+    await waitFor(() => expect(pictures.every(each => each.width === 0)).toBe(true))
+    vi.restoreAllMocks()
+  })
 })
