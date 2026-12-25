@@ -31,7 +31,7 @@ const PassingContext = createContext<{ current: boolean }>({ current: false })
 
 export function ListAndReadingBlock({ title, titleBox, action, under, list, isReading, onBack, onBackInside, bar, children }: {
   title: string
-  /** Shown in place of its words: a title with a control in it (DayTitleBlock). */
+  /** Shown in place of its words: a title with a control in it (DayTitleBlock). It then stays in sight, with what is `under` it, as the list scrolls. */
   titleBox?: ReactNode
   /** The one main thing to do here, at the right of the title. */
   action?: ReactNode
@@ -137,16 +137,20 @@ function ListPaneBlock({ title, titleBox, action, under, isNarrow, isPhone, chil
       onPointerMove={event => { delete event.currentTarget.dataset.byKeys }}
       className={cn(
         'flex w-full flex-col overflow-y-auto overscroll-contain px-3 py-5',
+        // As high as the head that stays: a row reached with the keys, or a day gone to, comes to stand under it.
+        titleBox && (isPhone ? 'scroll-pt-28' : 'scroll-pt-24'),
         !isNarrow && 'h-full border-r border-border/60',
         // The phone's dock floats over the end of the list.
         isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
       )}
     >
-      <div className="flex items-center justify-between gap-3 pl-2.5 pr-1">
-        <h1 className={cn('min-w-0 text-page font-bold leading-8 tracking-tight text-foreground', !titleBox && 'truncate')} title={titleBox ? undefined : title}>{titleBox ?? title}</h1>
-        {action}
+      <div className={titleBox ? 'sticky -top-5 z-10 -mx-3 -mt-5 shrink-0 bg-sheet px-3 pb-1 pt-5' : undefined}>
+        <div className="flex items-center justify-between gap-3 pl-2.5 pr-1">
+          <h1 className={cn('min-w-0 text-page font-bold leading-8 tracking-tight text-foreground', !titleBox && 'truncate')} title={titleBox ? undefined : title}>{titleBox ?? title}</h1>
+          {action}
+        </div>
+        {under && <div className="mt-2 flex items-center justify-between gap-3 pl-2.5 pr-1">{under}</div>}
       </div>
-      {under && <div className="mt-2 flex items-center justify-between gap-3 pl-2.5 pr-1">{under}</div>}
       <PassingContext.Provider value={isPassing}>{children}</PassingContext.Provider>
     </section>
   )

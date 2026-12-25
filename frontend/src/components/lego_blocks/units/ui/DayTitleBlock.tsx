@@ -3,6 +3,7 @@
 // are under one another. A day is `YYYY-MM-DD`.
 import { useRef, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { nearestDayBlock, useDayInViewBlock, type DaysInViewBlock } from '@/components/lego_blocks/hooks/shared/useDaysInViewBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { ReadingListRowBlock } from '@/components/lego_blocks/units/ui/ListAndReadingBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -12,7 +13,12 @@ import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { shiftTabDayBlock, tabDaysBetweenBlock } from '@/services/lego_blocks/units/tabDayCountBlock'
 import { formatTabDaySpokenBlock, parseTabDayBlock, toTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 
-interface DayPickProps { day: string; today: string; onPick: (day: string) => void }
+interface DayPickProps {
+  day: string
+  /** The newest day one can go to. */
+  today: string
+  onPick: (day: string) => void
+}
 
 /** The calendar behind a date, and what opens it. */
 function useDayPicker({ day, today, onPick }: DayPickProps, label: string) {
@@ -44,7 +50,11 @@ function useDayPicker({ day, today, onPick }: DayPickProps, label: string) {
  * has its own Today; the arrows step a day, never past today. It takes the size
  * and weight of the title it stands in.
  */
-export function DayTitleBlock({ title, ...pick }: DayPickProps & { title: string }) {
+export function DayTitleBlock({ title, isSteady = false, ...pick }: DayPickProps & {
+  title: string
+  /** The day changes by itself, as one scrolls: it keeps one width, so that nothing beside it moves. */
+  isSteady?: boolean
+}) {
   const { day, today, onPick } = pick
   const { open, input } = useDayPicker(pick, `${title} day`)
   const { day: dayNumber, month, year } = fmtDayMonthBlock(day)
@@ -54,7 +64,7 @@ export function DayTitleBlock({ title, ...pick }: DayPickProps & { title: string
       {/* The same gap after the title as between the words of the date */}
       <span className="relative ml-[0.4em] inline-flex items-baseline gap-[0.3em]">
         {/* One line box (leading-none), the words on one baseline */}
-        <button type="button" onClick={open} title="Pick a day" className="inline-flex items-baseline gap-[0.3em] whitespace-nowrap leading-none">
+        <button type="button" onClick={open} title="Pick a day" className={`inline-flex items-baseline gap-[0.3em] whitespace-nowrap leading-none ${isSteady ? 'min-w-[5em]' : ''}`}>
           <span className="font-normal text-foreground/65">for</span>
           <span className="font-normal text-foreground/40">{month}</span>
           <span className="tabular-nums">{dayNumber}</span>
@@ -84,6 +94,25 @@ export function DayLineBlock({ label, ...pick }: DayPickProps & { label: string 
       {input}
     </span>
   )
+}
+
+type InViewProps = {
+  /** From `useDaysInViewBlock`. */
+  inView: DaysInViewBlock
+  /** Every day there is, the newest first. */
+  days: readonly string[]
+  /** Goes there: `inView.goTo(day)`, after opening it when it is folded. */
+  onGo: (day: string) => void
+}
+
+function dayPickIn(shown: string | null, { days, onGo }: InViewProps): DayPickProps {
+  const day = shown ?? days[0]
+  return { day, today: days[0], onPick: (asked) => { const next = nearestDayBlock(days, asked, day); if (next) onGo(next) } }
+}
+
+/** `DayTitleBlock` over all days under one another: it says the one at the top of what one sees, and the arrows and the calendar go to a day in the list. One without anything leads to the nearest older. */
+export function DayInViewTitleBlock({ title, ...props }: InViewProps & { title: string }) {
+  return <DayTitleBlock title={title} isSteady {...dayPickIn(useDayInViewBlock(props.inView), props)} />
 }
 
 export type DayViewBlock = 'all' | 'day'
@@ -119,10 +148,10 @@ export function DayPartBlock({ day, today = toTabDayBlock(), says, fold, childre
   const [name, date] = wordsOf(day, today)
   if (fold) {
     const line = <ReadingListRowBlock expanded={fold.isOpen} title={date ? `${name} · ${date}` : name} detail={says} onClick={fold.onToggle} />
-    return fold.isOpen ? <section className={GROUND}>{line}{children}</section> : line
+    return <section data-day-part={day} className={fold.isOpen ? GROUND : undefined}>{line}{fold.isOpen && children}</section>
   }
   return (
-    <section className={`${GROUND} pt-2.5`}>
+    <section data-day-part={day} className={`${GROUND} pt-2.5`}>
       <h2 className="px-2.5 pb-1 text-body font-semibold text-foreground">
         {name}{date && <span className="font-normal text-muted-foreground"> · {date}</span>}
         {says && <span className="block text-label font-normal text-muted-foreground">{says}</span>}
