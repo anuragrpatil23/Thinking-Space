@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { Palette } from 'lucide-react'
+import { useDrawingBehindBlock } from '@/components/lego_blocks/hooks/shared/useDrawingBehindBlock'
 import { useLetPicturesGoBlock } from '@/components/lego_blocks/hooks/units/useLetPicturesGoBlock'
 import { useExcalidrawMapBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawMapBlock'
 import { useDrawingBelowToolsBlock } from '@/components/lego_blocks/hooks/shared/useDrawingBelowToolsBlock'
@@ -153,6 +154,7 @@ function DrawingCanvasBlock({
 
   const containerRef = useRef<HTMLDivElement | null>(null)
   useLetPicturesGoBlock(containerRef)
+  useDrawingBehindBlock({ api, containerRef })
   const [size, setSize] = useState({ width: 1, height: 1 })
   useEffect(() => {
     const container = containerRef.current
