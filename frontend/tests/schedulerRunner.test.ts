@@ -327,6 +327,15 @@ describe('a window schedule', () => {
   })
 })
 
+describe('what a run wrote', () => {
+  it('keeps a letter that arrives in two parts', async () => {
+    schedule('job', "printf 'caf\\303'; sleep 0.2; printf '\\251\\n'")
+    await run(['run', 'job'])
+    const dir = path('data/transcripts/job')
+    expect(readFileSync(join(dir, readdirSync(dir)[0]), 'utf-8')).toContain('café')
+  })
+})
+
 describe('what is left behind', () => {
   const window = { kind: 'window', start: { hour: 22, minute: 0 }, stop: { hour: 6, minute: 0 } }
 

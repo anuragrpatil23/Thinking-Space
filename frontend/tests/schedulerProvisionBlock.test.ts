@@ -173,6 +173,20 @@ describe('Run now', () => {
   })
 })
 
+describe('the runs before', () => {
+  it('show the turns that answered a reply in Telegram too', async () => {
+    const dir = join(fake.home, 'data/transcripts/job')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, '20260102-090000.log'), 'first turn')
+    writeFileSync(join(dir, '20260102-091500-resume.log'), 'the answer')
+    const { listTranscriptsBlock, readTranscriptBlock } = await import('../electron/src/lego_blocks/transcriptStoreBlock')
+    const runs = listTranscriptsBlock('job')
+    expect(runs.map((r) => r.filename)).toEqual(['20260102-091500-resume.log', '20260102-090000.log'])
+    expect(runs[0].startedAt).toBe(new Date(2026, 0, 2, 9, 15).toISOString())
+    expect(readTranscriptBlock('job', runs[0].filename)).toBe('the answer')
+  })
+})
+
 describe('a push through ntfy', () => {
   it('can be sent with any title', async () => {
     mkdirSync(join(fake.home, 'data/state'), { recursive: true })

@@ -360,7 +360,7 @@ async function runScheduleLocked(spec, origin) {
 
   const buffers = { stdout: '', stderr: '' };
   const ingest = (channel, chunk) => {
-    buffers[channel] += chunk.toString('utf-8');
+    buffers[channel] += chunk;
     let idx;
     while ((idx = buffers[channel].indexOf('\n')) !== -1) {
       const line = buffers[channel].slice(0, idx).replace(/\r$/, '');
@@ -380,6 +380,9 @@ async function runScheduleLocked(spec, origin) {
     transcript.end(`\n[spawn error] ${err.message}\n`);
     return await notStarted(spec, origin, 'spawn', err);
   }
+  // A letter can arrive in two parts; the stream puts them together.
+  child.stdout?.setEncoding('utf-8');
+  child.stderr?.setEncoding('utf-8');
   child.stdout?.on('data', (c) => ingest('stdout', c));
   child.stderr?.on('data', (c) => ingest('stderr', c));
 
@@ -781,8 +784,10 @@ function spawnAndWait(command, args, options = {}) {
     let stderr = '';
     let stdout = '';
     const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], ...options });
-    child.stdout?.on('data', (c) => { stdout += c.toString('utf-8'); });
-    child.stderr?.on('data', (c) => { stderr += c.toString('utf-8'); });
+    child.stdout?.setEncoding('utf-8');
+    child.stderr?.setEncoding('utf-8');
+    child.stdout?.on('data', (c) => { stdout += c; });
+    child.stderr?.on('data', (c) => { stderr += c; });
     child.on('error', (err) => resolve({ ok: false, exitCode: null, stdout, stderr, error: err.message }));
     child.on('close', (exitCode, signal) => resolve({ ok: exitCode === 0, exitCode, signal, stdout, stderr }));
   });
@@ -1055,8 +1060,10 @@ async function runClaudeIncognito({ model, system, prompt, timeoutMs = 60_000 })
     let stderr = '';
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; proc.kill('SIGTERM'); }, timeoutMs);
-    proc.stdout.on('data', (d) => { stdout += d.toString(); });
-    proc.stderr.on('data', (d) => { stderr += d.toString(); });
+    proc.stdout.setEncoding('utf-8');
+    proc.stderr.setEncoding('utf-8');
+    proc.stdout.on('data', (d) => { stdout += d; });
+    proc.stderr.on('data', (d) => { stderr += d; });
     proc.on('error', (err) => { clearTimeout(timer); resolve({ ok: false, error: err.message }); });
     proc.on('close', (code) => {
       clearTimeout(timer);
