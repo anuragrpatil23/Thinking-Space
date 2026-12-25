@@ -106,12 +106,15 @@ function dedupePrefixes(prefixes: string[]): string[] {
 /**
  * Rewrite the managed section of the vault .gitignore to exactly match
  * `prefixes`. Safe to call repeatedly — no-op if the file already matches.
+ * A folder that is no git repository and has no .gitignore gets none: nothing would read it,
+ * and the app puts nothing among somebody's notes unasked. Every start asks again.
  */
 export async function setManagedVaultGitignorePrefixes(
   prefixes: string[],
   fsParam?: VaultFS,
 ): Promise<void> {
   const fs = fsParam ?? getVaultFS()
+  if (!(await fs.exists('.git')) && !(await fs.exists(GITIGNORE_PATH))) return
   // A folder kept out of search can still be wanted in git. When it carries its own
   // .gitignore, that file decides what inside it is tracked, so it is not excluded whole here.
   const own = await Promise.all(prefixes.map(async p => {

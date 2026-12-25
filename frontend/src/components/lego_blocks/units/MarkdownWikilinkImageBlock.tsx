@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
-import { onVaultAssetsListedOrch, resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
+import { onVaultAssetsListedOrch, resolveMarkdownLinkFileOrch, resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
 import { isThinkingSpaceWikilinkHrefBlock, parseThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/units/obsidianWikilinkBlock'
+import { classifyMarkdownLinkTargetBlock } from '@/services/lego_blocks/units/markdownLinkTargetBlock'
 import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { readImageDocumentOrch } from '@/services/orchestrators/imageDocumentsOrch'
 
-/** An image embedded with a wikilink, loaded from the vault. Moved out of MarkdownDocumentBlock.tsx unchanged (2026-12-18). */
+/** Whether a picture is a file of the vault, `![[a.png]]` or `![](Images/a.png)`, and not one of the internet. */
+function isVaultPicture(src: string | undefined): src is string {
+  return isThinkingSpaceWikilinkHrefBlock(src) || classifyMarkdownLinkTargetBlock(src).kind === 'vault'
+}
+
+/** A picture in a note: one of the vault is read from its file, any other is left to the browser. */
 interface MarkdownWikilinkImageBlockProps {
   src: string | undefined
   alt: string | undefined
@@ -20,14 +26,16 @@ export function MarkdownWikilinkImageBlock({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!src || !isThinkingSpaceWikilinkHrefBlock(src)) {
+    if (!isVaultPicture(src)) {
       setImageUrl(null)
       setError(null)
       return
     }
 
-    const parsed = parseThinkingSpaceWikilinkHrefBlock(src)
-    if (!parsed?.target) {
+    const wikilink = parseThinkingSpaceWikilinkHrefBlock(src)
+    const link = classifyMarkdownLinkTargetBlock(src)
+    const target = wikilink?.target ?? (link.kind === 'vault' ? link.path : '')
+    if (!target) {
       setImageUrl(null)
       setError('Invalid embedded image target.')
       return
@@ -41,13 +49,12 @@ export function MarkdownWikilinkImageBlock({
 
     const load = async () => {
       try {
-        const resolvedPath = await resolveWikilinkAssetTargetOrch({
-          currentPath,
-          target: parsed.target,
-        })
+        const resolvedPath = wikilink
+          ? await resolveWikilinkAssetTargetOrch({ currentPath, target })
+          : await resolveMarkdownLinkFileOrch({ currentPath, path: target })
         if (!resolvedPath) {
           if (cancelled) return
-          setError(`Embedded file not found: [[${parsed.target}]]`)
+          setError(`Embedded file not found: ${wikilink ? `[[${target}]]` : target}`)
           // Before the first sync has listed the files, or for a picture still to come: look again when the list changes.
           stopWaiting ??= onVaultAssetsListedOrch(() => { void load() })
           return
@@ -77,7 +84,7 @@ export function MarkdownWikilinkImageBlock({
     }
   }, [currentPath, src])
 
-  if (!src || !isThinkingSpaceWikilinkHrefBlock(src)) {
+  if (!isVaultPicture(src)) {
     return <img src={src} alt={alt ?? ''} />
   }
 

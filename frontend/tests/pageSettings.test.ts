@@ -6,7 +6,7 @@ import { SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK } from '@/services/lego_blocks/uni
 import { REGION_FORMAT_CHOICES_BLOCK } from '@/services/lego_blocks/units/regionFormatBlock'
 import { UI_COLOR_MODE_OPTIONS_BLOCK, UI_THEME_OPTIONS_BLOCK } from '@/services/lego_blocks/units/uiThemeBlock'
 import { STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
-import { PAGE_SETTING_ACCESS_ORCH, keepSettingsInStepOrch, takeWaitingSettingsOrch } from '@/services/orchestrators/pageSettingsOrch'
+import { PAGE_SETTING_ACCESS_ORCH, followSettingsOfOtherWindowsOrch, keepSettingsInStepOrch, takeWaitingSettingsOrch } from '@/services/orchestrators/pageSettingsOrch'
 
 const flush = () => new Promise(resolve => { setTimeout(resolve, 0) })
 const setApi = (api: object) => { (window as { electronAPI?: unknown }).electronAPI = api }
@@ -102,5 +102,28 @@ describe('the settings the page keeps, changed from outside', () => {
     expect(JSON.stringify(said)).not.toContain('never-said')
     stop()
     window.removeEventListener(SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK, again)
+  })
+})
+
+describe('a setting changed in another window', () => {
+  // What another window writes arrives here as it is in storage, with an event and nothing else.
+  const otherWindow = (key: string, value: unknown) => {
+    localStorage.setItem(key, JSON.stringify(value))
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+  }
+
+  it('is told to whoever shows it, once for several, and not for what is no setting', async () => {
+    const told = vi.fn()
+    window.addEventListener(SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK, told)
+    const stop = followSettingsOfOtherWindowsOrch()
+    otherWindow('something-else', 1)
+    await new Promise(resolve => { setTimeout(resolve, 80) })
+    expect(told).not.toHaveBeenCalled()
+    otherWindow(STORAGE_KEYS.navRailPrefs, { hidden: ['/reading'] })
+    otherWindow(STORAGE_KEYS.markdownEditorSettings, { documentFontFamily: 'serif' })
+    await vi.waitFor(() => expect(told).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.navRailPrefs)!)).toEqual({ hidden: ['/reading'] })
+    stop()
+    window.removeEventListener(SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK, told)
   })
 })

@@ -18,7 +18,7 @@ vi.mock('@/services/lego_blocks/integrations/dbBlock', async (original) => ({
   onCacheTablesWrittenBlock: (_tables: string[], listener: () => void) => { vault.written.push(listener); return () => undefined },
 }))
 
-import { resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
+import { resolveMarkdownLinkFileOrch, resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
 
 const find = (target: string, currentPath = 'Areas/Garden/Seeds.md') => resolveWikilinkAssetTargetOrch({ currentPath, target })
 const holds = (files: string[], listed: string[] | null = null) => {
@@ -64,5 +64,12 @@ describe('a picture named only by its file name', () => {
     holds(['Pictures/harbour.png'])
     expect(await find('../harbour.png')).toBeNull()
     expect(await find('Old/harbour.png')).toBeNull()
+  })
+
+  it('of a plain markdown link keeps a # in its name, and is found by name too', async () => {
+    holds(['Areas/Garden/Plan #2.png', 'Pictures/harbour.png'])
+    const link = (path: string) => resolveMarkdownLinkFileOrch({ currentPath: 'Areas/Garden/Seeds.md', path })
+    expect(await link('Plan #2.png')).toBe('Areas/Garden/Plan #2.png')
+    expect(await link('harbour.png')).toBe('Pictures/harbour.png')
   })
 })
