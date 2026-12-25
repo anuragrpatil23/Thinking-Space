@@ -62,7 +62,18 @@ export default function MonthStripBlock({ title, note, items, className, startAt
   const latest = months.reduce((last, month, index) => month.items.length > 0 ? index : last, 0)
   useLayoutEffect(() => {
     const box = strip.current
-    if (box) box.scrollLeft = (latest + 1) * (box.scrollWidth / months.length) - box.clientWidth
+    if (!box) return
+    const place = () => { box.scrollLeft = (latest + 1) * (box.scrollWidth / months.length) - box.clientWidth }
+    place()
+    if (box.clientWidth > 0 || typeof ResizeObserver === 'undefined') return
+    // Drawn on a page not in view yet (a tab's first page, behind its list on the phone): what has no width does not scroll.
+    const shown = new ResizeObserver(() => {
+      if (box.clientWidth === 0) return
+      place()
+      shown.disconnect()
+    })
+    shown.observe(box)
+    return () => shown.disconnect()
   }, [latest, months.length, year])
 
   if (dated.length === 0) return null

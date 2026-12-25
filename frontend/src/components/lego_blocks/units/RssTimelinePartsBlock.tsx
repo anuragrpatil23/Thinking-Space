@@ -33,12 +33,20 @@ export function RssTimelinePullBlock({ distance, refreshing }: { distance: numbe
 }
 
 /** The sources in a row that slides sideways, "For you" first. */
-export function RssTimelineSourceTabsBlock({ sources, chosen, onChoose }: { sources: { id: string; title: string }[]; chosen: string; onChoose: (id: string) => void }) {
+export function RssTimelineSourceTabsBlock({ sources, chosen, onChoose, listed = false }: {
+  sources: { id: string; title: string }[]
+  chosen: string
+  onChoose: (id: string) => void
+  /** The sources stand in a list beside this already: these are for a pane too narrow to show it (RssReadingSourcesBlock goes at the same width). */
+  listed?: boolean
+}) {
+  // A source chosen while the pane was narrow is not left without its tab.
+  const beside = listed && chosen === '__all__'
   return (
     <div
       role="tablist"
       aria-label="RSS sources"
-      className="flex min-w-0 flex-1 gap-5 overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+      className={cn('flex min-w-0 flex-1 gap-5 overflow-x-auto overflow-y-hidden overscroll-x-contain touch-pan-x [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden', beside && '[@container(min-width:700.02px)]:invisible')}
     >
       <SourceTab active={chosen === '__all__'} label="For you" onClick={() => onChoose('__all__')} />
       {sources.map(source => (

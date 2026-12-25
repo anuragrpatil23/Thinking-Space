@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { usePageGroundBlock } from '@/components/lego_blocks/hooks/units/usePageGroundBlock'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { SlidersHorizontal } from 'lucide-react'
 import { useMarkdownViewer } from '@/components/lego_blocks/hooks/useMarkdownViewer'
@@ -34,6 +35,7 @@ const NOTHING = () => {}
 
 export default function FeedOrch() {
   const navigate = useNavigate()
+  const ground = usePageGroundBlock('bg-paper')
   const { layout } = useUILayoutBlock()
   const { openFile } = useMarkdownViewer()
   const { feeds, preferences, hasFeedsConfigured } = useRssFeedsBlock()
@@ -118,14 +120,15 @@ export default function FeedOrch() {
       onNavStateChange={setNav}
       articleOpen={article !== null}
       onClose={() => setArticle(null)}
-      className="h-full"
+      // The bars of the list that stay in sight are paper, as the page is
+      className={cn('h-full', !phone && ground === 'bg-background' && '[--paper:var(--background)]')}
       onOpenDigest={openDigest}
       activeDigestKey={article ? null : digest?.key ?? null}
     />
   )
 
   return (
-    <div data-ltm-corner-paper={isReaderAlone ? undefined : 'page'} className={isReaderAlone ? 'ltm-page-push-in h-full min-h-0' : 'flex h-full min-h-0 flex-col bg-paper'}>
+    <div data-ltm-corner-paper={isReaderAlone ? undefined : 'page'} className={isReaderAlone ? 'ltm-page-push-in h-full min-h-0' : cn('flex h-full min-h-0 flex-col', ground)}>
       {!phone && <header className="flex min-h-[52px] shrink-0 items-center justify-between gap-x-4 border-b border-border py-2 pl-7 pr-5">
         <h1 className="min-w-0 text-heading font-bold leading-tight tracking-tight">Feed</h1>
         <Button variant="outline" onClick={() => navigate('/settings?tab=rss')}>

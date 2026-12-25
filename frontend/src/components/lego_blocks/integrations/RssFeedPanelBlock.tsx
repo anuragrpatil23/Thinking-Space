@@ -140,17 +140,14 @@ export default function RssFeedPanelBlock({
   })
   useRssPanelFocusBlock({ focus, choices, list, folds, showRow })
 
-  if (loading) {
-    return (
-      <div className={cn('h-full', className)}><LoadingStateBlock shape="pane" label="Reading your feeds" /></div>
-    )
-  }
+  if (loading) return <div className={cn('h-full', className)}><LoadingStateBlock shape="pane" label="Reading your feeds" /></div>
 
   if (!hasFeedsConfigured && feeds.length === 0) return <NoFeeds title={reading ? null : phoneTitle.title} error={configError} onRetry={() => { void refresh() }} className={className} />
 
   const timeline = (timelineFeeds: RssFeedResultBlock[]) => (
     <RssTimelineBlock
       feeds={timelineFeeds}
+      sourcesListed={reading}
       loadingFeedIds={loadingFeedIds}
       refreshing={refreshing}
       onRefresh={refresh}

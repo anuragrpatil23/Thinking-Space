@@ -1,6 +1,7 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { SteppedIntoContext } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
+import { usePageGroundBlock } from '@/components/lego_blocks/hooks/units/usePageGroundBlock'
 import { PageOpenedContext, usePhoneStepScrollBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 import type { WorkspaceShellStateBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
@@ -54,8 +55,8 @@ export function WorkspaceShellBlock({
   // The iPhone's list lies over a page that stays loaded. Not told so, F9's Feed under it kept the whole screen: a dark
   // dock, a white clock, and the list pushed up under it (2026-12-25).
   const isPageInFront = useRouteActivityBlock() && !phoneListMode
-  // On the iPhone the page runs up to the clock, whose strip is the app's own ground: one colour, no seam.
-  const ground = paneGround ?? (phoneDetailMode ? 'bg-background' : 'bg-ground')
+  const pageGround = usePageGroundBlock('bg-ground')
+  const ground = paneGround ?? pageGround
   const width = isSidebarWide ? 'w-[var(--sidebar-width-wide,300px)]' : 'w-[var(--sidebar-width,220px)]'
   return (
     <div ref={shellRef} className="ltm-workspace-shell flex h-full min-h-0 w-full">

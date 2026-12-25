@@ -1,3 +1,5 @@
+// @ts-expect-error Recharts gives this part no types; it is what draws the amounts beside a chart
+import { getTickValuesFixedDomain } from 'recharts/lib/util/scale'
 import { describe, expect, it } from 'vitest'
 import { chartBandBlock, chartCrowdsBlock, chartCurveBlock, chartNamesApartBlock } from '@/services/lego_blocks/units/chartCurveBlock'
 import { betweenChartScalesBlock, chartDecimalsBlock, chartFineDecimalsBlock, chartLineEndsBlock, chartRulerBlock, chartScaleBlock, chartStepBlock } from '@/services/lego_blocks/units/chartScaleBlock'
@@ -161,5 +163,15 @@ describe('small amounts', () => {
     expect(chartLineEndsBlock([-0.02, 0.013])).toEqual([-0.02, 0.02])
     expect(chartLineEndsBlock([70, 74])).toEqual([69, 75])
     expect(chartLineEndsBlock([5, 5])).toEqual([4, 6])
+  })
+  it('and those ends give amounts that stand evenly', () => {
+    const uneven: string[] = []
+    for (const count of [3, 5]) for (const low of [-40, 0, 0.2, 3, 70.6, 118, 1234, 98_700]) for (const span of [1, 2.1, 3, 5.5, 8, 13, 27, 64, 150, 333, 1010, 7300, 52_000]) {
+      const [from, to] = chartLineEndsBlock([low, low + span], count)
+      const at: number[] = getTickValuesFixedDomain([from, to], count, true)
+      const gaps = at.slice(1).map((value, index) => value - at[index])
+      if (from > low || to < low + span || (low >= 0 && from < 0) || gaps.some(gap => Math.abs(gap - gaps[0]) > 1e-6)) uneven.push(`${low} + ${span}, ${count}: ${at.join(' ')}`)
+    }
+    expect(uneven).toEqual([])
   })
 })
