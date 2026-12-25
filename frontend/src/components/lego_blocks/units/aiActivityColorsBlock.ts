@@ -12,7 +12,7 @@
 
 import { resolveProjectColorOverrideBlock } from '@/services/lego_blocks/units/aiActivityMappingBlock'
 import { readCachedProjectKeysBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
-import { CHART_NOISE_BLOCK, CHART_SERIES_BLOCK, CHART_UNKNOWN_BLOCK } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { chartPartsBlock, CHART_NOISE_BLOCK, CHART_SERIES_BLOCK, CHART_UNKNOWN_BLOCK } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 export interface ProjectColorEntry {
   /** Primary stroke / chip text color. */
@@ -212,6 +212,11 @@ export function getProjectColor(name: string, isDark = false): ProjectColorEntry
   return palette[definedSlots().get(name) ?? hashSlot(name)]
 }
 
+/** A project's fill for a chart that knows itself whether it is day or night, and its strong colour for a mark in words. */
+export const projectSurfaceBlock = (name: string): { light: string; dark: string } => ({ light: getProjectColor(name).fill, dark: getProjectColor(name, true).fill })
+/** What no project is named for, or all the small ones together. */
+export const REST_SURFACE_BLOCK = { light: chartPartsBlock(false).rest, dark: chartPartsBlock(true).rest }
+
 /** The charts keep every project's colour; the legend under each lists only
  *  the range's biggest few, then "+N more". Hover cards show everything. */
 export const LEGEND_TOP_PROJECTS = 4
@@ -221,4 +226,5 @@ export const LEGEND_TOP_PROJECTS = 4
  *  and empty right margin take the same width, so the plots — and their
  *  legends — start and end on the same lines down the card. */
 export const CHART_GUTTER_PX = 60
-
+/** The same margin at the right of the charts that have no totals there. */
+export const CHART_ROOM_CLASS_BLOCK = 'pr-[60px] max-sm:pr-3'

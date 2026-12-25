@@ -194,6 +194,8 @@ export interface ScienceBarSeriesBlock {
   color?: ChartColorBlock
   /** All the rest together: grey. */
   isQuiet?: boolean
+  /** Striped in its colour: the part of the one below it that is of another kind, such as what agents did. */
+  isHatched?: boolean
 }
 
 export interface ScienceBarRowBlock {
@@ -205,7 +207,7 @@ export interface ScienceBarRowBlock {
   group?: string
   /** One for each series, in their order. `null`: there is none, which is not 0. */
   values: ReadonlyArray<number | null>
-  /** Left out: the values added up. Give it where they do not add up, such as averages. */
+  /** Left out: the values added up. Give it where they do not add up, such as averages: then it is not written over the bar, only in the box. */
   total?: number | null
   /** All that were left out, together: the last bar, grey. It runs off the end when it is longer than the scale. */
   isRest?: boolean
@@ -238,6 +240,12 @@ export interface ScienceBarsBlock extends Common {
   rowWord?: string
   /** Bars that lie also where they could stand. */
   isLying?: boolean
+  /** The key of the row that is picked on the page: a soft band stands behind it. Not for bars that lie. */
+  picked?: string | null
+  /** Upright lines through a row, behind the bars: a day of rest, the first of a month. Not for bars that lie. */
+  guides?: ReadonlyArray<{ row: string; color: ChartColorBlock; isDashed?: boolean }>
+  /** Rows that belong together, such as a week: a faint band behind every other one, its words over it. Not for bars that lie. */
+  spans?: ReadonlyArray<{ from: string; to: string; label?: string; isShaded?: boolean }>
   /** What the rows' marks are, written once over the first: the words, and quietly the rest. */
   marks?: { color: ChartColorBlock; words: string; more?: string }
   /** How high upright bars may be. */
