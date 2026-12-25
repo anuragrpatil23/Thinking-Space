@@ -31,9 +31,15 @@ it('is not asked for again by itself, and is when a person presses, as theirs', 
   runContract.mockResolvedValue({ ok: true, value: { text: 'High tide at noon' }, model: 'haiku' })
   await runFeedAiNextOrch(feeds, preferences, onRead, true)
   expect(runContract).toHaveBeenCalledTimes(2)
-  // What was useless before is only asked anew for a person (intelligenceOrch, uselessAnswers)
+  // What was useless before is only asked anew for a person (uselessAnswersBlock)
   expect(runContract.mock.lastCall![2]).toMatchObject({ priority: 'interactive' })
   expect(onRead).toHaveBeenCalledTimes(1)
   // And the stories a batch of topics had set aside
   expect(topicsAgain).toHaveBeenCalledTimes(1)
+})
+
+it('a press is the person\'s own asking, also for an article that failed before the app was started', async () => {
+  runContract.mockResolvedValue({ ok: true, value: { text: 'High tide at noon' }, model: 'haiku' })
+  await runFeedAiNextOrch(feeds.map(feed => ({ ...feed, items: [{ ...item, id: 'f::2' }] })) as never, preferences, vi.fn(), true)
+  expect(runContract.mock.lastCall![2]).toMatchObject({ priority: 'interactive' })
 })
