@@ -6,6 +6,7 @@ import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/rea
 import { fewAtOnceBlock } from '@/services/lego_blocks/units/fewAtOnceBlock'
 import { isLinkedDocumentPathBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 import { tellOtherTabsSavedBlock } from '@/services/lego_blocks/units/savedInOtherTabBlock'
+import { VaultFileChangedError, type VaultWriteBaseBlock } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { EXCLUDED_DIRS } from '@/services/lego_blocks/units/vaultConstantsBlock'
 import { setBrowserVaultFolderNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
@@ -89,12 +90,28 @@ export class BrowserVaultFS implements VaultFS {
     return file.text()
   }
 
-  async write(filePath: string, data: string): Promise<void> {
-    const handle = await this.resolveFile(filePath, true)
+  /** Over exactly what `expected` says, when it is given (docs/contracts/DURABILITY.md). */
+  private async put<T extends string | Uint8Array<ArrayBuffer>>(filePath: string, data: T, expected: T | null | undefined, isStill: (now: File, expected: T) => Promise<boolean>): Promise<void> {
+    if (expected === null && !(await isCertainlyMissingBlock(this, filePath))) throw new Error(`File already exists: ${filePath}`)
+    const isOver = expected !== null && expected !== undefined
+    // One that is gone is not made again for words that were to go over others.
+    const handle = await this.resolveFile(filePath, !isOver).catch((error: unknown) => {
+      if (isOver && (error as { name?: string } | null)?.name === 'NotFoundError') throw new VaultFileChangedError(filePath, true)
+      throw error
+    })
+    // Nothing is in the file until it is closed, so what stands there is compared last.
     const writable = await handle.createWritable()
     await writable.write(data)
+    if (isOver && !(await isStill(await handle.getFile(), expected))) {
+      await writable.abort()
+      throw new VaultFileChangedError(filePath)
+    }
     await writable.close()
     tellOtherTabsSavedBlock(filePath)
+  }
+
+  async write(filePath: string, data: string, { expected }: VaultWriteBaseBlock = {}): Promise<void> {
+    await this.put(filePath, data, expected, async (now, was) => await now.text() === was)
   }
 
   async readBytes(filePath: string): Promise<Uint8Array> {
@@ -106,14 +123,11 @@ export class BrowserVaultFS implements VaultFS {
     return new Uint8Array(buffer)
   }
 
-  async writeBytes(filePath: string, data: Uint8Array): Promise<void> {
-    const handle = await this.resolveFile(filePath, true)
-    const writable = await handle.createWritable()
-    const copy = new Uint8Array(data.byteLength)
-    copy.set(data)
-    await writable.write(copy)
-    await writable.close()
-    tellOtherTabsSavedBlock(filePath)
+  async writeBytes(filePath: string, data: Uint8Array, { expected }: VaultWriteBaseBlock<Uint8Array> = {}): Promise<void> {
+    await this.put(filePath, new Uint8Array(data), expected && new Uint8Array(expected), async (now, was) => {
+      const bytes = new Uint8Array(await now.arrayBuffer())
+      return bytes.length === was.length && bytes.every((byte, at) => byte === was[at])
+    })
   }
 
   async create(filePath: string, data: string): Promise<void> {
