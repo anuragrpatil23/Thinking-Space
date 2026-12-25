@@ -5,11 +5,14 @@ export interface PlanWeekBlock {
   percent: number
   /** When the next week starts, ISO. */
   endsAt: string
+  /** When that was read, ISO; null where the plan does not say. Nothing is read while no session works, so it can be hours ago. */
+  at: string | null
 }
 
 /** Where the week of the person's Claude plan stands; null where that is not known, or the last reading is of a week that has ended. */
 export function usePlanWeekBlock(): PlanWeekBlock | null {
   const { providers, nowMs } = useAiPlanUsageBlock()
-  const week = providers.find(provider => provider.id === 'claude')?.weekly
-  return week?.resetsAt && week.resetsAt * 1000 > nowMs ? { percent: week.usedPercent, endsAt: new Date(week.resetsAt * 1000).toISOString() } : null
+  const plan = providers.find(provider => provider.id === 'claude')
+  const week = plan?.weekly
+  return week?.resetsAt && week.resetsAt * 1000 > nowMs ? { percent: week.usedPercent, endsAt: new Date(week.resetsAt * 1000).toISOString(), at: plan?.asOfMs ? new Date(plan.asOfMs).toISOString() : null } : null
 }

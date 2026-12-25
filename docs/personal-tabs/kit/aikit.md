@@ -39,7 +39,7 @@ Give the button `busy` with `useTabTaskBlock` ([UIKit](uikit-states.md)): an ans
 
 | Piece | What it does |
 |---|---|
-| `usePlanWeekBlock` | Where the week of the person's Claude plan stands: `usePlanWeekBlock()` → a `PlanWeekBlock` `{ percent, endsAt }` (`endsAt` ISO), or `null` where it is not known: outside the desktop app, without a plan, or when the last reading is of a week that has ended. |
+| `usePlanWeekBlock` | Where the week of the person's Claude plan stands: `usePlanWeekBlock()` → a `PlanWeekBlock` `{ percent, endsAt, at }` (both ISO; `at` is when it was read, which can be hours ago), or `null` where it is not known: outside the desktop app, without a plan, or when the last reading is of a week that has ended. |
 | `useWeekShareUsedBlock` | How much of the week's usage some Claude Code sessions have taken since a moment: `useWeekShareUsedBlock(since, sessionIds)` → a `WeekShareUsedBlock` `{ percent, isMeasured, endsAt, isOver }`, or `null` until read and while `since` is `null`. `percent` is of the whole week, measured from the plan's own meter; when `isMeasured` is false, 0 only means not known. |
 
 ## So Far
