@@ -8,7 +8,7 @@
 //     read/write, telemetry, cancellation, timeout.
 //   - `availability` and `diagnose` power the Settings → AI → Diagnostics panel.
 
-import { enqueueIntelligenceJobBlock, type JobPriorityBlock } from '@/services/lego_blocks/integrations/intelligence/jobQueueBlock'
+import { cancelQueuedIntelligenceJobBlock, enqueueIntelligenceJobBlock, type JobPriorityBlock } from '@/services/lego_blocks/integrations/intelligence/jobQueueBlock'
 import { ensureEngineMonitorBlock } from '@/services/lego_blocks/integrations/intelligence/engineMonitorBlock'
 import { askThroughEngineDeathsBlock } from '@/services/lego_blocks/integrations/intelligence/engineRetryBlock'
 import {
@@ -480,6 +480,68 @@ async function askAndRecord<TInput, TOutputSchema extends SchemaNode>(
   }
 }
 
+/** Asks unless another window is asking the same: then its answer is waited for, not paid for twice. */
+async function askOnceInAllWindows<TInput, TOutputSchema extends SchemaNode>(
+  run: ContractRun<TInput, TOutputSchema>,
+  stop: AbortSignal,
+): Promise<RunContractResult<unknown>> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
+  if (!locks || run.options.onlyThisComputer === true) return askAndRecord(run)
+  const name = `ai-question:${run.contract.id}:${run.cacheKey}`
+  const first = await locks.request(name, { ifAvailable: true }, async lock => (lock ? { result: await askAndRecord(run) } : null))
+  if (first) return first.result
+  try {
+    return await locks.request(name, { signal: stop }, async () => (await readKeptAnswer(run)) ?? askAndRecord(run))
+  } catch (err) {
+    return failure(mapErrorBlock(err, run.provider.id, run.contract.id, run.model))
+  }
+}
+
+/** A question on its way, and how many wait for it. It is stopped when the last of them has gone. */
+interface SharedRun {
+  queueKey: string
+  stop: AbortController
+  waiting: number
+}
+const sharedRuns = new Map<string, SharedRun>()
+let sharedRunCount = 0
+
+/** Answers the app could make nothing of. Work on its own came back to them at every look, and paid each time. */
+const uselessAnswers = new Map<string, IntelligenceError>()
+const USELESS_KINDS: ReadonlySet<string> = new Set(['schema-violation', 'empty-content', 'truncated', 'context-overflow'])
+const MAX_USELESS_KEPT = 500
+
+function rememberIfUseless(key: string, result: RunContractResult<unknown>): void {
+  uselessAnswers.delete(key)
+  if (result.ok || !USELESS_KINDS.has(result.error.kind)) return
+  uselessAnswers.set(key, result.error)
+  if (uselessAnswers.size > MAX_USELESS_KEPT) uselessAnswers.delete(uselessAnswers.keys().next().value!)
+}
+
+/** The shared answer, or that this caller stopped waiting: the others who asked the same still get theirs. */
+function waitForShared(
+  jobKey: string,
+  shared: SharedRun,
+  answer: Promise<RunContractResult<unknown>>,
+  signal: AbortSignal | undefined,
+  whenStopped: (reason: unknown) => RunContractFailure,
+): Promise<RunContractResult<unknown>> {
+  shared.waiting += 1
+  if (!signal) return answer
+  return new Promise((resolve, reject) => {
+    const leave = () => {
+      resolve(whenStopped(signal.reason))
+      shared.waiting -= 1
+      if (shared.waiting > 0) return
+      // Whoever asks from now on asks anew, not for an answer that is being stopped.
+      if (sharedRuns.get(jobKey) === shared) sharedRuns.delete(jobKey)
+      if (!cancelQueuedIntelligenceJobBlock(shared.queueKey)) shared.stop.abort(new DOMException('Stopped', 'AbortError'))
+    }
+    signal.addEventListener('abort', leave, { once: true })
+    void answer.then(resolve, reject).finally(() => signal.removeEventListener('abort', leave))
+  })
+}
+
 export async function runContract<TInput, TOutputSchema extends SchemaNode>(
   contract: Contract<TInput, TOutputSchema>,
   input: TInput,
@@ -509,9 +571,35 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
     if (kept) return kept as RunContractSuccess<Value>
   }
 
-  ensureEngineMonitorBlock()
   // The same question asked the ordinary way is another job: it may go elsewhere.
-  return enqueueIntelligenceJobBlock(`${contract.id}:${cacheKey}${isPrivate ? ':here' : ''}`, () => askAndRecord(run), {
+  const jobKey = `${contract.id}:${cacheKey}${isPrivate ? ':here' : ''}`
+  const useless = uselessAnswers.get(jobKey)
+  // Until the app starts again, or a person asks.
+  if (useless && !options.refresh && options.priority !== 'interactive') return failure(useless)
+  const whenStopped = (reason: unknown) => failure(reason instanceof DOMException
+    ? mapErrorBlock(reason, provider.id, contract.id, model)
+    : makeIntelligenceErrorBlock('aborted', 'Cancelled', { providerId: provider.id, taskId: contract.id, model }))
+  if (options.signal?.aborted) return whenStopped(options.signal.reason)
+
+  ensureEngineMonitorBlock()
+  let shared = sharedRuns.get(jobKey)
+  if (!shared) {
+    sharedRunCount += 1
+    shared = { queueKey: `${jobKey}#${sharedRunCount}`, stop: new AbortController(), waiting: 0 }
+    sharedRuns.set(jobKey, shared)
+  }
+  const mine = shared
+  run.options = { ...options, signal: mine.stop.signal }
+  // For a question on its way this gives the same answer, and moves it up when a person waits for it.
+  const answer = enqueueIntelligenceJobBlock<RunContractResult<unknown>>(mine.queueKey, async () => {
+    try {
+      const result = await askOnceInAllWindows(run, mine.stop.signal)
+      if (!isPrivate) rememberIfUseless(jobKey, result)
+      return result
+    } finally {
+      if (sharedRuns.get(jobKey) === mine) sharedRuns.delete(jobKey)
+    }
+  }, {
     taskId: contract.id,
     model,
     providerId: provider.id,
@@ -522,12 +610,16 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
     promptTokens: estimateInputTokensBlock(input),
     // Cancelling a queued job settles as an ordinary aborted failure, so call
     // sites that only check `ok` do not see a thrown error.
-    onCancel: () => failure(makeIntelligenceErrorBlock('aborted', 'Cancelled while queued', {
-      providerId: provider.id,
-      taskId: contract.id,
-      model,
-    })),
-  }) as Promise<RunContractResult<Value>>
+    onCancel: () => {
+      if (sharedRuns.get(jobKey) === mine) sharedRuns.delete(jobKey)
+      return failure(makeIntelligenceErrorBlock('aborted', 'Cancelled while queued', {
+        providerId: provider.id,
+        taskId: contract.id,
+        model,
+      }))
+    },
+  })
+  return waitForShared(jobKey, mine, answer, options.signal, whenStopped) as Promise<RunContractResult<Value>>
 }
 
 export async function availability(providerId?: ProviderId) {
