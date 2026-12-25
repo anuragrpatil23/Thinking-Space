@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { DataTableBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TableNameCellBlock, type DataTableColumnBlock } from '@/kit/UIKit'
+import { DataTableBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TabPictureBlock, TableNameCellBlock, type DataTableColumnBlock } from '@/kit/UIKit'
 import { markdownTableComponentsBlock } from '@/kit/DocumentKit'
 
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
@@ -70,6 +70,13 @@ describe('DataTableBlock: a column that says only how its figure is written', ()
     expect(tiles[1]).toMatch(/Dec/)
     expect(tiles[1]).not.toContain('2026-12')
     expect(paint.slice(0, 5)).toEqual(['Paint', '—', 'No price yet', '—', '—'])
+  })
+})
+
+describe('TabPictureBlock with a size', () => {
+  it('is no `block`: a phone card sets those in a line, where it would lose its size', () => {
+    const { container } = render(<TabPictureBlock tab="plants" path="personal-tabs/plants/a.jpg" title="Fern" size={44} />)
+    expect((container.firstElementChild as HTMLElement).classList).not.toContain('block')
   })
 })
 

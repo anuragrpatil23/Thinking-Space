@@ -59,7 +59,8 @@ export function TabPictureBlock({ tab, path, title, size, maxHeight }: {
   }
   if (!size) return <OpeningPictureBlock pictureKey={path} title={title} alt={title} read={read} maxHeight={maxHeight} />
   return (
-    <span className="block shrink-0 overflow-hidden rounded-lg" style={{ width: size, height: size }}>
+    // Not `block`: a phone's table card sets those in a line, and the picture would stand there at its full size
+    <span className="inline-block shrink-0 overflow-hidden rounded-lg align-middle" style={{ width: size, height: size }}>
       <LoadedPictureBlock isSmall pictureKey={path} alt={title} read={read} className="block h-full w-full object-cover" />
     </span>
   )
