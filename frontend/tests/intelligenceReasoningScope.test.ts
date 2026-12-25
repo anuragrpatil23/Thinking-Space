@@ -99,8 +99,8 @@ describe('runContract reasoning resolution', () => {
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.error.kind).toBe('truncated')
     // The decisive part: nothing was written, so a fragment can't come back
-    // later looking like a real digest.
-    expect(cacheKeys).toHaveLength(0)
+    // later looking like a real digest. Only that there was none is remembered.
+    expect(cacheKeys.filter(key => !key.startsWith('useless|'))).toHaveLength(0)
   })
 
   it('sets the stop-limit from model policy, not from the contract', async () => {
