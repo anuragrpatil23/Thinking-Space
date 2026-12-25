@@ -46,6 +46,7 @@ import { sheet } from './sheet.mjs'
 import { soak } from './soak.mjs'
 import { benchSwitches } from './switchBench.mjs'
 import { benchTyping } from './typingBench.mjs'
+import { checkStill } from './stillCheck.mjs'
 import { benchSearch } from './searchBench.mjs'
 import { benchAiActivity } from './aiActivityBench.mjs'
 import { checkSwap } from './swapCheck.mjs'
@@ -193,7 +194,7 @@ async function openSession(opts) {
   if (opts.url) await assertAppAt(opts.url)
   const own = opts.url ? null : await startDevServer(opts.references)
   const base = opts.url ?? own.url
-  const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  const browser = await chromium.launch({ channel: 'chrome', headless: true, ...(opts.scrollBars && { ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--disable-features=OverlayScrollbar'] }) })
   // The same picture every run: reduced motion, one fixed morning, and random numbers from a fixed
   // seed (Home's stars and moments are random), so `compare` sees only what a change did.
   // --phone: an iPhone 14 screen. The app takes an iPhone user agent at phone width as a handset
@@ -452,6 +453,7 @@ try {
   else if (argv[0] === 'swap') await checkSwap(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'switch') await benchSwitches(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'search') await benchSearch(parseArgs(argv.slice(1)), { openSession })
+  else if (argv[0] === 'still') await checkStill(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'typing') await benchTyping(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'activity') await benchAiActivity(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'explorer') await benchExplorer(parseArgs(argv.slice(1)), { openSession })

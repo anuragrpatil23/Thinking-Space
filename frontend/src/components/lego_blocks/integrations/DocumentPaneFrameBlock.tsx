@@ -87,7 +87,9 @@ export default function DocumentPaneFrameBlock({
             // an ancestor above the scroller doesn't constrain it.
             // An HTML page is its own scroller (like the Excalidraw canvas):
             // letting this pane scroll too stacks a second scrollbar on it.
-            ownScroller ? 'flex flex-col overflow-hidden' : (isCanvas ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden [touch-action:pan-y]'),
+            // The scroll bar's room is kept free, or the text moves sideways when typing makes it long enough for a bar.
+            // Bars that lie over the text (a trackpad's, a phone's) take no room, and none is kept.
+            ownScroller ? 'flex flex-col overflow-hidden' : (isCanvas ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] [touch-action:pan-y]'),
           )}
         >
           {children}

@@ -28,6 +28,9 @@ and compare the long note with the short one of the same run: times on a busy ma
 `--profile long` lists where the time went, `--throttle 4` stands in for an old computer. It types with Reduce
 Motion on; `--motion` types without it. It fails when a key costs over three times as much in the long note as in the short one.
 
+`npm run look -- still` types in a note that just fills its window, in Files, in the side drawer and as a new note, with scroll
+bars that take room, and fails when the text moves (about a minute). Run it after a change to what stands around the editor.
+
 `npm run look -- search [--vault small|lived] [--throttle 4]` times ⌘K, five rounds of it: run it before and after a change to search,
 at the same moment on two builds when the Mac is busy.
 

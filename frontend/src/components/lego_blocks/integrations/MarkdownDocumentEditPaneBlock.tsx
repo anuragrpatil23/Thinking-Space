@@ -22,7 +22,6 @@ const normalizePathForCompare = (candidate: string): string => (
 
 /** A markdown document while it is being edited: the editor and its frontmatter. Moved out of MarkdownDocumentBlock.tsx unchanged (2026-12-18). */
 export default function MarkdownDocumentEditPaneBlock({
-  autoSaving,
   bodyEditorRef,
   conflict,
   displayDraft,
@@ -43,7 +42,6 @@ export default function MarkdownDocumentEditPaneBlock({
   pendingEditCaretHintRef,
   reportEditFindMatches,
   saveError,
-  saving,
   setDraft,
   setSaveConfirmToken,
   setShowAiPanel,
@@ -52,7 +50,6 @@ export default function MarkdownDocumentEditPaneBlock({
   typographyProfile,
   useLatestConflictVersion,
 }: {
-  autoSaving: boolean
   bodyEditorRef: MutableRefObject<MarkdownRichEditorBlockHandle | null>
   conflict: MarkdownDocumentConflictError | null
   displayDraft: string
@@ -74,7 +71,6 @@ export default function MarkdownDocumentEditPaneBlock({
   pendingEditCaretHintRef: MutableRefObject<EditorCursorHintBlock | null>
   reportEditFindMatches: (next: { count: number; current: number; }) => void
   saveError: string | null
-  saving: boolean
   setDraft: Dispatch<SetStateAction<string>>
   setSaveConfirmToken: Dispatch<SetStateAction<number>>
   setShowAiPanel: Dispatch<SetStateAction<boolean>>
@@ -159,10 +155,8 @@ export default function MarkdownDocumentEditPaneBlock({
         />
       </div>
 
-      {autoSaving && !saving && (
-        <div className="text-label leading-4 text-muted-foreground">Auto-saving…</div>
-      )}
-
+      {/* Nothing that comes and goes with a save stands here: it made the text taller for a moment, and the scroll
+          bar came and went with it (`npm run look -- still`). The head says "Saving…". */}
       <DocumentProblemBlock message={saveError} onLoadLatest={conflict ? useLatestConflictVersion : undefined} />
     </div>
     </>
