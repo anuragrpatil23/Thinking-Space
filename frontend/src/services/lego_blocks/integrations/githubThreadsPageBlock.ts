@@ -1,5 +1,6 @@
 import { CapacitorHttp } from '@capacitor/core'
 import { createGithubThreadsBlock } from '../../../../electron/src/lego_blocks/githubThreadsBlock'
+import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { readPageGithubTokenBlock } from '@/services/lego_blocks/integrations/githubTokenStoreBlock'
 
 // ⚠ SECURITY-CRITICAL: the person's threads repository on the iPhone and iPad.
@@ -19,6 +20,8 @@ const TIMEOUT_MS = 30_000
 
 /** One request by the native layer. `fetch` there would follow a redirect, and take the token along. */
 async function nativeFetch(url: string, init: RequestInit): Promise<Response> {
+  // In a browser CapacitorHttp is `fetch` again, which follows a redirect.
+  if (!isCapacitorNative()) throw new Error('Only the iPhone and iPad app asks GitHub here.')
   if (!url.startsWith(API)) throw new Error('Only GitHub is asked.')
   const answer = await CapacitorHttp.request({
     url,

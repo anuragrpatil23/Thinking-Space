@@ -3,19 +3,27 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // The rule under test (docs/contracts/SECURITY.md): on the iPhone and iPad the
 // page asks what main asks on the Mac, by the same code, and less of it.
 
-const { request, token } = vi.hoisted(() => ({ request: vi.fn(), token: vi.fn() }))
+const { request, token, isNative } = vi.hoisted(() => ({ request: vi.fn(), token: vi.fn(), isNative: vi.fn() }))
 vi.mock('@capacitor/core', () => ({ CapacitorHttp: { request } }))
 vi.mock('@/services/lego_blocks/integrations/githubTokenStoreBlock', () => ({ readPageGithubTokenBlock: token }))
+vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({ isCapacitorNative: isNative }))
 
 import { githubThreadsPageBlock as threads } from '@/services/lego_blocks/integrations/githubThreadsPageBlock'
 
 const whose = (isPrivate = true) => ({ status: 200, headers: {}, data: { data: { viewer: { login: 'ada', repository: { isPrivate, issues: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } } } } } })
 
-beforeEach(() => { request.mockReset(); token.mockReset().mockResolvedValue('github_pat_made_up') })
+beforeEach(() => { isNative.mockReturnValue(true); request.mockReset(); token.mockReset().mockResolvedValue('github_pat_made_up') })
 
 describe('threads on the phone', () => {
   it('offers reading, opening, posting and taking a label off, and nothing else', () => {
     expect(Object.keys(threads).sort()).toEqual(['comment', 'known', 'look', 'open', 'removeLabel'])
+  })
+
+  it('asks nothing in a browser, whatever the page there says', async () => {
+    isNative.mockReturnValue(false)
+    expect(await threads.look(0, true)).toMatchObject({ ok: false })
+    expect(await threads.comment(7, 'hello')).toMatchObject({ ok: false })
+    expect(request).not.toHaveBeenCalled()
   })
 
   it('asks nothing without a token', async () => {
