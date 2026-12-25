@@ -168,8 +168,10 @@ export function followTranscriptBlock(
   }
 }
 
-/** A transcript written to this lately is followed, so that the next load reads only what is new in it. */
-const FOLLOWED_FOR_MS = 60 * 60_000
+/** A transcript written to this lately is followed, so that the next load reads only what is new in it. Following holds
+ *  some hundred bytes for each of its lines; one that wakes later is read whole once: 100 ms for 100 MB, the page never held
+ *  up for more than 2 (2026-12-25). It was an hour. */
+const FOLLOWED_FOR_MS = 20 * 60_000
 const followed = new Map<string, { patterns: string; mtime: number; follower: TranscriptFollowerBlock }>()
 
 function followerOf(entry: NativeListEntry, spawnKickoffPatterns: readonly string[]): TranscriptFollowerBlock | null {
