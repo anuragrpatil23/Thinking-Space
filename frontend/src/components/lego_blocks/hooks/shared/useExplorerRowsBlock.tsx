@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react'
+import { useExplorerWayShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerWayShownBlock'
 import { explorerFileRowBlock } from '@/components/lego_blocks/units/explorerFileRowBlock'
 import { explorerFolderRowBlock } from '@/components/lego_blocks/units/explorerFolderRowBlock'
 import { ExplorerPickingGuidesBlock, ExplorerRouteHookBlock } from '@/components/lego_blocks/units/ExplorerRowGuidesBlock'
@@ -9,12 +10,13 @@ import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
 
 /** Gives the function that draws a folder's rows, and those of the open folders in it, as one flat list of siblings. */
-export function useExplorerRowsBlock(given: ExplorerRowsFromBlock) {
+export function useExplorerRowsBlock(given: Omit<ExplorerRowsFromBlock, 'wayShown'>) {
+  const wayShown = useExplorerWayShownBlock()
   // The caller's object is new on every render; the rows are only drawn again when something in it changed
-  const from = useMemo(() => given, Object.values(given)) // eslint-disable-line react-hooks/exhaustive-deps
+  const from = useMemo(() => ({ ...given, wayShown }), [...Object.values(given), wayShown]) // eslint-disable-line react-hooks/exhaustive-deps
   return useCallback(function renderPath(path: string, depth: number): JSX.Element[] {
     const {
-      getNode, isExpanded, viewMode, numbersShown, wayShown, selectedFilePath, selectedFolderPath, pickingFolder,
+      getNode, isExpanded, viewMode, numbersShown, selectedFilePath, selectedFolderPath, pickingFolder,
       filterActive, searchCollapsed, isInMatchedFolder, searchListing, telemetryFilterOn, activeTelemetry,
     } = from
     const node = getNode(path)
@@ -124,5 +126,5 @@ export function useExplorerRowsBlock(given: ExplorerRowsFromBlock) {
     }
 
     return rows
-  }, [from])
+  }, [from, wayShown])
 }
