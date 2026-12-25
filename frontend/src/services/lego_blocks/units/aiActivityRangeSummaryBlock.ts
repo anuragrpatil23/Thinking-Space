@@ -259,7 +259,7 @@ export function buildFallbackBodyBlock(chains: FallbackChain[]): {
     }
     const merged = new Map<string, MergedEntry>()
     for (const c of chains) {
-      const rawTitle = c.title?.trim() || '_(untitled chain)_'
+      const rawTitle = c.title?.trim() || '_(untitled)_'
       const titleKey = rawTitle.toLowerCase()
       let entry = merged.get(titleKey)
       if (!entry) {
@@ -286,7 +286,7 @@ export function buildFallbackBodyBlock(chains: FallbackChain[]): {
   const totalMsgs = chains.reduce((n, c) => n + c.msgCount, 0)
   const uniqueDays = new Set(chains.map(c => c.date)).size
   return {
-    summary:       `${chains.length} chains · ${totalMsgs} msgs · ${humanDurationMin1Block(totalMs)} across ` +
+    summary: `${chains.length} ${chains.length === 1 ? 'piece' : 'pieces'} of work · ${totalMsgs} ${totalMsgs === 1 ? 'message' : 'messages'} · ${humanDurationMin1Block(totalMs)} across ` +
       `${uniqueDays} day${uniqueDays === 1 ? '' : 's'}.`,
     provider: 'fallback-stub',
   }

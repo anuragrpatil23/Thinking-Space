@@ -110,6 +110,46 @@ function formatTooltipDate(iso: string): string {
   return d.toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
+/** The projects that used the most, and how many more there are. */
+function UsageLegendBlock({ rows, more, isDark }: { rows: Array<[string, number]>; more: number; isDark: boolean }) {
+  if (rows.length === 0) return null
+  return (
+    <div data-activity-names="" className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-caption"
+      style={{ paddingLeft: CHART_GUTTER_PX }}>
+      {rows.map(([name, pct]) => (
+        <span key={name} className="inline-flex items-baseline gap-1.5">
+          <span
+            className="h-1.5 w-1.5 shrink-0 self-center rounded-full"
+            style={{ background: getProjectColor(name, isDark).stroke }}
+          />
+          <span className="text-muted-foreground">{projectLabelBlock(name)}</span>
+          <span className="tabular-nums text-foreground/80">{formatPlanUsagePctBlock(pct)}</span>
+        </span>
+      ))}
+      {more > 0 && <span className="text-muted-foreground">+{more} more</span>}
+    </div>
+  )
+}
+
+/** The same days in words, for who hears the page: the arrow keys show a day's card, which nothing reads out. */
+function UsageTableBlock({ rows }: { rows: UsageDayRowBlock[] }) {
+  return (
+    <table className="sr-only">
+      <caption>Weekly limit used each day</caption>
+      <thead><tr><th scope="col">Day</th><th scope="col">Used</th><th scope="col">By</th></tr></thead>
+      <tbody>
+        {rows.map(({ date, total, parts }) => (
+          <tr key={date}>
+            <th scope="row">{formatTooltipDate(date)}</th>
+            <td>{formatPlanUsagePctBlock(total)}</td>
+            <td>{[...parts].reverse().map(part => `${part.project === null ? 'Not from a session here' : projectLabelBlock(part.project)}${part.agent ? ', agents' : ''} ${formatPlanUsagePctBlock(part.pct)}`).join('; ')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 /**
  * How much of the weekly plan limit each day used, stacked by project.
  *
@@ -219,7 +259,8 @@ function AiPlanUsageChartBlock({
   }, [hostRef])
 
   return (
-    <div className="min-w-0">
+    <div className="relative min-w-0">
+    <UsageTableBlock rows={data} />
     <div ref={hostRef} className="h-44 min-w-0">
       {width > 0 && (
         <ResponsiveContainer
@@ -327,22 +368,7 @@ function AiPlanUsageChartBlock({
         </ResponsiveContainer>
       )}
     </div>
-    {legend.length > 0 && (
-      <div data-activity-names="" className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-caption"
-        style={{ paddingLeft: CHART_GUTTER_PX }}>
-        {legend.map(([name, pct]) => (
-          <span key={name} className="inline-flex items-baseline gap-1.5">
-            <span
-              className="h-1.5 w-1.5 shrink-0 self-center rounded-full"
-              style={{ background: getProjectColor(name, isDark).stroke }}
-            />
-            <span className="text-muted-foreground">{projectLabelBlock(name)}</span>
-            <span className="tabular-nums text-foreground/80">{formatPlanUsagePctBlock(pct)}</span>
-          </span>
-        ))}
-        {legendMore > 0 && <span className="text-muted-foreground">+{legendMore} more</span>}
-      </div>
-    )}
+    <UsageLegendBlock rows={legend} more={legendMore} isDark={isDark} />
     </div>
   )
 }

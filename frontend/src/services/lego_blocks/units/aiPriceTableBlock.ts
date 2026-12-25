@@ -64,6 +64,8 @@ interface RawRate {
 
 /** How to describe the figure wherever it is rendered. It is not a bill. */
 export const COST_BASIS_LABEL = 'list-price equivalent'
+/** Said in the tooltip of every dollar figure. */
+export const AT_LIST_PRICES_TITLE_BLOCK = 'At list prices: what this would have cost at the public price for each token. A subscription is not billed this way, so nobody charged this amount.'
 
 /** Exact-id tiers, lower-cased for case-insensitive lookup. Built once. */
 function indexExact(

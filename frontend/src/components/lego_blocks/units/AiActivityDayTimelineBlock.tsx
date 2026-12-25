@@ -126,6 +126,9 @@ function PillButton({ place: { pill, leftPx, widthPx, row }, isDark, isHover, hi
       type="button"
       onMouseEnter={() => onHover(true)}
       onMouseLeave={() => onHover(false)}
+      // The focus brings it to the front too.
+      onFocus={() => onHover(true)}
+      onBlur={() => onHover(false)}
       className={cn(
         'absolute overflow-hidden rounded-md transition-all',
         (isHover || isHighlighted) && 'z-10 shadow-sm',

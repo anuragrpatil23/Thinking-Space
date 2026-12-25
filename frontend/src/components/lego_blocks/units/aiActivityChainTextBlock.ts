@@ -95,7 +95,7 @@ export function chainsMarkdownBlock(
   if (summary) lines.push('', summary)
   lines.push('')
   lines.push(
-    '| Start | End | Duration | Project | Source | Model | Messages | Sessions | Fresh tokens | Cached tokens | Est. cost | Topic |',
+    '| Start | End | Duration | Project | Source | Model | Messages | Sessions | New tokens | Reused tokens | Est. cost | Topic |',
   )
   lines.push(
     '| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |',
@@ -131,11 +131,11 @@ export function chainsMarkdownBlock(
   }
   lines.push('')
   lines.push(
-    `**Totals:** ${formatTabCountBlock(chains.length, 'chain')} · ${formatTabCountBlock(totalMsgs, 'message')} · ${formatTokens(
+    `**Totals:** ${formatTabCountBlock(chains.length, 'piece of work', 'pieces of work')} · ${formatTabCountBlock(totalMsgs, 'message')} · ${formatTokens(
       totalFresh,
-    )} fresh + ${formatTokens(totalCached)} cached tokens · ~${formatUsd(
+    )} new + ${formatTokens(totalCached)} reused tokens · about ${formatUsd(
       totalCost,
-    )} at list`,
+    )} at list prices`,
   )
   lines.push('')
   lines.push(

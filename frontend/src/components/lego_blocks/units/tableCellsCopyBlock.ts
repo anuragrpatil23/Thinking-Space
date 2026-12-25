@@ -25,8 +25,8 @@ export function createTableCellsCopyBlock({ box, store, latest }: TableCellsPart
   }
   const say = (count: number) => {
     setSaid(count === 1 ? 'Copied 1 cell' : `Copied ${count.toLocaleString()} cells`)
-    // Once, so that the eye sees what was taken.
-    box.current?.querySelectorAll('[data-table-block]').forEach(mark => mark.animate?.({ opacity: [1, 0.35, 1] }, { duration: 260 }))
+    // The block fills with its colour once and lets it go, so that the eye sees what was taken.
+    box.current?.querySelectorAll('[data-table-block]').forEach(mark => mark.animate?.([{ backgroundColor: 'color-mix(in srgb, var(--accent-line) 55%, transparent)' }, {}], { duration: 500, easing: 'ease-out' }))
   }
   const cellsIn = (rows: TableStoredValueBlock[][], withHeadings: boolean) => rows.slice(withHeadings ? 1 : 0).reduce((sum, row) => sum + row.length, 0)
   /** A block too large to build in one go: text only, in turns. */
