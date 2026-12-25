@@ -205,7 +205,7 @@ describe('a file that never answers', () => {
   /** Waiting for a file ends at once instead of after 15 seconds. */
   const limitsPassAtOnce = () => {
     const real = globalThis.setTimeout
-    vi.stubGlobal('setTimeout', (run: () => void, ms?: number) => real(run, ms === 15_000 ? 50 : ms))
+    vi.stubGlobal('setTimeout', (run: () => void, ms?: number) => real(run, ms === 1_000 ? 3 : ms))
   }
 
   it('does not hold up the sync or the next one, and is the only file tried again', async () => {

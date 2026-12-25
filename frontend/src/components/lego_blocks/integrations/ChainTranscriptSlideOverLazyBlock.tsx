@@ -1,13 +1,11 @@
-import { Suspense, useEffect, useState, type ComponentProps } from 'react'
-import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
+import type { ComponentProps } from 'react'
+import type ChainTranscriptSlideOverBlock from '@/components/lego_blocks/integrations/ChainTranscriptSlideOverBlock'
+import { lazyOnceOpenedBlock } from '@/components/lego_blocks/units/lazyOnceOpenedBlock'
 
-const SlideOver = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/ChainTranscriptSlideOverBlock'))
+/** The transcript over the page, for a page that loads at the start: with it comes all of markdown. */
+const ChainTranscriptSlideOverLazyBlock = lazyOnceOpenedBlock<ComponentProps<typeof ChainTranscriptSlideOverBlock>>(
+  () => import('@/components/lego_blocks/integrations/ChainTranscriptSlideOverBlock'),
+  ({ chain }) => chain !== null,
+)
 
-/** The transcript over the page, for a page that loads at the start: its code, with all of markdown, comes with the first one opened. */
-export default function ChainTranscriptSlideOverLazyBlock(props: ComponentProps<typeof SlideOver>) {
-  const [wasOpened, setWasOpened] = useState(false)
-  const isOpen = props.chain !== null
-  useEffect(() => { if (isOpen) setWasOpened(true) }, [isOpen])
-  // It stays once opened, so that it closes as it always did.
-  return (isOpen || wasOpened) && <Suspense fallback={null}><SlideOver {...props} /></Suspense>
-}
+export default ChainTranscriptSlideOverLazyBlock

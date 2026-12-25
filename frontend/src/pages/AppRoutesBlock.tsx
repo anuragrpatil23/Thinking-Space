@@ -7,7 +7,6 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 import { UnknownAddressBlock } from '@/components/lego_blocks/units/UnknownAddressBlock'
 import Home from '@/pages/Home'
-import HomeCanvas from '@/pages/HomeCanvas'
 import PersonalTabHostBlock from '@/components/lego_blocks/integrations/PersonalTabHostBlock'
 import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
@@ -20,7 +19,7 @@ import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerS
 import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { type AppWorkspaceTab } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { type WorkspaceTabsPersistentMounts } from '@/components/lego_blocks/units/workspaceTabsStateBlock'
-import { FeedPage as FeedPageBlock, ThinkingSpace, NewThought, Settings, Schedules, ReadingPage, VaultGraph as VaultGraphBlock, HomeSection as HomeSectionBlock } from '@/pages/appPagesBlock'
+import { FeedPage as FeedPageBlock, HomeCanvas, ThinkingSpace, NewThought, Settings, Schedules, ReadingPage, VaultGraph as VaultGraphBlock, HomeSection as HomeSectionBlock } from '@/pages/appPagesBlock'
 
 // Pages a kept place shows (KeptPlacesBlock), memoised: shown again with the same props, the page
 // is not drawn again (one that reads the address, like Feed, still follows it while shown).
