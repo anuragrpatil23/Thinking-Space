@@ -21,7 +21,7 @@
   "made": 17,
   "grows": 2,
   "keeps": 5,
-  "graphics": 90
+  "graphics": 72
  },
  "/new-thought": {
   "made": 10,
@@ -36,37 +36,37 @@
   "made": 19,
   "grows": 2,
   "keeps": 14,
-  "graphics": 95
+  "graphics": 75
  },
  "/feed": {
   "made": 6,
   "grows": 2,
   "keeps": 4,
-  "graphics": 85
+  "graphics": 66
  },
  "/settings": {
   "made": 6,
   "grows": 2,
   "keeps": 6,
-  "graphics": 91
+  "graphics": 74
  },
  "/ai/schedules": {
   "made": 9,
   "grows": 2,
   "keeps": 7,
-  "graphics": 88
+  "graphics": 73
  },
  "/vault-graph": {
   "made": 44,
   "grows": 3,
   "keeps": 13,
-  "graphics": 130
+  "graphics": 107
  },
  "/ai-activity": {
   "made": 10,
   "grows": 2,
   "keeps": 9,
-  "graphics": 89
+  "graphics": 71
  },
  "/worked-on": {
   "made": 6,

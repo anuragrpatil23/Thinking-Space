@@ -20,9 +20,9 @@ import { watchMaking } from './watchMemory.mjs'
 
 const PLACES = ['/', '/thinking-space', '/thinking-space?file=Every%20shape.md', '/new-thought', '/reading', '/feed', '/vault-graph', '/settings', '/ai/schedules', '/ai-activity', '/worked-on', '/board']
 const OTHER = 'any other place'
-/** How far one run is from the next, on five runs of all places (2026-12-24). The graphics process keeps one window-sized
- *  picture more or not, from run to run. What is still held went from 6 to 11 MB on the graph with nothing changed. */
-const NOISE = { made: (mb) => 4 + mb * 0.15, grows: () => 1.5, keeps: (mb) => 3 + mb * 0.5, graphics: () => 20 }
+/** How far one run is from the next, on five runs of all places (2026-12-24). The graphics process was
+ *  6 MB apart at most once each place was weighed some seconds after a drawing, but the graph once 18 (2026-12-25). What is still held went from 6 to 11 MB on the graph with nothing changed. */
+const NOISE = { made: (mb) => 4 + mb * 0.15, grows: () => 1.5, keeps: (mb) => 3 + mb * 0.5, graphics: (mb) => 4 + mb * 0.12 }
 const UNITS = Object.keys(NOISE)
 const ROOMS = 8
 const ROUNDS = 5
@@ -52,6 +52,18 @@ function watchPage() {
       return real((...given) => { ran[key] = (ran[key] ?? 0) + 1; return job(...given) }, ...rest)
     }
   }
+}
+
+/** A few frames of one dot in the corner. */
+function drawDot() {
+  return new Promise((done) => {
+    const dot = document.createElement('div')
+    dot.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;background:#808080'
+    document.body.append(dot)
+    let frames = 0
+    const next = () => { dot.style.opacity = String(0.5 + (frames % 2) / 10); if (++frames < 10) requestAnimationFrame(next); else { dot.remove(); done() } }
+    requestAnimationFrame(next)
+  })
 }
 
 /** What moves now, by name: also in a place that is kept behind this one. */
@@ -122,6 +134,10 @@ async function measure({ page, cdp, graphics }, place, allowed) {
   // What ends by itself is waited for (the graph's first layout, 10 s); what is still there then does not end.
   let still = await moves()
   for (let i = 0; i < 6 && still.some((name) => !isAllowed(name, allowed)); i++) still = await moves()
+  // The graphics process keeps one or two spare pictures of the whole window (5 to 11 MB) from the last time the page
+  // drew, or not, by chance; they go some seconds after a drawing. So every place is weighed that long after one.
+  await page.evaluate(drawDot)
+  await sleep(6000)
   let least = Infinity
   for (let i = 0; i < 4; i++) { least = Math.min(least, megabytes(graphics)); await sleep(150) }
   return {
