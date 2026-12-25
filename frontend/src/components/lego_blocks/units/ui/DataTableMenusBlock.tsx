@@ -1,8 +1,9 @@
 import type { DataTableNowBlock } from '@/components/lego_blocks/hooks/units/useDataTableBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { DataTableFilterMenuBlock } from '@/components/lego_blocks/units/ui/DataTableFilterMenuBlock'
-import DataTableHeadingMenuBlock, { DataTableColumnsMenuBlock, type TableColumnPlaceBlock } from '@/components/lego_blocks/units/ui/DataTableHeadingMenuBlock'
+import DataTableHeadingMenuBlock, { DataTableColumnsMenuBlock, type TableColumnPinBlock, type TableColumnPlaceBlock } from '@/components/lego_blocks/units/ui/DataTableHeadingMenuBlock'
 import { DataTableViewNameBlock } from '@/components/lego_blocks/units/ui/DataTableViewNameBlock'
+import { pinnedColumnLeftsBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { moveTableColumnBlock, TABLE_COLUMN_MIN_WIDTH_BLOCK } from '@/services/lego_blocks/units/tableLayoutBlock'
 import { tableColumnNameBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
@@ -33,7 +34,8 @@ const WIDTH_STEP = 20
 
 /** What a drag on a heading does, one step at a time. */
 function placeOf<T>({ columns, widths, refs }: DataTableNowBlock<T>, key: string): TableColumnPlaceBlock | undefined {
-  const { shown, fixed, all, change, layout } = columns
+  const { shown, all, change, layout, pinned } = columns
+  const fixed = columns.fixed
   if (!widths.widen) return undefined
   const { widen } = widths
   const index = shown.findIndex(column => column.key === key)
@@ -47,12 +49,27 @@ function placeOf<T>({ columns, widths, refs }: DataTableNowBlock<T>, key: string
   return {
     at: index + 1,
     of: shown.length,
-    toLeft: index > fixed ? moveTo(shown[index - 1].key) : undefined,
-    toRight: index >= fixed && index < shown.length - 1 ? moveTo(shown[index + 2]?.key ?? null) : undefined,
+    toLeft: index > fixed && index !== pinned ? moveTo(shown[index - 1].key) : undefined,
+    toRight: index >= fixed && index < shown.length - 1 && index !== pinned - 1 ? moveTo(shown[index + 2]?.key ?? null) : undefined,
     width,
     narrower: width > TABLE_COLUMN_MIN_WIDTH_BLOCK ? widenTo(width - WIDTH_STEP) : undefined,
     wider: widenTo(width + WIDTH_STEP),
   }
+}
+
+/** Keeping a column in view at the left while the rest scrolls, or letting go of it. Not for a table that has no need to scroll. */
+function pinOf<T>({ columns, refs }: DataTableNowBlock<T>, key: string): TableColumnPinBlock | undefined {
+  const { shown, fixed, pinned, canArrange, change, layout } = columns
+  const own = layout.pinned ?? []
+  const index = shown.findIndex(column => column.key === key)
+  const box = refs.box.current
+  if (!canArrange || !box || index < fixed) return undefined
+  if (own.includes(key)) return { isOn: true, toggle: () => change({ pinned: own.filter(one => one !== key) }) }
+  if (box.scrollWidth <= box.clientWidth) return undefined
+  const widthOf = (at: number) => refs.heads.current[at]?.offsetWidth ?? 0
+  const widths = [...shown.slice(0, Math.max(fixed, pinned)).map((_, at) => widthOf(at)), widthOf(index)]
+  const hasRoom = pinnedColumnLeftsBlock(widths, box.clientWidth, true).length === widths.length
+  return { isOn: false, toggle: hasRoom ? () => change({ pinned: [...own, key] }) : undefined }
 }
 
 /** The menu that is open over the shared table: a heading's, or one of the bar's. */
@@ -79,6 +96,7 @@ export function DataTableMenusBlock<T>({ table }: { table: DataTableNowBlock<T> 
         onChart={canChart ? () => chart.open({ keys: [key] }) : undefined}
         counts={counts.toggleOf(key)}
         place={placeOf(table, key)}
+        pin={pinOf(table, key)}
         onHide={canArrange && columns.shown.indexOf(column) >= fixed ? () => change({ hidden: [...hidden, key] }) : undefined}
         onColumns={canArrange && asked.columns.length > 1 ? () => menus.show('columns', anchor) : undefined}
         onClose={menus.close}
@@ -107,14 +125,14 @@ export function DataTableMenusBlock<T>({ table }: { table: DataTableNowBlock<T> 
   }
   if (kind === 'group') return <ContextMenuBlock entries={groupEntries(table)} position={menus.anchor} align="end" onClose={menus.closePicked} />
   if (kind === 'name') return <DataTableViewNameBlock anchor={anchor} name={filters.said.map(one => one.words).join(', ').slice(0, 40) || grouping.now || ''} action="Keep" onName={kept.keep} onClose={menus.close} />
-  const isChanged = layout.order || layout.hidden || layout.widths || layout.sort !== undefined || layout.group !== undefined
+  const isChanged = layout.order || layout.hidden || layout.pinned || layout.widths || layout.sort !== undefined || layout.group !== undefined
   return (
     <DataTableColumnsMenuBlock
       anchor={anchor}
       columns={columns.all.slice(fixed).map(column => ({ key: column.key, name: tableColumnNameBlock(column) }))}
       hidden={hidden}
       onToggle={(one, isShown) => change({ hidden: isShown ? hidden.filter(entry => entry !== one) : [...hidden, one] })}
-      onReset={isChanged ? () => change({ order: undefined, hidden: undefined, widths: undefined, sort: undefined, group: undefined }) : undefined}
+      onReset={isChanged ? () => change({ order: undefined, hidden: undefined, pinned: undefined, widths: undefined, sort: undefined, group: undefined }) : undefined}
       onClose={menus.close}
     />
   )

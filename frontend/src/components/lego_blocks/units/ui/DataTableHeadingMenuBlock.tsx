@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChartColumn, Columns3, EyeOff, Hash, ListRestart, Minus, Plus, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChartColumn, Columns3, EyeOff, Hash, ListRestart, Minus, Pin, PinOff, Plus, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { CheckboxBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import { DataTableFilterPartBlock, TABLE_MENU_ROW_CLASS_BLOCK, type TableFilterPartBlock } from '@/components/lego_blocks/units/ui/DataTableFilterPartBlock'
@@ -21,8 +21,8 @@ const Part = ({ title, children }: { title?: string; children: ReactNode }) => (
     {children}
   </div>
 )
-const Item = ({ icon: Icon, onClick, children }: { icon: LucideIcon; onClick: () => void; children: ReactNode }) => (
-  <button type="button" onClick={onClick} className={ROW}><Icon aria-hidden className="h-4 w-4 text-muted-foreground" />{children}</button>
+const Item = ({ icon: Icon, onClick, children }: { icon: LucideIcon; onClick?: () => void; children: ReactNode }) => (
+  <button type="button" disabled={!onClick} onClick={onClick} className={ROW}><Icon aria-hidden className="h-4 w-4 text-muted-foreground" />{children}</button>
 )
 
 /** At its end the button stays, off: the keyboard keeps its place. */
@@ -51,6 +51,9 @@ export interface TableColumnPlaceBlock {
   wider: () => void
 }
 
+/** Whether the person keeps a column in view; without `toggle` there is no room for one more. */
+export interface TableColumnPinBlock { isOn: boolean; toggle?: () => void }
+
 /**
  * What a heading's arrow opens: sort, filter, move, widen, hide. A filter lists the
  * column's values with how many rows each has; ticking some shows only those,
@@ -59,7 +62,7 @@ export interface TableColumnPlaceBlock {
  * DataTableBlock opens it; nothing else should.
  */
 export default function DataTableHeadingMenuBlock({
-  title, kind, anchor, filter, direction, onSort, onChart, counts, place, onHide, onColumns, onClose, asSheet,
+  title, kind, anchor, filter, direction, onSort, onChart, counts, place, pin, onHide, onColumns, onClose, asSheet,
 }: {
   title: string
   kind: TableColumnKindBlock
@@ -76,6 +79,7 @@ export default function DataTableHeadingMenuBlock({
   counts?: { isOn: boolean; toggle: () => void }
   /** Left out where the columns stay as the page has them. */
   place?: TableColumnPlaceBlock
+  pin?: TableColumnPinBlock
   onHide?: () => void
   /** Opens the list of columns in place of this menu. */
   onColumns?: () => void
@@ -114,10 +118,11 @@ export default function DataTableHeadingMenuBlock({
           <Steps label="Width" value={String(place.width)} less={{ name: 'Narrower', icon: Minus, act: place.narrower }} more={{ name: 'Wider', icon: Plus, act: place.wider }} />
         </Part>
       )}
-      {(onHide || onColumns || onChart || counts) && (
+      {(pin || onHide || onColumns || onChart || counts) && (
         <Part>
           {onChart && <Item icon={ChartColumn} onClick={then(onChart)}>Chart this column</Item>}
           {counts && <Item icon={Hash} onClick={then(counts.toggle)}>{counts.isOn ? 'Hide counts' : 'Show counts'}</Item>}
+          {pin && <Item icon={pin.isOn ? PinOff : Pin} onClick={pin.toggle && then(pin.toggle)}>{pin.isOn ? 'Let it scroll' : pin.toggle ? 'Keep in view' : 'Keep in view: no room left'}</Item>}
           {onHide && <Item icon={EyeOff} onClick={then(onHide)}>Hide column</Item>}
           {onColumns && <Item icon={Columns3} onClick={onColumns}>Columns…</Item>}
         </Part>

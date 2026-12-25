@@ -9,6 +9,8 @@ export interface TableLayoutBlock {
   /** Column keys in the person's order. Columns the table gained since are put where the table has them. */
   order?: string[]
   hidden?: string[]
+  /** Kept in view at the left while the rest scrolls, beside the ones the page keeps there. */
+  pinned?: string[]
   /** In pixels, by column key. */
   widths?: Record<string, number>
   sort?: TableSortBlock | null
@@ -30,7 +32,7 @@ export const TABLE_COLUMN_MIN_WIDTH_BLOCK = 56
 /** For a column with no width of its own in a table the person has set widths in. */
 export const TABLE_COLUMN_WIDTH_BLOCK = 160
 
-/** The columns as the person has them. The first `fixed` stay where they are and are never hidden. */
+/** The columns as the person has them. The first `fixed` stay where they are and are never hidden; the ones they keep in view follow. */
 export function laidOutColumnsBlock<C extends { key: string }>(columns: readonly C[], layout: TableLayoutBlock, fixed: number): C[] {
   const first = columns.slice(0, fixed)
   let rest = columns.slice(fixed)
@@ -44,8 +46,9 @@ export function laidOutColumnsBlock<C extends { key: string }>(columns: readonly
     })
     rest = placed.sort((a, b) => a.place - b.place || Number(place.has(b.column.key)) - Number(place.has(a.column.key)) || a.at - b.at).map(entry => entry.column)
   }
-  const hidden = new Set(layout.hidden)
-  return [...first, ...rest.filter(column => !hidden.has(column.key))]
+  const [hidden, pinned] = [new Set(layout.hidden), new Set(layout.pinned)]
+  rest = rest.filter(column => !hidden.has(column.key))
+  return [...first, ...rest.filter(column => pinned.has(column.key)), ...rest.filter(column => !pinned.has(column.key))]
 }
 
 /** The order after dropping a column before another; `before` null puts it last. */
@@ -63,12 +66,13 @@ export function tableLayoutIdBlock(place: string, keys: readonly string[]): stri
 /** What came out of storage, with anything that is not a layout left out. */
 export function readTableLayoutBlock(value: unknown): TableLayoutBlock {
   if (!value || typeof value !== 'object') return {}
-  const { order, hidden, widths, sort, size, look, group, counts, kept } = value as Record<string, unknown>
+  const { order, hidden, pinned, widths, sort, size, look, group, counts, kept } = value as Record<string, unknown>
   const words = (list: unknown) => (Array.isArray(list) && list.every(entry => typeof entry === 'string') ? list as string[] : undefined)
   const by = sort as TableSortBlock | null | undefined
   return {
     order: words(order),
     hidden: words(hidden),
+    pinned: words(pinned),
     widths: widths && typeof widths === 'object' && Object.values(widths).every(width => typeof width === 'number' && width > 0) ? widths as Record<string, number> : undefined,
     sort: by === null || (typeof by?.key === 'string' && (by.direction === 'asc' || by.direction === 'desc')) ? by : undefined,
     size: typeof size === 'number' && size >= TABLE_SIZE_BLOCK.least && size <= TABLE_SIZE_BLOCK.most ? size : undefined,

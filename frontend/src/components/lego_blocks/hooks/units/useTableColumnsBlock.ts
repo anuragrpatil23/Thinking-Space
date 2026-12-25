@@ -35,6 +35,7 @@ export function useTableColumnsBlock<T>({ asked, refs, isPhone }: { asked: DataT
   const room = useTableRoomBlock({ frame: refs.frame, needs: columns.flatMap(column => column.needs ?? []), fills: maxHeight === 'fill', enabled: !isCards && rows.length > 0 })
   const shownKeys = useSameListBlock(arranged.filter(column => !(isPhone && column.hideOnPhone) && room.hasRoomFor(column.needs)).map(column => column.key))
   const shown = useMemo(() => { const keys = new Set(shownKeys); return arranged.filter(column => keys.has(column.key)) }, [arranged, shownKeys])
+  const kept = canArrange ? shown.slice(fixed).filter(column => layout.pinned?.includes(column.key)).length : 0
   const size = isPhone || !asked.menu ? TABLE_SIZE_BLOCK.usual : layout.size ?? TABLE_SIZE_BLOCK.usual
   return {
     /** What the table is known by on this device; null when nothing of it is remembered. */
@@ -45,6 +46,10 @@ export function useTableColumnsBlock<T>({ asked, refs, isPhone }: { asked: DataT
     setSort,
     /** This many first columns stay where they are. */
     fixed,
+    /** This many stay in view while the rest scrolls: the page's, and the person's own beside them. */
+    pinned: kept > 0 ? fixed + kept : asked.pinColumns,
+    /** The person chose some of them. */
+    hasOwnPins: kept > 0,
     canArrange,
     isPhone,
     isCards,
@@ -58,7 +63,7 @@ export function useTableColumnsBlock<T>({ asked, refs, isPhone }: { asked: DataT
     shownKeys,
     hidden: layout.hidden ?? [],
     /** Every column, hidden or not, in the person's order. */
-    all: canArrange ? laidOutColumnsBlock(columns, { order: layout.order }, fixed) : columns,
+    all: canArrange ? laidOutColumnsBlock(columns, { order: layout.order, pinned: layout.pinned }, fixed) : columns,
     /** Its height where it fills its place. */
     height: room.height,
     /** How large the person has it, in percent. Theirs to change where the page gives the table a menu. */

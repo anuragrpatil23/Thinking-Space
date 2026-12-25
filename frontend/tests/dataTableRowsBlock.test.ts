@@ -58,6 +58,8 @@ describe('columns', () => {
     expect(pinnedColumnLeftsBlock([100, 100, 200], 600)).toEqual([0, 100])
     expect(pinnedColumnLeftsBlock([500, 100], 600)).toEqual([0])
     expect(pinnedColumnLeftsBlock([], 600)).toEqual([])
+    // The person's own choice may take more
+    expect(pinnedColumnLeftsBlock([200, 200, 100], 600, true)).toEqual([0, 200])
   })
 
   it('joins header cells only under the same heading', () => {

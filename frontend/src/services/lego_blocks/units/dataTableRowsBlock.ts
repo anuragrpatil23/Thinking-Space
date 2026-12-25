@@ -130,13 +130,13 @@ export function tableTreeRowsBlock<T>(rows: T[], {
 /**
  * How many of the left columns stay put while the table scrolls sideways, and
  * where each one sits: as many as asked for, so long as they leave at least
- * half the width for the rest. The first one always stays.
+ * half the width for the rest (a quarter where the person chose them). The first one always stays.
  */
-export function pinnedColumnLeftsBlock(widths: number[], boxWidth: number): number[] {
+export function pinnedColumnLeftsBlock(widths: number[], boxWidth: number, isOwn = false): number[] {
   const lefts: number[] = []
   let left = 0
   for (const width of widths) {
-    if (lefts.length > 0 && left + width > boxWidth / 2) break
+    if (lefts.length > 0 && left + width > boxWidth * (isOwn ? 0.75 : 0.5)) break
     lefts.push(left)
     left += width
   }

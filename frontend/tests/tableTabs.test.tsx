@@ -219,3 +219,38 @@ describe('a table that asks for none of it', () => {
     expect(document.querySelector('.ltm-table-card')).toBeNull()
   })
 })
+
+describe('columns kept in view', () => {
+  const WIDE = [...COLUMNS, { key: 'bed', header: 'Bed' }, { key: 'sown', header: 'Sown' }]
+  const heads = () => [...document.querySelectorAll('thead th')].map(head => head.textContent)
+  const press = (heading: string, line: string) => { fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${heading}: `) })); fireEvent.click(screen.getByRole('button', { name: line })) }
+  const sizes = (wide: number) => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(wide)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(200)
+  }
+  afterEach(() => { vi.restoreAllMocks() })
+
+  it('stands beside the first, stays after a reload, and is let go again', () => {
+    sizes(900)
+    const { unmount } = render(<Garden columns={WIDE} />)
+    press('Sown', 'Keep in view')
+    expect(heads()).toEqual(['Plant', 'Sown', 'Harvest', 'Bed'])
+    expect(document.querySelectorAll('thead th.sticky.ltm-table-pin-edge')).toHaveLength(1)
+    unmount()
+    render(<Garden columns={WIDE} />)
+    expect(heads()[1]).toBe('Sown')
+    fireEvent.click(screen.getByRole('button', { name: /^Bed: / }))
+    expect(screen.getByRole('button', { name: 'Keep in view: no room left' }).hasAttribute('disabled')).toBe(true)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    press('Sown', 'Let it scroll')
+    expect(heads()).toEqual(['Plant', 'Harvest', 'Bed', 'Sown'])
+  })
+
+  it('is not offered where nothing scrolls', () => {
+    sizes(600)
+    render(<Garden columns={WIDE} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Bed: / }))
+    expect(screen.queryByRole('button', { name: /Keep in view/ })).toBeNull()
+  })
+})
