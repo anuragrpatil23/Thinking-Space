@@ -19,14 +19,18 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
   const [focus, setFocus] = useState<string | null>(null)
   const cells = useMemo(() => charts.map((chart) => { const places = sciencePlacesBlock(chart.lines); return { chart, places, lines: scienceDrawnLinesBlock(chart.lines, places, 0, false), hues: scienceLineHuesBlock(chart.lines) } }), [charts])
   const columns = isNarrow ? 2 : Math.min(charts.length, width > 760 ? 4 : 3)
-  const [gapX, gapY, tall] = [26, 26 + UNDER, isNarrow ? 84 : 120]
+  const gapX = 26
   const wide = (width - LEFT - 4 - gapX * (columns - 1)) / columns
+  const say = (value: number) => yAxis.format?.(value) ?? scienceNumberBlock(value, 2)
+  // Beside the amount, or, where it is too long for that in one of them, on a line of its own in all: they stay level
+  const noteLine = cells.some(({ chart, lines }) => chart.note && lines.length === 1 && 19 + Math.max(...lines[0].amounts.map(amount => (amount ? chartWordsWidthBlock(say(amount.value), 12) : 0))) + chartWordsWidthBlock(chart.note, 11.5) > wide + 6) ? 15 : 0
+  const [gapY, tall] = [26 + UNDER + noteLine, isNarrow ? 84 : 120]
   const rows = Math.ceil(charts.length / columns)
-  const height = TOP + rows * (tall + gapY) - gapY + 54
+  const height = TOP + noteLine + rows * (tall + gapY) - gapY + 54
   const all = cells.flatMap(cell => cell.lines.flatMap(line => line.amounts.flatMap(amount => (amount ? [amount.low, amount.high] : []))))
   const shared: [number, number] = yAxis.range ? [yAxis.range[0], yAxis.range[1]] : [Math.min(...all), Math.max(...all)]
   const placed = cells.map((cell, one) => {
-    const [left, top] = [LEFT + (one % columns) * (wide + gapX), TOP + Math.floor(one / columns) * (tall + gapY)]
+    const [left, top] = [LEFT + (one % columns) * (wide + gapX), TOP + noteLine + Math.floor(one / columns) * (tall + gapY)]
     const own = cell.lines.flatMap(line => line.amounts.flatMap(amount => (amount ? [amount.low, amount.high] : [])))
     const y = chartScaleBlock(isOwn ? [Math.min(...own), Math.max(...own)] : shared, [top + tall, top])
     const x = chartScaleBlock(scienceWholeXBlock(cell.places, false, xAxis.range), [left + 4, left + wide])
@@ -49,7 +53,7 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
       onPointerMove={(event) => {
         const own = event.currentTarget.getBoundingClientRect()
         const [px, py] = [event.clientX - own.left, event.clientY - own.top]
-        const chart = placed.findIndex(cell => px >= cell.left - 8 && px <= cell.left + wide + 6 && py >= cell.top - 40 && py <= cell.top + tall + 12)
+        const chart = placed.findIndex(cell => px >= cell.left - 8 && px <= cell.left + wide + 6 && py >= cell.top - 40 - noteLine && py <= cell.top + tall + 12)
         if (chart < 0) { if (at) setAt(null); return }
         const { places, x } = placed[chart]
         const value = places.reduce((near, one) => (Math.abs(x(one) - px) < Math.abs(x(near) - px) ? one : near), places[0])
@@ -83,7 +87,6 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
         // The first stands to the right of its mark and the last to the left: in a small chart they would meet
         const wordsWide = (at: number) => chartWordsWidthBlock(sayX(across[at]), 11.5)
         const hasPlace = (at: number) => at === 0 || x(across[at]) - x(across[0]) > wordsWide(0) + wordsWide(at) * (at === across.length - 1 ? 1 : 0.5) + 8
-        const say = (value: number) => yAxis.format?.(value) ?? scienceNumberBlock(value, 2)
         // The first word begins at its mark and the last ends there: each is measured where it stands
         const isUnderPill = (place: number) => {
           const [wide, half] = [wordsWide(place), sciencePillWidthBlock(sayX(readAt)) / 2 + 4]
@@ -92,15 +95,15 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
         }
         return (
           <g key={chart.name} className="science-press" role="button" tabIndex={0} aria-label={`${chart.name}: open it large`} onClick={() => onOpen(chart.name)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen(chart.name) } }}>
-            <rect className="science-wash" x={left - 8} y={top - 40} width={wide + 14} height={tall + 52} rx={9} />
-            <text className="science-key" x={left} y={top - 22} style={{ fontSize: 12.5 }}>{shown[one] !== chart.name && <title>{chart.name}</title>}{shown[one]}</text>
+            <rect className="science-wash" x={left - 8} y={top - 40 - noteLine} width={wide + 14} height={tall + 52 + noteLine} rx={9} />
+            <text className="science-key" x={left} y={top - 22 - noteLine} style={{ fontSize: 12.5 }}>{shown[one] !== chart.name && <title>{chart.name}</title>}{shown[one]}</text>
             {lines.map((line, place) => (
               <g key={line.line.name}>
-                <circle cx={left + 4 + place * (isNarrow ? 46 : 52)} cy={top - 11} r={3} style={{ fill: own[place].color }} />
-                <text x={left + 11 + place * (isNarrow ? 46 : 52)} y={top - 7} style={{ fill: 'var(--science-ink)' }}>{line.amounts[read] ? say(line.amounts[read]!.value) : '–'}</text>
+                <circle cx={left + 4 + place * (isNarrow ? 46 : 52)} cy={top - 11 - noteLine} r={3} style={{ fill: own[place].color }} />
+                <text x={left + 11 + place * (isNarrow ? 46 : 52)} y={top - 7 - noteLine} style={{ fill: 'var(--science-ink)' }}>{line.amounts[read] ? say(line.amounts[read]!.value) : '–'}</text>
               </g>
             ))}
-            {chart.note && lines.length === 1 && <text className="science-number" x={left + 19 + chartWordsWidthBlock(lines[0].amounts[read] ? say(lines[0].amounts[read]!.value) : '–', 12)} y={top - 7}>{chart.note}</text>}
+            {chart.note && lines.length === 1 && <text className="science-number" x={left + (noteLine ? 11 : 19 + chartWordsWidthBlock(lines[0].amounts[read] ? say(lines[0].amounts[read]!.value) : '–', 12))} y={top - 7}>{chart.note}</text>}
             <path className="science-hair" d={round.map(value => `M${left - 2} ${y(value).toFixed(1)}H${left + wide + 4}`).join('')} />
             {(one % columns === 0 || isOwn) && round.map(value => <text key={value} className="science-number" x={left - 9} y={y(value) + 4} textAnchor="end">{yAxis.format?.(value) ?? scienceNumberBlock(value, decimals)}</text>)}
             {across.map((value, place) => (
