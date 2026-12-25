@@ -119,10 +119,11 @@ function hslOf([r, g, b]: RgbBlock): [number, number, number] {
 
 /** How strongly a surface lies on the page, in every chart and in AI activity. */
 export const CHART_SURFACE_BLOCK = 0.45
-/** A hue as a surface: by day laid thinly on the card, at night its pastel, the same as a project's (`getProjectColor`). Words on it are dark. */
-export function chartSurfaceBlock(hue: RgbBlock): { light: string; dark: string } {
+/** A hue as a surface: by day laid thinly on the card, at night its pastel, the same as a project's (`getProjectColor`). Words on it are dark.
+ *  A small part beside a large one may be stronger (0.8); 1 is the hue itself, for a hatching or a band that thins it. */
+export function chartSurfaceBlock(hue: RgbBlock, strength: number = CHART_SURFACE_BLOCK): { light: string; dark: string } {
   const [h, s, l] = hslOf(hue)
-  return { light: rgbaBlock(hue, CHART_SURFACE_BLOCK), dark: `hsl(${h} ${Math.round(s * 0.7)}% ${Math.max(l, 70)}% / 0.95)` }
+  return { light: rgbaBlock(hue, strength), dark: `hsl(${h} ${Math.round(s * 0.7)}% ${Math.max(l, 70)}% / 0.95)` }
 }
 /** The same hue as a line or a small mark: by day a deeper step, so that amber and sky are seen on white. */
 export function chartLineBlock(hue: RgbBlock): { light: string; dark: string } {

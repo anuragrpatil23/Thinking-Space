@@ -10,13 +10,15 @@ import { ScienceManyPictureBlock } from '@/components/lego_blocks/units/ui/Scien
 import { ScienceSpreadPictureBlock, type ScienceSpreadStateBlock } from '@/components/lego_blocks/units/ui/ScienceSpreadBlock'
 import { SciencePartsPictureBlock } from '@/components/lego_blocks/units/ui/SciencePartsBlock'
 import { ScienceBarsPictureBlock } from '@/components/lego_blocks/units/ui/ScienceBarsBlock'
-import type { ScienceBarsBlock, ScienceChartPropsBlock, ScienceCompareBlock, ScienceLinesBlock, ScienceManyBlock, SciencePartsBlock, ScienceRelationBlock, ScienceSpreadBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
+import { ScienceTimePictureBlock } from '@/components/lego_blocks/units/ui/ScienceTimeBlock'
+import { scienceTimeDayBlock, scienceTimesBlock, scienceTimeValueBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
+import type { ScienceTimeBlock, ScienceBarsBlock, ScienceChartPropsBlock, ScienceCompareBlock, ScienceLinesBlock, ScienceManyBlock, SciencePartsBlock, ScienceRelationBlock, ScienceSpreadBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartQuantileBlock } from '@/services/lego_blocks/units/chartStatsBlock'
 import { scienceBarTotalBlock } from '@/services/lego_blocks/units/scienceBarsReadBlock'
 import { scienceAmountBlock, scienceCanDifferBlock, scienceComparedBlock, scienceDrawnLinesBlock, sciencePlacesBlock } from '@/services/lego_blocks/units/scienceReadBlock'
 import { SCIENCE_FEW_BLOCK, scienceReadWholesBlock, scienceSharesBlock } from '@/services/lego_blocks/units/sciencePartsReadBlock'
 
-// The seven kinds of ScienceChartBlock, each with its choices, what its marks
+// The eight kinds of ScienceChartBlock, each with its choices, what its marks
 // mean in words, and its numbers. Loaded when one is first shown.
 
 const SHOWS: Array<{ key: ScienceLinesShowBlock; label: string }> = [{ key: 'band', label: 'Band' }, { key: 'runs', label: 'Every run' }, { key: 'line', label: 'Line only' }]
@@ -206,8 +208,22 @@ function Bars(props: ScienceBarsBlock) {
   )
 }
 
+function Time(props: ScienceTimeBlock) {
+  const { lines, y } = props
+  const numbers = () => ({
+    headings: ['Day', ...lines.map(line => (y.unit ? `${line.name} (${y.unit})` : line.name))],
+    rows: scienceTimesBlock(lines).map(at => [scienceTimeDayBlock(at), ...lines.map(line => scienceTimeValueBlock(line, at))]),
+  })
+  return (
+    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={props.note} numbers={numbers} bare={props.bare} fills={props.tall === 'fill'} className={props.className}>
+      {width => (lines.every(line => line.points.length === 0) && !props.pieces?.length ? <Nothing /> : <ScienceTimePictureBlock width={width} props={props} />)}
+    </ScienceFrameBlock>
+  )
+}
+
 export default function ScienceChartDrawnBlock(props: ScienceChartPropsBlock) {
   switch (props.kind) {
+    case 'time': return <Time {...props} />
     case 'bars': return <Bars {...props} />
     case 'lines': return <Lines {...props} />
     case 'compare': return <Compare {...props} />

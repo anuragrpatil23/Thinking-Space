@@ -1,4 +1,4 @@
-import { CHART_HUES_BLOCK, chartSurfaceBlock, ScienceChartBlock, type ScienceDotBlock, type ScienceLineBlock, type SciencePartBlock, type ScienceRowBlock, type ScienceWholeBlock } from '@/kit/UIKit'
+import { CHART_HUES_BLOCK, chartLineBlock, chartSurfaceBlock, ScienceChartBlock, type ScienceDotBlock, type ScienceLineBlock, type SciencePartBlock, type ScienceRowBlock, type ScienceWholeBlock } from '@/kit/UIKit'
 
 // The gallery's results: one ScienceChartBlock of each kind, over made-up
 // measurements. The same numbers every time, so that two looks compare.
@@ -77,10 +77,17 @@ const SETS: ScienceWholeBlock[] = ['Plain format', 'With a system message'].flat
 })))
 const STEP_AXIS = { name: 'Training steps' }
 
+/** Drier every day, watered when it is noticed; slower once out of the sun. */
+const WATER = Array.from({ length: 90 }, (_, day) => ({
+  at: Date.UTC(2026, 2, 1 + day, 12),
+  value: day < 52 ? 78 - (day % 26) * 2.4 : 66 - ((day - 52) % 19) * 1.5,
+}))
+
 export default function ResultsViewBlock() {
   return (
     <div className="space-y-8 pt-2">
       <ScienceChartBlock kind="lines" title="Wide learns the most, Sparse learns first" subtitle="Validation loss of four ways to train the same model" x={STEP_AXIS} y={{ name: 'Validation loss', unit: 'nats per token' }} lines={LEARNING} runWord="seeds" />
+      <ScienceChartBlock kind="time" title="The fern was dry twice before it was moved" subtitle="Water in the soil, every day" y={{ name: 'Water in the soil', range: [0, 100], format: value => `${Math.round(value)}%` }} lines={[{ key: 'water', name: 'Water in the soil', points: WATER, color: chartLineBlock(CHART_HUES_BLOCK.sky), hasFill: true }]} bands={[{ key: 'good', low: 35, high: 65, color: chartSurfaceBlock(CHART_HUES_BLOCK.emerald), label: 'what it likes' }]} edge={[{ key: 'now', value: WATER[WATER.length - 1].value, label: `${Math.round(WATER[WATER.length - 1].value)}%`, isBadge: true, color: chartLineBlock(CHART_HUES_BLOCK.sky) }]} strip={{ label: 'Done', items: [{ key: 'moved', at: WATER[52].at, mark: 'M', name: 'Moved out of the sun' }] }} />
       <ScienceChartBlock kind="bars" title="Reading takes the most time" subtitle="Hours in a made-up month" measure={{ name: 'Hours', isWhole: true }} series={HOURS_OF} rows={HOURS} layout="stack" rowWord="Work" />
       <ScienceChartBlock kind="compare" title="Five of eight are different from Baseline" subtitle="Accuracy of nine methods, each run with the same 12 seeds" measure={{ name: 'Accuracy', unit: 'share right' }} rows={METHODS} rowWord="Method" runWord="seeds" isPaired />
       <ScienceChartBlock kind="compare" title="An example helps most after training" subtitle="Questions answered right, 60 in each" measure={{ name: 'Answered right' }} rows={ANSWERS} rowWord="Model" />

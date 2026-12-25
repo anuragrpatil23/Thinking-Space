@@ -27,6 +27,8 @@ export interface ScienceBarsPlanBlock {
   heads: ReadonlyArray<{ name: string; at: number; from: number; to: number }>
   /** Whether each bar has room for its amount. */
   hasTotals: boolean
+  /** What is kept free at the right for the rows' notes; 0 where they stand over their bars. */
+  notes: number
 }
 
 const [SIZE, AXIS] = [12.5, 62]
@@ -55,6 +57,7 @@ function domainOf(rows: readonly ScienceBarRowBlock[], series: readonly number[]
   const own = rows.some(row => !row.isRest) ? rows.filter(row => !row.isRest) : rows
   let [low, high] = [0, 0]
   for (const row of own) for (const { to } of scienceBarPiecesBlock(row, series, layout)) { low = Math.min(low, to); high = Math.max(high, to) }
+  for (const row of own) if (row.mark) { low = Math.min(low, row.mark.value); high = Math.max(high, row.mark.value) }
   return low === high ? [0, 1] : layout === 'share' ? [0, 1] : [low, high]
 }
 
@@ -69,7 +72,7 @@ function headsOf(rows: readonly ScienceBarRowBlock[]) {
   return runs.some(run => run.name) ? runs : []
 }
 
-type Given = Pick<ScienceBarsBlock, 'rows' | 'series' | 'layout' | 'isTime' | 'tall'> & { width: number; isNarrow: boolean; say: (value: number) => string }
+type Given = Pick<ScienceBarsBlock, 'rows' | 'series' | 'layout' | 'isTime' | 'isLying' | 'marks' | 'tall'> & { width: number; isNarrow: boolean; say: (value: number) => string }
 /** A bar in each row beside its neighbours is worth nothing thinner than this. */
 const THIN = 7
 
@@ -92,7 +95,7 @@ function standingPlan({ rows, series, layout, isTime, tall, width, isNarrow, say
   const step = isTime ? Math.max(1, Math.ceil((widest + 14) / slot)) : 1
   const heads = headsOf(rows).map(run => ({ name: run.name, at: left + slot * ((run.from + run.to + 1) / 2), from: left + slot * run.from, to: left + slot * (run.to + 1) }))
   return {
-    isLying: false, isOver: false, left, top, slot, thick, lanes, panels, heads,
+    isLying: false, isOver: false, notes: 0, left, top, slot, thick, lanes, panels, heads,
     length: slot * rows.length,
     height: bottom + (heads.length ? 86 : 66),
     domain: domainOf(rows, all, layout),
@@ -103,14 +106,17 @@ function standingPlan({ rows, series, layout, isTime, tall, width, isNarrow, say
 
 const nameOf = (row: ScienceBarRowBlock) => (row.more ? `${row.name}  ${row.more}` : row.name)
 
-function lyingPlan({ rows, series, layout, width, isNarrow, say }: Given): ScienceBarsPlanBlock {
+function lyingPlan({ rows, series, layout, width: whole, isNarrow, say, marks }: Given): ScienceBarsPlanBlock {
   const all = series.map((_, at) => at)
+  const noted = Math.max(...rows.map(row => (row.note ? chartWordsWidthBlock(row.note, SIZE) + 18 : 0)))
+  const notes = isNarrow ? 0 : noted
+  const width = whole - notes
   const widest = Math.max(...rows.map(row => chartWordsWidthBlock(nameOf(row), SIZE)), 1)
-  const isOver = widest > width * (isNarrow ? 0.34 : 0.45) && (isNarrow || width < 700)
-  const room = isOver ? width - 4 : Math.min(widest + 2, width * 0.45)
-  const left = isOver ? 8 : Math.ceil(room) + 14
+  const isOver = widest > whole * (isNarrow ? 0.34 : 0.45) && (isNarrow || whole < 700)
+  const room = isOver ? width - 4 - (isNarrow ? noted : 0) : Math.min(widest + 2, width * 0.45)
+  const left = isOver ? 4 : Math.ceil(room) + 14
   // What stands after each bar.
-  const said = layout === 'share' ? 0 : Math.max(...rows.flatMap(row => (layout === 'side' ? row.values : [scienceBarTotalBlock(row)])).map(value => (value === null ? 8 : chartWordsWidthBlock(say(value), SIZE)))) + 12
+  const said = layout === 'share' ? 0 : Math.max(...rows.flatMap(row => (layout === 'side' ? row.values : [scienceBarTotalBlock(row)])).map(value => (value === null ? 8 : chartWordsWidthBlock(say(value), SIZE)))) + (rows.some(row => row.mark) ? 26 : 12)
   const share = (width - left) / all.length
   const isSplit = layout === 'side' && all.length > 1 && share >= said + 56
   const lanes = layout === 'side' && !isSplit ? all.length : 1
@@ -118,11 +124,13 @@ function lyingPlan({ rows, series, layout, width, isNarrow, say }: Given): Scien
   const thick = lanes > 1 ? 11 : few ? 20 : 15
   const slot = lanes * thick + (lanes > 1 ? 12 : few ? 14 : 9) + (isOver ? 18 : 0)
   const runs = headsOf(rows)
-  const top = isSplit ? 26 : 6
+  const top = isSplit ? 26 : marks ? 32 : 6
   let y = top
   const placed: ScienceBarPlacedBlock[] = []
   const heads: Array<ScienceBarsPlanBlock['heads'][number]> = []
-  const short = chartNamesShortBlock(rows.map(row => row.name), Math.max(40, room - (rows.some(row => row.more) ? Math.max(...rows.map(row => (row.more ? chartWordsWidthBlock(`  ${row.more}`, SIZE) : 0))) : 0)), SIZE)
+  // Over its bar a name shares its line only with its own row's note.
+  const areWhole = isOver && rows.every(row => chartWordsWidthBlock(nameOf(row), SIZE) + (isNarrow && row.note ? chartWordsWidthBlock(row.note, SIZE) + 8 : 0) <= width)
+  const short = areWhole ? rows.map(row => row.name) : chartNamesShortBlock(rows.map(row => row.name), Math.max(40, room - (rows.some(row => row.more) ? Math.max(...rows.map(row => (row.more ? chartWordsWidthBlock(`  ${row.more}`, SIZE) : 0))) : 0)), SIZE)
   rows.forEach((row, at) => {
     const run = runs.find(one => one.from === at)
     if (run) { y += at > 0 ? 12 : 0; heads.push({ name: run.name, at: y + 15, from: y, to: y }); y += run.name ? 26 : 0 }
@@ -134,13 +142,14 @@ function lyingPlan({ rows, series, layout, width, isNarrow, say }: Given): Scien
   const panels = isSplit
     ? all.map((one, at): ScienceBarPanelBlock => ({ name: series[one].name, series: [one], range: [left + at * share + before + (at > 0 ? 6 : 0), left + (at + 1) * share - said], start: top }))
     : [{ series: all, range: [left + before, width - Math.max(said, 14)], start: top } as ScienceBarPanelBlock]
-  return { isLying: true, isOver, left, top, slot, thick, lanes, panels, heads, length: y - top, height: y + 58, domain, rows: placed, hasTotals: layout !== 'share' }
+  return { isLying: true, isOver, left, top, slot, thick, lanes, panels, heads, length: y - top, height: y + 58, domain, rows: placed, notes, hasTotals: layout !== 'share' }
 }
 
 /** Upright while every name fits level under its bar; else they lie, with the names at the left. Time always stands. */
 export function scienceBarsPlanBlock(given: Given): ScienceBarsPlanBlock {
   const { rows, series, layout, isTime, width, isNarrow } = given
   if (isTime) return standingPlan(given)
+  if (given.isLying) return lyingPlan(given)
   const slot = (width - (isNarrow ? 48 : AXIS)) / Math.max(rows.length, 1)
   const fits = rows.every(row => chartWordsWidthBlock(nameOf(row), SIZE) <= slot - 8)
     && headsOf(rows).every(run => chartWordsWidthBlock(run.name, SIZE) <= slot * (run.to - run.from + 1) - 8)

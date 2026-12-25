@@ -1,12 +1,13 @@
 // The names beside a chart's marks: how wide they are, and how they are made
 // shorter without two of them coming to look alike.
 
-const NARROW = /[iljtf.,:;|!'’()[\]\s\-·]/
+const NARROW = /[iljI.,:;|!'’()[\]\s·]/
+const SLIM = /[ftr-]/
 const WIDE = /[mwMW@%—…]/
-/** About how wide words are in the interface's letters, without measuring them on the page. */
+/** About how wide words are in the interface's letters, a few hundredths over: measured letter by letter, so that a plan needs no page. */
 export function chartWordsWidthBlock(words: string, size = 12): number {
   let units = 0
-  for (const letter of words) units += NARROW.test(letter) ? 0.34 : WIDE.test(letter) ? 0.88 : /[A-Z0-9$€£+−=]/.test(letter) ? 0.66 : letter > '\u2e80' ? 1.02 : 0.57
+  for (const letter of words) units += NARROW.test(letter) ? 0.27 : SLIM.test(letter) ? 0.33 : WIDE.test(letter) ? 0.8 : /[A-Z0-9$€£+−=×]/.test(letter) ? 0.63 : letter > '\u2e80' ? 1.02 : 0.54
   return units * size
 }
 

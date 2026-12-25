@@ -194,6 +194,16 @@ export interface ScienceBarRowBlock {
   total?: number | null
   /** All that were left out, together: the last bar, grey. It runs off the end when it is longer than the scale. */
   isRest?: boolean
+  /** A colour of its own, by what it means, in place of the series' one. */
+  color?: ChartColorBlock
+  /** Not in yet, only expected: hatched. */
+  isExpected?: boolean
+  /** The amount in the page's own words: "≥ $4.6B". */
+  said?: string
+  /** Quietly at the row's far end: "3.7× what it needs". Only lying bars have it. */
+  note?: string
+  /** An amount this bar is held against: a short upright mark of its own, with its words when pointed at. */
+  mark?: { value: number; words: string }
 }
 
 export interface ScienceBarsBlock extends Common {
@@ -211,6 +221,10 @@ export interface ScienceBarsBlock extends Common {
   isTime?: boolean
   /** What a row is: "Business". */
   rowWord?: string
+  /** Bars that lie also where they could stand. */
+  isLying?: boolean
+  /** What the rows' marks are, written once over the first: the words, and quietly the rest. */
+  marks?: { color: ChartColorBlock; words: string; more?: string }
   /** How high upright bars may be. */
   tall?: number
   /** `false` where the page has its own list of the colours. */
@@ -222,5 +236,91 @@ export interface ScienceBarsBlock extends Common {
   onPick?: (row: ScienceBarRowBlock) => void
 }
 
-export type ScienceChartPropsBlock = ScienceBarsBlock | ScienceLinesBlock | ScienceCompareBlock | ScienceRelationBlock | ScienceSpreadBlock | ScienceManyBlock | SciencePartsBlock
+/** A line over days. Times (`at`) are milliseconds; every day given is drawn, straight from one to the next. */
+export interface ScienceTimeLineBlock {
+  key: string
+  name: string
+  /** `null`: nothing is known then, and the line breaks. */
+  points: ReadonlyArray<{ at: number; value: number | null }>
+  /** By what it means: `chartLineBlock(hue)`. Left out: the charts' colours in their order. */
+  color?: ChartColorBlock
+  /** `points`: marks that are not joined. */
+  look?: 'line' | 'dashed' | 'dotted' | 'steps' | 'points'
+  /** A mark at every point: for the few days something was known. */
+  mark?: 'dot' | 'square' | 'diamond'
+  /** Its colour fades away under it. */
+  hasFill?: boolean
+  /** Joined also over the days it has nothing for. */
+  joinsGaps?: boolean
+  width?: number
+}
+
+/** An amount that holds for a stretch of time, behind the lines: a year's profit, and its quarters on one another. */
+export interface ScienceTimePieceBlock {
+  key: string
+  from: number
+  to: number
+  low: number
+  high: number
+  color: ChartColorBlock
+  /** `expected`: not in yet, hatched. */
+  look?: 'solid' | 'expected' | 'none'
+  /** Over it: the words, and quietly the rest. What there is no room for is left out. */
+  title?: { words: string; more?: string }
+  /** In it. */
+  label?: string
+}
+
+/** A range of amounts, for all of the time or a stretch of it. It is hardly seen: the line is what counts. */
+export interface ScienceTimeBandBlock {
+  key: string
+  low: number
+  high: number
+  from?: number
+  to?: number
+  color: ChartColorBlock
+  /** 0.1 when left out. */
+  strength?: number
+  /** Still forming: dashed at its edges. */
+  isOpen?: boolean
+  label?: string
+}
+
+/** Words at the right edge, at an amount's height. */
+export interface ScienceTimeEdgeBlock {
+  key: string
+  value: number
+  label: string
+  note?: string
+  /** Filled with `color`: the amount now. */
+  isBadge?: boolean
+  color?: ChartColorBlock
+  /** A dotted line to it from this day. */
+  from?: number
+}
+
+export interface ScienceTimeStripItemBlock { key: string; at: number; mark: string; note?: string; /** An arrow in `color` before the note: it rose, it fell. */ trend?: 'up' | 'down'; color?: ChartColorBlock; name: string; tip?: ReactNode }
+
+export interface ScienceTimeBlock extends Common {
+  kind: 'time'
+  y: ScienceAxisBlock
+  lines: readonly ScienceTimeLineBlock[]
+  /** The first and last day shown, in milliseconds. Left out: as far as the lines and blocks go. */
+  from?: number
+  to?: number
+  pieces?: readonly ScienceTimePieceBlock[]
+  bands?: readonly ScienceTimeBandBlock[]
+  dots?: ReadonlyArray<{ key: string; at: number; value: number; color: ChartColorBlock; isHollow?: boolean }>
+  edge?: readonly ScienceTimeEdgeBlock[]
+  /** Marks in a row under the days: what happened when. */
+  strip?: { label: string; items: readonly ScienceTimeStripItemBlock[] }
+  /** A dotted line through one day. */
+  today?: { at: number; label: string }
+  /** The page's own words for a day, in place of the lines' amounts. */
+  tip?: (at: number) => ReactNode
+  /** How high the picture is; `fill` takes the height its parent has. */
+  tall?: number | 'fill'
+}
+
+export type ScienceChartPropsBlock = ScienceTimeBlock | ScienceBarsBlock | ScienceLinesBlock | ScienceCompareBlock | ScienceRelationBlock | ScienceSpreadBlock | ScienceManyBlock | SciencePartsBlock
 export type ScienceChartKindBlock = ScienceChartPropsBlock['kind']

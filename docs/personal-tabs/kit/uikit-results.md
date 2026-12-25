@@ -1,16 +1,17 @@
-# UIKit: a chart to work with
+# UIKit: the chart
 
-Two charts, for two uses. `ChartBlock` ([tables, lists, days and charts](uikit-tables.md#numbers-and-charts)) shows how something is going, at a glance. `ScienceChartBlock` is for results: where how sure one is matters as much as the figure, and where a person zooms, compares, reads exact amounts and takes the picture into a paper or a talk.
+**`ScienceChartBlock` is the chart, for every page.** Exact amounts under the pointer, a ruler for an axis, words that never lie on one another, colours that hold apart, the numbers as a table, copying. The plain `ChartBlock` ([tables, lists, days and charts](uikit-tables.md#numbers-and-charts)) is only for small things of the interface: on Home, in a card, beside a number. In doubt, take this one.
 
 | Piece | Use it when | Not for |
 |---|---|---|
-| `ScienceChartBlock` | Experiments, measurements, runs of a model, survey answers: anything with an interval, with several runs of the same thing, or with a baseline. One piece, seven kinds (below). It stands on a card of its own, with its title, what its marks mean in words, its numbers as a table and copying. | A trend in a summary, on Home or beside a number: `ChartBlock`, `SparklineBlock`. |
+| `ScienceChartBlock` | Any chart a person reads: a number over days, amounts for a few things or hundreds, by month, a price, results with an interval, several runs or a baseline. One piece, eight kinds (below). It stands on a card of its own, with its title, what its marks mean in words, its numbers as a table and copying; `bare` leaves the card out. | A small trend on Home, in a card or beside a number: `SparklineBlock`, `ChartBlock`. |
 
 ## Pick the kind by the question
 
 | The question is… | `kind` | Give it |
 |---|---|---|
-| how does it change along something (steps, dose, time)? | `lines` | `x`, `y` (`ScienceAxisBlock`), `lines` (`ScienceLineBlock[]`: `name`, `points`, `isBaseline`) |
+| how did it go, day by day, and what happened when? | `time` | `y`, `lines` (`ScienceTimeLineBlock[]`: `key, name, points` of `at` in milliseconds and `value`), and what else belongs to the days (below) |
+| how does it change along something (steps, dose, size)? | `lines` | `x`, `y` (`ScienceAxisBlock`), `lines` (`ScienceLineBlock[]`: `name`, `points`, `isBaseline`) |
 | how much is it for each of these, few or hundreds, or by month? | `bars` | `measure`, `series` (`ScienceBarSeriesBlock[]`: `key, name`), `rows` (`ScienceBarRowBlock[]`: `key, name, values`, one value for each series), `layout`: `stack`, `side` or `share` |
 | which of these is better, and can one tell? | `compare` | `measure`, `rows` (`ScienceRowBlock[]`: `key, name`, an amount, `group`, `isBaseline`) |
 | what is each number made of, and what was left out? | `parts` | `measure`, `parts` (`SciencePartBlock[]`: `key, name, group`), `wholes` (`ScienceWholeBlock[]`: `key, name, whole, parts`), `rest` |
@@ -57,6 +58,26 @@ Two charts, for two uses. `ChartBlock` ([tables, lists, days and charts](uikit-t
 - **Whole things** (`measure.isWhole`): no half a packet on the axis.
 - **Colours** come by themselves, seven of them; `isQuiet` is the grey of the rest. For a colour with a meaning: `color: chartSurfaceBlock(CHART_HUES_BLOCK.emerald)`: one meaning, one colour, in every chart of a page.
 - **Your own words** under the pointer: `tip`. Another place that lights a colour up: `lit`.
+
+- **Not in yet** (`isExpected`): hatched. **Held against an amount**: `mark` on a row (`value`, `words`), a short upright line, and `marks` says once over the first what they are.
+- **In your words**: `said` in place of the amount ("≥ 40"), `note` quietly at the far end of a bar that lies. `isLying` lays them down also where they could stand.
+
+## Over days
+
+`ScienceTimeBlock` is what it takes. Every value given is drawn, straight from one day to the next, nothing smoothed; `null` breaks the line (`joinsGaps` does not).
+
+| To show… | Give |
+|---|---|
+| a path, one that is only expected, a level that jumps, a few days something was known | a line's `look`: `line`, `dashed` or `dotted`, `steps`, `points`; `mark` for a dot, square or diamond at each; `hasFill` fades its colour out under it |
+| amounts that hold for a stretch: a year, and its quarters on one another | `pieces` (`ScienceTimePieceBlock`: `from, to, low, high, color`), `look: 'expected'` hatched, `title` over it, `label` in it |
+| a range to stay in or watch | `bands` (`ScienceTimeBandBlock`: `low, high`, and `from, to` for a stretch), `isOpen` while it still forms. As faint as it can be: the line is what counts |
+| amounts named at the right edge | `edge` (`ScienceTimeEdgeBlock`: `value, label, note`), `isBadge` for the one now |
+| what happened when | `strip`: marks in a row under the days (`ScienceTimeStripItemBlock`: `at, mark, name`), with an arrow by `trend` |
+| one day, one value | `today`, `dots` |
+
+The words along the days and at the edge find their own places and leave out what has no room; on a phone the edge's words stand inside. The pointer reads the nearest day: every line's amount, or your own `tip`. `from` and `to` choose the stretch, `tall` the height.
+
+A line's colour with a meaning: `chartLineBlock(CHART_HUES_BLOCK.orange)`; a surface's: `chartSurfaceBlock(…)`. One meaning, one colour, on the whole page.
 
 ## Parts of a whole
 

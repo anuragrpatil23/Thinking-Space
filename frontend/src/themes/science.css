@@ -14,6 +14,8 @@
   --science-ink: hsl(var(--foreground));
   --science-quiet: hsl(var(--muted-foreground));
   --science-number: color-mix(in srgb, hsl(var(--foreground)) 78%, var(--science-ground));
+  --science-badge: 88%;
+  --science-badge-ink: #fff;
   --science-pill: hsl(var(--foreground));
   --science-pill-ink: hsl(var(--card));
   --science-wash: 0.17;
@@ -25,7 +27,7 @@
   --science-whole: color-mix(in srgb, var(--science-base) 19%, var(--science-ground));
   --science-stripe: color-mix(in srgb, var(--science-base) 66%, var(--science-ground));
 }
-.dark .ltm-science, .ltm-science[data-look='night'] { --science-base: #8b92a3; --science-1: #4b9fee; --science-2: #ec6f2c; --science-3: #14a57c; --science-wash: 0.2; --science-soft: 38%; }
+.dark .ltm-science, .ltm-science[data-look='night'] { --science-base: #8b92a3; --science-1: #4b9fee; --science-2: #ec6f2c; --science-3: #14a57c; --science-wash: 0.2; --science-soft: 38%; --science-badge: 100%; --science-badge-ink: #14181f; }
 .ltm-science[data-look='night'] {
   --science-ground: #10131b;
   --science-ink: #f3f5fa;
@@ -52,6 +54,9 @@
 .ltm-science .science-key { fill: var(--science-ink); font-size: 13px; font-weight: 600; }
 .ltm-science .science-value { fill: var(--science-ink); font-size: 13px; font-weight: 500; }
 .ltm-science .science-pill { font-size: 11.5px; font-weight: 600; text-anchor: middle; }
+.ltm-science .science-badge { fill: var(--science-badge-ink); font-size: 13px; font-weight: 600; }
+/* On a surface of a chart's colour: dark by day and at night, since both are light. */
+.ltm-science .science-on { fill: #1f242e; font-weight: 500; }
 .ltm-science .science-mark { stroke: var(--science-mark); stroke-width: 1.5; stroke-linecap: round; fill: none; transition: stroke 160ms; }
 .ltm-science .science-mark-strong { stroke: var(--science-mark-strong); }
 .ltm-science .science-hair { stroke: var(--science-hair); stroke-width: 1; fill: none; }

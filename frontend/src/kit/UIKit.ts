@@ -153,7 +153,6 @@ export {
 } from '@/services/lego_blocks/units/tabFormatBlock'
 export { shiftTabDayBlock, tabDaysBetweenBlock, tabWeekStartBlock } from '@/services/lego_blocks/units/tabDayCountBlock'
 export { chartStepBlock } from '@/services/lego_blocks/units/chartScaleBlock'
-export { gridPictureScaleBlock } from '@/services/lego_blocks/units/gridPictureScaleBlock'
 export { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 
 // ═════ tables, lists, days and charts (docs/personal-tabs/kit/uikit-tables.md) ═════
@@ -223,8 +222,8 @@ export {
   type DonutSliceBlock,
 } from '@/components/lego_blocks/units/ui/ChartBlock'
 export { ScienceChartBlock } from '@/components/lego_blocks/units/ui/ScienceChartBlock'
-export { CHART_HUES_BLOCK, chartSurfaceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
-export type { ScienceChartPropsBlock, ScienceBarsBlock, ScienceBarRowBlock, ScienceBarSeriesBlock, ScienceLineBlock, ScienceRowBlock, ScienceDotBlock, ScienceAxisBlock, SciencePartBlock, ScienceWholeBlock, ScienceShareBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
+export { CHART_HUES_BLOCK, chartLineBlock, chartSurfaceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+export type { ScienceChartPropsBlock, ScienceTimeBlock, ScienceTimeLineBlock, ScienceTimePieceBlock, ScienceTimeBandBlock, ScienceTimeEdgeBlock, ScienceTimeStripItemBlock, ScienceBarsBlock, ScienceBarRowBlock, ScienceBarSeriesBlock, ScienceLineBlock, ScienceRowBlock, ScienceDotBlock, ScienceAxisBlock, SciencePartBlock, ScienceWholeBlock, ScienceShareBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 
 // ═════ boards (docs/personal-tabs/kit/uikit-boards.md) ═════
 

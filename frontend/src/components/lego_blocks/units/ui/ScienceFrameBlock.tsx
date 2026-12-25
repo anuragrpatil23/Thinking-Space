@@ -38,7 +38,7 @@ const NARROW = 560
  * and two tabs that are part of its card: how it is drawn at the left; at the
  * right its picture or its numbers, what it is drawn on, and copying.
  */
-export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bare = false, className, children }: {
+export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bare = false, fills = false, className, children }: {
   title?: string
   subtitle?: string
   note: ReactNode
@@ -46,6 +46,8 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
   /** Everything drawn, as a table: worked out only when asked for. */
   numbers: () => ScienceNumbersBlock
   bare?: boolean
+  /** The picture takes the height its parent has. */
+  fills?: boolean
   className?: string
   /** Draws at this width. Nothing is drawn before the width is known. */
   children: (width: number, isNarrow: boolean) => ReactNode
@@ -78,8 +80,8 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
   const hasLeft = Boolean(options) && !isTable
   // Narrow, there is no room for two tabs side by side: they are the head of the card.
   const isNarrow = width > 0 && width < NARROW
-  const picture = <div ref={box} data-look={look} className="ltm-science relative">{width > 0 && children(width, isNarrow)}</div>
-  if (bare) return <figure className={cn('min-w-0', className)}>{picture}</figure>
+  const picture = <div ref={box} data-look={look} className={cn('ltm-science relative', fills && 'min-h-0 flex-1')}>{width > 0 && children(width, isNarrow)}</div>
+  if (bare) return <figure className={cn('min-w-0', fills && 'flex flex-col', className)}>{picture}</figure>
   return (
     <figure className={cn('min-w-0', className)}>
       <div data-not-text="" className={cn('flex flex-wrap items-end gap-x-4 text-body', isNarrow && [RAISED, 'pt-1'])}>
