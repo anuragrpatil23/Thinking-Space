@@ -90,7 +90,7 @@ td[data-edit]:hover { background-color: hsl(var(--muted)); }
 /* What belongs to the table, on a line of its own: the first of the card, as wide as it and a finger high. */
 [data-room~='own'] { flex-wrap: wrap; justify-content: space-between; }
 [data-room~='own']:not([data-measuring], [data-open]) > .ltm-table-middle { order: 1; flex: 1 0 100%; border-top-left-radius: 0; border-top-right-radius: 0; padding: 0 2px; }
-[data-room~='own']:not([data-open]) > .ltm-table-middle-last { border-top-right-radius: var(--radius-panel) !important; }
+[data-room~='own']:not([data-open]) > .ltm-table-middle-last { border-top-right-radius: calc(var(--radius) + 2px) !important; }
 [data-room~='own'] .ltm-table-extra { flex: 1 1 0; height: 44px; }
 .ltm-table-top:has([data-room~='own']:not([data-open])) + .ltm-table-card { border-top-left-radius: 0; border-top-right-radius: 0; }
 /* One of them open: its tab stays where it was, on a card of its own, and the table's two pieces go down with the table.
