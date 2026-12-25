@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useKeptLoadBlock } from '@/components/lego_blocks/hooks/shared/useKeptLoadBlock'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { onTabDataChangedOrch, type TabUnreadableFileBlock } from '@/services/orchestrators/tabDataOrch'
 import { peekTabCacheBlock, readTabCacheBlock, tabCacheKeyBlock, writeTabCacheBlock } from '@/services/lego_blocks/integrations/tabCacheStoreBlock'
 
@@ -26,7 +27,7 @@ export interface TabLoadedBlock<T> {
  * Loads something a tab keeps in the vault and keeps it fresh: again whenever
  * this tab's data is written, and when the window comes back to the front
  * (another device, an agent or Obsidian may have changed the files meanwhile).
- * No timer (docs/contracts/ENERGY.md).
+ * A tab behind another place does that once it is shown. No timer (docs/contracts/ENERGY.md).
  *
  * Opens with the last answer kept on this device (tabCacheStoreBlock), when
  * there is one, and reads the vault straight after: the vault always wins, and
@@ -54,19 +55,29 @@ export function useTabLoadedBlock<T>(
     kept: { peek: peekTabCacheBlock, read: readTabCacheBlock, write: (key, next) => { void writeTabCacheBlock(key, tab, next) } },
   })
 
+  // The window and the page both tell of one return: one look answers both.
+  const looking = useRef(false)
+  const isStale = useRef(false)
+  const onFront = useRef(() => {})
+  const isShown = useRouteActivityListenerBlock((shown) => { if (shown && isStale.current) onFront.current() })
+  onFront.current = () => {
+    isStale.current = !isShown.current
+    if (isStale.current || looking.current) return
+    looking.current = true
+    void reload().finally(() => { looking.current = false })
+  }
+
   useEffect(() => {
     const stopListening = onTabDataChangedOrch((changedTab) => {
       if (changedTab === tab) void reload()
     })
-    const onFront = () => {
-      if (document.visibilityState === 'visible') void reload()
-    }
-    window.addEventListener('focus', onFront)
-    document.addEventListener('visibilitychange', onFront)
+    const front = () => { if (document.visibilityState === 'visible') onFront.current() }
+    window.addEventListener('focus', front)
+    document.addEventListener('visibilitychange', front)
     return () => {
       stopListening()
-      window.removeEventListener('focus', onFront)
-      document.removeEventListener('visibilitychange', onFront)
+      window.removeEventListener('focus', front)
+      document.removeEventListener('visibilitychange', front)
     }
   }, [reload, tab])
 
