@@ -77,7 +77,7 @@ td[data-edit]:hover { background-color: hsl(var(--muted)); }
 .ltm-table-left[data-finding] > .ltm-table-narrows { flex-shrink: 100; min-width: 190px; }
 .ltm-table-tool-icon,
 [data-room~='tight'] :is(.ltm-table-action-word, .ltm-table-tool-word),
-[data-room~='few'] .ltm-table-view-count,
+[data-room~='few'] :is(.ltm-table-view-count, .ltm-table-views [data-count]),
 [data-room~='short'] .ltm-table-count-word,
 [data-room~='bare'] .ltm-table-extra-note,
 [data-room~='aside']:not([data-room~='own'], [data-open]) .ltm-table-middle,
