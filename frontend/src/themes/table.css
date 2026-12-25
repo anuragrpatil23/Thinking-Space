@@ -26,7 +26,8 @@ table[data-pins] > tbody > tr.border-t:not(:first-child) > td { background-image
 /* A table with no card: the same line, and no tint. */
 .ltm-table-head-plain { background: linear-gradient(hsl(var(--foreground) / 0.16), hsl(var(--foreground) / 0.16)) bottom / 100% 1px no-repeat hsl(var(--card)); }
 /* The headings' own line stands there already. */
-table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0; }
+table[data-shared-table] > thead + tbody > tr:first-child,
+table[data-shared-table] > thead + tbody > tr:first-child > td { border-top-width: 0; }
 /* The arrow of a filtered column: a solid sign. */
 .ltm-table-filtered { background-color: var(--accent-line); color: hsl(var(--card)); }
 
