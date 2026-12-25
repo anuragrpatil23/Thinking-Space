@@ -1,4 +1,6 @@
 // 1) Imports
+import { cn } from '@/lib/utils'
+import { usePageGroundBlock } from '@/components/lego_blocks/hooks/units/usePageGroundBlock'
 import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -133,6 +135,7 @@ export default function VaultGraphOrch() {
   const { hostRef, isDark } = useDarkModeClassBlock<HTMLDivElement>()
   const { openFile } = useMarkdownViewer()
   const navigate = useNavigate()
+  const ground = usePageGroundBlock('bg-sheet')
 
   // 5) Derived data/selectors
   const empty = data?.nodes.length === 0
@@ -205,9 +208,7 @@ export default function VaultGraphOrch() {
   const activityCard = (
     <div className="h-full w-full overflow-y-auto overflow-x-hidden rounded-panel border border-border bg-card p-5 shadow-xl">
       <Suspense
-        fallback={
-          <LoadingStateBlock bare rows={6} label="Reading the AI activity" />
-        }
+        fallback={<LoadingStateBlock bare rows={6} label="Reading the AI activity" />}
       >
         <AiActivityPanelBlock
           onSelectionChange={handleCardSelection}
@@ -221,7 +222,7 @@ export default function VaultGraphOrch() {
 
   // 9) Return JSX
   return (
-    <div ref={hostRef} data-ltm-corner-paper="page" className="flex h-full min-h-0 flex-col bg-sheet">
+    <div ref={hostRef} data-ltm-corner-paper="page" className={cn('flex h-full min-h-0 flex-col', ground)}>
       {/* One line: the folders' names and colours are on the graph itself */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2">
         <h1 className="text-reading leading-5 font-semibold">{VAULT_GRAPH_NAV_ITEM.label}</h1>

@@ -2,7 +2,7 @@
 // label that would overlap one already placed is not drawn. Region names come first, then hovered >
 // neighbors > degree, so dense clusters stay readable instead of smearing.
 
-import { placeNamesBlock, rectsOverlap, wrapLabelLines, type LabelRect } from '@/components/lego_blocks/units/canvasLabelBlock'
+import { insideBlock, placeNamesBlock, rectsOverlap, wrapLabelLines, type LabelRect } from '@/components/lego_blocks/units/canvasLabelBlock'
 import { projectNamesBlock, spotOfRegionBlock, type ClusterRegionFrame } from '@/components/lego_blocks/units/vaultGraphRegionsBlock'
 import { nodeShownBlock, vaultGraphEmphasisMatch, type VaultGraphViewBlock } from '@/components/lego_blocks/units/vaultGraphViewBlock'
 import { graphColoursBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
@@ -62,14 +62,14 @@ function writeBlock({ ctx, view, scale }: GraphLabelFrameBlock, lines: string[],
 
 /** `isFocus`: the note under the pointer, whose name is drawn whatever is there. */
 function placeNodeLabel(frame: GraphLabelFrameBlock, placed: LabelRect[], node: VaultGraphNode, alpha: number, isFocus = false): void {
-  const { ctx, view, scale } = frame
+  const { ctx, view, scale, from, to } = frame
   const fontSize = isFocus ? 12.5 : 11
   ctx.font = `${isFocus ? '600 ' : ''}${fontSize}px ui-sans-serif, system-ui, sans-serif`
   const text = truncateTitle(node.title)
   const width = ctx.measureText(text).width / scale
-  const x = node.x ?? 0
-  const y = (node.y ?? 0) + nodeRadiusBlock(node) + 2 / scale
   const pad = 3 / scale
+  const x = insideBlock(node.x ?? 0, width / 2 + pad, from.x, to.x)
+  const y = (node.y ?? 0) + nodeRadiusBlock(node) + 2 / scale
   const rect: LabelRect = { x0: x - width / 2 - pad, y0: y - pad, x1: x + width / 2 + pad, y1: y + fontSize / scale + pad }
   if (!isFocus && placed.some(other => rectsOverlap(rect, other))) return
   placed.push(rect)
@@ -109,7 +109,7 @@ function drawRegionNames(frame: GraphLabelFrameBlock, placed: LabelRect[], regio
     return (n.x ?? 0) + reach > rect.x0 && (n.x ?? 0) - reach < rect.x1 && (n.y ?? 0) + reach > rect.y0 && (n.y ?? 0) - reach < rect.y1
   }).length
   const names = own ? [{ name: own.label, spots: [spotOfRegionBlock(own)] }] : projectNamesBlock(seen)
-  for (const { lines, x, rect } of placeNamesBlock(names, measure, lineHeight / scale, 3 / scale, dotsUnder)) {
+  for (const { lines, x, rect } of placeNamesBlock(names, measure, lineHeight / scale, 3 / scale, dotsUnder, { from, to })) {
     if (rect.x1 < from.x || rect.x0 > to.x || rect.y1 < from.y || rect.y0 > to.y) continue
     placed.push(rect)
     writeBlock(frame, lines, x, rect.y0 + 3 / scale, lineHeight, alpha, graphColoursBlock(view.isDark).labelRegion)
