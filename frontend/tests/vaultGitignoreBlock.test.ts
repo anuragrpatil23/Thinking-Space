@@ -34,12 +34,18 @@ async function writeAndRead(
   prefixes: string[],
   initial?: Record<string, string>,
 ): Promise<string> {
-  const { fs, files } = makeMockVaultFs(initial)
+  const { fs, files } = makeMockVaultFs({ '.git': '', ...initial })
   await setManagedVaultGitignorePrefixes(prefixes, fs)
   return files.get('.gitignore') ?? ''
 }
 
 describe('vaultGitignoreBlock', () => {
+  it('writes nothing into a folder that is no git repository', async () => {
+    const { fs, files } = makeMockVaultFs({ 'Note.md': 'words' })
+    await setManagedVaultGitignorePrefixes(['prices'], fs)
+    expect([...files.keys()]).toEqual(['Note.md'])
+  })
+
   it('ignores baseline prefixes that have no tracked exceptions', async () => {
     const result = await writeAndRead([])
     expect(result).toContain('/ai-raw/')
