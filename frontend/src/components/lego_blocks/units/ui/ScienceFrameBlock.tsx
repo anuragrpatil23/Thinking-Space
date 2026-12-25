@@ -59,13 +59,13 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
   useLayoutEffect(() => {
     const own = box.current
     if (!own) return
-    const measure = () => setWidth(Math.floor(own.clientWidth - Number.parseFloat(getComputedStyle(own).paddingLeft || '0') * 2))
+    const measure = () => setWidth(own.clientWidth)
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
     observer.observe(own)
     return () => observer.disconnect()
-  }, [isTable, turn?.isTable, look])
+  }, [isTable, turn?.isTable])
   const tools = <ScienceToolsBlock box={box} title={title} subtitle={subtitle} numbers={numbers} noPicture={isTable || turn?.isTable ? 'The table is shown, not the chart' : undefined} />
   const hasLeft = Boolean(options) && !isTable
   // Narrow, there is no room for two tabs side by side: they are the head of the card.

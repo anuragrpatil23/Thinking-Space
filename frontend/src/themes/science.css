@@ -38,9 +38,16 @@
   --science-hair: #1f2536;
   --science-pill: #f3f5fa;
   --science-pill-ink: #10131b;
-  background: radial-gradient(120% 90% at 60% 0, #1a2032 0, #10131b 62%);
+  isolation: isolate;
+}
+/* The night's ground reaches out past the chart, which stays where it is: another look never moves it. */
+.ltm-science[data-look='night']::before {
+  content: '';
+  position: absolute;
+  inset: -7px -14px -6px;
+  z-index: -1;
   border-radius: 14px;
-  padding: 14px 16px 10px;
+  background: radial-gradient(120% 90% at 60% 0, #1a2032 0, #10131b 62%);
 }
 .ltm-science[data-look='paper'] { --science-paper: color-mix(in srgb, #6f8fd0 9%, var(--science-ground)); --science-paper-strong: color-mix(in srgb, #6f8fd0 19%, var(--science-ground)); }
 
