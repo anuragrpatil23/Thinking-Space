@@ -30,7 +30,7 @@ describe('joinEditsBlock', () => {
   it('keeps the properties that were changed elsewhere beside the ones changed here', () => {
     const note = (fields: string) => `---\nuuid: a\nday: 2026-08-01\n${fields}---\ntext\n`
     expect(joinEditsBlock(note('status: open\nroom: hall\n'), note('status: done\nroom: attic\ndue: 2026-09-01\n'), note('status: open\nroom: cellar\ntags: [mine]\n')))
-      .toBe(note('status: done\nroom: cellar\ntags: [mine]\ndue: "2026-09-01"\n'))
+      .toBe(note('status: done\nroom: cellar\ntags: [mine]\ndue: 2026-09-01\n'))
   })
 
   it('leaves one header, with the time of the file and the tags chosen here', () => {

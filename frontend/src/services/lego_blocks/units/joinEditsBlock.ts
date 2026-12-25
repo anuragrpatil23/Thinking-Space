@@ -3,10 +3,8 @@
 // two changed is taken from that one, and where both changed the same lines both stay, theirs first.
 // See docs/contracts/DURABILITY.md.
 
-import { frontmatterBlockToYamlText, yamlTextToFrontmatterBlock } from '@/services/lego_blocks/units/frontmatterTextBlock'
-import { parseMarkdownFrontmatterBlock } from '@/services/lego_blocks/units/markdownFrontmatterBlock'
-import { changedPropertiesTextBlock } from '@/services/lego_blocks/units/noteRewriteBlock'
 import { buildLineDiffOpsBlock } from '@/services/lego_blocks/units/lineDiffBlock'
+import { joinPropertyLinesBlock } from '@/services/lego_blocks/units/propertyLinesBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 
 /** The lines `from` to `to` (not with it) of the common text became `lines`. */
@@ -156,19 +154,12 @@ function headerBlock(text: string): string {
   return /^---\r?\n(?:[^\n]*\n)*?---\r?(?:\n|$)/.exec(text)?.[0] ?? ''
 }
 
-/** Both changed the properties: mine, with those that only they changed. Null when one of the three cannot be made out. */
-function bothHeadersBlock(base: string, theirs: string, mine: string): string | null {
-  if (!base || !theirs || !mine || /\r/.test(mine)) return null
-  try {
-    const [from, their, my] = [base, theirs, mine].map(header => parseMarkdownFrontmatterBlock(header, { asWritten: true }).frontmatter)
-    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-    const next = { ...my }
-    for (const key of new Set([...Object.keys(from), ...Object.keys(their)])) if (same(my[key], from[key])) next[key] = their[key]
-    const text = changedPropertiesTextBlock(frontmatterBlockToYamlText(mine), my, next)
-    return text === null ? null : yamlTextToFrontmatterBlock(text)
-  } catch {
-    return null
-  }
+/** Both changed the properties. Null when one of the three has none. */
+function bothHeadersBlock(...headers: [base: string, theirs: string, mine: string]): string | null {
+  if (headers.some(header => !header || header.includes('\r'))) return null
+  const [base, theirs, mine] = headers.map(header => header.replace(/^---\n/, '').replace(/\n?---\n?$/, ''))
+  const joined = joinPropertyLinesBlock(base, theirs, mine)
+  return joined === null ? null : `---\n${joined}\n---\n`
 }
 
 /** The time of the last save is the file's, not the page's. */
