@@ -165,6 +165,7 @@ export {
   TableTreeCellBlock,
   type DataTableColumnBlock,
   type DataTableEditBlock,
+  type DataTableExtraBlock,
   type DataTableGroupBlock,
   type DataTableRowPlaceBlock,
   type DataTableRowToneBlock,

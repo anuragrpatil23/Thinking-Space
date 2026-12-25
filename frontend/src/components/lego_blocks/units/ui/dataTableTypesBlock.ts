@@ -128,6 +128,20 @@ export interface DataTableSideBlock<T> {
   draw: (rows: T[]) => ReactNode
 }
 
+/** Something that lives off a table's rows and is not always needed: a what-if, a calculator. */
+export interface DataTableExtraBlock<T> {
+  key: string
+  /** The word in the middle of the bar: "What if". */
+  label: string
+  icon: LucideIcon
+  /** One short figure after the word that says why to open it, of the same rows as `draw`. The first to go where it is narrow. */
+  note?: (rows: T[]) => string | undefined
+  /** Draws it, once it is opened, with the rows that the views, the filters and Find leave. Its title says which rows it counts. */
+  draw: (rows: T[]) => ReactNode
+  /** What is asked in it, while the rows show the answer: said on the bar with a cross, open or closed. `onClear` takes it back. */
+  asked?: { words: string; onClear: () => void }
+}
+
 /** The one thing most often done with a table, beside its views. */
 export interface DataTableActionBlock {
   label: string
@@ -246,6 +260,8 @@ export interface DataTablePropsBlock<T> {
   chart?: boolean
   /** More ways to look at the same rows, beside the table and its chart: a board, cards. The one picked is remembered. */
   looks?: Array<DataTableSideBlock<T>>
+  /** What belongs to the table and is not always needed: each a word in the middle of the bar that opens it over the rows, in the table's card. */
+  extras?: Array<DataTableExtraBlock<T>>
   /**
    * Lets the cells of columns with `edit` be changed: a double-click, F2 or
    * typing on a selected cell, pasting from a sheet, Delete, and Cmd+Z. Called
@@ -314,165 +330,4 @@ export interface DataTableRefsBlock {
   body: RefObject<HTMLTableSectionElement>
   /** The cell of each heading, in the columns' order. */
   heads: MutableRefObject<Array<HTMLTableCellElement | null>>
-}
-
-/** Everything a page can ask of the shared table. What is left out is filled in by dataTableAskedBlock. */
-export interface DataTablePropsBlock<T> {
-  rows: T[]
-  columns: Array<DataTableColumnBlock<T>>
-  rowKey: (row: T) => string
-  /** Opens a row: a click on its first cell (`opensFrom`), a double-click on another, or Enter. */
-  onRowClick?: (row: T) => void
-  /** Rows that open nothing, among others that do: they are not pressed and do not light up. */
-  rowOpens?: (row: T) => boolean
-  /** Right-click on a row, at the pointer: for a page that opens its own menu there. */
-  onRowContextMenu?: (row: T, x: number, y: number) => void
-  /** Extra classes for one row: a glow on the row just returned to. */
-  rowClassName?: (row: T) => string | false | null | undefined
-  /** Hover text for a whole row. */
-  rowTitle?: (row: T) => string | undefined
-  rowTone?: (row: T) => DataTableRowToneBlock | null | undefined
-  /** A quiet line under a row, across the whole table: what it replaced, why it failed. */
-  rowNote?: (row: T, isOpen: boolean) => ReactNode
-  /**
-   * A row's own part under it, as wide as is seen of the table: details, a
-   * field for notes, a chart. Not a row: Find, a copy and the chart leave it
-   * out. `isOpen` says whether a row that folds (`rowFolds`) is unfolded; a page
-   * that opens it another way gives `null` where it is shut.
-   */
-  rowPanel?: (row: T, isOpen: boolean) => ReactNode
-  /** `top` when cells hold paragraphs of different lengths. */
-  rowAlign?: 'middle' | 'top'
-  /** The row whose panel is open, drawn highlighted. */
-  selectedKey?: string | null
-  rowActions?: (row: T) => ContextMenuEntryBlock[]
-  /**
-   * What sits under a row. A sort orders it within its parent. `open` says whether the person has unfolded this row, so a
-   * row can always show some of what is under it and the rest only when open.
-   * Draw the first column's cell in a TableNameCellBlock.
-   */
-  childrenOf?: (row: T, open: boolean) => T[]
-  /** Which rows fold. Such a row starts folded, and clicking it folds and unfolds it instead of `onRowClick`. */
-  rowFolds?: (row: T) => boolean
-  rowStartsOpen?: (row: T) => boolean
-  /** `arrow` for a row that folds and opens something of its own: only its arrow folds it, and a click opens it as any other. `row`: a click folds it. */
-  foldsBy?: (row: T) => 'row' | 'arrow'
-  /**
-   * A row whose figures are the total of what is under it. They are drawn and
-   * copied, but left out of the chart, the sum in the bar and the number of
-   * rows charted, so that nothing is added up twice.
-   */
-  isTotalRow?: (row: T) => boolean
-  /** Such a row is also a thing of its own (a theme that is a gap itself): it is one more in the number of rows, and still in no sum. */
-  countsTotalRows?: boolean
-  /** What is under a row is a part of it (the steps of an experiment): the number of rows, and `rowWord`, are of the top rows alone. */
-  countsTopRows?: boolean
-  /**
-   * Divides the rows under headings ("● Reading 3"), in this order. Sorting then happens within each group.
-   * A function is given the rows that the filters and Find leave, at any depth: for counts and totals of those.
-   */
-  groups?: DataTableGroupBlock[] | ((rows: T[]) => DataTableGroupBlock[])
-  /** Which group a row is in (the id of one of `groups`). Required with `groups`. Asked of top rows only. */
-  groupOf?: (row: T) => string
-  /** Each group's line folds its rows away: years of a long record. */
-  foldGroups?: boolean
-  /** Which groups start unfolded. All of them, unless told. */
-  groupStartsOpen?: (id: string) => boolean
-  /** The person folded or unfolded a group, for a page that remembers it. The table does it by itself: this only tells. */
-  onGroupFold?: (id: string, isOpen: boolean) => void
-  /**
-   * The columns whose sort keeps the groups (sorting by day, in groups by
-   * year); they then follow the sorted rows. Sorting by any other column gives
-   * one flat list. Leave out to keep the groups whatever the sort.
-   */
-  groupSorts?: string[]
-  /** What these groups are, for the Group menu, where the person can choose others: "Year". Give it with `groups`. */
-  groupName?: string
-  /** A short list beside a chart: low rows with no lines, and headings only a screen reader hears. */
-  compact?: boolean
-  /** `false`: only a screen reader hears them, for a few rows that say themselves what they are. */
-  headings?: boolean
-  /** `false` when the order means something and no column may change it. */
-  sortable?: boolean
-  initialSort?: TableSortBlock
-  /** `false` when a click picks or opens the whole row and there is nothing to select or copy: a short list of choices. */
-  cells?: boolean
-  /** The column whose cell opens the row, when it is not the first: the name, where the first is a day, a number or a mark. */
-  opensFrom?: string
-  /**
-   * What the person's columns, widths, order and sort are remembered under, on
-   * this device. Without one, the tab and the table's columns: give one when
-   * two different tables in a tab have the same columns. `false`: not remembered.
-   */
-  layoutId?: string | false
-  /** What the rows are, for the count beside Columns: "plants". Without it, "rows". */
-  rowWord?: string
-  /** Find and Columns in a line over the table. Without it, from 12 rows on, unless the table lies in something of yours (`bare`, `scrollsInParent`). */
-  tools?: boolean
-  /** Which rows there are to see ("Open 6 | Closed 17"), in a tab over the card's left corner. The page holds the choice and gives the `rows` of it. */
-  views?: DataTableViewsBlock<T>
-  /** The one thing most often done with the table, beside the views. */
-  action?: DataTableActionBlock
-  /** What else can be done with the whole table, in a "…" menu at the end of the right tab, over a row for the table's size. `[]` for the size alone. */
-  menu?: ContextMenuEntryBlock[]
-  /** `false` for a table whose rows make no sense as a chart. One inside something of yours has none. */
-  chart?: boolean
-  /** More ways to look at the same rows, beside the table and its chart: a board, cards. The one picked is remembered. */
-  looks?: Array<DataTableSideBlock<T>>
-  /**
-   * Lets the cells of columns with `edit` be changed: a double-click, F2 or
-   * typing on a selected cell, pasting from a sheet, Delete, and Cmd+Z. Called
-   * once for each, with the rows changed and their new values, in the column's
-   * own form. Save them and give the table its new `rows`; it shows only what
-   * is in them. A promise that fails is said, and the change is not kept for
-   * Cmd+Z. Not on a phone: there a row is changed where it opens.
-   */
-  onEdit?: (edits: Array<DataTableEditBlock<T>>) => unknown
-  /** `table` where a phone too should show columns: figures compared down. Rows under rows, and cells that run across others, always do. */
-  phone?: 'cards' | 'table'
-  /** Shows this many rows, then a "Show 12 more" line. */
-  limit?: number
-  /** Shown in place of the rows when there are none (an EmptyStateBlock). */
-  empty?: ReactNode
-  /** A last line under the rows, such as totals. */
-  footer?: ReactNode
-  dense?: boolean
-  /** No panel round it, for a table inside a panel or sheet of your own. */
-  bare?: boolean
-  /**
-   * Keeps the first column in place while the rest scrolls sideways under it,
-   * for a table wider than its panel (a name or date that must stay in view).
-   */
-  pinFirstColumn?: boolean
-  /** The same for this many left columns, as far as they leave half the width for the rest. */
-  pinColumns?: number
-  /** The table sits in something that scrolls it already (a zoom surface): it does not scroll on its own, and a pinned column sticks to that. */
-  scrollsInParent?: boolean
-  /** Its own height, scrolling inside it; `fill` takes that of its place and ends on a whole row. */
-  maxHeight?: number | 'fill'
-  /** A table on a board: `both` gives it the trackpad while the pointer is over it; `sideways` only sideways swipes. */
-  captureWheel?: 'both' | 'sideways'
-  /**
-   * A set width for a wide table, such as "max(100%, 1100px)": the columns keep
-   * their `width`, the one without takes the rest, and the panel scrolls
-   * instead of squeezing them.
-   */
-  tableWidth?: string
-  /** Every column takes the room its words need, and the panel scrolls. */
-  naturalWidth?: boolean
-  /**
-   * The table is part of a text that is read (a note): a drag within a cell
-   * selects its words and only one into another cell selects cells, Cmd+F stays
-   * the text's own, and every row stands on the page.
-   */
-  inText?: boolean
-  /** `heading`: a label with a dot and a count. `band`: a quiet full-width strip, for runs of rows by day. */
-  groupStyle?: 'heading' | 'band'
-  /** `false` for no filters in the headings' menus. `true` on a table that cannot be sorted. A phone has them only with `true`, on columns with a `filterValue`. */
-  filterable?: boolean
-  /** Filters to start with, by column key: the values shown. */
-  initialFilters?: TableFiltersBlock
-  /** Each change of the filters, with the rows they leave (for a summary that counts what is shown). */
-  onFiltersChange?: (filters: TableFiltersBlock, shownRows: T[]) => void
-  className?: string
 }
