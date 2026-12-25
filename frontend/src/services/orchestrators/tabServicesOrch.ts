@@ -269,6 +269,9 @@ export function downloadTabTextFileOrch(fileName: string, text: string, mimeType
   downloadFileBlock(fileName, needsMark ? ['\uFEFF', text] : [text], `${mimeType};charset=utf-8`)
 }
 
+/** The same for a file that is made already: a book, a picture, a zip. */
+export const downloadTabFileOrch = (file: File): void => downloadFileBlock(file.name, [file], file.type)
+
 export async function copyTabTextOrch(text: string): Promise<void> {
   await copyTextToClipboardBlock(text)
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { downloadTabTextFileOrch } from '@/services/orchestrators/tabServicesOrch'
+import { downloadTabFileOrch, downloadTabTextFileOrch } from '@/services/orchestrators/tabServicesOrch'
 
 const app = vi.hoisted(() => ({ isPhone: true, told: [] as string[] }))
 vi.mock('@/services/lego_blocks/integrations/fsBlock', async (real) => ({ ...await real<object>(), isCapacitorNative: () => app.isPhone }))
@@ -26,6 +26,13 @@ it('goes to the share sheet on the iPhone and iPad, before anything is waited fo
   const [file] = share.mock.calls[0][0].files
   expect([file.name, file.size, file.type]).toEqual(['weight.csv', 7, 'text/csv;charset=utf-8'])
   expect(clicked).toEqual([])
+})
+
+it('hands over a file that is made already, as it is', () => {
+  app.isPhone = true
+  downloadTabFileOrch(new File([new Uint8Array(3)], 'book.epub', { type: 'application/epub+zip' }))
+  const [file] = share.mock.calls[0][0].files
+  expect([file.name, file.size, file.type]).toEqual(['book.epub', 3, 'application/epub+zip'])
 })
 
 it('says so when the sheet does not come, and nothing when it is put away', async () => {
