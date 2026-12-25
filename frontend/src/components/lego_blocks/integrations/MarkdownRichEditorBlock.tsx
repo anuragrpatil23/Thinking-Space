@@ -9,7 +9,7 @@
 //   the AI panel, the bars, the right-click menu  Editor…Block.tsx
 // The rules: docs/contracts/EDITOR.md.
 
-import { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type ForwardedRef, type RefObject } from 'react'
+import { Suspense, forwardRef, lazy, memo, useCallback, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type ForwardedRef, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import type { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
@@ -25,12 +25,12 @@ import { usePasteAsTableBlock } from '@/components/lego_blocks/hooks/shared/useP
 import { useRichEditorExtensionsBlock, type RichEditorLookBlock } from '@/components/lego_blocks/hooks/shared/useRichEditorExtensionsBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useWikilinkPickerBlock } from '@/components/lego_blocks/hooks/shared/useWikilinkPickerBlock'
-import EditorAiPanelBlock from '@/components/lego_blocks/integrations/EditorAiPanelBlock'
+import type EditorAiPanel from '@/components/lego_blocks/integrations/EditorAiPanelBlock'
 import EditorContextMenuBlock from '@/components/lego_blocks/integrations/EditorContextMenuBlock'
 import EditorFormattingBarBlock from '@/components/lego_blocks/integrations/EditorFormattingBarBlock'
 import EditorHeaderControlsBlock from '@/components/lego_blocks/integrations/EditorHeaderControlsBlock'
 import EditorWikilinkPickerBlock from '@/components/lego_blocks/integrations/EditorWikilinkPickerBlock'
-import MarkdownMindmapPanelBlock from '@/components/lego_blocks/integrations/MarkdownMindmapPanelBlock'
+import MarkdownMindmapPanelBlock from '@/components/lego_blocks/integrations/MarkdownMindmapPanelLazyBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { isIphoneEditorRuntimeBlock } from '@/components/lego_blocks/units/editorCaretThemeBlock'
 import { placeOfCursorHintBlock, type EditorCursorHintBlock } from '@/components/lego_blocks/units/editorCursorHintBlock'
@@ -267,8 +267,11 @@ function EditorBars({ settings, panels, text, currentLine, actions }: {
   )
 }
 
+// With it come the related notes' table and the steward: 160 KB that writing does without.
+const EditorAiPanelBlock = lazy(() => import('@/components/lego_blocks/integrations/EditorAiPanelBlock'))
+
 /** The AI panel: help with the text, the steward, and related thoughts. */
-function EditorAiPart({ settings, text, onTextChange, assist, review }: Pick<ComponentProps<typeof EditorAiPanelBlock>, 'text' | 'onTextChange' | 'assist' | 'review'> & { settings: MarkdownRichEditorBlockProps }) {
+function EditorAiPart({ settings, text, onTextChange, assist, review }: Pick<ComponentProps<typeof EditorAiPanel>, 'text' | 'onTextChange' | 'assist' | 'review'> & { settings: MarkdownRichEditorBlockProps }) {
   const {
     currentPath = '', aiAssistHelperText, aiAssistDisabled = false,
     aiStewardEnabled = true, aiStewardFilePath, onAiStewardApplySuggestion,
@@ -395,7 +398,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
         open={supportsMindmap && mindmapPanelOpen}
       />
 
-      {enableAiAssist && aiPanelOpen && <EditorAiPart settings={props} text={value} onTextChange={onChange} assist={assist} review={review} />}
+      {enableAiAssist && aiPanelOpen && <Suspense fallback={null}><EditorAiPart settings={props} text={value} onTextChange={onChange} assist={assist} review={review} /></Suspense>}
 
       <div className={cn('ltm-markdown-rich-editor-surface flex min-h-0 flex-1 flex-col overflow-hidden', editorCanvasClassName, editorClassName)}>
         <CodeMirror
