@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import GallerySqlBlock from './GallerySqlBlock'
 import {
   ChartBlock, DataTableBlock, formatTabDayBlock, DonutChartBlock, NumberGridBlock, SparklineBlock, StatCellBlock, StatStripBlock,
-  TabSectionBlock, TableNameCellBlock, WorkspacePanelBlock, formatTabMoneyBlock,
+  TabSectionBlock, TableNameCellBlock, WorkspacePanelBlock, copyTabTextOrch, formatTabMoneyBlock, Button,
 } from '@/kit/UIKit'
 
 // The gallery's numbers: charts that mix and mark, a table whose years fold and
@@ -122,12 +122,13 @@ export default function CompareViewBlock() {
         />
       </Part>
 
-      <Part title="A long table" note="DataTableBlock with 20,000 rows: only those on screen are drawn. maxHeight keeps the header in view; click a header to sort them all; filterable puts a filter in the headings with a filterValue.">
+      <Part title="A long table" note="DataTableBlock with 20,000 rows: only those on screen are drawn. maxHeight keeps the header in view; click a header to sort them all; filterable puts a filter in the headings with a filterValue. barStart puts a control of the tab's own on the table's bar.">
         <DataTableBlock
           rows={SPENDING}
           rowKey={entry => entry.id}
           maxHeight={420}
           dense
+          barStart={<Button size="sm" variant="outline" onClick={() => void copyTabTextOrch(SPENDING.slice(0, 100).map(entry => `${entry.day}\t${entry.what}\t${entry.amount}`).join('\n'))}>Copy the first 100</Button>}
           filterable
           initialSort={{ key: 'day', direction: 'desc' }}
           columns={[
