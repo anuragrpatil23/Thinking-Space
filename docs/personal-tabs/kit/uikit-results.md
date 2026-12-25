@@ -68,14 +68,14 @@
 
 | To show… | Give |
 |---|---|
-| a path, one that is only expected, a level that jumps, a few days something was known | a line's `look`: `line`, `dashed` or `dotted`, `steps`, `points`; `mark` for a dot, square or diamond at each; `hasFill` fades its colour out under it |
+| a path, one that is only expected, a level that jumps, a few days something was known | a line's `look`: `line`, `dashed` or `dotted`, `steps`, `points`; `mark` for a dot, square or diamond at each; `hasFill` fades its colour out under it; `area` fills it whole (parts on one another: added up beforehand, the largest first) |
 | amounts that hold for a stretch: a year, and its quarters on one another | `pieces` (`ScienceTimePieceBlock`: `from, to, low, high, color`), `look: 'expected'` hatched, `title` over it, `label` in it |
 | a range to stay in or watch | `bands` (`ScienceTimeBandBlock`: `low, high`, and `from, to` for a stretch), `isOpen` while it still forms. As faint as it can be: the line is what counts |
 | amounts named at the right edge | `edge` (`ScienceTimeEdgeBlock`: `value, label, note`), `isBadge` for the one now |
 | what happened when | `strip`: marks in a row under the days (`ScienceTimeStripItemBlock`: `at, mark, name`), with an arrow by `trend` |
-| one day, one value | `today`, `dots` |
+| one day, one value | `today`, `dots` (with `low` and `high` also how far it goes) |
 
-The words along the days and at the edge find their own places and leave out what has no room; on a phone the edge's words stand inside. The pointer reads the nearest day: every line's amount, or your own `tip`. `from` and `to` choose the stretch, `tall` the height.
+The words along the days and at the edge find their own places and leave out what has no room; on a phone the edge's words stand inside. The pointer reads the nearest day: every line's amount, or your own `tip`. `from` and `to` choose the stretch, `tall` the height, `onPick` opens a day, `lit` lights one line up.
 
 A line's colour with a meaning: `chartLineBlock(CHART_HUES_BLOCK.orange)`; a surface's: `chartSurfaceBlock(…)`. One meaning, one colour, on the whole page.
 

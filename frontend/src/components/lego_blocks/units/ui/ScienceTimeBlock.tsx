@@ -38,7 +38,7 @@ function useTall(tall: Props['tall']): { ref: React.RefObject<HTMLDivElement>; h
 /** From the lowest to the highest that is drawn, with a little air; from zero where the amounts are near it. */
 function rangeOf({ y, lines, pieces = [], bands = [], dots = [] }: Props, from: number, to: number): [number, number] {
   if (y.range) return [y.range[0], y.range[1]]
-  const all = [...lines.flatMap(line => line.points.flatMap(point => (point.value === null || point.at < from || point.at > to ? [] : [point.value]))), ...pieces.flatMap(piece => [piece.low, piece.high]), ...bands.flatMap(band => [band.low, band.high]), ...dots.map(dot => dot.value)]
+  const all = [...lines.flatMap(line => line.points.flatMap(point => (point.value === null || point.at < from || point.at > to ? [] : [point.value]))), ...pieces.flatMap(piece => [piece.low, piece.high]), ...bands.flatMap(band => [band.low, band.high]), ...dots.flatMap(dot => [dot.value, dot.low ?? dot.value, dot.high ?? dot.value])]
   if (all.length === 0) return [0, 1]
   const [low, high] = [Math.min(...all), Math.max(...all)]
   const air = (high - low || Math.abs(high) || 1) * 0.05
@@ -72,7 +72,9 @@ function Behind({ props: { bands = [], pieces = [] }, plot: { x, y, top, bottom,
           <g key={band.key}>
             <rect x={a} y={high} width={b - a} height={Math.max(1, low - high)} style={{ fill: color, opacity: band.strength ?? 0.1 }} />
             <path d={`M${a} ${high}H${b}M${a} ${low}H${b}`} style={{ stroke: color, strokeWidth: 1, opacity: 0.6, strokeDasharray: band.isOpen ? '4 4' : undefined }} />
-            {band.label && <text x={b - 8} y={wordsAt} textAnchor="end">{band.label}</text>}
+            {band.label && (chartWordsWidthBlock(band.label, 11.5) + 12 < b - a
+              ? <text x={b - 8} y={wordsAt} textAnchor="end">{band.label}</text>
+              : <text x={(a + b) / 2} y={high - 6} textAnchor="middle">{band.label}</text>)}
           </g>
         )
       })}
@@ -95,12 +97,13 @@ function Behind({ props: { bands = [], pieces = [] }, plot: { x, y, top, bottom,
   )
 }
 
-function PieceWords({ props: { pieces = [], lines, today }, plot: { x, y, top, bottom } }: { props: Props; plot: Plot }) {
+function PieceWords({ props: { pieces = [], lines, today, dots }, plot: { x, y, top, bottom } }: { props: Props; plot: Plot }) {
   const { titles, labels } = useMemo(() => {
     const way = scienceTimeInTheWayBlock(lines.filter(line => line.look !== 'points'), x, y)
     if (today) way.push({ x0: x(today.at), x1: x(today.at), y0: top, y1: bottom })
+    for (const dot of dots ?? []) way.push({ x0: x(dot.at) - 6, x1: x(dot.at) + 6, y0: y(dot.high ?? dot.value) - 6, y1: y(dot.low ?? dot.value) + 6 })
     return scienceTimePieceWordsBlock(pieces, x, y, way)
-  }, [pieces, lines, today, x, y, top, bottom])
+  }, [pieces, lines, today, dots, x, y, top, bottom])
   return (
     <>
       {titles.map(one => <text key={one.key} className="science-name" x={one.x} y={one.y}>{one.words}{one.more && <tspan dx={5}>{one.more}</tspan>}</text>)}
@@ -137,28 +140,45 @@ function Edge({ props: { edge: all = [], lines }, plot: { x, y, left, right, top
   )
 }
 
-function Lines({ props: { lines, dots = [], today }, plot, colors }: { props: Props; plot: Plot; colors: readonly string[] }) {
+function Lines({ props: { lines, dots = [], today, lit = null }, plot, colors }: { props: Props; plot: Plot; colors: readonly string[] }) {
   const { x, y, top, bottom, paint, id } = plot
+  /** Back along the next area, which stands in front: their colours never mix. */
+  const under = (next: ScienceTimeLineBlock | undefined) => {
+    const points = next?.look === 'area' ? next.points.filter(point => point.value !== null) : []
+    return points.length > 1 ? [...points].reverse().map(point => `L${x(point.at)} ${y(point.value!)}`).join('') : null
+  }
   return (
     <>
       {lines.map((line, at) => {
         const path = line.look === 'points' ? '' : scienceTimePathBlock(line, x, y)
         const known = line.points.filter(point => point.value !== null)
+        // A day with nothing known on either side makes no line: it is a dot.
+        const alone = line.look === 'points' || line.mark || line.look === 'area' ? [] : line.points.filter((point, place) => point.value !== null && (line.points[place - 1]?.value ?? null) === null && (line.points[place + 1]?.value ?? null) === null)
+        const isArea = line.look === 'area' && known.length > 1
         return (
-          <g key={line.key}>
+          <g key={line.key} style={{ opacity: lit !== null && lit !== line.key ? 0.2 : undefined }}>
+            {isArea && <path d={`${path}${under(lines[at + 1]) ?? `V${Math.min(bottom, y(0))}H${x(known[0].at)}`}Z`} style={{ fill: colors[at] }} />}
             {line.hasFill && known.length > 1 && (
               <>
                 <defs><linearGradient id={`${id}-f${at}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" style={{ stopColor: colors[at], stopOpacity: 0.3 }} /><stop offset="1" style={{ stopColor: colors[at], stopOpacity: 0.03 }} /></linearGradient></defs>
                 <path d={`${path}V${bottom}H${x(known[0].at)}Z`} style={{ fill: `url(#${id}-f${at})` }} />
               </>
             )}
-            {path && <path className="science-line" d={path} style={{ stroke: colors[at], strokeWidth: line.width ?? 1.9, strokeDasharray: line.look === 'dashed' || line.look === 'dotted' ? DASH[line.look] : undefined }} />}
+            {path && !isArea && <path className="science-line" d={path} style={{ stroke: colors[at], strokeWidth: line.width ?? 1.9, strokeDasharray: line.look === 'dashed' || line.look === 'dotted' ? DASH[line.look] : undefined }} />}
+            {alone.map(point => <Mark key={point.at} mark="dot" x={x(point.at)} y={y(point.value!)} color={colors[at]} />)}
             {(line.mark || line.look === 'points') && known.map(point => <Mark key={point.at} mark={line.mark} x={x(point.at)} y={y(point.value!)} color={colors[at]} />)}
           </g>
         )
       })}
       {today && <path d={`M${x(today.at)} ${top - 12}V${bottom}`} style={{ stroke: 'var(--science-mark-strong)', strokeWidth: 1.2, strokeDasharray: '2 3' }} />}
-      {dots.map(dot => <circle key={dot.key} cx={x(dot.at)} cy={y(dot.value)} r={4.5} style={dot.isHollow ? { fill: 'var(--science-ground)', stroke: paint(dot.color), strokeWidth: 2 } : { fill: paint(dot.color) }} />)}
+      {dots.map(dot => (
+        <g key={dot.key}>
+          {typeof dot.low === 'number' && typeof dot.high === 'number' && <path d={`M${x(dot.at)} ${y(dot.high)}V${y(dot.low)}M${x(dot.at) - 4} ${y(dot.high)}h8M${x(dot.at) - 4} ${y(dot.low)}h8`} style={{ stroke: paint(dot.color), strokeWidth: 1.5 }} />}
+          {dot.mark === 'diamond'
+            ? <Mark mark="diamond" x={x(dot.at)} y={y(dot.value)} color={paint(dot.color)} />
+            : <circle cx={x(dot.at)} cy={y(dot.value)} r={4.5} style={dot.isHollow ? { fill: 'var(--science-ground)', stroke: paint(dot.color), strokeWidth: 2 } : { fill: paint(dot.color) }} />}
+        </g>
+      ))}
     </>
   )
 }
@@ -238,6 +258,7 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
   }
   const step = (event: KeyboardEvent) => {
     if (event.key === 'Escape') return setOn(null)
+    if (event.key === 'Enter' && on) return props.onPick?.(on.at)
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
     if (!by || shown.length === 0) return
     event.preventDefault()
@@ -257,6 +278,7 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
           width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" tabIndex={0}
           aria-label={`${props.title ?? yAxis.name}: ${lines.map(line => line.name).join(', ')}. ${shown.length ? `${scienceTimeDayBlock(shown[0])} to ${scienceTimeDayBlock(shown[shown.length - 1])}. ` : ''}The arrow keys read it, with Shift in larger steps.`}
           style={{ touchAction: 'pan-y' }}
+          onClick={() => { if (on) props.onPick?.(on.at) }}
           onPointerMove={point} onPointerDown={point} onPointerLeave={() => setOn(null)} onKeyDown={step} onBlur={() => setOn(null)}
         >
           <Still props={props} plot={plot} colors={colors} stripAt={height - 34} onItem={setItem} />
