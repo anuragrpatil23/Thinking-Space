@@ -34,6 +34,12 @@ describe('imports from the kit', () => {
     ])
   })
 
+  it('keep the line endings of a Windows checkout', () => {
+    const lines = ["import {", "  TabPageBlock, // the page", "  askTabAiOrch,", "} from '@/kit'", "const a = 1"]
+    const { text } = rewriteKitImports(lines.join('\r\n'), kitOf) as { text: string }
+    expect(text).toBe(rewrite(...lines).text.replace(/\n/g, '\r\n'))
+  })
+
   it('keep types as types, other names as they are called, and the file’s own punctuation', () => {
     becomes([
       'import type { TabRecordBlock, ToneBlock } from "@/kit";',
