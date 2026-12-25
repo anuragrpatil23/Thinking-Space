@@ -21,28 +21,26 @@ export const SCIENCE_SUBTITLE_CLASS_BLOCK = 'text-body text-muted-foreground'
 
 /**
  * The head of a chart on a page's own card, where there are no tabs on its
- * edge: the choices at the left, the title in the middle with its quiet line
- * under it, chart or table at the right. Where that is too narrow the title
- * comes first and the choices stand in one row under it.
+ * edge: the title in the middle with its quiet line under it, then one row
+ * close over the chart, the choices at the left and chart or table at the right.
  */
-export function ScienceHeadBlock({ title, subtitle, choices, extras, turn, className }: {
+export function ScienceHeadBlock({ title, subtitle, choices, turn, className }: {
   title: string
   subtitle?: ReactNode
   choices?: ReactNode
-  /** At the right: what can be added to the picture, as tick boxes. */
-  extras?: ReactNode
   turn?: { isTable: boolean; onTurn: (isTable: boolean) => void }
   className?: string
 }) {
-  const hasRow = Boolean(choices || extras || turn)
   return (
-    <div className={cn('[container-type:inline-size]', className)}>
-      <div className={cn('grid items-center gap-x-2', hasRow && 'grid-cols-[minmax(0,1fr)_auto] [@container(min-width:720px)]:grid-cols-[1fr_auto_1fr]')}>
-        <h3 className={cn(SCIENCE_TITLE_CLASS_BLOCK, 'text-balance text-center', hasRow && 'col-span-full [@container(min-width:720px)]:col-span-1 [@container(min-width:720px)]:col-start-2 [@container(min-width:720px)]:row-start-1')}>{title}</h3>
-        {subtitle && <p className={cn(SCIENCE_SUBTITLE_CLASS_BLOCK, 'col-span-full text-balance text-center [@container(min-width:720px)]:row-start-2')}>{subtitle}</p>}
-        {hasRow && <div data-not-text="" className="col-start-1 mt-2.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 whitespace-nowrap [@container(min-width:720px)]:flex-nowrap [@container(min-width:720px)]:row-start-1 [@container(min-width:720px)]:mt-0">{choices}</div>}
-        {(extras || turn) && <div data-not-text="" className="col-start-2 mt-2.5 flex items-center gap-0.5 justify-self-end whitespace-nowrap text-muted-foreground [@container(min-width:720px)]:col-start-3 [@container(min-width:720px)]:row-start-1 [@container(min-width:720px)]:mt-0">{extras}{turn && <SciencePictureOrRowsBlock isRows={turn.isTable} rows="Table" onTurn={turn.onTurn} />}</div>}
-      </div>
+    <div className={cn('min-w-0', className)}>
+      <h3 className={cn(SCIENCE_TITLE_CLASS_BLOCK, 'text-balance text-center')}>{title}</h3>
+      {subtitle && <p className={cn(SCIENCE_SUBTITLE_CLASS_BLOCK, 'text-balance text-center')}>{subtitle}</p>}
+      {(choices || turn) && (
+        <div data-not-text="" className="mt-4 flex items-center gap-x-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">{choices}</div>
+          {turn && <div className="ml-auto flex shrink-0 items-center gap-0.5 text-muted-foreground"><SciencePictureOrRowsBlock isRows={turn.isTable} rows="Table" onTurn={turn.onTurn} /></div>}
+        </div>
+      )}
     </div>
   )
 }

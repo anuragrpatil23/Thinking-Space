@@ -46,7 +46,7 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
   /** Everything drawn, as a table: worked out only when asked for. */
   numbers: () => ScienceNumbersBlock
   bare?: boolean | 'titled'
-  /** At the left of the title, with `bare="titled"`. */
+  /** The page's own choices, in a row under the title and over the chart. */
   choices?: ReactNode
   /** The picture takes the height its parent has. */
   fills?: boolean
@@ -90,7 +90,7 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
   if (bare === 'titled') {
     return (
       <figure className={cn('min-w-0', fills && 'flex flex-col', className)}>
-        {title && <ScienceHeadBlock title={title} subtitle={subtitle} choices={choices} turn={turn} className="mb-3" />}
+        {title && <ScienceHeadBlock title={title} subtitle={subtitle} choices={choices} turn={turn} className={choices || turn ? 'mb-2' : 'mb-3'} />}
         {turn?.isTable ? <div className="min-w-0 overflow-y-auto" style={{ height: tall }}>{turn.table}</div> : picture}
         {!turn?.isTable && <ScienceFootBlock notes={[note]} className="mt-3" />}
       </figure>
@@ -116,6 +116,7 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
             {subtitle && <p className={SCIENCE_SUBTITLE_CLASS_BLOCK}>{subtitle}</p>}
           </figcaption>
         )}
+        {choices && <div data-not-text="" className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">{choices}</div>}
         {isTable ? <Numbers of={numbers()} /> : picture}
         {!isTable && note && <p className="mt-2.5 max-w-[80ch] text-label leading-relaxed text-muted-foreground">{note}</p>}
       </div>

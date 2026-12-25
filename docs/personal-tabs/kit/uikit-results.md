@@ -104,8 +104,9 @@ Where the wholes differ in size a person can turn them all to one height ("Share
 | name a few set places along the bottom ("none", "1 to 4") | `places` on `x`, each with `under` for a quiet second line; `afterBreak` where one does not follow from the last |
 | pick out the row the page is about | `isPicked` on it |
 | draw it under a title of the page's own, without a card | `bare` |
-| stand on a page's own card with the title over it | `bare="titled"`: `title` in the middle, `subtitle` under it, your switches in `choices` at the left, `note` at the foot. `y.isInTitle` where the title names what is measured |
-| give a picture of your own the same head and foot | `ScienceHeadBlock`, `ScienceFootBlock` (`extras`: tick boxes at the right; `caption`: a sentence on the whole figure; `notes`: footnotes, each on one mark or word, with * where one is meant) |
+| let the person choose the range or the measure | `choices`: a row of its own under the title, never beside it |
+| stand on a page's own card with the title over it | `bare="titled"`: `title` in the middle, `subtitle` under it, then a row with your switches (`choices`), `note` at the foot. `y.isInTitle` where the title names what is measured |
+| give a picture of your own the same head and foot | `ScienceHeadBlock`, `ScienceFootBlock` (`caption`: a sentence on the whole figure; `notes`: footnotes, each on one mark or word, with * where one is meant) |
 | draw a level to be held against, such as before training | `levels` |
 | show a point that does not belong to the line | `apart: 'on fewer examples'` on it: a ring, not joined |
 | say more about a point when it is pointed at | `said: '41 of 60'` |

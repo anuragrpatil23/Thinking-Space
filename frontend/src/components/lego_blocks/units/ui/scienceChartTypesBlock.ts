@@ -74,7 +74,7 @@ interface Common {
   runWord?: string
   /** The picture alone, for a page that has the title and the words itself: no card, no tabs. `titled`: on a page's own card, with the title over it and `note` under it. */
   bare?: boolean | 'titled'
-  /** With `bare="titled"`: the page's own choices, at the left of the title. */
+  /** The page's own choices, such as how far back: a row under the title, over the chart. Not with `bare` alone. */
   choices?: ReactNode
   className?: string
 }

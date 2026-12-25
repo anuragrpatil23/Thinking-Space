@@ -126,18 +126,16 @@ export default function OverviewPageBlock({
         isEmpty={entries.length === 0}
         empty={<EmptyStateBlock icon={Plus} title="No entries yet" description="Add today's number above. The chart appears once there are two." />}
       >
-        <TabSectionBlock
+        <ScienceChartBlock
+          kind="time"
+          className="mt-6"
           title="Over time"
           // A choice between three things always in view is a segmented control, not a dropdown.
-          trailing={<WorkspaceSegmentedBlock ariaLabel="Range" value={range} onChange={onRangeChange} options={RANGES} />}
-        >
-          <ScienceChartBlock
-            kind="time"
-            tall={280}
-            y={{ name: 'Weight', unit: 'kg', format: value => formatTabNumberBlock(value, 1) }}
-            lines={[{ key: 'kg', name: 'Weight', points: inRange.map(entry => ({ at: Date.parse(entry.day), value: entry.kg })) }]}
-          />
-        </TabSectionBlock>
+          choices={<WorkspaceSegmentedBlock ariaLabel="Range" value={range} onChange={onRangeChange} options={RANGES} />}
+          tall={280}
+          y={{ name: 'Weight', unit: 'kg', format: value => formatTabNumberBlock(value, 1) }}
+          lines={[{ key: 'kg', name: 'Weight', points: inRange.map(entry => ({ at: Date.parse(entry.day), value: entry.kg })) }]}
+        />
       </DataStateBlock>
     </TabPageBlock>
   )
