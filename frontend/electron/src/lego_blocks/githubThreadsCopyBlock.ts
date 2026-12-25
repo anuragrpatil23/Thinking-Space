@@ -8,6 +8,7 @@
 // caller names one. See docs/contracts/SECURITY.md.
 
 import { app, safeStorage } from 'electron';
+import { createHash } from 'crypto';
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import { atomicWriteBytesBlock } from './atomicWriteBlock';
@@ -24,6 +25,7 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
 }
 
 export const githubThreadsCopyStoreBlock: GithubThreadsCopyStoreBlock = {
+  hash: text => createHash('sha256').update(text).digest('hex'),
   async read() {
     if (!safeStorage.isEncryptionAvailable()) return null;
     const copy = JSON.parse(safeStorage.decryptString(await fsPromises.readFile(copyPath()))) as GithubThreadsCopyBlock;

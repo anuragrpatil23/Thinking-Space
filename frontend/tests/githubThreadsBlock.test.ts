@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { createGithubThreadsBlock, type GithubThreadsCopyBlock } from '../electron/src/lego_blocks/githubThreadsBlock'
 
@@ -10,7 +11,7 @@ const listed = (login = 'ada', repository: unknown = { isPrivate: true, issues: 
 
 /** The copy kept on this computer, in memory. */
 function copyStore(kept: GithubThreadsCopyBlock | null = null) {
-  const store = { kept, read: async () => store.kept, write: async (copy: GithubThreadsCopyBlock) => { store.kept = copy }, drop: async () => { store.kept = null } }
+  const store = { kept, hash: (text: string) => createHash('sha256').update(text).digest('hex'), read: async () => store.kept, write: async (copy: GithubThreadsCopyBlock) => { store.kept = copy }, drop: async () => { store.kept = null } }
   return store
 }
 

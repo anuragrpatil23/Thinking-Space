@@ -80,6 +80,7 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `electron/src/lego_blocks/aiKeysCoreBlock.ts`, `aiKeysStoreBlock.ts`, `aiKeysIpcBlock.ts` | the AI keys: where they are kept, the only addresses they go to, and what the renderer may ask |
 | `electron/src/lego_blocks/encryptedStoreBlock.ts` | the file every secret is kept in: encrypted, for this user only, never over one that cannot be read or unlocked |
 | `electron/src/lego_blocks/aiCredentialBlock.ts`, `aiMachineSignInBlock.ts` | sign-ins read from Claude Code, Codex and `az`; main only |
+| `src/services/lego_blocks/integrations/githubThreadsPageBlock.ts` | the threads requests on the iPhone and iPad, made by the page |
 | `ios/App/App/SecretStorePlugin.swift` | the iPhone's and iPad's Keychain, two fixed names |
 | `electron/src/lego_blocks/settingsQueueIpcBlock.ts` | how a setting changed by an agent reaches the page; a page can only take one, never make one |
 | `electron/src/lego_blocks/claudeSessionTabsBlock.ts`, `claudeSessionStartBlock.ts`, `claudeSessionEndBlock.ts`, `leftTerminalTabsBlock.ts`, `claudeSessionItermBlock.ts` | what the app may do in the person's terminal: which tab is shown, opened or closed, what a new session is told, which one is ended |
