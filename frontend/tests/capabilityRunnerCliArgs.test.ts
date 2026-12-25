@@ -4,6 +4,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { listCapabilitiesOrch } from '../src/services/orchestrators/capabilityRegistryOrch'
 import { resolveOutputFormat } from '../scripts/agent/answerText'
+import { leanAnswer } from '../scripts/agent/leanAnswer'
 import { renderCapabilityHelp, renderRunnerHelp } from '../scripts/agent/commandHelp'
 import { buildCLIInvokePayload, materializeFileBackedInputs, resolveCommandShortcut } from '../scripts/agent/commandLineArgs'
 import { buildOrganizerContextFromArgs, parseOrganizerContextUrl, renderOrganizerContextHelp } from '../scripts/agent/organizerContext'
@@ -564,5 +565,13 @@ describe('capabilityRunner CLI arguments for ai_activity capabilities', () => {
         expect(() => buildCLIInvokePayload(command, args), example).not.toThrow()
       }
     }
+  })
+
+  it('a sitting says what it was and which sessions, not all they hold', () => {
+    const chain = { chainKey: 'Garden::s1', projectId: 'Garden', title: 'Soil', date: '2026-12-01', filesRead: ['a', 'b'], filesWritten: ['c'], undertaking: ['u-soil'], sessions: [{ sessionId: 's1', title: 'Soil', digest: 'long words' }] }
+    const lean = { chainKey: 'Garden::s1', title: 'Soil', date: '2026-12-01', filesWritten: 1, undertaking: ['u-soil'], sessions: [{ sessionId: 's1', title: 'Soil' }] }
+    expect(leanAnswer({ ok: true, capability: 'ai_activity.chains.list', warnings: [], data: { chains: [chain] } })).toEqual({ ok: true, capability: 'ai_activity.chains.list', data: { chains: [lean] } })
+    expect(leanAnswer({ ok: true, capability: 'ai_activity.undertaking.get', data: { undertaking: { record: { key: 'u-soil' }, tail: {}, chains: [chain] } } }))
+      .toEqual({ ok: true, capability: 'ai_activity.undertaking.get', data: { undertaking: { record: { key: 'u-soil' }, tail: {}, chains: [lean] } } })
   })
 })

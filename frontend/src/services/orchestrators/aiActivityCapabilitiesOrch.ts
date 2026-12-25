@@ -386,6 +386,7 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
     examples: [
       'thinkspc ai_activity.chains.list --projectId Garden --from 2026-07-01',
       'thinkspc ai_activity.chains.list --projectId Garden --undertaking garden-und-soil-tests',
+      'thinkspc --json ai_activity.chains.list --projectId Garden --from 2026-07-01   # also each session\'s summary and files',
     ],
     run: async input => {
       assertNonEmptyString(input.projectId, 'projectId')

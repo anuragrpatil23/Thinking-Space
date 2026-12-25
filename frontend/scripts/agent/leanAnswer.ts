@@ -16,10 +16,25 @@ function leanNode(node: unknown): unknown {
   return Object.fromEntries(Object.entries(rest).filter(([, value]) => !saysNothing(value)))
 }
 
+/** A sitting holds every session's whole digest and every file it read: hundreds of lines for each. Here, what it was and which sessions. */
+function leanChain(chain: unknown): unknown {
+  const fields = asRecord(chain)
+  if (!fields || !Array.isArray(fields.sessions)) return chain
+  const { projectId: _projectId, filesRead: _filesRead, filesWritten, ...rest } = fields
+  return {
+    ...rest,
+    filesWritten: Array.isArray(filesWritten) ? filesWritten.length : 0,
+    sessions: fields.sessions.map(session => ({ sessionId: asRecord(session)?.sessionId, title: asRecord(session)?.title })),
+  }
+}
+
 function leanData(capability: unknown, data: Fields): Fields {
   const lean = { ...data }
   if (Array.isArray(lean.nodes)) lean.nodes = lean.nodes.map(leanNode)
   if (lean.node) lean.node = leanNode(lean.node)
+  if (Array.isArray(lean.chains)) lean.chains = lean.chains.map(leanChain)
+  const line = asRecord(lean.undertaking)
+  if (line && Array.isArray(line.chains)) lean.undertaking = { ...line, chains: line.chains.map(leanChain) }
   if (capability === 'read_note') delete lean.raw
   if (capability === 'write_note') delete lean.body
   return lean
