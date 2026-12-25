@@ -75,8 +75,10 @@ beforeEach(() => {
   localStorage.clear()
   vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(`${TODAY}T12:00:00`) })
 })
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // The last save ends here, not in the next test: a page that opens the same note waits for it
+  await vi.advanceTimersByTimeAsync(5000)
   vi.useRealTimers()
 })
 

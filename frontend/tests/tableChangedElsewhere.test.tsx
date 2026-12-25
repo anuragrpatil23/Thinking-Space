@@ -98,3 +98,33 @@ it('a cell typed just after the file was read again goes onto what was read', as
   await act(async () => { await table.current.save() })
   expect(vault.files.get(PATH)).toBe('agent,typed\n')
 })
+
+it('a cell typed in the moment a save ends, before the page is drawn, is still to be saved', async () => {
+  const table = await open('edit')
+  act(() => typeIn(table.current, 'one'))
+  await act(async () => { await table.current.save(); typeIn(table.current, 'two') })
+  expect(table.current.isEditing && table.current.hasChanges).toBe(true)
+  await act(async () => { await table.current.save() })
+  expect(vault.files.get(PATH)).toContain('two')
+})
+
+it('Edit begins from what is in the file now, also when that is not drawn yet', async () => {
+  const table = await open('view')
+  await vault.fs.write(PATH, 'agent,b\n')
+  await act(async () => {
+    heard.forEach(listener => listener({ kind: 'change', relPath: PATH }))
+    await later(400)
+    table.current.startEditing()
+  })
+  act(() => typeIn(table.current, 'typed'))
+  await act(async () => { await table.current.save() })
+  expect(vault.files.get(PATH)).toBe('agent,typed\n')
+})
+
+it('Edit pressed once more, before the page is drawn, does not hide that another wrote', async () => {
+  const table = await open('edit')
+  await vault.fs.write(PATH, 'agent,b\n')
+  await act(async () => { await table.current.save(); table.current.startEditing() })
+  expect(table.current.saveError).toMatch(/changed/)
+  expect(table.current.takeLatest).toBeTruthy()
+})

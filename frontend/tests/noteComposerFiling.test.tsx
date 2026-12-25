@@ -55,7 +55,8 @@ beforeEach(() => {
   localStorage.clear()
   vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-17T12:00:00') })
 })
-afterEach(() => { cleanup(); vi.useRealTimers() })
+// The last save ends here, not in the next test: a page that opens the same note waits for it
+afterEach(async () => { cleanup(); await vi.advanceTimersByTimeAsync(5000); vi.useRealTimers() })
 
 describe('picking another folder with a note on screen', () => {
   it('moves the note, and the file this page made goes', async () => {

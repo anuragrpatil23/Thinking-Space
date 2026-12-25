@@ -19,11 +19,13 @@ interface RunFeedback {
 
 const MAX_LIVE_LINES = 2000
 
+const NOT_KNOWN: ScheduleStatusBlock = { loaded: false, pid: null, lastExitCode: null }
+
 /** One schedule: turned on and off, fired now, deleted; what the run says as it goes, and the runs before it. */
 export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => void, onSaved?: (spec: ScheduleSpecBlock) => void) {
   const navigate = useNavigate()
   const [enabled, setEnabled] = useState(spec.enabled)
-  const [status, setStatus] = useState<ScheduleStatusBlock>({ loaded: false, pid: null, lastExitCode: null })
+  const [status, setStatus] = useState(NOT_KNOWN)
   const [feedback, setFeedback] = useState<RunFeedback>({ state: 'idle' })
   const [liveLog, setLiveLog] = useState<ScheduleRunChunkBlock[]>([])
 
@@ -42,6 +44,7 @@ export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => v
 
   useEffect(() => {
     let cancelled = false
+    setStatus(NOT_KNOWN)
     getLaunchctlStatusBlock(spec.label).then((s) => { if (!cancelled) setStatus(s) }).catch(() => undefined)
     return () => { cancelled = true }
   }, [spec.label])

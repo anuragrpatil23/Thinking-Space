@@ -95,6 +95,7 @@ export function useExplorerPaneBlock({ layout, documentOpen }: { layout: UILayou
   )
 
   const closeDrawer = useCallback(() => setDrawerWanted(false), [])
+  const showList = useCallback(() => (isPane ? setCollapsed(false) : setDrawerWanted(true)), [isPane])
 
   return {
     /** The explorer is a pane, shown or folded away; else it is a drawer. */
@@ -104,6 +105,8 @@ export function useExplorerPaneBlock({ layout, documentOpen }: { layout: UILayou
     roomBeside,
     drawerShown: !roomBeside && drawerWanted,
     closeDrawer,
+    /** Brings the list, as the pane or the drawer. */
+    showList,
     headerHidden,
   }
 }

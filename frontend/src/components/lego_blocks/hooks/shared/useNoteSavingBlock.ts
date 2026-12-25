@@ -123,10 +123,10 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
   const saveNow = async () => {
     // Moved or renamed a moment ago: this render still has the old place. The page saves again once it is drawn.
     if (!isTodo && file.knownRef.current?.path !== targetPath) return
-    // The text as it is now: the page is told it only when typing rests.
-    const submitted = text.textNow()
-    // Tasks sent a moment ago have left the page, which this render does not know yet
-    if (isTodo && submitted !== contentRef.current) return
+    if (!file.isTextOf(isTodo)) return
+    // The text as it is now, as is the version it is saved over: the text last drawn went over what another wrote
+    // meanwhile, properties and all (2026-12-25).
+    const submitted = contentRef.current
     const items = isTodo ? splitTodoItemsBlock(noteEditorBodyBlock(submitted, parseNoteCanvasBlock)) : []
     if (!targetPath || (isTodo ? items.length === 0 : file.loading || !submitted.trim())) return
 
@@ -175,7 +175,7 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
     })) await writes.saveRef.current()
   }
 
-  useNoteSaveTimesBlock({ text, isTodo, isDirty, canSave, failures, saveRef: writes.saveRef })
+  useNoteSaveTimesBlock({ text, path: targetPath, isTodo, isDirty, canSave, failures, saveRef: writes.saveRef })
 
   return {
     ...writes,

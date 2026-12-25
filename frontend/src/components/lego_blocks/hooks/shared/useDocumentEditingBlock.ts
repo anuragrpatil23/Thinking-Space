@@ -5,7 +5,7 @@
 // Nothing leaves editing before what was typed or drawn is in the file. See
 // docs/contracts/DURABILITY.md.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { useDocumentLoadBlock } from '@/components/lego_blocks/hooks/shared/useDocumentLoadBlock'
 import { useDocumentSaveBlock } from '@/components/lego_blocks/hooks/shared/useDocumentSaveBlock'
@@ -18,6 +18,23 @@ import type { DocumentKindBlock } from '@/components/lego_blocks/units/documentK
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 
 export type DocumentEditingBlock = ReturnType<typeof useDocumentEditingBlock>
+
+/** Escape does what Done does. It gives way to whatever already took the key,
+ *  such as CodeMirror closing its find panel (the event is then defaultPrevented). */
+function useEscapeIsDone(isOn: boolean, finishEditing: () => Promise<void>) {
+  const finishEditingRef = useRef(finishEditing)
+  finishEditingRef.current = finishEditing
+  useEffect(() => {
+    if (!isOn) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+      event.preventDefault()
+      void finishEditingRef.current()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isOn])
+}
 
 export function useDocumentEditingBlock({ path, kind, active, initialMode, isIosSurface, onSaved, onClose, onStartEditing }: {
   path: string
@@ -35,7 +52,7 @@ export function useDocumentEditingBlock({ path, kind, active, initialMode, isIos
   const isEditing = mode === 'edit'
   const file = useOpenFileBlock()
   const {
-    content, setContent, setDraft, hasTyped, baseMtime, setBaseMtime, setBaseHash,
+    setContent, setDraft, hasTyped, baseMtime, setBaseMtime, setBaseHash,
     loading, error, saving, autoSaving, setAutoSaving, saveError, setSaveError, conflict, setConflict,
   } = file
   /** The line over the document: a link that leads nowhere, a file that could not be opened elsewhere. */
@@ -77,7 +94,8 @@ export function useDocumentEditingBlock({ path, kind, active, initialMode, isIos
     if (loading || error || isLinkedDocument) return
     onStartEditing()
     setMode('edit')
-    setDraft(isExcalidrawDoc ? '' : (content ?? ''))
+    // As it is now: the text last drawn may be older than the file, and would be saved over it
+    setDraft(isExcalidrawDoc ? '' : (file.known().content ?? ''))
     setShowAiPanel(false)
     setSaveError(null)
     setNavigationError(null)
@@ -124,6 +142,14 @@ export function useDocumentEditingBlock({ path, kind, active, initialMode, isIos
     setExcalidrawImmersive(false)
   }
 
+  // Typed after Done, before the editor was off the screen: the editor stays, with that word in it.
+  const { known, showTyped } = file
+  useLayoutEffect(() => {
+    if (isEditing || isExcalidrawDoc || !known().hasTyped) return
+    showTyped()
+    setMode('edit')
+  }, [isEditing, isExcalidrawDoc, known, showTyped])
+
   // The iPhone's Back out of a drawing being edited is its Done: saved first, and still open if it could not be.
   useNativeBackHandlerBlock({
     active: active && isEditing && isExcalidrawDoc, route: '/thinking-space',
@@ -138,20 +164,7 @@ export function useDocumentEditingBlock({ path, kind, active, initialMode, isIos
     if (await saveBeforeLeaving()) onClose?.()
   }
 
-  // Escape does what Done does. It gives way to whatever already took the key,
-  // such as CodeMirror closing its find panel (the event is then defaultPrevented).
-  const finishEditingRef = useRef(finishEditing)
-  finishEditingRef.current = finishEditing
-  useEffect(() => {
-    if (!active || !isEditing || isExcalidrawDoc) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
-      event.preventDefault()
-      void finishEditingRef.current()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [active, isEditing, isExcalidrawDoc])
+  useEscapeIsDone(active && isEditing && !isExcalidrawDoc, finishEditing)
 
   const saveStatus: SaveStatusKindBlock = !isEditing
     ? 'idle'

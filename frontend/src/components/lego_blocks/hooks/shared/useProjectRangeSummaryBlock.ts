@@ -67,7 +67,11 @@ export function useProjectRangeSummaryBlock({
   rangeEndDate,
   chains,
 }: UseProjectRangeSummaryArgs): UseProjectRangeSummaryResult {
-  const [summary, setSummary] = useState<ProjectRangeSummary | null>(null)
+  // With the days it is of: another week never shows the summary of the one before. The same days with more work in
+  // them keep theirs until the new one is written.
+  const rangeKey = `${projectId}|${rangeStartDate}|${rangeEndDate}`
+  const [written, setWritten] = useState<{ of: string; summary: ProjectRangeSummary | null } | null>(null)
+  const summary = written?.of === rangeKey ? written.summary : null
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -100,14 +104,14 @@ export function useProjectRangeSummaryBlock({
           refresh,
           providerOverride,
         })
-        if (shownKey.current === inputKey) setSummary(result)
+        if (shownKey.current === inputKey) setWritten({ of: rangeKey, summary: result })
       } catch (err) {
         if (shownKey.current === inputKey) setError(err instanceof Error ? err.message : String(err))
       } finally {
         if (shownKey.current === inputKey) setLoading(false)
       }
     },
-    [chains, inputKey, projectId, projectLabel, rangeStartDate, rangeEndDate],
+    [chains, inputKey, projectId, projectLabel, rangeKey, rangeStartDate, rangeEndDate],
   )
 
   // Load-or-generate whenever the effective input changes, or the range has become quiet enough to
@@ -120,7 +124,7 @@ export function useProjectRangeSummaryBlock({
       setError(null)
       try {
         if (chains.length === 0) {
-          if (!cancelled) setSummary(null)
+          if (!cancelled) setWritten(null)
           return
         }
         const enriched = await digestedChains(chains, await digests())
@@ -131,7 +135,7 @@ export function useProjectRangeSummaryBlock({
           rangeEndDate,
           chains: enriched,
         })
-        if (!cancelled) setSummary(result)
+        if (!cancelled) setWritten({ of: rangeKey, summary: result })
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err))
       } finally {

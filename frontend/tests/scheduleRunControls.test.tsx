@@ -72,6 +72,30 @@ it('opens and closes a past run', async () => {
   expect(screen.queryByText('watered the beds')).toBeNull()
 })
 
+it('a past run read late is not shown under the one opened after it', async () => {
+  api.list.mockResolvedValue([{ filename: 'one.md', startedAt: '2026-01-02T03:04:05Z', sizeBytes: 2048, modifiedAt: '' }, { filename: 'two.md', startedAt: '2026-01-01T03:04:05Z', sizeBytes: 4096, modifiedAt: '' }])
+  const reads: Record<string, (body: string) => void> = {}
+  api.read.mockImplementation((_key: string, name: string) => new Promise((done) => { reads[name] = done }))
+  render(show(spec()))
+  fireEvent.click(await screen.findByText('2.0 KB'))
+  fireEvent.click(screen.getByText('4.0 KB'))
+  await act(async () => reads['two.md']('watered the pots'))
+  await act(async () => reads['one.md']('watered the beds'))
+  expect(screen.queryByText('watered the beds')).toBeNull()
+  expect(screen.getByText('watered the pots')).toBeTruthy()
+})
+
+it('another schedule shows neither the runs nor the state of the one before while its own are read', async () => {
+  const { rerender } = render(show(spec()))
+  await screen.findByText('2.0 KB')
+  await screen.findByText('pid 12')
+  api.list.mockReturnValue(new Promise(() => {}))
+  api.status.mockReturnValue(new Promise(() => {}))
+  rerender(show(spec({ key: 'mow', label: 'x.mow' })))
+  expect(screen.queryByText('2.0 KB')).toBeNull()
+  expect(screen.queryByText('pid 12')).toBeNull()
+})
+
 it('a switch that could not be saved goes back', async () => {
   api.save.mockRejectedValue(new Error('Disk full'))
   render(show(spec()))

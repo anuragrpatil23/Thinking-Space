@@ -69,8 +69,10 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
   const change = useCallback((updater: (current: TableDocumentModelBlock) => TableDocumentModelBlock) => {
     if (!draftRef.current) return
     setDraft(updater(draftRef.current))
+    // Also when a save has just ended the editing and the page is not drawn yet: this change is not saved
+    setIsEditing(true)
     typedOn()
-  }, [draftRef, setDraft, typedOn])
+  }, [draftRef, setDraft, setIsEditing, typedOn])
 
   /** Of this very moment: a page may be closed, or its file read again, before it is drawn. */
   const isUnsaved = () => {
@@ -100,14 +102,15 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
   useOpenFileToSaveBlock(path, saveFirst, isEditing)
 
   const startEditing = () => {
-    if (!document) return
-    setDraft(cloneDocumentBlock(document))
+    // As it is now: the text last drawn may be older than the file, and would be saved over it
+    if (!documentNow.current || isEditingNow.current) return
+    setDraft(cloneDocumentBlock(documentNow.current))
     setIsEditing(true)
     forgetOutcome()
   }
 
   const cancelEditing = () => {
-    setDraft(document && cloneDocumentBlock(document))
+    setDraft(documentNow.current && cloneDocumentBlock(documentNow.current))
     setIsEditing(false)
     forgetOutcome()
   }

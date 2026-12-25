@@ -5,6 +5,8 @@
 
 import { getJsonStorageItem, getStoredVaultRoot, setJsonStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 
+/** `known`: where the person was last told it is, while they have yet to be told of `place`. */
+type KeptPlace = { root: string; place: string; known?: string }
 const PICKED = /^cap-picker:/
 const nameOf = (path: string) => path.split('/').filter(Boolean).pop() ?? ''
 /** iOS names one folder with /private before it and without. */
@@ -12,7 +14,7 @@ const plain = (path: string) => path.replace(/^\/private(?=\/)/, '').replace(/\/
 
 export function vaultPlaceBlock(): string {
   const root = getStoredVaultRoot() ?? ''
-  const kept = getJsonStorageItem<{ root: string; place: string } | null>(STORAGE_KEYS.vaultPlace, null)
+  const kept = getJsonStorageItem<KeptPlace | null>(STORAGE_KEYS.vaultPlace, null)
   return kept?.root === root && kept.place ? kept.place : root.replace(PICKED, '')
 }
 
@@ -23,14 +25,25 @@ export function vaultChosenBlock({ url, name }: { url: string; name: string }): 
   return root
 }
 
-/** What the shell says of where the folder is. Answers with what to tell the person, the first time it is another place. */
+/** What the shell says of where the folder is. Answers with what to tell the person when it is another place, until `vaultPlaceToldBlock`. */
 export function vaultFoundAtBlock(place: string): string | null {
   const root = getStoredVaultRoot() ?? ''
   if (!PICKED.test(root) || !place) return null
-  const before = vaultPlaceBlock()
-  if (plain(before) === plain(place)) return null
-  setJsonStorageItem(STORAGE_KEYS.vaultPlace, { root, place })
-  return nameOf(before) === nameOf(place)
+  const kept = getJsonStorageItem<KeptPlace | null>(STORAGE_KEYS.vaultPlace, null)
+  /** The last place the person knows of. */
+  const known = (kept?.root === root && kept.known) || vaultPlaceBlock()
+  if (plain(known) === plain(place)) {
+    if (kept?.root === root && kept.known) setJsonStorageItem(STORAGE_KEYS.vaultPlace, { root, place })
+    return null
+  }
+  setJsonStorageItem(STORAGE_KEYS.vaultPlace, { root, place, known })
+  return nameOf(known) === nameOf(place)
     ? `Your folder “${nameOf(place)}” was moved. It is still open here.`
     : `Your folder is now “${nameOf(place)}”.`
+}
+
+/** It was on the screen, and is not said again. The app can be ended before that. */
+export function vaultPlaceToldBlock(place: string): void {
+  const kept = getJsonStorageItem<KeptPlace | null>(STORAGE_KEYS.vaultPlace, null)
+  if (kept?.place === place) setJsonStorageItem(STORAGE_KEYS.vaultPlace, { root: kept.root, place })
 }

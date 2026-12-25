@@ -236,14 +236,8 @@ export async function saveMarkdownDocument(params: {
   }
   const savedStat = await fs.stat(params.path)
   const savedHash = contentHashBlock(finalContent)
-  writeCacheEntry(params.path, {
-    path: params.path,
-    content: finalContent,
-    mtime: savedStat.mtime,
-    ctime: savedStat.ctime ?? savedStat.mtime,
-    size: savedStat.size,
-    hash: savedHash,
-  })
+  // Not remembered as read: the date may already be that of what something else wrote since, which was then never shown.
+  markdownReadCacheByPath.delete(params.path)
   tellFileSavedBlock(params.path)
   return {
     output_path: params.path,

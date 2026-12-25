@@ -20,6 +20,7 @@ import {
   atomicTempPathBlock,
   atomicTargetFromTempBlock,
   ATOMIC_TMP_PATTERN_BLOCK,
+  atomicWriteIfUnchangedBlock,
 } from '../electron/src/lego_blocks/atomicWriteBlock'
 
 let dir: string
@@ -145,6 +146,19 @@ describe('atomicWriteFileBlock', () => {
     await fsPromises.chmod(target, 0o640)
     await atomicWriteFileBlock(target, 'two\n')
     expect((await fsPromises.stat(target)).mode & 0o777).toBe(0o640)
+  })
+
+  it.runIf(process.platform === 'darwin')('keeps the day the file was created, and says it was changed now', async () => {
+    const target = path.join(dir, 'old.md')
+    const lastYear = new Date('2025-03-04T05:06:07Z')
+    await fsPromises.writeFile(target, 'old', 'utf-8')
+    await fsPromises.utimes(target, lastYear, lastYear)
+    const before = Date.now()
+    await atomicWriteFileBlock(target, 'new')
+    await atomicWriteIfUnchangedBlock(target, 'newer', 'new')
+    const now = await fsPromises.stat(target)
+    expect(Math.round(now.birthtimeMs / 1000)).toBe(lastYear.getTime() / 1000)
+    expect(now.mtimeMs).toBeGreaterThan(before - 1000)
   })
 
   it('writes through a symlink rather than replacing it', async () => {
