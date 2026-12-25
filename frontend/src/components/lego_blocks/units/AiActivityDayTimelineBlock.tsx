@@ -31,8 +31,9 @@ interface AiActivityDayTimelineBlockProps {
 }
 
 /** Floor for an hour's width. The strip stretches its hours to fill the card,
- *  so this only bites on a card too narrow for that — where it scrolls. */
-const MIN_PIXELS_PER_HOUR = 32
+ *  so this only bites on a card too narrow for that — where it scrolls. At 32 an upright
+ *  iPad was 8px short of the day, and an arrow lay over the last hour for them. */
+const MIN_PIXELS_PER_HOUR = 28
 /** The floor when fitting a phone: low enough that a long day still fits a
  *  ~350px strip without scrolling. Hour labels thin out to stay legible. */
 const MIN_PIXELS_PER_HOUR_FIT = 12
