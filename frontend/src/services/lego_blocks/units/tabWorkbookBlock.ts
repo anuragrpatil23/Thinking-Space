@@ -62,6 +62,18 @@ export interface TabWorkbookSheetBlock {
 /** What `grouping: 'indian'` writes (Excel's own grouping is by thousands). */
 export const TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK = '[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;##,##0.00'
 
+/** The most characters a column takes when its width is not given. */
+const WIDEST = 60
+
+/**
+ * The same for an amount below zero, said for its own cell: a format of conditions has no place for a minus, and
+ * LibreOffice then shows a debt as money. In "above zero;below zero" every program reads the minus.
+ */
+function indianBelowZero(value: number): string {
+  const size = Math.abs(value)
+  return `##,##0.00;-${size >= 9_999_999.995 ? '##\\,##\\,##\\,##0.00' : size >= 99_999.995 ? '##\\,##\\,##0.00' : '##,##0.00'}`
+}
+
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
 
 /** Why the sheets cannot be made into a workbook, or null. */
@@ -93,11 +105,38 @@ function formatOf(column: TabWorkbookColumnBlock): string | undefined {
   return undefined
 }
 
+/** What the file format cannot hold: with one of these in it (text out of a PDF has them) Excel calls the whole file damaged. */
+// eslint-disable-next-line no-control-regex
+const NOT_IN_A_FILE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF\p{Surrogate}]/gu
+/** Excel's own most for one cell. */
+const LONGEST_TEXT = 32_767
+
+/** The day as a real date, at midnight UTC, so Excel shows the same day everywhere. Null for 31 February, and before March 1900, where Excel's days are off or none. */
+function dateOf(value: string): Date | null {
+  const day = DAY.exec(value)
+  const date = day && new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3])))
+  return date && date.toISOString().startsWith(value) && value >= '1900-03-01' ? date : null
+}
+
 function storedValue(value: TabWorkbookCellBlock, kind: TabWorkbookColumnBlock['kind']): string | number | boolean | Date | null {
   if (value === null || value === undefined || value === '') return null
-  const day = kind === 'date' && typeof value === 'string' ? DAY.exec(value) : null
-  // A real date, at midnight UTC, so Excel shows the same day everywhere.
-  return day ? new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))) : value
+  // A share of nothing (0 / 0) is no figure, and written as one it makes the file unreadable.
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (typeof value !== 'string') return value
+  const text = value.replace(NOT_IN_A_FILE, '')
+  return (kind === 'date' && dateOf(text)) || (text.length > LONGEST_TEXT ? `${text.slice(0, LONGEST_TEXT - 1)}…` : text)
+}
+
+/** How many characters a cell shows: a number or day that does not fit its column is drawn as ####. */
+function shownLength(value: string | number | boolean | Date | null, format: string | undefined): number {
+  if (value === null) return 0
+  if (format === undefined || typeof value === 'string' || typeof value === 'boolean') return String(value).length
+  const plain = format.replace(/\[[^\]]*\]/g, '').replace(/["\\]/g, '')
+  if (value instanceof Date) return plain.replace(/m{4,}|d{4,}/gi, 'September').length
+  const one = plain.split(';')[0]
+  const digits = Math.abs(value * (one.includes('%') ? 100 : 1)).toFixed(/\.([0#?]+)/.exec(one)?.[1].length ?? 0)
+  const groups = one.includes(',') ? Math.floor((digits.split('.')[0].length - 1) / 2) : 0
+  return digits.length + groups + one.replace(/[0#?,.]/g, '').length + (value < 0 ? 1 : 0)
 }
 
 /** The row's look over the whole width of the sheet, its empty cells too, then what single cells say. */
@@ -117,9 +156,12 @@ function fillSheet(worksheet: Worksheet, sheet: TabWorkbookSheetBlock): void {
   const rows = sheet.rows.map(rowOf)
   const above = (sheet.above ?? []).map(rowOf)
   worksheet.columns = sheet.columns.map((column, index) => {
-    const widest = Math.max(column.header.length, ...rows.slice(0, 2000).map(({ cells }) => String(cellOf(cells[index]).value ?? '').length))
     const numFmt = formatOf(column)
-    return { width: column.width ?? Math.min(60, Math.max(8, widest + 2)), style: numFmt ? { numFmt } : {} }
+    const widest = rows.slice(0, 2000).reduce((most, { cells }) => {
+      const { value, numberFormat } = cellOf(cells[index])
+      return Math.max(most, shownLength(storedValue(value, column.kind), numberFormat ?? numFmt))
+    }, column.header.length)
+    return { width: column.width ?? Math.min(WIDEST, Math.max(8, widest + 2)), style: numFmt ? { numFmt } : {} }
   })
   const add = (row: TabWorkbookRowBlock, kindOf: (at: number) => TabWorkbookColumnBlock['kind']) => {
     const added = worksheet.addRow(row.cells.map((cell, at) => storedValue(cellOf(cell).value, kindOf(at))))
@@ -135,7 +177,17 @@ function fillSheet(worksheet: Worksheet, sheet: TabWorkbookSheetBlock): void {
   }
   worksheet.addRow(sheet.columns.map(column => column.header)).font = { ...FONT, bold: true }
   // What a row has past the last column is left out, as it always was.
-  for (const row of rows) add({ ...row, cells: sheet.columns.map((_, at) => row.cells[at]) }, at => sheet.columns[at].kind)
+  for (const row of rows) {
+    const added = add({ ...row, cells: sheet.columns.map((_, at) => row.cells[at]) }, at => sheet.columns[at].kind)
+    added.eachCell((cell) => {
+      if (typeof cell.value === 'number' && cell.value < 0 && cell.numFmt === TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK) cell.numFmt = indianBelowZero(cell.value)
+    })
+    // Longer than a column gets by itself: on more lines, or paper would show only its start.
+    sheet.columns.forEach((column, at) => {
+      const { value } = cellOf(row.cells[at])
+      if (column.width === undefined && typeof value === 'string' && value.length > WIDEST - 2) added.getCell(at + 1).alignment = { wrapText: true, vertical: 'top' }
+    })
+  }
 }
 
 /** The workbook as .xlsx bytes. */

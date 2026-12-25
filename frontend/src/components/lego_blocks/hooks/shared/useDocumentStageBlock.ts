@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
+import { leaveToWhereCameFromBlock } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { feedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
 import {
@@ -243,7 +244,7 @@ export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeO
   }, [closeAll, onPhone])
 
   // The iPhone's back chevron and edge swipe close what is on top. The address
-  // is the phone's to change here.
+  // is the phone's to change here, but for a file opened from another page (Reading, the search): that is gone back to.
   useNativeBackHandlerBlock({
     active: onPhone && Boolean(shown.file || shown.notebook || shown.ruledNotebook),
     route: STAGE_ROUTE,
@@ -254,6 +255,7 @@ export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeO
       else if (shown.file) {
         setShown({ ...shown, file: null })
         setDocuments([])
+        if (leaveToWhereCameFromBlock()) return false
       }
     },
   })

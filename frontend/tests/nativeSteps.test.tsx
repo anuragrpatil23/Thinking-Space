@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // The iPhone's Back after going to another place by a tab's card, the search or a link: no slide, so nothing was counted.
 import { act, cleanup, render } from '@testing-library/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const shell = vi.hoisted(() => ({ stack: [] as string[], said: {} as Record<string, (payload: object) => void> }))
@@ -13,6 +14,8 @@ vi.mock('@/services/lego_blocks/units/topChromeNativeBridgeBlock', async load =>
 }))
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { invokeNativeBackHandlerBlock, useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
+import { useDocumentStageBlock } from '@/components/lego_blocks/hooks/shared/useDocumentStageBlock'
+import { useWorkspaceTabHistoryBlock } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 import { useNewNoteTabBlock } from '@/components/lego_blocks/hooks/shared/useNewNoteTabBlock'
 import { answerNewNoteBlock, TODAYS_NOTE_BLOCK } from '@/services/lego_blocks/units/newNoteRequestBlock'
 import { openOverlayBlock } from '@/services/lego_blocks/units/overlayStackBlock'
@@ -133,4 +136,34 @@ it('Back closes the sheet over a page, and not the page; the address stays', asy
   expect(closeSheet).toHaveBeenCalledTimes(1)
   expect(closed).not.toHaveBeenCalled()
   expect(shell.stack).toEqual(['/tab/a', '/tab/a'])
+})
+
+it('Back out of a file leads to the page it was opened from, and to the list when the list came first', async () => {
+  let at = ''
+  let navigate: ReturnType<typeof useNavigate> = () => {}
+  const Files = () => { useDocumentStageBlock({ onPhone: true }); return null }
+  function Shell() {
+    const { pathname, search } = useLocation()
+    navigate = useNavigate()
+    at = pathname + search
+    useWorkspaceTabHistoryBlock({ activeTabId: 'one', currentRoute: at, tabIds: ['one'], pendingNavigationRef: useRef(null) })
+    useNativePushNavigationBlock({ pathname, onRequestRender: path => navigate(path) })
+    return <RouteActivityProviderBlock active={pathname === '/thinking-space'}><Files /></RouteActivityProviderBlock>
+  }
+  await act(async () => { render(<MemoryRouter initialEntries={['/reading']}><Shell /></MemoryRouter>) })
+  const visit = (to: string) => act(async () => { navigate(to) })
+  const back = async () => {
+    await says('topChromeNavRequestRender', { path: '/thinking-space', direction: 'back' })
+    await says('topChromeNavDidFinish', { path: '/thinking-space' })
+  }
+  await visit('/thinking-space?file=Books%2Fa.pdf')
+  await visit('/thinking-space?file=b.md') // a link in it
+  await back()
+  expect(at).toBe('/reading')
+  expect(shell.stack).toEqual(['/reading'])
+  await visit('/thinking-space') // and the file is not open there still
+  expect(shell.stack).toEqual(['/thinking-space'])
+  await visit('/thinking-space?file=b.md')
+  await back()
+  expect(at).toBe('/thinking-space')
 })

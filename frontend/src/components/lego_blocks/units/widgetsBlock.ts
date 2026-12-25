@@ -9,6 +9,8 @@ export interface WidgetPropsBlock {
   height: number
   /** Goes to an address in the app. */
   open: (address: string) => void
+  /** Today's note is on the page already (the iPhone's Home): a widget that lists notes passes over it. */
+  withoutToday?: boolean
 }
 
 export interface WidgetSizeBlock { w: number; h: number }
