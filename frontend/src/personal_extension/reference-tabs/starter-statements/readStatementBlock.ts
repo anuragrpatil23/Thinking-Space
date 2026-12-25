@@ -17,13 +17,13 @@ export function dayOf(cell: SheetCellBlock | undefined): string | null {
   return match && month ? `${match[3]}-${String(month).padStart(2, '0')}-${match[1].padStart(2, '0')}` : null
 }
 
-/** 1234.5, "1,23,456.00", "-12.00" or "(12.00)", which is how a bank prints money that left. */
+/** 1234.5, "1,23,456.00", "-12.00" or "(12.00)", which is how a bank prints money that left. Not "12,50": without its comma it is a hundred times as much. */
 export function amountOf(cell: SheetCellBlock | undefined): number | null {
   if (typeof cell === 'number') return cell
-  const text = String(cell ?? '').replace(/[,\s]/g, '')
-  const match = /^(-?)(\(?)(\d+(?:\.\d+)?)(\)?)$/.exec(text)
+  const text = String(cell ?? '').replace(/\s/g, '')
+  const match = /^(-?)(\(?)((?:\d+|\d{1,3}(?:,\d{2,3})*,\d{3})(?:\.\d+)?)(\)?)$/.exec(text)
   if (!match || Boolean(match[2]) !== Boolean(match[4])) return null
-  return Number(match[3]) * (match[1] || match[2] ? -1 : 1)
+  return Number(match[3].replace(/,/g, '')) * (match[1] || match[2] ? -1 : 1)
 }
 
 const isHeading = (cells: string[]) => cells.includes('date') && cells.includes('details') && cells.includes('amount')
