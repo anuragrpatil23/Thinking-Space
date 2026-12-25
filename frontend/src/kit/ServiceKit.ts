@@ -15,7 +15,7 @@ export {
   type TabSyncFetchBlock,
   type TabSyncAnswerBlock,
 } from '@/services/orchestrators/tabSyncOrch'
-export { SyncNotCoveredError, SyncNeedsYouError, SyncAwayError, SyncNotCoveredBlock, SyncNeedsYouBlock, SyncAwayBlock } from '@/services/orchestrators/syncEngineOrch'
+export { SyncSourceError, SyncNotCoveredError, SyncNeedsYouError, SyncAwayError, SyncNotCoveredBlock, SyncNeedsYouBlock, SyncAwayBlock } from '@/services/orchestrators/syncEngineOrch'
 export { default as TabSyncLineBlock } from '@/components/lego_blocks/integrations/TabSyncLineBlock'
 export { useTabSyncBlock } from '@/components/lego_blocks/hooks/useTabSyncBlock'
 // The line and the sheet alone, for something that is not a sync

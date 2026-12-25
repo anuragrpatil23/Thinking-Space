@@ -55,6 +55,14 @@ describe('when an item is due', () => {
     expect(entryDueBlock(entry, 'daily', now, dayStart)).toBe(false)
     expect(entryDueBlock(entry, 'daily', new Date('2026-11-25T00:00:00Z'), dayStart)).toBe(true)
   })
+  it('or after the days the dataset said, or never on its own', () => {
+    const days = recordResultBlock({ outcome: 'not-covered', again: 1 }, '2026-11-09T12:00:00Z')
+    expect(entryDueBlock(days, 'monthly', now, dayStart)).toBe(true)
+    const asked = recordResultBlock({ outcome: 'not-covered', again: 'when-asked' }, '2020-01-01T00:00:00Z')
+    expect(entryDueBlock(asked, 'daily', now, dayStart)).toBe(false)
+    // Found after all: nothing of it stays
+    expect(recordResultBlock({ outcome: 'fetched' }, '2026-11-10T22:10:00Z')).not.toHaveProperty('again')
+  })
 })
 
 describe('what a request asks for', () => {
@@ -81,12 +89,24 @@ describe('what a request asks for', () => {
     expect(keys({ scope: 'everyone', mode: 'force', datasets: ['prices'] })).toEqual(['prices|AAPL', 'prices|NVDA', 'prices|SPY', 'prices|ZM'])
     expect(keys({ scope: 'yours', mode: 'force', datasets: ['back-issues'] })).toEqual(['back-issues|'])
   })
+  it('what waits to be asked for is asked only by its own name, not with a whole list', () => {
+    const none = { prices: { NVDA: recordResultBlock({ outcome: 'not-covered', again: 'when-asked' }, '2026-11-01T00:00:00Z') } }
+    const plan = (ask: Parameters<typeof planBlock>[3]) => planBlock([prices], companies, none, ask, now, dayStart).map(i => i.key)
+    expect(plan({ scope: 'yours', mode: 'due' })).not.toContain('prices|NVDA')
+    expect(plan({ scope: 'yours', mode: 'now' })).not.toContain('prices|NVDA')
+    expect(plan({ scope: 'yours', mode: 'force', datasets: ['prices'] })).not.toContain('prices|NVDA')
+    expect(plan({ scope: 'yours', mode: 'force', datasets: ['prices'], ids: ['NVDA'] })).toEqual(['prices|NVDA'])
+  })
   it('one company', () => {
     expect(keys({ scope: 'yours', mode: 'force', ids: ['NVDA'] })).toEqual(['live-quote|NVDA', 'prices|NVDA', 'calls|NVDA'])
   })
 })
 
 describe('where a dataset stands', () => {
+  it('does not count a company its source has nothing for', () => {
+    const ledger = { NVDA: recordResultBlock({ outcome: 'not-covered', again: 'when-asked' }, '2026-11-01T00:00:00Z'), AAPL: recordResultBlock({ outcome: 'fetched' }, '2026-11-10T22:10:00Z') }
+    expect(tallyBlock(prices, companies.filter(c => ['NVDA', 'AAPL'].includes(c.id)), ledger, now, dayStart)).toMatchObject({ fresh: 1, due: 0, failed: 0 })
+  })
   it('counts fresh, due and failed, and the newest sync that worked', () => {
     const ledger = {
       NVDA: recordResultBlock({ outcome: 'fetched' }, '2026-11-10T22:10:00Z'),

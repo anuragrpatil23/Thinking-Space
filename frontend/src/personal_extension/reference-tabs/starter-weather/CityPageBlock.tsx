@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { ArchiveRestore } from 'lucide-react'
 import {
-  ChartBlock, DataStateBlock, EmptyStateBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock,
-  formatTabDayBlock, formatTabDayFromNowBlock,
+  CHART_HUES_BLOCK, chartLineBlock, DataStateBlock, EmptyStateBlock, ScienceChartBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock,
+  formatTabDayFromNowBlock,
 } from '@/kit/UIKit'
 import { useTabLogBlock } from '@/kit/DataKit'
 import { cityToday, daysOf, type City } from './weatherBlock'
@@ -17,6 +17,7 @@ export default function CityPageBlock({ city, onSetAside }: { city: City; onSetA
   const now = ahead.find(row => row.day === today)
   const wet = ahead.find(row => (row.rain ?? 0) >= 50)
 
+  const shown = days.slice(-21)
   return (
     <TabPageBlock
       title={city.title}
@@ -45,14 +46,16 @@ export default function CityPageBlock({ city, onSetAside }: { city: City; onSetA
         empty={<EmptyStateBlock title="No forecast yet" description="It comes in by itself. The line at the foot of the sidebar says how that is going." />}
       >
         <TabSectionBlock title="High and low">
-          <ChartBlock
-            kind="line"
-            data={days.slice(-21).map(row => ({ day: row.day, high: row.high, low: row.low }))}
-            xKey="day"
-            series={[{ key: 'high', label: 'High' }, { key: 'low', label: 'Low' }]}
-            formatX={value => formatTabDayBlock(String(value))}
-            formatValue={value => `${Math.round(value)}°`}
-            height={240}
+          <ScienceChartBlock
+            kind="time"
+            tall={260}
+            y={{ name: 'Temperature', format: value => `${Math.round(value)}°` }}
+            lines={[
+              { key: 'high', name: 'High', points: shown.map(row => ({ at: Date.parse(row.day), value: row.high })), color: chartLineBlock(CHART_HUES_BLOCK.orange) },
+              { key: 'low', name: 'Low', points: shown.map(row => ({ at: Date.parse(row.day), value: row.low })), color: chartLineBlock(CHART_HUES_BLOCK.sky) },
+            ]}
+            // The lines' names stand at their ends
+            edge={shown.slice(-1).flatMap(row => [['High', row.high] as const, ['Low', row.low] as const]).flatMap(([label, value]) => (value === null ? [] : [{ key: label, value, label }]))}
           />
         </TabSectionBlock>
       </DataStateBlock>

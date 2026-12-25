@@ -6,16 +6,16 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { DataTableBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
-import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import type { ScienceTurnBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { copyChartPictureBlock } from '@/services/lego_blocks/units/chartPictureBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+import { CARD_TAB_CLASS_BLOCK, WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 import '@/themes/science.css'
 
 /** As the tabs over the shared table: part of the card, drawn before it. */
 const TAB = 'flex h-[38px] min-w-0 items-center gap-0.5 px-2 text-muted-foreground'
-const RAISED = 'rounded-t-panel bg-card shadow-hairline'
 const ROUND = 'rounded-full border-2 border-transparent bg-clip-padding aria-pressed:bg-foreground/[0.06] aria-pressed:text-foreground'
 const LOOKS: Array<{ key: ScienceLookBlock; label: string }> = [{ key: 'plain', label: 'Plain' }, { key: 'paper', label: 'Graph paper' }, { key: 'night', label: 'Night' }]
 
@@ -25,6 +25,16 @@ export function ScienceChoiceBlock({ on, menu = false, onClick, children }: { on
     <Button type="button" square size="sm" aria-pressed={on} aria-haspopup={menu ? 'menu' : undefined} onClick={event => onClick(event.currentTarget)} className="w-auto px-2.5 text-body font-normal aria-pressed:bg-foreground/[0.06] aria-pressed:font-medium aria-pressed:text-foreground">
       {children}
     </Button>
+  )
+}
+
+/** The two that turn a chart into rows and back, in the order they have over the shared table. */
+function PictureOrRowsBlock({ isRows, rows, onTurn }: { isRows: boolean; rows: string; onTurn: (isRows: boolean) => void }) {
+  return (
+    <>
+      <IconButtonBlock icon={Rows3} label={rows} aria-pressed={isRows} onClick={() => onTurn(true)} className={ROUND} />
+      <IconButtonBlock icon={ChartNoAxesColumn} label="Chart" aria-pressed={!isRows} onClick={() => onTurn(false)} className={ROUND} />
+    </>
   )
 }
 
@@ -38,7 +48,7 @@ const NARROW = 560
  * and two tabs that are part of its card: how it is drawn at the left; at the
  * right its picture or its numbers, what it is drawn on, and copying.
  */
-export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bare = false, fills = false, className, children }: {
+export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bare = false, fills = false, turn, tall, className, children }: {
   title?: string
   subtitle?: string
   note: ReactNode
@@ -48,6 +58,10 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
   bare?: boolean
   /** The picture takes the height its parent has. */
   fills?: boolean
+  /** On a page's own card: the picture turns into the page's own table. */
+  turn?: ScienceTurnBlock
+  /** The picture's height, which the table keeps. */
+  tall?: number
   className?: string
   /** Draws at this width. Nothing is drawn before the width is known. */
   children: (width: number, isNarrow: boolean) => ReactNode
@@ -68,7 +82,7 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
     const observer = new ResizeObserver(measure)
     observer.observe(own)
     return () => observer.disconnect()
-  }, [isTable, look])
+  }, [isTable, turn?.isTable, look])
   const close = useCallback(() => setMenu(null), [])
   const copied = (what: Promise<void>, words: string) => { void what.then(() => showTabNoticeBlock({ text: words, tone: 'good' })).catch((error: unknown) => showTabErrorNoticeBlock('It could not be copied', error)) }
   const entries: ContextMenuEntryBlock[] = menu === 'look'
@@ -81,14 +95,27 @@ export function ScienceFrameBlock({ title, subtitle, note, options, numbers, bar
   // Narrow, there is no room for two tabs side by side: they are the head of the card.
   const isNarrow = width > 0 && width < NARROW
   const picture = <div ref={box} data-look={look} className={cn('ltm-science relative', fills && 'min-h-0 flex-1')}>{width > 0 && children(width, isNarrow)}</div>
+  if (turn) {
+    return (
+      <figure className={cn('min-w-0', className)}>
+        <div data-not-text="" className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          {turn.head}
+          <div className="ml-auto flex items-center gap-0.5 text-muted-foreground">
+            {turn.aside && <span className="mr-1.5 text-caption">{turn.aside}</span>}
+            <PictureOrRowsBlock isRows={turn.isTable} rows="Table" onTurn={turn.onTurn} />
+          </div>
+        </div>
+        {turn.isTable ? <div className="min-w-0 overflow-y-auto" style={{ height: tall }}>{turn.table}</div> : picture}
+      </figure>
+    )
+  }
   if (bare) return <figure className={cn('min-w-0', fills && 'flex flex-col', className)}>{picture}</figure>
   return (
     <figure className={cn('min-w-0', className)}>
-      <div data-not-text="" className={cn('flex flex-wrap items-end gap-x-4 text-body', isNarrow && [RAISED, 'pt-1'])}>
-        {hasLeft && <div className={cn(TAB, 'overflow-x-auto [scrollbar-width:none]', !isNarrow && RAISED)}>{options}</div>}
-        <div className={cn(TAB, 'ml-auto', !isNarrow && RAISED)}>
-          <IconButtonBlock icon={ChartNoAxesColumn} label="Chart" aria-pressed={!isTable} onClick={() => setIsTable(false)} className={ROUND} />
-          <IconButtonBlock icon={Rows3} label="Numbers" aria-pressed={isTable} onClick={() => setIsTable(true)} className={ROUND} />
+      <div data-not-text="" className={cn('flex flex-wrap items-end gap-x-4 text-body', isNarrow && [CARD_TAB_CLASS_BLOCK, 'pt-1'])}>
+        {hasLeft && <div className={cn(TAB, 'overflow-x-auto [scrollbar-width:none]', !isNarrow && CARD_TAB_CLASS_BLOCK)}>{options}</div>}
+        <div className={cn(TAB, 'ml-auto', !isNarrow && CARD_TAB_CLASS_BLOCK)}>
+          <PictureOrRowsBlock isRows={isTable} rows="Numbers" onTurn={setIsTable} />
           <span aria-hidden className="mx-1.5 h-4 w-px shrink-0 bg-border" />
           <IconButtonBlock ref={lookButton} icon={Contrast} label="Drawn on" aria-haspopup="menu" aria-expanded={menu === 'look'} onClick={() => setMenu(now => (now === 'look' ? null : 'look'))} className={ROUND} />
           <IconButtonBlock ref={copyButton} icon={APP_ICONS.copy} label="Copy" aria-haspopup="menu" aria-expanded={menu === 'copy'} onClick={() => setMenu(now => (now === 'copy' ? null : 'copy'))} className={ROUND} />

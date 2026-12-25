@@ -75,6 +75,10 @@
 | what happened when | `strip`: marks in a row under the days (`ScienceTimeStripItemBlock`: `at, mark, name`), with an arrow by `trend` |
 | one day, one value | `today`, `dots` (with `low` and `high` also how far it goes) |
 
+**Along an amount** in place of days: give `x`, and every `at` is that amount (what a thing is worth at each price). A line's `against` holds it against a level, faint in one colour over it and in another under it; a dot's `label` names it, clear of the lines.
+
+**Turn it into a table of your own**: `turn` (`ScienceTurnBlock`: `head` with your title, `aside`, `table`, `isTable`, `onTurn`) puts the same two icons over it as over the shared table. It keeps its height. For a table that says the same in more rows, in place of one under the chart; keep `isTable` with `useTabChoiceBlock` and it is remembered.
+
 The words along the days and at the edge find their own places and leave out what has no room; on a phone the edge's words stand inside. The pointer reads the nearest day: every line's amount, or your own `tip`. `from` and `to` choose the stretch, `tall` the height, `onPick` opens a day, `lit` lights one line up.
 
 A line's colour with a meaning: `chartLineBlock(CHART_HUES_BLOCK.orange)`; a surface's: `chartSurfaceBlock(…)`. One meaning, one colour, on the whole page.

@@ -77,6 +77,17 @@ interface Common {
   className?: string
 }
 
+/** A chart that turns into the page's own table, in the same place and at the same height. The page holds which it is. */
+export interface ScienceTurnBlock {
+  /** At the left of the line over it: the title, a switch. */
+  head: ReactNode
+  /** Quietly before the two icons: what it is worked out on. */
+  aside?: ReactNode
+  table: ReactNode
+  isTable: boolean
+  onTurn: (isTable: boolean) => void
+}
+
 export interface ScienceLinesBlock extends Common {
   kind: 'lines'
   x: ScienceAxisBlock
@@ -252,6 +263,8 @@ export interface ScienceTimeLineBlock {
   hasFill?: boolean
   /** Joined also over the days it has nothing for. */
   joinsGaps?: boolean
+  /** Held against a level: what lies between the two, very faint, in one colour over it and in another under it. */
+  against?: { value: number; over: ChartColorBlock; under: ChartColorBlock }
   width?: number
 }
 
@@ -299,10 +312,13 @@ export interface ScienceTimeEdgeBlock {
   from?: number
 }
 
-export interface ScienceTimeStripItemBlock { key: string; at: number; mark: string; note?: string; /** An arrow in `color` before the note: it rose, it fell. */ trend?: 'up' | 'down'; color?: ChartColorBlock; name: string; tip?: ReactNode }
+export interface ScienceTimeStripItemBlock { key: string; at: number; /** A letter or two; empty, a dot in `color`. */ mark: string; note?: string; /** An arrow in `color` before the note: it rose, it fell. */ trend?: 'up' | 'down'; color?: ChartColorBlock; name: string; tip?: ReactNode }
 
 export interface ScienceTimeBlock extends Common {
   kind: 'time'
+  /** Along an amount in place of days: every `at` is then that amount. */
+  x?: ScienceAxisBlock
+  turn?: ScienceTurnBlock
   y: ScienceAxisBlock
   lines: readonly ScienceTimeLineBlock[]
   /** The first and last day shown, in milliseconds. Left out: as far as the lines and blocks go. */
@@ -311,7 +327,7 @@ export interface ScienceTimeBlock extends Common {
   pieces?: readonly ScienceTimePieceBlock[]
   bands?: readonly ScienceTimeBandBlock[]
   /** Single amounts; with `low` and `high` an upright line shows how far they go. */
-  dots?: ReadonlyArray<{ key: string; at: number; value: number; color: ChartColorBlock; isHollow?: boolean; low?: number | null; high?: number | null; mark?: 'dot' | 'diamond' }>
+  dots?: ReadonlyArray<{ key: string; at: number; value: number; color: ChartColorBlock; isHollow?: boolean; low?: number | null; high?: number | null; mark?: 'dot' | 'diamond'; /** Beside it, clear of the lines; left out where there is no room. */ label?: { words: string; more?: string } }>
   edge?: readonly ScienceTimeEdgeBlock[]
   /** Marks in a row under the days: what happened when. */
   strip?: { label: string; items: readonly ScienceTimeStripItemBlock[] }

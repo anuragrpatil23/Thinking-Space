@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { TabbedCardBlock } from '@/components/lego_blocks/units/ui/TabbedCardBlock'
 import { ViewTabsBlock } from '@/components/lego_blocks/units/ui/ViewTabsBlock'
 
 afterEach(cleanup)
@@ -52,5 +53,15 @@ describe('ViewTabsBlock', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add sheet' }))
     expect(add).toHaveBeenCalledOnce()
     expect(screen.getAllByRole('tab')).toHaveLength(3)
+  })
+
+  it('stands on a card, which is the picked one\'s panel', () => {
+    const onChange = vi.fn()
+    render(<TabbedCardBlock tabs={[{ id: 'bed', label: 'The bed' }, { id: 'work', label: 'Work done' }]} value="work" onChange={onChange} ariaLabel="This bed">Weeded in May</TabbedCardBlock>)
+    const panel = screen.getByRole('tabpanel', { name: 'Work done' })
+    expect(panel.textContent).toBe('Weeded in May')
+    expect(tab('Work done').getAttribute('aria-controls')).toBe(panel.id)
+    fireEvent.keyDown(tab('Work done'), { key: 'ArrowLeft' })
+    expect(onChange).toHaveBeenCalledWith('bed')
   })
 })

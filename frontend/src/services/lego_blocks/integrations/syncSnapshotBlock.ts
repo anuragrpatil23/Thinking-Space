@@ -4,6 +4,7 @@ import {
   entryDueBlock,
   entryFailingBlock,
   isYoursBlock,
+  nothingThereBlock,
   syncKeyBlock,
   tallyBlock,
   type SyncDayStartBlock,
@@ -27,10 +28,14 @@ export function syncSnapshotBlock<T extends SyncThingBlock<F>, F extends object>
     const ledger = known.ledgers[d.id]
     const failures = Object.entries(ledger ?? {})
       .filter(([id, entry]) => entryFailingBlock(entry) && (d.job ? id === '' : Boolean(byId.get(id) && d.covers(byId.get(id)!))))
-      .map(([id, entry]) => ({ id, error: entry.error ?? 'failed', at: entry.failedAt!, yours: byId.has(id) && isYoursBlock(byId.get(id)!) }))
+      .map(([id, entry]) => ({ id, error: entry.error ?? 'failed', ...(entry.raw ? { raw: entry.raw } : {}), at: entry.failedAt!, yours: byId.has(id) && isYoursBlock(byId.get(id)!) }))
       .sort((a, b) => Number(b.yours) - Number(a.yours) || a.id.localeCompare(b.id))
     const on = [...working.values()].find(i => i.dataset === d.id)
-    const cells = d.job ? [] : yours.filter(c => !c.uncounted && d.covers(c)).map((c) => {
+    const covered = d.job ? [] : yours.filter(c => !c.uncounted && d.covers(c))
+    // Asked again just now, it has its mark back
+    const isNothing = (id: string) => nothingThereBlock(ledger?.[id], now) && !pending.has(syncKeyBlock(d.id, id)) && on?.key !== syncKeyBlock(d.id, id)
+    const nothing = covered.map(c => c.id).filter(isNothing).sort((a, b) => a.localeCompare(b))
+    const cells = covered.filter(c => !isNothing(c.id)).map((c) => {
       const key = syncKeyBlock(d.id, c.id)
       const entry = ledger?.[c.id]
       const state: SyncCellStateBlock = on?.key === key ? 'working' : pending.has(key) ? 'waiting'
@@ -50,6 +55,7 @@ export function syncSnapshotBlock<T extends SyncThingBlock<F>, F extends object>
       working: on ? on.id : null,
       failures: failures.slice(0, FAILURES_SHOWN),
       cells,
+      nothing: { words: d.nothingWords ?? 'Nothing there', ids: nothing, ...(nothing.length > 0 && ledger?.[nothing[0]]?.detail ? { detail: ledger[nothing[0]].detail } : {}) },
     }
   })
   const leftYours = new Set<string>()

@@ -18,7 +18,8 @@ export type SyncMarkStateBlock = 'fresh' | 'due' | 'never' | 'failed' | 'waiting
 export interface SyncMarkBlock { key: string; title: string; state: SyncMarkStateBlock }
 /** Where many things stand, as shares of one bar. */
 export interface SyncShareBlock { fresh: number; failed: number; total: number }
-export interface SyncFailureBlock { key: string; label: string; error: string }
+/** `raw`: what the source sent, word for word; shown on hover. */
+export interface SyncFailureBlock { key: string; label: string; error: string; raw?: string }
 export interface SyncButtonBlock { label: string; title: string; disabled: boolean; onClick: () => void }
 
 /** One kind of data. */
@@ -35,6 +36,8 @@ export interface SyncRowBlock {
   /** A mark each, when there are few enough to tell apart; else `share` */
   marks?: SyncMarkBlock[]
   share?: SyncShareBlock
+  /** What the source has nothing for, in one quiet line ("Not at Webull: ACME"), and the way to ask again */
+  nothing?: { text: string; title?: string; again: SyncButtonBlock }
   /** Fetch this one now; its `label` is read out, the button shows an icon */
   run?: SyncButtonBlock
 }
@@ -104,12 +107,17 @@ function SyncRowViewBlock({ row }: { row: SyncRowBlock }) {
         )}
       </div>
       {row.marks && row.marks.length > 0 ? <SyncMarksBlock marks={row.marks} /> : row.share && row.share.total > 1 && <SyncShareBarBlock share={row.share} />}
+      {row.nothing && (
+        <p className="mt-1 text-caption text-muted-foreground" title={row.nothing.title}>
+          {row.nothing.text} <Button variant="link" size="sm" title={row.nothing.again.title} disabled={row.nothing.again.disabled} onClick={row.nothing.again.onClick}>{row.nothing.again.label}</Button>
+        </p>
+      )}
       {open && failures.length > 0 && (
         <ul className="mt-2 space-y-1 border-l border-destructive-vivid/40 pl-2.5">
           {failures.map(f => (
             <li key={f.key} className="flex gap-2 text-caption leading-snug">
               <span className="min-w-12 max-w-[40%] shrink-0 truncate font-medium text-foreground/90">{f.label}</span>
-              <span className="min-w-0 flex-1 break-words text-muted-foreground">{f.error}</span>
+              <span title={f.raw} className="min-w-0 flex-1 break-words text-muted-foreground">{f.error}</span>
             </li>
           ))}
         </ul>

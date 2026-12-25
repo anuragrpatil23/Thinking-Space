@@ -85,7 +85,7 @@ export default function SyncEngineLineBlock({ engine, snap, words, action, extra
             disabled: !snap.canSync,
             onClick: () => { void engine.syncNow(scope) },
           }}
-          rows={shown.map(v => syncDatasetRowBlock(v, snap, scope, words, () => { void engine.sync({ scope, mode: 'force', datasets: [v.id] }) }))}
+          rows={shown.map(v => syncDatasetRowBlock(v, snap, scope, words, (ids) => { void engine.sync({ scope, mode: 'force', datasets: [v.id], ...(ids ? { ids } : {}) }) }))}
           notices={[...snap.notices, ...snap.away]}
           recent={{ heading: snap.run ? 'Coming in' : 'Last came in', empty: 'Nothing yet. What is fetched shows here, with what was saved.', groups: syncRecentGroupsBlock(snap, scope === 'yours') }}
         >
