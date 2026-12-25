@@ -116,12 +116,22 @@ async function readWhereItIs(fs: VaultFS, path: string, id: string): Promise<{ p
 /** Obsidian's canvases that show what moved follow it. Not from the phone, as the board on Home: iCloud may have yet to bring them. */
 async function moveOnCanvases(fs: VaultFS, from: string, to: string, before: (path: string) => string): Promise<void> {
   if (fs.readAside) return
-  const canvases = (await getVaultAssetIndexPaths()).map(path => before(afterLastMoves(path))).filter(path => /\.canvas$/i.test(path))
+  const others = (await getVaultAssetIndexPaths()).map(path => before(afterLastMoves(path)))
+  const canvases = others.filter(path => /\.canvas$/i.test(path))
   if (canvases.length === 0) return
   const notes = (await getVaultFileIndexPaths()).map(path => before(afterLastMoves(path)))
+  // A card's words name pictures too, as a note's do
+  const candidates = isNote(from) ? notes : [...new Set([...notes, ...others])]
+  const missed: string[] = []
   for (const path of canvases) {
-    await changeFileBlock(remapPathAfterMoveBlock(path, from, to), now => now && moveOnCanvasBlock(now, from, to, text => rewriteMovedPathsInMarkdownBlock(text, path, from, to, notes)), fs)
+    const place = remapPathAfterMoveBlock(path, from, to)
+    try {
+      await changeFileBlock(place, now => now && moveOnCanvasBlock(now, from, to, text => rewriteMovedPathsInMarkdownBlock(text, path, from, to, candidates)), fs)
+    } catch (error) {
+      missed.push(`${place} (${error instanceof Error ? error.message : String(error)})`)
+    }
   }
+  if (missed.length > 0) throw new Error(`Not changed: ${missed.join(', ')}`)
 }
 
 /** After a file or folder moved: the notes that linked to it, and the link index, follow. Run twice, it changes nothing more. */
@@ -182,7 +192,7 @@ export async function rewriteMovedPathReferencesOrch(
     }
   }
   await moveOnCanvases(fs, from, to, before).catch((error: unknown) => {
-    if (!isLate) tellFailureBlock(`${from} is now ${to}, but a canvas it is on still says the old name.`, error, 'Files')
+    if (!isLate) tellFailureBlock(`${from} is now ${to}, but a canvas it may be on could not be changed. ${error instanceof Error ? error.message : ''}`.trim(), error, 'Files')
   })
   await moveNotesOnHomeBoardBlock(from, to).catch((error: unknown) => {
     if (!isLate) tellFailureBlock(`${from} is now ${to}, but its card on Home still says the old name.`, error, 'Files')
