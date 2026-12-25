@@ -53,6 +53,8 @@ describe('the words of two versions', () => {
     const note = (time: string, state: string, text: string) => `---\ntitle: A\nupdated_at: ${time}\nstatus: ${state}\n---\n\n${text}\n`
     expect(joinVersionBlock(note('2', 'open', 'mine'), note('1', 'open', 'mine\ntheirs'))).toBe(note('2', 'open', 'mine\ntheirs'))
     expect(joinVersionBlock(note('2', 'open', 'mine'), note('1', 'done', 'mine'))).toBeNull()
+    // The first save of a note adds the line itself: no other properties for that
+    expect(joinVersionBlock('---\ntitle: A\nupdated_at: 2\n---\n\nmine\n', '---\ntitle: A\n---\n\nmine\n')).toBe('---\ntitle: A\nupdated_at: 2\n---\n\nmine\n')
   })
   it('any two texts: every line of both is in it, or it says that it cannot', () => {
     let seed = 7

@@ -10,7 +10,7 @@ const partsOf = (text: string) => {
   const header = text.slice(0, splitMarkdownFrontmatterBlock(text).frontmatterBlock.length)
   const body = text.slice(header.length)
   // When it was last saved says nothing of what is in it.
-  return { header, says: header.replace(/^updated_at:.*$/m, '').trim(), body, fence: parseNoteCanvasBlock(body).fence }
+  return { header, says: header.replace(/^updated_at:.*\n?/m, '').trim(), body, fence: parseNoteCanvasBlock(body).fence }
 }
 
 const isEmpty = (line: string) => line.trim() === ''
