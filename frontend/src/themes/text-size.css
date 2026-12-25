@@ -38,6 +38,7 @@ html:is([data-ltm-text='large'], [data-ltm-text='largest']) {
     --type-body: calc(13px * var(--grow-small));
     --type-title: calc(15px * var(--grow-small));
     --type-lead: calc(16px * var(--grow-small));
+    --type-section: calc(17px * var(--grow-small));
   }
   /* The sizes over the named ones: a page's large title on the phone, a figure on a card. By attribute: @apply
      (the headings of a note) refuses a class that stands in a nested rule. */

@@ -226,16 +226,16 @@ export default function RssPhoneListBlock(props: Props) {
 
       {/* Select, and "Remove read articles": their answers at the bottom, over the list and clear of the tab bar */}
       {(selecting || removal) && (
-        <div className="absolute inset-x-3 bottom-[calc(var(--ltm-safe-bottom,0px)+5.25rem)] z-30 flex items-center gap-1 rounded-panel bg-card px-3 py-1.5 shadow-float ltm-opens">
+        <div data-on-control="" className="absolute inset-x-3 bottom-[calc(var(--ltm-safe-bottom,0px)+5.25rem)] z-30 flex items-center gap-1 large-text:flex-wrap large-text:justify-between rounded-panel bg-card px-3 py-1.5 shadow-float ltm-opens">
           {removal ? (
             <>
-              <span className="min-w-0 flex-1 truncate text-body text-muted-foreground">{removal.picks.size === 0 ? 'Nothing to remove' : `${removal.picks.size} will go`}</span>
+              <span className="min-w-0 flex-1 truncate text-body text-muted-foreground large-text:basis-full large-text:px-2.5 large-text:pt-1">{removal.picks.size === 0 ? 'Nothing to remove' : `${removal.picks.size} will go`}</span>
               <button type="button" onClick={removal.onCancel} className="ltm-touch-target inline-flex items-center px-3 text-section text-link">Cancel</button>
               <button type="button" onClick={removal.onConfirm} disabled={removal.picks.size === 0} className="ltm-touch-target inline-flex items-center px-3 text-section font-semibold text-destructive disabled:opacity-40">Remove</button>
             </>
           ) : (
             <>
-              <span className="min-w-0 flex-1 truncate text-body text-muted-foreground">{picked.length === 0 ? 'Tap stories' : `${picked.length} selected`}</span>
+              <span className="min-w-0 flex-1 truncate text-body text-muted-foreground large-text:basis-full large-text:px-2.5 large-text:pt-1">{picked.length === 0 ? 'Tap stories' : `${picked.length} selected`}</span>
               <button type="button" disabled={picked.length === 0} onClick={() => { setRssItemsReadBlock(picked.flatMap(storyItems), true); endSelecting() }} className="ltm-touch-target inline-flex items-center px-2.5 text-section text-link disabled:opacity-40">Mark read</button>
               <button type="button" disabled={picked.length === 0} onClick={() => { for (const story of picked) if (!story.lead.item.keep) toggleRssItemSavedBlock(story.lead.item); endSelecting() }} className="ltm-touch-target inline-flex items-center px-2.5 text-section text-link disabled:opacity-40">Keep</button>
               <button type="button" disabled={picked.length === 0} onClick={() => { void removePicked() }} className="ltm-touch-target inline-flex items-center px-2.5 text-section text-destructive disabled:opacity-40">Remove</button>
