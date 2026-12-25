@@ -29,7 +29,7 @@ Everything here comes from UIKit (Thinking Space's own, not Apple's): `import { 
 |---|---|---|
 | `DayViewSwitchBlock` | "All \| By day". Keep the choice (a `DayViewBlock`) with `useTabChoiceBlock(key, 'all', DAY_VIEWS_BLOCK)`. | Any other choice: `WorkspaceSegmentedBlock`. |
 | `DayTitleBlock` | By day: the title with its day, "Feed for Dec 25 ‹ ›". A click on the date opens the calendar. `DayLineBlock` is the same as a line under a phone's title. | A date in a form: `DateFieldBlock`. |
-| `useDaysInViewBlock`, `DayInViewTitleBlock`, `DayInViewLineBlock` | All: the same title or line, saying the day at the top as one scrolls; its arrows and calendar go to a day in the list. `const inView = useDaysInViewBlock(drawn)` (a `DaysInViewBlock`), `ref={inView.ref}` on what holds the days, `onGo={inView.goTo}`. `useDayInViewBlock(inView)` is the day itself. | One day at a time: `DayTitleBlock`. |
+| `useDaysInViewBlock`, `DayInViewTitleBlock`, `DayInViewLineBlock` | All: the same title or line, saying the day at the top as one scrolls; its arrows and calendar go to a day in the list. `const inView = useDaysInViewBlock(drawn, isWhole)` (`isWhole` false while older days are still to be drawn; a `DaysInViewBlock`), `ref={inView.ref}` on what holds the days, `onGo={inView.goTo}`. `useDayInViewBlock(inView)` is the day itself. | One day at a time: `DayTitleBlock`. |
 | `DayPartBlock` | All: one of the days under one another, on a soft ground, with `says` for how it went. `fold` makes an old one a line in a `ListAndReadingBlock`. | A history read as a story: `TimelineBlock`. |
 
 ## Beside the page, or over it
