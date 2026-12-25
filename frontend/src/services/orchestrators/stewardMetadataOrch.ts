@@ -239,9 +239,6 @@ export async function generateStewardMetadataSuggestionForFileOrch(filePath: str
     '',
     'Idea candidates (key | title | parent):',
     ...ideaCandidates.map(item => `- ${item.key} | ${item.title} | parent=${item.parent ?? ''}`),
-    '',
-    'Similar thought candidates (key | title | score):',
-    ...thoughtCandidates.map(item => `- ${item.key} | ${item.title} | score=${item.score.toFixed(3)}`),
   ].join('\n')
 
   try {

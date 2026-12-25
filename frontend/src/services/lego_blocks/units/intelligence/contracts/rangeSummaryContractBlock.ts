@@ -73,7 +73,7 @@ const SYSTEM_PROMPT = [
   '',
   'INPUT: aggregate stats for the range, then per-chain sections in',
   'descending duration. Each chain section starts with a metadata line',
-  '(`date · started HH:MM-HH:MM · Nmsgs · Xm`) followed by the chain\'s',
+  '(`date · Xm`) followed by the chain\'s',
   'title and numbered-bullet summary from the chain-digest step.',
   '',
   'OUTPUT FORMAT (strict): numbered bullets `1.` `2.` `3.` etc, one per',
@@ -161,19 +161,12 @@ function truncateAtWord(value: string, max: number): string {
   return `${base.trimEnd()}…`
 }
 
-function fmtClock(iso: string): string {
-  const d = new Date(iso)
-  const hh = String(d.getHours()).padStart(2, '0')
-  const mm = String(d.getMinutes()).padStart(2, '0')
-  return `${hh}:${mm}`
-}
-
 function formatChainSectionBlock(
   chain: RangeSummaryChainInput,
   idx: number,
 ): string {
   const dur = humanDurationMin1Block(mergedSpansMsBlock(chain.spans))
-  const meta = `${chain.date} · ${fmtClock(chain.startedIso)}–${fmtClock(chain.endedIso)} · ${chain.msgCount} msgs · ${dur}`
+  const meta = `${chain.date} · ${dur}`
   const lines: string[] = [`### S${idx + 1} — ${chain.title}`, `_${meta}_`]
   const summary = chain.summary?.trim()
   if (summary) {
