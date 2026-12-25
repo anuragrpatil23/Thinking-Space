@@ -1,3 +1,4 @@
+import { webviewWaitBlock } from '@/services/lego_blocks/units/webviewWaitBlock'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -124,11 +125,12 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTo
   useEffect(() => {
     if (!speaks || !webview) return
     let generation = 0
+    const wait = webviewWaitBlock(webview)
     const listen = async (mine: number) => {
       let last = '', hosted = false, lastShown = '', lastNow = -1
       setSeen(null)
       while (mine === generation) {
-        const raw = await webview.executeJavaScript?.(drawingWaitScriptBlock(last))
+        const raw = await wait.ask(drawingWaitScriptBlock(last))
         if (mine !== generation) return
         const report = parseDrawingReportBlock(raw)
         if (!report || typeof raw !== 'string') return
@@ -148,7 +150,7 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTo
     }
     const onReady = () => { generation += 1; listen(generation).catch(() => { /* the page navigated or went away; the next load listens again */ }) }
     webview.addEventListener('dom-ready', onReady)
-    return () => { generation = -1; webview.removeEventListener('dom-ready', onReady) }
+    return () => { generation = -1; wait.stop(); webview.removeEventListener('dom-ready', onReady) }
   }, [speaks, webview, ask])
 
   useEffect(() => {

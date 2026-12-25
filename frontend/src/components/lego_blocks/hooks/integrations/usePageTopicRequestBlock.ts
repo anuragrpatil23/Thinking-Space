@@ -1,3 +1,4 @@
+import { webviewWaitBlock } from '@/services/lego_blocks/units/webviewWaitBlock'
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import { PAGE_TOPIC_WAIT_SCRIPT_BLOCK, parsePageTopicReplyBlock, parsePageTopicRequestBlock } from '@/services/lego_blocks/units/pageTopicRequestBlock'
 
@@ -37,9 +38,10 @@ export function usePageTopicRequestBlock({ webview, frame, address, onOpenTopic 
   useEffect(() => {
     if (!listening || !webview) return
     let load = 0
+    const wait = webviewWaitBlock(webview)
     const listen = async (mine: number) => {
       while (mine === load) {
-        const raw = await webview.executeJavaScript?.(PAGE_TOPIC_WAIT_SCRIPT_BLOCK)
+        const raw = await wait.ask(PAGE_TOPIC_WAIT_SCRIPT_BLOCK)
         if (mine !== load || raw === undefined) return
         if (address && webview.getURL?.().split('#')[0] === address) pass(parsePageTopicReplyBlock(raw), webview)
         // a page that asks without end is not answered faster than this
@@ -48,7 +50,7 @@ export function usePageTopicRequestBlock({ webview, frame, address, onOpenTopic 
     }
     const onReady = () => { load += 1; listen(load).catch(() => { /* the page went away; the next load listens again */ }) }
     webview.addEventListener('dom-ready', onReady)
-    return () => { load = -1; webview.removeEventListener('dom-ready', onReady) }
+    return () => { load = -1; wait.stop(); webview.removeEventListener('dom-ready', onReady) }
   }, [listening, webview, address, pass])
 
   useEffect(() => {

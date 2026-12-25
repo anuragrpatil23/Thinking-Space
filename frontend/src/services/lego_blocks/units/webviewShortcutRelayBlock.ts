@@ -13,6 +13,8 @@
  * page until asked for, so one that lands between two questions is not lost.
  */
 
+import { webviewWaitBlock } from '@/services/lego_blocks/units/webviewWaitBlock'
+
 export type WebviewRelayedShortcutBlock = 'sidebar' | 'header' | 'find'
 
 const SHORTCUT_KEY_EVENT: Record<WebviewRelayedShortcutBlock, { key: string; code: string; shiftKey: boolean }> = {
@@ -75,9 +77,10 @@ export function startWebviewShortcutRelayBlock(
   const script = buildWebviewShortcutWaitScriptBlock(shortcuts)
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
   let generation = 0
+  const wait = webviewWaitBlock(webview)
   const watch = async (mine: number) => {
     while (mine === generation) {
-      const name: unknown = await webview.executeJavaScript?.(script)
+      const name: unknown = await wait.ask(script)
       if (mine !== generation) return
       if (!replayWebviewShortcutBlock(name, isMac)) return
     }
@@ -92,6 +95,7 @@ export function startWebviewShortcutRelayBlock(
   arm()
   return () => {
     generation = -1
+    wait.stop()
     webview.removeEventListener('dom-ready', arm)
   }
 }

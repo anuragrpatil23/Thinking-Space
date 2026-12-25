@@ -1,3 +1,4 @@
+import { webviewWaitBlock } from '@/services/lego_blocks/units/webviewWaitBlock'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Minus, Plus } from 'lucide-react'
@@ -79,11 +80,12 @@ export default function HtmlDocumentBlock({
     // Each page load gets its own generation, so a watch left over from the
     // previous load can never report into this one.
     let generation = 0
+    const wait = webviewWaitBlock(webview)
     const watchChromeHidden = async (mine: number) => {
       // What the app currently shows; a fresh load starts with the header up.
       let known = false
       while (mine === generation) {
-        const hidden: unknown = await webview.executeJavaScript?.(buildHtmlPageChromeHiddenWaitScriptBlock(known))
+        const hidden: unknown = await wait.ask(buildHtmlPageChromeHiddenWaitScriptBlock(known))
         if (mine !== generation || typeof hidden !== 'boolean') return
         known = hidden
         onChromeHiddenChangeRef.current?.(hidden)
@@ -116,6 +118,7 @@ export default function HtmlDocumentBlock({
       stopMagnifier()
       stopShortcutRelay()
       generation = -1
+      wait.stop()
       webview.removeEventListener('dom-ready', onReady)
       onChromeHiddenChangeRef.current?.(false)
     }
