@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { ChartBlock, type ChartRowBlock, type ChartSeriesBlock } from '@/components/lego_blocks/units/ui/ChartBlock'
 import { ScienceChartBlock } from '@/components/lego_blocks/units/ui/ScienceChartBlock'
+import type { ScienceTimeLineBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartPieceLineBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import { chartFineDecimalsBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 import {
@@ -9,7 +9,6 @@ import {
   TABLE_CHART_OTHERS_BLOCK,
   tableChartBarNamesBlock,
   tableChartColourBlock,
-  tableChartNameBlock,
   type TableChartBarBlock,
   type TableChartChoiceBlock,
   type TableChartFieldBlock,
@@ -17,9 +16,6 @@ import {
   type tableChartDataBlock,
 } from '@/services/lego_blocks/units/tableChartBlock'
 
-/** The amounts' own room at the left of each chart; names under a pair of X columns line up with it. */
-const AXIS_WIDTH = 56
-const short = (words: string) => (words.length > 16 ? `${words.slice(0, 15)}…` : words)
 
 /** All a table's chart is drawn from. */
 export interface TableChartDrawnBlock<T> {
@@ -68,45 +64,54 @@ function BarFacts<T>({ chart, bar, measure, at }: { chart: TableChartDrawnBlock<
 
 const axisWords = (value: number) => value.toLocaleString(undefined, { notation: Math.abs(value) >= 10_000 ? 'compact' : 'standard', maximumFractionDigits: chartFineDecimalsBlock(value, Math.abs(value) < 100 ? 2 : 1) })
 
+const monthAt = (month: string) => Date.parse(`${month}-01T12:00:00Z`)
+const monthOf = (at: number) => new Date(at).toISOString().slice(0, 7)
+
 /** One measure's lines or areas, over the months. */
-function TimePlot<T>({ chart, measure, at, height }: { chart: TableChartDrawnBlock<T>; measure: TableChartMeasureBlock<T>; at: number; height: number }) {
-  const { x, y, choice, data, lit, showRows } = chart
-  const inUse = inUseOf(chart)
-  const bars = new Map(data.bars.map(bar => [bar.id, bar]))
-  const isLast = at === y.length - 1
-  const points: ChartRowBlock[] = data.bars.map(bar => ({ id: bar.id, ...Object.fromEntries(inUse.map(one => [`s${one.at}`, bar.values[at][one.at]])) }))
-  // An area stands on the ones below it: the sums are piled here, the largest drawn first.
+function TimePlot<T>({ chart, measure, at, tall }: { chart: TableChartDrawnBlock<T>; measure: TableChartMeasureBlock<T>; at: number; tall: number }) {
+  const { y, choice, data, off, lit, showRows } = chart
+  const { bars, series } = data
   const isArea = choice.kind === 'area'
-  if (isArea) data.bars.forEach((bar, index) => { let below = 0; for (const one of inUse) { below += bar.values[at][one.at] ?? 0; points[index][`s${one.at}`] = below } })
-  const series = inUse.map((one): ChartSeriesBlock => ({
-    key: `s${one.at}`,
-    label: one.label || measure.name,
-    color: isArea ? tableChartColourBlock(one.key, one.at) : chartPieceLineBlock(one.at, one.key === TABLE_CHART_OTHERS_BLOCK),
-    draw: isArea ? 'area' : 'line',
-    shape: 'straight',
-    solid: isArea,
-    opacity: lit !== null && lit !== one.key ? 0.2 : undefined,
-  }))
+  const byMonth = useMemo(() => new Map(bars.filter(bar => bar.parts[0]).map(bar => [bar.parts[0], bar])), [bars])
+  const lines = useMemo(() => {
+    const inUse = series.flatMap((one, place) => (off.has(one.key) ? [] : [{ ...one, place }]))
+    const below = new Map<string, number>()
+    const drawn = inUse.map((one): ScienceTimeLineBlock => ({
+      key: one.key,
+      name: one.label || measure.name,
+      color: isArea ? tableChartColourBlock(one.key, one.place) : chartPieceLineBlock(one.place, one.key === TABLE_CHART_OTHERS_BLOCK),
+      look: isArea ? 'area' : 'line',
+      points: [...byMonth].map(([month, bar]) => {
+        const value = bar.values[at][one.place]
+        if (!isArea) return { at: monthAt(month), value }
+        // An area stands on the ones below it: the sums are piled here, the largest drawn first.
+        below.set(month, (below.get(month) ?? 0) + (value ?? 0))
+        return { at: monthAt(month), value: below.get(month)! }
+      }),
+    }))
+    return isArea ? drawn.reverse() : drawn
+  }, [series, off, byMonth, at, isArea, measure.name])
+  const ends = useMemo((): [number, number] => {
+    const all = lines.flatMap(line => line.points.flatMap(point => (point.value === null ? [] : [point.value])))
+    const [low, high] = [Math.min(0, ...all), Math.max(0, ...all)]
+    return [low, high + ((high - low) || 1) * 0.05]
+  }, [lines])
+  const undated = bars.find(bar => !bar.parts[0])
   return (
     <div>
-      {y.length > 1 && <h4 className="mt-3 text-body font-semibold">{measure.name}</h4>}
-      <ChartBlock
+      <ScienceChartBlock
         bare
-        grid
-        kind="bar"
-        data={points}
-        xKey="id"
-        series={isArea ? [...series].reverse() : series}
-        height={height + (isLast ? 22 : 0)}
-        formatX={(id) => { const bar = bars.get(String(id)); return bar ? short(tableChartNameBlock(x[x.length - 1], bar.parts[x.length - 1])) : '' }}
-        x={{ hide: !isLast, minGap: 6 }}
-        y={{ format: axisWords, width: AXIS_WIDTH, domain: [low => Math.min(0, low), 'auto'] }}
-        onPick={(row) => { const bar = bars.get(String(row.id)); if (bar) showRows(bar) }}
-        tooltip={(row) => {
-          const bar = bars.get(String(row.id))
-          return bar ? <BarFacts chart={chart} bar={bar} measure={measure} at={at} /> : null
-        }}
+        kind="time"
+        className={at > 0 ? 'mt-5' : 'mt-3'}
+        title={measure.name}
+        y={{ name: y.length > 1 ? measure.name : '', range: ends, format: axisWords }}
+        lines={lines}
+        tall={tall}
+        lit={lit}
+        onPick={(day) => { const bar = byMonth.get(monthOf(day)); if (bar) showRows(bar) }}
+        tip={(day) => { const bar = byMonth.get(monthOf(day)); return bar ? <BarFacts chart={chart} bar={bar} measure={measure} at={at} /> : null }}
       />
+      {undated && <p className="mt-1 text-label text-muted-foreground">Without a date, not drawn: {sayTableChartTotalBlock(measure, undated.totals[at])}</p>}
     </div>
   )
 }
@@ -153,5 +158,5 @@ export function TableChartPlotsBlock<T>({ chart }: { chart: TableChartDrawnBlock
   const { y, choice, isNarrow, spare } = chart
   const isBars = choice.kind !== 'line' && choice.kind !== 'area'
   const plotHeight = (y.length === 1 ? (isNarrow ? 260 : 400) : y.length === 2 ? (isNarrow ? 180 : 220) : 150) + Math.floor(spare / y.length)
-  return <>{y.map((measure, at) => (isBars ? <BarsPlot key={measure.key} chart={chart} measure={measure} at={at} tall={Math.max(110, plotHeight - 80)} /> : <TimePlot key={measure.key} chart={chart} measure={measure} at={at} height={plotHeight} />))}</>
+  return <>{y.map((measure, at) => (isBars ? <BarsPlot key={measure.key} chart={chart} measure={measure} at={at} tall={Math.max(110, plotHeight - 80)} /> : <TimePlot key={measure.key} chart={chart} measure={measure} at={at} tall={plotHeight} />))}</>
 }
