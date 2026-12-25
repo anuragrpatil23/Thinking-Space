@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, Rss } from 'lucide-react'
+import { useFocusHandedOverBlock } from '@/components/lego_blocks/hooks/shared/useFocusHandedOverBlock'
 import { useRssTimelineMarksBlock, useRssTimelineSelectionBlock } from '@/components/lego_blocks/hooks/shared/useRssTimelineMarksBlock'
 import { readRssTimelinePlaceBlock, useRssTimelinePlaceBlock } from '@/components/lego_blocks/hooks/shared/useRssTimelinePlaceBlock'
 import { useRssTimelinePullBlock } from '@/components/lego_blocks/hooks/shared/useRssTimelinePullBlock'
@@ -75,7 +76,9 @@ export default function RssTimelineBlock({
   const sources = useMemo(() => feeds.map(feed => ({ id: feed.feedId, title: feed.feedTitle })), [feeds])
   const { entries, filteredEntries, dayGroups } = useTimelineArticles(feeds, selectedSourceId, sessionHandledIds)
   const { selectionMode, startSelection, selectedIds, toggleSelection, selectedItems, leaveSelection } = useRssTimelineSelectionBlock(entries)
-  const bar = useSelectingFocusBlock(selectionMode)
+  // "Select" and the button that ends it take each other's place, both the last of the bar's row
+  const bar = useRef<HTMLDivElement>(null)
+  useFocusHandedOverBlock(selectionMode, () => bar.current?.firstElementChild?.querySelector<HTMLElement>(':scope > button:last-of-type'))
   const { renderedCount, loadMoreRef, registerCardNode, registerDayHeader, handleScroll, startOver, jumpToDay } = useRssTimelinePlaceBlock({ scrollerRef, entries: filteredEntries, sourceId: selectedSourceId, initialPlace })
   const visibleEntries = filteredEntries.slice(0, renderedCount)
 
@@ -207,18 +210,6 @@ export default function RssTimelineBlock({
       </div>
     </div>
   )
-}
-
-/** "Select" and the button that ends it take each other's place, both the last of the bar's row: the focus goes over with them. */
-function useSelectingFocusBlock(isSelecting: boolean) {
-  const bar = useRef<HTMLDivElement>(null)
-  const was = useRef(isSelecting)
-  useEffect(() => {
-    if (was.current === isSelecting) return
-    was.current = isSelecting
-    if (document.activeElement === document.body) [...bar.current?.firstElementChild?.querySelectorAll('button') ?? []].pop()?.focus({ preventScroll: true })
-  }, [isSelecting])
-  return bar
 }
 
 /** The days there are stories of: one brings the timeline to it. */
