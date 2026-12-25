@@ -48,15 +48,30 @@ it('puts nothing typed while the AI worked away', async () => {
   expect(theText()).toBe('One.\nTwo.')
 })
 
-it('a prompt after a suggestion that is still there brings its own answer, not the one before', async () => {
+const askInOwnWords = async (words: string) => {
+  fireEvent.change(screen.getByPlaceholderText(/Ask AI what to change/), { target: { value: words } })
+  await press('Apply')
+}
+
+it('a prompt of one’s own is put in at once: its own answer, not the suggestion that was still there', async () => {
   render(<Editor />)
   await waitFor(() => expect(screen.getByRole('button', { name: 'Run Clarity' })).toHaveProperty('disabled', false))
-  api.run.mockResolvedValueOnce(suggests('grammar'))
+  api.run.mockResolvedValueOnce(suggests('clarity'))
   await press('Run Clarity')
-  fireEvent.change(screen.getByPlaceholderText(/Ask AI what to change/), { target: { value: 'shorter' } })
   api.run.mockResolvedValueOnce(suggests('short'))
-  await press('Apply')
-  expect(theText()).toBe('one\ntwo')
-  await press('Apply suggestion')
+  await askInOwnWords('shorter')
   expect(theText()).toBe('short')
+  expect(screen.queryByRole('button', { name: 'Apply suggestion' })).toBeNull()
+})
+
+it('a prompt of one’s own is shown, not put in, when the text changed meanwhile', async () => {
+  render(<Editor />)
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Run Clarity' })).toHaveProperty('disabled', false))
+  let answer: (value: unknown) => void = () => undefined
+  api.run.mockReturnValueOnce(new Promise(resolve => { answer = resolve }))
+  await askInOwnWords('shorter')
+  act(() => type('one\ntwo\nthree, typed meanwhile'))
+  await act(async () => answer(suggests('short')))
+  expect(theText()).toBe('one\ntwo\nthree, typed meanwhile')
+  expect(screen.getByText('You changed the text while the AI was working')).toBeTruthy()
 })

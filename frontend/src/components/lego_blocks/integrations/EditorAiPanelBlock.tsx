@@ -2,7 +2,7 @@
 // notes like this one, and help with the words. What it knows of a run outlives
 // it (`assist`, `review`): closing the panel ends neither.
 
-import { useState, type ComponentProps } from 'react'
+import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 
 import type { useAiAssistRuntimeBlock } from '@/components/lego_blocks/hooks/integrations/useAiAssistRuntimeBlock'
 import type { InlineDiffReviewBlock } from '@/components/lego_blocks/hooks/shared/useInlineDiffReviewBlock'
@@ -127,6 +127,12 @@ export default function EditorAiPanelBlock({ text, onTextChange, assist, review,
   } = assist
   const [relatedThoughtsOpen, setRelatedThoughtsOpen] = useState(false)
   const [stewardRunning, setStewardRunning] = useState(false)
+  /** The text now, for an answer that comes later; null once the panel is closed, when it no longer follows the typing. */
+  const textNow = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    textNow.current = text
+    return () => { textNow.current = null }
+  }, [text])
 
   return (
     <div className="space-y-3 border-b border-border/30 bg-muted/[0.08] px-5 py-4 sm:px-6">
@@ -178,7 +184,13 @@ export default function EditorAiPanelBlock({ text, onTextChange, assist, review,
         loading={aiSelectionLoading}
         disabled={disabled || review.render !== null}
         onRun={(action) => { void runAssistAction(action, text) }}
-        onRunCustomPrompt={(prompt) => { void runAssistAction('custom', text, prompt) }}
+        onRunCustomPrompt={(prompt) => {
+          void (async () => {
+            const result = await runAssistAction('custom', text, prompt)
+            // Asked for in the person's own words, so it is put in at once, unless the text has changed: then it is shown.
+            if (result && textNow.current === result.originalContent) applyAssistSuggestion(onTextChange)
+          })()
+        }}
         promptHistory={customPromptHistory}
         statusPill={assistResultPill}
         helperText={helperText}
