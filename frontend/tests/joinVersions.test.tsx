@@ -82,6 +82,23 @@ describe('a note with another version beside it', () => {
     expect(phone().versions.get('a.md')).toEqual([])
     expect(await joinVersionsOrch('a.md', () => true)).toBeNull()
   })
+  it('stays unsettled when iCloud put another text in the file just after the join: it had the only copy', async () => {
+    conflict('start\nmine\n', 'start\ntheirs\n')
+    const fs = new CapacitorVaultFS('vault')
+    const write = fs.write.bind(fs)
+    fs.write = async (path, ...rest) => {
+      await write(path, ...rest)
+      if (path === 'a.md') phone().files.set('vault/a.md', 'start\nfrom the iPad\n')
+    }
+    setVaultFSInstance(fs)
+    await expect(joinVersionsOrch('a.md', () => true)).rejects.toThrow('changed')
+    expect(phone().versions.get('a.md')).toHaveLength(1)
+    // The next look
+    fs.write = write
+    await joinVersionsOrch('a.md', () => true)
+    for (const line of ['start', 'theirs', 'from the iPad']) expect(file()).toContain(line)
+    expect(phone().versions.get('a.md') ?? []).toHaveLength(0)
+  })
   it('that has all of it already is only settled', async () => {
     conflict('start\ntheirs\nmine\n', 'start\ntheirs\n')
     expect(await joinVersionsOrch('a.md', () => true)).toBeNull()

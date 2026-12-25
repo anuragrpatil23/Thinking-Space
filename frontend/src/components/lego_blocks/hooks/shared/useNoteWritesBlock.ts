@@ -54,10 +54,12 @@ export function useNoteWritesBlock({ text: { contentRef, savedRef }, file, targe
   const readAgain = useCallback(() => alone(async () => {
     const path = file.knownRef.current?.path
     const isSaved = () => contentRef.current === savedRef.current && file.knownRef.current?.path === path
-    if (isTodo || !path || !file.knownRef.current?.version || !isSaved()) return
+    if (isTodo || !path || !isSaved()) return
     const onDisk = await getThoughtForEdit(path).catch(() => null) // gone, or half written: the next change reads again
     if (file.knownRef.current?.path !== path) return false // renamed during the read: what was written is under the new name
-    if (onDisk && onDisk.hash !== file.knownRef.current?.version?.hash && isSaved()) file.hold(path, onDisk, onDisk.content)
+    if (!onDisk || onDisk.hash === file.knownRef.current?.version?.hash || !isSaved()) return
+    if (file.knownRef.current?.version) file.hold(path, onDisk, onDisk.content)
+    else file.arrive(path, onDisk, onDisk.content) // there was none when the page looked, and now another page or program made it
   }), [alone, contentRef, file, isTodo, savedRef])
   // From the moment it is asked for: what was written between the read and the first draw never showed
   useFileChangedElsewhereBlock(isTodo ? '' : file.known?.path ?? targetPath ?? '', () => (file.awaited && !file.knownRef.current ? false : readAgain()), { onReturn: true })

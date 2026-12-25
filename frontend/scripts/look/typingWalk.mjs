@@ -2,12 +2,12 @@
 //
 // tests/savingWalk.test.tsx does thousands of these with a stand-in for the text editor. This does a few in a real page:
 // real keys at the end or the start of a line, on a vault that answers late, while another writer, a refresh, a rename,
-// Done, Edit and another note come in between; every other walk on a page six times slower. At the end every word must be in a file or in a draft, whole, and the
+// a move, Done, Edit, another note and a page loaded anew come in between; every other walk on a page six times slower. At the end every word must be in a file or in a draft, whole, and the
 // page must show what is in the file. It prints the steps of a walk that fails.
 
 /* global window, document, localStorage */
 
-const STEPS = ['type', 'type', 'type', 'type', 'type', 'type', 'enter', 'undo and redo', 'pause', 'long pause', 'save', 'done', 'edit', 'edit', 'other writes', 'refresh', 'rename', 'leave', 'back', 'back', 'back', 'edit']
+const STEPS = ['type', 'type', 'type', 'type', 'type', 'type', 'enter', 'undo and redo', 'pause', 'long pause', 'save', 'done', 'edit', 'edit', 'other writes', 'refresh', 'rename', 'leave', 'back', 'back', 'back', 'edit', 'move', 'reload']
 
 function randomOf(seed) {
   let state = seed * 2654435761 >>> 0
@@ -38,6 +38,7 @@ async function takeHold() {
   Object.assign(walk, {
     make: async (path, text) => { walk.place = path; await raw.write(path, text) },
     refresh: () => refresh.dispatchGlobalSyncRefreshBlock({ source: 'topbar', requestedAt: 0, vaultSyncAttempted: true, vaultSyncSucceeded: true }),
+    move: async (folder) => { await fs.mkdir(folder); return files.moveVaultPathOrch(walk.place, folder).then(() => null, (error) => String(error)) },
     rename: (name) => files.renameVaultPathOrch(walk.place, name).then(() => null, (error) => String(error)),
     // One step for the page: it is read and written before anything of the app's comes in between, or not at all
     otherWrites: async (word) => {
@@ -88,6 +89,17 @@ async function walk(page, seed, opts) {
   const words = []
   const done = []
   const waiting = []
+  /** The place is asked for before the page goes: what it still renames may be there or not. */
+  const reload = async () => {
+    await Promise.all(waiting.splice(0))
+    const place = await page.evaluate(() => window.typingWalk.place)
+    await page.reload()
+    await page.getByText('Garden plan.md', { exact: true }).first().waitFor({ timeout: 30_000 })
+    await page.evaluate(takeHold)
+    await page.evaluate((path) => { window.typingWalk.place = path }, place)
+    await open(place)
+    here = true
+  }
   let here = true
   for (const [at, step] of steps.entries()) {
     let isDone = true
@@ -114,6 +126,8 @@ async function walk(page, seed, opts) {
     else if (step.do === 'edit') isDone = here && await press('Edit file')
     else if (step.do === 'other writes') { const word = `o${seed}x${at}o`; isDone = await page.evaluate((text) => window.typingWalk.otherWrites(text), word); if (isDone) words.push(word) } else if (step.do === 'refresh') await page.evaluate(() => window.typingWalk.refresh())
     else if (step.do === 'rename') waiting.push(page.evaluate((name) => window.typingWalk.rename(name), `walk ${seed} named ${at}.md`))
+    else if (step.do === 'move') waiting.push(page.evaluate((folder) => window.typingWalk.move(folder), `walks/moved ${at}`))
+    else if (step.do === 'reload') await reload()
     else if (step.do === 'leave') { await open('Garden plan.md'); here = false } else if (step.do === 'back') { await open(await page.evaluate(() => window.typingWalk.place)); here = true }
     await page.waitForTimeout(step.do === 'long pause' ? 2500 : step.ms)
     done.push(`${step.do}${step.do === 'type' ? ` ${step.where}` : ''} ${step.ms}${isDone ? '' : ' (not there)'}`)

@@ -138,7 +138,7 @@ export async function readMarkdownDocument(path: string, options?: { anew: boole
 }>
 export async function readMarkdownDocument(
   path: string,
-  options: { includeHash: false },
+  options: { includeHash: false; anew?: boolean },
 ): Promise<{
   path: string
   content: string

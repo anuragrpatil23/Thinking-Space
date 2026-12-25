@@ -160,6 +160,10 @@ describe('the vault’s folder is gone', () => {
     await expect(readIfThereBlock(getVaultFS(), 'a.md')).rejects.toThrow('ENOENT')
     expect(await isCertainlyMissingBlock(getVaultFS(), 'a.md')).toBe(false)
   })
+  it('goes in the middle of the look: nobody can say, and that is no error of its own', async () => {
+    vi.spyOn(getVaultFS(), 'exists').mockRejectedValue(new Error('EIO'))
+    expect(await isCertainlyMissingBlock(getVaultFS(), 'a.md')).toBe(false)
+  })
   it('looks at the folder only when a file is missing', async () => {
     const list = vi.spyOn(getVaultFS(), 'list')
     put('a.md', 'one')

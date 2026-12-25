@@ -20,7 +20,7 @@ export async function getThoughtForEdit(path: string): Promise<{
   mtime: number
   hash: string
 }> {
-  return readMarkdownDocument(path)
+  return readMarkdownDocument(path, { anew: true })
 }
 
 export async function saveThoughtEdit(params: {

@@ -139,7 +139,7 @@ export function useNotebookWritesBlock(path: string, onContent: (content: string
     await settled()
     const turn = turns.current
     if (ink.current) return null
-    const document = await readMarkdownDocument(place.current, { includeHash: false })
+    const document = await readMarkdownDocument(place.current, { includeHash: false, anew: true })
     return turn === turns.current ? document : null
   }, [settled])
 

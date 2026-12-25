@@ -64,7 +64,7 @@ export async function isCertainlyMissingBlock(fs: VaultFS, path: string): Promis
     await fs.stat(path)
     return false
   } catch (error) {
-    return !fs.isMissing && saysNoSuchFileBlock(error) && !(await hasStandInBlock(fs, path))
+    return !fs.isMissing && saysNoSuchFileBlock(error) && !(await hasStandInBlock(fs, path).catch(() => true))
       && await vaultIsThereBlock(fs).catch(() => false)
   }
 }

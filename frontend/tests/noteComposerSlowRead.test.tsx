@@ -9,6 +9,7 @@ import '@/components/orchestrators/useNoteComposerOrch'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { tellFileSavedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
 let vault = createMemoryVaultFsBlock()
@@ -70,6 +71,18 @@ describe('typing before the note has been read', () => {
     expect(page.result.current.editorBody).toBe('Written this morning.\nTyped meanwhile')
     await pass(6000)
     expect(vault.files.get(NOTE)).toContain('Written this morning.\nTyped meanwhile')
+  })
+
+  it('shows a file that another program makes under the open, empty page, and not over words typed there', async () => {
+    const page = openWhileReading({})
+    await page.arrive()
+    await act(async () => { await vault.fs.write(NOTE, FILE); tellFileSavedBlock(NOTE) })
+    await pass(1000)
+    expect(page.result.current.editorBody.trim()).toBe('Written this morning.')
+    page.adopt()
+    page.type('Mine')
+    await pass(6000)
+    expect(vault.files.get(NOTE)).toMatch(/Written this morning\.\n*Mine/)
   })
 
   it('keeps both when the next key comes before the editor shows the file', async () => {

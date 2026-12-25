@@ -1,6 +1,7 @@
 // Writes the note on New Note: into the file it came from, or a new one. A file
 // that is there is written only when it is still the version that was read.
 
+import { tellFileSavedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import type { CapabilityActor } from '@/services/lego_blocks/units/capabilityAreaBlock'
 import type { NoteKindBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { invokeCapabilityOrThrow } from '@/services/orchestrators/capabilityRouterOrch'
@@ -27,6 +28,8 @@ export async function writeNoteOrch({ path, version, content, folder, filename, 
       input: { folder_path: folder, filename, content, title: null, date_header: false, emotions, tags, note_kind: kind },
       actor: ACTOR,
     })
+  // A save says so itself; another page may stand open where this note is new
+  if (!version?.hash) tellFileSavedBlock(written)
   // Read back: the save writes frontmatter of its own, and the next conflict check needs this version.
   return { path: written, onDisk: await getThoughtForEdit(written) }
 }
