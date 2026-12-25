@@ -63,6 +63,23 @@ describe('ScienceChartBlock', () => {
     expect([...container.querySelectorAll('.science-value')].map(one => one.textContent)).toEqual(['3', '3', '3'])
   })
 
+  it('leaves a hair between the pieces of a pile, but not where the bars are thin', async () => {
+    // Where the first piece ends, and the second begins.
+    const meet = async (days: number) => {
+      const container = await show({
+        kind: 'bars', layout: 'stack', isTime: true, bare: true, title: 'Hours', measure: { name: 'Hours' },
+        series: [{ key: 'a', name: 'A' }, { key: 'b', name: 'B' }],
+        rows: Array.from({ length: days }, (_, at) => ({ key: `${at}`, name: `${at}`, values: [2, 2] })),
+      })
+      const [first, second] = [...container.querySelectorAll('path.science-bar')].map(one => one.getAttribute('d')!)
+      const out = Number(/V([\d.]+)/.exec(first)![1]) - Number(/^M[\d.]+ ([\d.]+)/.exec(second)![1])
+      cleanup()
+      return out
+    }
+    expect(await meet(10)).toBeCloseTo(1)
+    expect(await meet(180)).toBeCloseTo(0)
+  })
+
   it('writes no total over a bar that stands at another amount', async () => {
     const container = await show({
       kind: 'bars', layout: 'stack', isTime: true, bare: true, title: 'Hours', measure: { name: 'Hours' },
