@@ -12,6 +12,7 @@ const MODES = new Set(['default', 'acceptEdits', 'plan', 'auto']);
 const READ_HEAD = 1024 * 1024;
 const READ_TAIL = 1024 * 1024;
 const READ_STARTER = 256 * 1024;
+const STARTER = /"\[spawned-by:\s*([^\]\\"]{1,100}?)\s+via\s/;
 
 export interface ClosedClaudeSessionBlock { folder: string; name: string | null; model: string | null; mode: string | null }
 
@@ -39,12 +40,42 @@ export function createClaudeSessionTranscriptsBlock(transcriptsDir: () => string
     const handle = await fs.open(file, 'r');
     try {
       const { buffer, bytesRead } = await handle.read(Buffer.alloc(READ_STARTER), 0, READ_STARTER, 0);
-      const found = /"\[spawned-by:\s*([^\]\\"]{1,100}?)\s+via\s/.exec(buffer.toString('utf8', 0, bytesRead))?.[1] ?? null;
+      const found = STARTER.exec(buffer.toString('utf8', 0, bytesRead))?.[1] ?? null;
       starters.set(id, found);
       return found;
     } finally {
       await handle.close();
     }
+  }
+
+  /** The sessions that wrote something since a moment, open or ended: the name each was started with, and who started it. */
+  async function writtenSince(since: number): Promise<Array<{ id: string; name: string | null; startedBy: string | null; startedAt: string }>> {
+    const root = transcriptsDir();
+    const found: Array<{ id: string; name: string | null; startedBy: string | null; startedAt: string }> = [];
+    for (const home of await fs.readdir(root).catch(() => [])) {
+      for (const entry of await fs.readdir(path.join(root, home)).catch(() => [])) {
+        const id = entry.replace(/\.jsonl$/, '');
+        if (id === entry || !SESSION_ID_BLOCK.test(id)) continue;
+        const file = path.join(root, home, entry);
+        const stat = await fs.lstat(file).catch(() => null);
+        if (!stat?.isFile() || stat.mtimeMs < since) continue;
+        const handle = await fs.open(file, 'r').catch(() => null);
+        if (!handle) continue;
+        try {
+          const { buffer, bytesRead } = await handle.read(Buffer.alloc(Math.min(READ_STARTER, stat.size)), 0, Math.min(READ_STARTER, stat.size), 0);
+          const head = buffer.toString('utf8', 0, bytesRead);
+          found.push({
+            id,
+            name: /"type":"custom-title","customTitle":"([^"\\]{1,200})"/.exec(head)?.[1] ?? null,
+            startedBy: STARTER.exec(head)?.[1] ?? null,
+            startedAt: /"timestamp":"([^"]{10,40})"/.exec(head)?.[1] ?? stat.birthtime.toISOString(),
+          });
+        } finally {
+          await handle.close();
+        }
+      }
+    }
+    return found;
   }
 
   /** What a transcript says of the session that wrote it: the folder it must be resumed in, and how it was started. */
@@ -128,5 +159,5 @@ export function createClaudeSessionTranscriptsBlock(transcriptsDir: () => string
     }
   }
 
-  return { transcriptOf, startedBy, closedSession, latestOf };
+  return { transcriptOf, startedBy, writtenSince, closedSession, latestOf };
 }

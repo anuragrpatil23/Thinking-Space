@@ -12,4 +12,6 @@ export type { FileSettingBlock } from '@/services/lego_blocks/integrations/setti
 export { wordListKindBlock, type SettingKindBlock } from '../../electron/src/lego_blocks/settingValueBlock'
 export { matchProjectRootBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 export { readRoundsBlock, startsTurnBlock, topicNumbersInBlock } from '@/services/lego_blocks/units/sessionRoundsBlock'
+export { sessionsUnderBlock, type StartedSessionBlock } from '@/services/lego_blocks/units/sessionsUnderBlock'
+export { createClaudeSessionTranscriptsBlock } from '../../electron/src/lego_blocks/claudeSessionTranscriptsBlock'
 export { weekShareUsedBlock } from '@/services/lego_blocks/units/weekShareUsedBlock'
