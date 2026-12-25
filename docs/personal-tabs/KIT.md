@@ -188,7 +188,7 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | bring in files the person already has (statements, receipts, exports) | copy `starter-statements` ([STARTERS.md](STARTERS.md)) |
 | read a PDF's text with positions, a spreadsheet's cells, a zip's files (protected ones too) | `readTabPdfTextOrch`, `readTabSheetOrch`, `readTabZipOrch` + `useTabDocumentPasswordsBlock` |
 | show a PDF's real pages in the tab (protected ones too) | `TabPdfViewBlock` |
-| give the person an Excel workbook (several sheets, dates and numbers formatted, header frozen) | `saveTabWorkbookOrch` |
+| give the person an Excel workbook (several sheets, formats, frozen header, print layout) | `saveTabWorkbookOrch` |
 
 ### ServiceKit: the web, keys, mail, and data that fetches itself: [open its page](kit/servicekit.md)
 

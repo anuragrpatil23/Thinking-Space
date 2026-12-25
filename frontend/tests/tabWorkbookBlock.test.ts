@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs'
 import { describe, expect, it } from 'vitest'
 import { readZipMembersBlock } from '@/services/lego_blocks/units/zipMembersBlock'
+import type { TabWorkbookPrintBlock } from '@/services/lego_blocks/units/tabWorkbookPrintBlock'
 import { TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK, buildTabWorkbookBlock, checkTabWorkbookBlock, type TabWorkbookColumnBlock } from '@/services/lego_blocks/units/tabWorkbookBlock'
 
 const read = async (bytes: Uint8Array) => {
@@ -48,6 +49,62 @@ describe('a workbook a tab makes', () => {
     const said = await styles({ header: 'Amount', kind: 'number', grouping: 'indian' })
     expect(said).toBe(await styles({ header: 'Amount', kind: 'number', numberFormat: TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK }))
     expect(said).not.toBe(await styles({ header: 'Amount', kind: 'number' }))
+  })
+
+  it('prints as asked, and says so in the file Excel reads', async () => {
+    const bytes = await buildTabWorkbookBlock([{
+      name: 'Accounts',
+      freeze: { rows: 1 },
+      above: [{ cells: ['Garden accounts', 2026], look: 'bold' }, ['Made-up figures']],
+      columns: [{ header: 'What' }, { header: 'Amount', kind: 'number' }],
+      rows: [
+        { cells: ['Seeds'], look: 'group' },
+        ['Beans', 12],
+        { cells: ['Tools'], look: 'group', startsPage: true },
+        ['Spade', { value: -1234567, numberFormat: '(##\\,##\\,##0)', italic: true }],
+        { cells: ['Total', -1234555], look: 'total' },
+      ],
+      print: { paper: 'A4', landscape: true, pagesWide: 1, margins: { top: 2.54 }, centered: true, repeatHeadings: true, repeatColumns: 1, header: '&CGarden', footer: '&RPage &P of &N', area: 'A1:B8' },
+    }])
+    const sheet = (await read(bytes)).getWorksheet('Accounts')!
+    expect(sheet.pageSetup).toMatchObject({ paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, horizontalCentered: true, printTitlesRow: '1:3', printTitlesColumn: 'A:A', printArea: 'A1:B8' })
+    expect(sheet.pageSetup.margins).toMatchObject({ top: 1, bottom: 0.75, left: 0.7 })
+    expect(sheet.headerFooter).toMatchObject({ oddHeader: '&CGarden', oddFooter: '&RPage &P of &N' })
+    expect(sheet.views[0]).toMatchObject({ state: 'frozen', ySplit: 3 })
+
+    expect(sheet.getCell('A1').font.bold).toBe(true)
+    expect([sheet.getCell('B1').value, sheet.getCell('B1').numFmt ?? 'General']).toEqual([2026, 'General'])
+    expect([sheet.getCell('A3').value, sheet.getCell('A3').font.bold]).toEqual(['What', true])
+    // The shade runs over the empty cell too.
+    expect(sheet.getCell('B4').fill).toMatchObject({ pattern: 'solid' })
+    expect(sheet.getCell('B5').numFmt).toBe('#,##0.00')
+    expect(sheet.getCell('B7').font.italic).toBe(true)
+    expect(sheet.getCell('B8').border).toMatchObject({ top: { style: 'thin' }, bottom: { style: 'double' } })
+
+    // What exceljs's own reader leaves out or takes for granted.
+    const { members } = await readZipMembersBlock(bytes)
+    const file = (name: string) => new TextDecoder().decode(members.find(member => member.name === name)!.bytes)
+    expect(file('xl/worksheets/sheet1.xml')).toMatch(/<pageSetup[^>]*fitToHeight="0"/)
+    expect(file('xl/worksheets/sheet1.xml')).toMatch(/<rowBreaks count="1" manualBreakCount="1"><brk id="5"/)
+    const names = file('xl/workbook.xml').replaceAll('&apos;', "'")
+    expect(names).toContain("'Accounts'!$A$1:$B$8")
+    expect(names).toContain("'Accounts'!$A:$A,'Accounts'!$1:$3")
+  })
+
+  it('has nothing about printing in it when nothing was said', async () => {
+    const sheet = (await read(await buildTabWorkbookBlock([{ name: 'A', columns: [{ header: 'x' }], rows: [['y']] }]))).getWorksheet('A')!
+    expect(sheet.pageSetup.printTitlesRow).toBeUndefined()
+    expect(sheet.pageSetup.fitToPage).toBeFalsy()
+  })
+
+  it('says what cannot be printed so, before a file is made that Excel calls damaged', () => {
+    const wrong = (name: string, print: TabWorkbookPrintBlock) => checkTabWorkbookBlock([{ name, columns: [{ header: 'x' }], rows: [], print }])
+    expect(wrong('A', { pagesWide: 0 })).toMatch(/pagesWide/)
+    expect(wrong('A', { area: 'everything' })).toMatch(/A1:F40/)
+    expect(wrong('A', { margins: { top: -1 } })).toMatch(/centimetres/)
+    expect(wrong('A', { footer: 'x'.repeat(256) })).toMatch(/255/)
+    expect(wrong("Mum's", { repeatHeadings: true })).toMatch(/apostrophe/)
+    expect(wrong("Mum's", { pagesWide: 1 })).toBeNull()
   })
 
   it('says what is wrong with the sheets', () => {
