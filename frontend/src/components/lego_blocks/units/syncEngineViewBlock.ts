@@ -4,7 +4,7 @@
 // tab (what the things are called, when it runs) are given.
 import type { SyncDatasetViewBlock, SyncSnapshotBlock } from '@/services/orchestrators/syncEngineOrch'
 import type { SyncCadenceBlock, SyncScopeBlock } from '@/services/lego_blocks/units/syncPlanBlock'
-import type { SyncRecentGroupBlock, SyncRowBlock } from './ui/SyncPanelBlock'
+import type { SyncNowhereBlock, SyncRecentGroupBlock, SyncRowBlock } from './ui/SyncPanelBlock'
 import { syncWhenBlock, type SyncToneBlock } from './ui/SyncSheetPartsBlock'
 
 export interface SyncWordsBlock {
@@ -73,6 +73,36 @@ export function syncHeadlineBlock(snap: SyncSnapshotBlock, words: SyncWordsBlock
   return lastAt ? say(`Your ${many} are up to date`, `Synced ${syncWhenBlock(lastAt)}`, 'good') : say('Nothing to sync yet', 'Nothing to sync yet', 'idle')
 }
 
+/** The sources that have nothing for a thing, when they are more than one: it is then said once, not under each. */
+const lackingBlock = (snap: SyncSnapshotBlock, id: string) => {
+  const lacking = snap.datasets.filter(d => d.nothing.ids.includes(id))
+  return lacking.length > 1 ? lacking : null
+}
+
+/** "Nothing at 9 of 14 sources: ACME": things several sources have nothing for, those with the same sources together. */
+export function syncNowhereBlock(snap: SyncSnapshotBlock, onRun: (datasets: string[], ids: string[]) => void): SyncNowhereBlock[] {
+  const lines = new Map<string, { lacking: SyncDatasetViewBlock[]; of: number; ids: string[] }>()
+  for (const id of new Set(snap.datasets.flatMap(d => d.nothing.ids))) {
+    const lacking = lackingBlock(snap, id)
+    if (!lacking) continue
+    const of = lacking.length + snap.datasets.filter(d => d.cells.some(c => c.id === id)).length
+    const key = `${lacking.map(d => d.id).join('|')}/${of}`
+    const line = lines.get(key)
+    if (line) line.ids.push(id)
+    else lines.set(key, { lacking, of, ids: [id] })
+  }
+  return [...lines].sort(([, a], [, b]) => b.lacking.length - a.lacking.length).map(([key, { lacking, of, ids }]) => {
+    const names = ids.map(id => snap.names[id] ?? id).join(', ')
+    const ready = lacking.filter(d => d.available).map(d => d.id)
+    return {
+      key,
+      text: `Nothing at ${lacking.length} of ${of} sources: ${names}`,
+      sources: lacking.map(d => d.label),
+      again: { label: 'Try again', title: `Ask these sources again for ${names}`, disabled: !snap.canSync || ready.length === 0, onClick: () => onRun(ready, ids) },
+    }
+  })
+}
+
 /** One kind of data: a mark for each of the person's things, or a bar for a list too long for marks. */
 export function syncDatasetRowBlock(v: SyncDatasetViewBlock, snap: SyncSnapshotBlock, scope: SyncScopeBlock, words: SyncWordsBlock, onRun: (ids?: string[]) => void): SyncRowBlock {
   const name = (id: string) => snap.names[id] ?? id
@@ -85,6 +115,7 @@ export function syncDatasetRowBlock(v: SyncDatasetViewBlock, snap: SyncSnapshotB
   // On the person's own list, someone else's thing being fetched is not this row's business
   const fetching = v.working !== null && (!mine || v.cells.some(c => c.id === v.working))
   const busy = fetching || waiting > 0
+  const nothing = v.nothing.ids.filter(id => !lackingBlock(snap, id))
   const list = !words.lists ? `your ${words.things[1]}` : words.lists[scope].toLowerCase()
   return {
     id: v.id,
@@ -101,11 +132,11 @@ export function syncDatasetRowBlock(v: SyncDatasetViewBlock, snap: SyncSnapshotB
       disabled: !snap.canSync || !v.available || busy,
       onClick: () => onRun(),
     },
-    ...(marks && v.nothing.ids.length > 0 ? {
+    ...(marks && nothing.length > 0 ? {
       nothing: {
-        text: `${v.nothing.words}: ${v.nothing.ids.map(name).join(', ')}`,
+        text: `${v.nothing.words}: ${nothing.map(name).join(', ')}`,
         title: v.nothing.detail,
-        again: { label: 'Try again', title: `Ask again whether ${v.label.toLowerCase()} has anything for ${v.nothing.ids.map(name).join(', ')}`, disabled: !snap.canSync || !v.available, onClick: () => onRun(v.nothing.ids) },
+        again: { label: 'Try again', title: `Ask again whether ${v.label.toLowerCase()} has anything for ${nothing.map(name).join(', ')}`, disabled: !snap.canSync || !v.available, onClick: () => onRun(nothing) },
       },
     } : {}),
   }
