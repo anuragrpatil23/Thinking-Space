@@ -23,6 +23,13 @@ export const REGION_FORMAT_CHANGED_EVENT_BLOCK = 'thinkingspace:region-format-ch
 
 let held: RegionFormatChoiceBlock | null = null
 
+// Another window chose: this one reads it again.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === null || event.key === STORAGE_KEYS.regionFormat) held = null
+  })
+}
+
 export function readRegionFormatBlock(): RegionFormatChoiceBlock {
   if (held !== null) return held
   const stored = getStorageItem(STORAGE_KEYS.regionFormat)

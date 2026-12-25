@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { keepSettingsInStepOrch } from '@/services/orchestrators/pageSettingsOrch'
+import { followSettingsOfOtherWindowsOrch, keepSettingsInStepOrch } from '@/services/orchestrators/pageSettingsOrch'
 import { startProjectsMirrorOrch } from '@/services/orchestrators/projectsMirrorOrch'
 import { readUserProfileOrch } from '@/services/orchestrators/userProfileOrch'
 import { initAiActivityPrefsRoamingOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
@@ -22,6 +22,7 @@ export function useVaultSettingsInStepBlock(needsVaultSetup: boolean) {
     void initAiActivityPrefsRoamingOrch()
   }, [needsVaultSetup])
   useEffect(() => keepSettingsInStepOrch(rereadVaultSettingsOrch), [])
+  useEffect(() => followSettingsOfOtherWindowsOrch(), [])
 }
 
 /** The slow work on the whole vault. `isOn` in one window only, and not before there is a vault. */
