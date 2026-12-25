@@ -27,8 +27,9 @@ export default function WorkspacePaneFillBlock({ fillRef, className, children, .
       data-ltm-corner-paper={pane ? 'page' : undefined}
       className={cn(
         'flex bg-sheet',
-        // Outside a workspace pane it is a tall panel in the page.
-        pane ? 'absolute inset-0 z-10' : 'h-[calc(100vh-7rem)] min-h-[640px] overflow-hidden rounded-panel',
+        // Outside a workspace pane it is a tall panel in the page. In one it lies over the bar of a page that was
+        // scrolled when this one opened (z-index 20, themes/page-bar.css): under it, its way back was hidden.
+        pane ? 'absolute inset-0 z-[21]' : 'h-[calc(100vh-7rem)] min-h-[640px] overflow-hidden rounded-panel',
         className,
       )}
     >

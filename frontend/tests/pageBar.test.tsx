@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { headingWordsBlock } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
@@ -87,4 +88,9 @@ it('stands in a box that holds the whole page, so a page one window tall does no
   const box = document.querySelector('.ltm-page-bar-holder')!.parentElement!
   expect(box).not.toBe(screen.getByTestId('scroller'))
   expect(box.contains(screen.getByText('Hall'))).toBe(true)
+})
+
+it('lies under a page opened over it, whose own bar has the way back', () => {
+  const layer = (file: string, says: RegExp) => Number(says.exec(readFileSync(file, 'utf8'))![1])
+  expect(layer('src/components/lego_blocks/units/ui/WorkspacePaneFillBlock.tsx', /absolute inset-0 z-\[(\d+)\]/)).toBeGreaterThan(layer('src/themes/page-bar.css', /\.ltm-page-bar-holder \{[^}]*z-index: (\d+)/))
 })
