@@ -8,6 +8,8 @@
 // under a word just typed (6612); another's write was not shown when it came during a rename (5077), a save or a read
 // (22430, 40278, 41481) or while New Note opened (61444); Save pressed twice made a clash
 // over nothing (21071); a read after a change joined one from before it (80808, 81495).
+// Known and left: seed 111871 (FROM=110001, not alone): New Note, left and opened again twice right after a rename, stood
+// empty beside its file until opened again. The file is whole and the word typed last is offered as a draft.
 //
 // See docs/contracts/DURABILITY.md.
 
