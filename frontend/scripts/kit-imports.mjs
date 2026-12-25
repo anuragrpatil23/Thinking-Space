@@ -119,6 +119,8 @@ export function rewriteKitImports(written, kitOf, file = 'file.tsx') {
   const first = declarations[0].getText(source)
   const style = { quote: first.includes('"') ? '"' : "'", end: first.endsWith(';') ? ';' : '', wraps: declarations.some((one) => one.getText(source).includes('\n')) }
   const imports = [...byAddress].sort(([a], [b]) => [...ADDRESSES].indexOf(a) - [...ADDRESSES].indexOf(b)).map(([address, names]) => writeImport(address, names, style)).join('\n')
+    // In the file's own line endings.
+    .replace(/\r?\n/g, text.includes('\r\n') ? '\r\n' : '\n')
   let out = text
   for (const declaration of [...declarations].reverse()) {
     const from = declaration.getStart(source)

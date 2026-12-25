@@ -147,6 +147,21 @@ const checks = {
     const second = await next
     await words(second, 'Garden plan')
     await second.close()
+    // The app started a second time brings forward its own window, never a hidden helper, whichever the system names first.
+    const shown = await app.evaluate(({ app: main, BrowserWindow }) => {
+      const helper = new BrowserWindow({ show: false })
+      const all = BrowserWindow.getAllWindows
+      const windows = [helper, ...all().filter((each) => each !== helper)]
+      const seen = []
+      for (const each of windows) { each.isVisible = () => false; each.show = () => seen.push(each === helper ? 'a helper' : 'the app') }
+      BrowserWindow.getAllWindows = () => windows
+      try { main.emit('second-instance'); return seen.join() } finally {
+        BrowserWindow.getAllWindows = all
+        for (const each of windows) { delete each.isVisible; delete each.show }
+        helper.destroy()
+      }
+    })
+    if (shown !== 'the app') fail(`a second start showed ${shown || 'nothing'}`)
   },
   async web() {
     const { app, page } = live

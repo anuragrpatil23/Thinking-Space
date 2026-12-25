@@ -150,11 +150,9 @@ export default function AiActivityTrendChartBlock({
       const durs = durMsByDateProject.get(d.date)
       const row: Record<string, number | string> = { date: d.date }
       for (const p of visibleProjects) {
-        // Plot hours so the y-axis reads naturally; ms kept for label/tooltip
-        // formatting via the `__durMs:<project>` sidecar keys.
+        // Hours, so that the axis reads naturally.
         const ms = durs?.get(p.name) ?? 0
         row[p.name] = Math.round((ms / HOUR_MS) * 100) / 100
-        row[`__durMs:${p.name}`] = ms
       }
       return row
     })
@@ -170,25 +168,7 @@ export default function AiActivityTrendChartBlock({
     return Math.max(1, Math.ceil(max * 1.15))
   }, [data, visibleProjects])
 
-  // Anchor each duration label just above that day's stacked peak — following
-  // the curve so labels hover over the silhouette. The anchor is the stacked
-  // hours for the day; `__dayDurMs` carries the same total in ms for the pill.
-  const dataWithAnchor = useMemo(
-    () =>
-      data.map(row => {
-        let stackHours = 0
-        let stackMs = 0
-        for (const p of visibleProjects) {
-          stackHours += (row[p.name] as number) ?? 0
-          stackMs += (row[`__durMs:${p.name}`] as number) ?? 0
-        }
-        return { ...row, __topAnchor: stackHours, __dayDurMs: stackMs }
-      }),
-    [data, visibleProjects],
-  )
-
-  // Dark scope drives both the duration-pill text color and the dark palette
-  // variant for project series colors.
+  // Dark scope drives the dark palette variant for project series colors.
   const { hostRef, isDark } = useDarkModeClassBlock()
   const chart = chartPartsBlock(isDark)
   const [ready, setReady] = useState(false)
@@ -213,7 +193,7 @@ export default function AiActivityTrendChartBlock({
           initialDimension={{ width: 1, height: 1 }}
         >
           <ComposedChart
-            data={dataWithAnchor}
+            data={data}
             aria-label="AI activity by day. The arrow keys move along it."
             margin={{ top: 8, right: CHART_GUTTER_PX, bottom: 0, left: 0 }}
             onClick={evt => {
@@ -249,18 +229,17 @@ export default function AiActivityTrendChartBlock({
               cursor={{ fill: chart.hover }}
               content={({ active, payload, label }) => {
                 if (!active || !payload || payload.length === 0) return null
-                // Only the project bars carry a numeric hours value; sidecar/
-                // anchor keys are strings-or-hidden so they fall out here.
                 const rows = payload
                   .filter(
                     p =>
                       typeof p.value === 'number' &&
-                      (p.value as number) > 0 &&
-                      !String(p.dataKey).startsWith('__'),
+                      (p.value as number) > 0,
                   )
                   .reverse()
                 const dateIso = String(label)
-                const totalMs = rows.reduce((n, r) => n + (r.value as number) * HOUR_MS, 0)
+                // Two projects at the same moment are one hour of the day, as in every other total.
+                const shown = new Set(rows.map(r => String(r.dataKey)))
+                const totalMs = mergedDurationMsBlock(chains.filter(c => shown.has(c.project) && wakingDayBlock(c.startedIso) === dateIso))
                 if (rows.length === 0) return null
                 return (
                   <div className="rounded-lg border border-border/60 bg-background px-3 py-2 text-label leading-4 shadow-lg">

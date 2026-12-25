@@ -95,7 +95,7 @@ function attributionTextBlock(source: ProjectAttributionSourceBlock, via: string
 }
 
 export default function AiActivityProjectMappingSettingsBlock() {
-  const activity = useAiActivityBlock('all')
+  const activity = useAiActivityBlock('all', 'both')
   const { projects: defined } = useProjectsBlock()
   const [settings, setSettings] = useState<AiActivityMappingSettings>(() => readAiActivityMappingBlock())
   const [busy, setBusy] = useState<string | null>(null)
@@ -414,6 +414,8 @@ function RuleTextFieldBlock({ value, onChange, placeholder, ariaLabel }: {
   ariaLabel: string
 }) {
   const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  // As typed. A rule keeps no space at an end and none may be empty, which a name is on its way to another.
+  const [typed, setTyped] = useState(value)
   useEffect(() => { preloadInlineEditorBlock() }, [])
   return (
     <div
@@ -423,8 +425,12 @@ function RuleTextFieldBlock({ value, onChange, placeholder, ariaLabel }: {
       <InlineEditorBlock
         ref={editorRef}
         className="min-w-0 flex-1 overflow-hidden"
-        value={value}
-        onChange={onChange}
+        value={typed}
+        onChange={(next) => {
+          setTyped(next)
+          if (next.trim()) onChange(next)
+        }}
+        onBlur={() => setTyped(value)}
         placeholder={placeholder}
         ariaLabel={ariaLabel}
         markdown={false}

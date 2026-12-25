@@ -14,7 +14,7 @@ import ThinkingOrbBlock from '@/components/lego_blocks/units/ThinkingOrbBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
 import { heavyWorkBlockedLabelBlock } from '@/services/lego_blocks/integrations/powerStateBlock'
-import { isManualSource, isReadingSource, type ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import { isManualSource, isReadingSource, isTalkBlock, type ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { formatLimitShareBlock, sumLimitSharesBlock, type SessionLimitShareBlock } from '@/services/lego_blocks/units/aiLimitShareBlock'
 import { COST_BASIS_LABEL, formatTokens, formatUsd, sumTokens } from '@/services/lego_blocks/units/aiPriceTableBlock'
 import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
@@ -35,16 +35,17 @@ export default function AiActivitySittingDetailBlock({ chain, limitShares, canPe
   onEditReading: (chain: ActivityChain) => void
 }) {
   const isReconstructed = chain.sessions.every(s => s.reconstructed)
-  // No transcript and no tokens: a document or practice, not a conversation.
-  const isReading = isReadingSource(chain.source)
+  // A row holds all work on a project in turn: a document read first says nothing of the talk after it.
+  const isTalk = chain.sessions.some(s => isTalkBlock(s) && !s.reconstructed)
+  const canEditReading = chain.sessions.some(s => isReadingSessionEditableBlock(s.source))
   const isManual = isManualSource(chain.source)
   return (
     <>
       <Topic chain={chain} />
       <Usage chain={chain} limitShares={limitShares} isReconstructed={isReconstructed} />
-            {(canPeek || (!isReconstructed && !isReading)) && (
+            {(canPeek || isTalk || isManual) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                {!isReconstructed && !isReading && !isManual && (
+                {isTalk && (
                 <Button
                   type="button" variant="outline" size="sm"
                   onClick={e => { e.stopPropagation(); onTranscript(chain) }}
@@ -76,7 +77,7 @@ export default function AiActivitySittingDetailBlock({ chain, limitShares, canPe
                 )}
               </div>
               )}
-              {isReading && isReadingSessionEditableBlock(chain.source) && (
+              {canEditReading && (
               <div className="pt-1">
                 <Button
                   type="button" variant="outline" size="sm"

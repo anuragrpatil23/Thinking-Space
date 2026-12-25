@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import { type WindowContextBlock } from '@/services/lego_blocks/units/windowContextBlock'
 import { getNextScheduledTaskRunAtOrch, getPreviousScheduledTaskRunAtOrch, SchedulerSettingsBlock, ScheduledTaskBlock } from '@/services/orchestrators/schedulerSettingsOrch'
-import { readScheduledTaskLastAttemptByIdBlock, writeScheduledTaskLastAttemptAtBlock, writeSchedulerSettingsBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
+import { readScheduledTaskLastAttemptByIdBlock, readSchedulerSettingsBlock, writeScheduledTaskLastAttemptAtBlock, writeSchedulerSettingsBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
+import { STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 import { setSchedulerTasksPreferenceOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
 
 /**
@@ -34,6 +35,14 @@ export function useSchedulerBlock({
     setSchedulerSettings(saved)
     // Persist to vault for cross-device sync
     void setSchedulerTasksPreferenceOrch(saved.tasks)
+  }, [setSchedulerSettings])
+  // Turned off in another window, it is off here too: the timer is only in one of them, and need not be in that one.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === STORAGE_KEYS.schedulerSettings) setSchedulerSettings(readSchedulerSettingsBlock())
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [setSchedulerSettings])
   const runScheduledTask = useCallback((task: ScheduledTaskBlock) => {
     writeScheduledTaskLastAttemptAtBlock(task.id, Date.now())

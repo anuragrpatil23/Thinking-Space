@@ -14,6 +14,8 @@ import TranscriptSessionListBlock from '@/components/lego_blocks/units/Transcrip
 import type { TranscriptFileOpenerBlock } from '@/components/lego_blocks/units/TranscriptViewBlock'
 import ChainFilesSummaryBlock from '@/components/lego_blocks/units/ChainFilesSummaryBlock'
 import { useMarkdownViewer } from '@/components/lego_blocks/hooks/useMarkdownViewer'
+import { isTalkBlock } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import TranscriptRailBlock from '@/components/lego_blocks/units/TranscriptRailBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
@@ -137,7 +139,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
           <div className="min-w-0">
             <div className="flex items-center gap-2 truncate text-reading leading-5 font-semibold text-foreground">
               <span className="truncate">
-                {chain.project} · {chain.sessions.length} session{chain.sessions.length === 1 ? '' : 's'}
+                {chain.project} · {formatTabCountBlock(chain.sessions.filter(isTalkBlock).length, 'session')}
               </span>
               {/* The count that would have made a deleted session obvious on
                   the day it happened, rather than ten days later. */}
