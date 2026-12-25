@@ -29,7 +29,7 @@ export interface SettingsToolResult { report: string; settings: SettingAnswerBlo
 export type SettingsCapabilityOutputs = Record<SettingsCapabilityName, SettingsToolResult>
 
 export const SETTINGS_CAPABILITIES_BLOCK: { name: SettingsCapabilityName; description: string; readOnly: boolean }[] = [
-  { name: 'settings.list', description: 'Every setting: its value, what it may be, where it is kept and when a change shows. Secrets say only whether one is saved.', readOnly: true },
+  { name: 'settings.list', description: 'Every setting with its value; with a first word, like appearance, also what each may be, where it is kept and when a change shows. Secrets say only whether one is saved.', readOnly: true },
   { name: 'settings.get', description: 'One setting.', readOnly: true },
   { name: 'settings.set', description: 'Change a setting. The value is checked first; a secret is refused.', readOnly: false },
 ]

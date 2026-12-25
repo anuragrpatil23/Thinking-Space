@@ -18,6 +18,7 @@
 import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
+import { inFileTurnBlock } from './fileTurnBlock';
 
 /** Temps are dot-prefixed (hidden from Finder and from vault walks that skip
  *  dotfiles) and carry a distinctive infix so the vault watcher can ignore
@@ -212,8 +213,8 @@ const LOOKS_BLOCK = 5;
  *
  * The file is read and compared without holding up the app: it may still be in iCloud, or on a slow
  * disk. Then, in one step nothing in this process comes between, the same file must still be there
- * and the new one takes its place. Another program has some microseconds left, not the milliseconds
- * of a whole save. A file that was only touched (iCloud, a tag) is read again.
+ * and the new one takes its place. Our own programs, the app and each `thinkspc`, take turns at that step
+ * (`fileTurnBlock.ts`); another program has some microseconds left. A file that was only touched (iCloud, a tag) is read again.
  */
 export async function atomicWriteIfUnchangedBlock(
   targetFullPath: string,
@@ -225,8 +226,10 @@ export async function atomicWriteIfUnchangedBlock(
   await writeAtomicBlock(targetFullPath, data, typeof data === 'string' ? 'utf-8' : null, undefined, async (tempPath, target) => {
     const versionNow = () => versionOfBlock(fs.statSync(target, { bigint: true, throwIfNoEntry: false }));
     if (expected === null) {
-      if (fs.lstatSync(target, { throwIfNoEntry: false })) throw fileChangedErrorBlock(false);
-      fs.renameSync(tempPath, target);
+      await inFileTurnBlock(target, () => {
+        if (fs.lstatSync(target, { throwIfNoEntry: false })) throw fileChangedErrorBlock(false);
+        fs.renameSync(tempPath, target);
+      });
       return;
     }
     for (let look = 0; look < LOOKS_BLOCK; look++) {
@@ -242,9 +245,12 @@ export async function atomicWriteIfUnchangedBlock(
       // Text is compared as the page was given it: decoded the way `vault:read` does.
       const isSame = typeof expected === 'string' ? there.toString('utf-8') === expected : there.equals(expected);
       if (!isSame) throw fileChangedErrorBlock(false);
-      if (versionNow() !== version) continue;
-      fs.renameSync(tempPath, target);
-      return;
+      const isWritten = await inFileTurnBlock(target, () => {
+        if (versionNow() !== version) return false;
+        fs.renameSync(tempPath, target);
+        return true;
+      });
+      if (isWritten) return;
     }
     throw new Error('Something else keeps changing this file, so it was not written just now.');
   });

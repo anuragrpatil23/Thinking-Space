@@ -41,6 +41,8 @@ const WEEKLY_LINE_BLOCK = /^\s*Current week(?:\s*\(all models\))?:\s*(\d+(?:\.\d
 const RESET_BLOCK =
   /resets\s+(?:([A-Za-z]{3})[a-z]*\s+(\d{1,2})\s+at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*(?:\(([^)]+)\))?/i;
 
+const LONGEST_WINDOW_MS_BLOCK = 8 * 24 * 3600 * 1000;
+
 interface WallTimeBlock {
   year: number;
   month: number; // 0-based
@@ -119,11 +121,13 @@ export function parseClaudeResetPhraseBlock(rest: string, nowMs: number): number
 
   // A minute of slack: the text is rounded to the minute and may be read just
   // after the reset it names.
-  for (const wall of candidates) {
-    const ms = zonedToEpochMsBlock(wall, timeZone);
-    if (ms != null && ms >= nowMs - 60_000) return Math.round(ms / 1000);
-  }
-  return null;
+  const times = candidates.map((wall) => zonedToEpochMsBlock(wall, timeZone)).filter((ms) => ms != null);
+  const next = times.find((ms) => ms >= nowMs - 60_000);
+  if (next === undefined) return null;
+  // No window is longer than a week. A date some minutes past is of an answer from before the reset, not of
+  // next year: said as it is, whoever reads it drops the figure, which would else stand as the new window's.
+  const isNextYears = next - nowMs > LONGEST_WINDOW_MS_BLOCK && times[0] < nowMs && nowMs - times[0] < LONGEST_WINDOW_MS_BLOCK;
+  return Math.round((isNextYears ? times[0] : next) / 1000);
 }
 
 function windowFromLineBlock(pattern: RegExp, text: string, nowMs: number): ClaudeUsageTextWindowBlock | null {

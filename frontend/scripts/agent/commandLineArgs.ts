@@ -7,8 +7,10 @@ import * as path from 'node:path'
 import { isDrawingCapabilityBlock } from '../../src/services/lego_blocks/units/drawingCapabilityBlock'
 import { listCapabilitiesOrch } from '../../src/services/orchestrators/capabilityRegistryOrch'
 import type { CapabilityInvokeRequest } from '../../src/services/orchestrators/capabilityRouterOrch'
+import { assertKnownFlag, isOwnFlag } from './checkedFlags'
 import { capabilityFlags } from './commandHelp'
-import { wordCommandArgs } from './wordCommands'
+import { pathsFromVault } from './vaultPathArgs'
+import { isWordCommand, wordCommandArgs } from './wordCommands'
 
 export interface InvokePayload {
   vaultRoot: string
@@ -286,15 +288,19 @@ export function parseCLIArgs(capability: string, args: string[]): ParsedCLIArgsR
 
     // Boolean flags: if next arg is missing or starts with --, treat as true
     if (!hasInlineValue && BOOLEAN_FIELDS.has(key) && (i + 1 >= args.length || args[i + 1]!.startsWith('--'))) {
-      result[key] = true
+      const named = resolveCapabilityFieldAlias(capability, key) ?? key
+      assertKnownFlag(capability, named, rawKey)
+      result[named] = true
       i++
       continue
     }
-    if (!hasInlineValue && i + 1 >= args.length) {
-      throw new Error(`Missing value for --${key}`)
-    }
     const { key: resolvedKey, warning } = getAliasedKey(capability, key)
     if (warning) warnings.push(warning)
+    assertKnownFlag(capability, resolvedKey, rawKey)
+    // `--title --description "..."` made a note called "--description"; one that is meant so is written --title=--description
+    if (!hasInlineValue && (i + 1 >= args.length || isOwnFlag(capability, args[i + 1]!))) {
+      throw new Error(`Missing value for --${key}`)
+    }
 
     let value = inlineValue ?? args[i + 1]!
     i += hasInlineValue ? 1 : 2
@@ -311,9 +317,12 @@ export function parseCLIArgs(capability: string, args: string[]): ParsedCLIArgsR
       const extraFields = (result.extraFields as Record<string, unknown>) ?? {}
       extraFields[extraKey] = value
       result.extraFields = extraFields
-    } else {
-      result[resolvedKey] = parseScalarOrCollectionValue(resolvedKey, value)
+      continue
     }
+    const before = result[resolvedKey]
+    const given = parseScalarOrCollectionValue(resolvedKey, value)
+    if (before !== undefined && !Array.isArray(before)) throw new Error(`--${resolvedKey} is given twice.`)
+    result[resolvedKey] = Array.isArray(before) && Array.isArray(given) ? [...before, ...given] : given
   }
   return { input: result, warnings }
 }
@@ -416,6 +425,8 @@ export function buildCLIInvokePayload(
   if (capability === 'comment.add' && typeof inputArgs.addedBy !== 'string') {
     inputArgs.addedBy = actorId
   }
+
+  if (!isWordCommand(capability) && !/^(drawing|skill)\./.test(capability)) pathsFromVault(vaultRoot, inputArgs)
 
   // Handle wrapped capabilities (e.g., organizer.node.update wraps non-uuid fields in `updates`)
   const wrapKey = WRAPPED_CAPABILITIES[capability]
