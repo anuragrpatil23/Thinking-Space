@@ -46,7 +46,7 @@ export function RssReelsDateBarBlock({ days, deck, fullBleed, headerActions, onP
         type="button"
         onClick={() => setPickerOpen(open => !open)}
         aria-expanded={pickerOpen}
-        aria-label="Jump to a date"
+        aria-label={`${rssDayDateLabelBlock(activeDayKey)}, ${activeCounts.unread} left. Jump to a date`}
         className="flex min-w-0 flex-1 items-center gap-2 px-4 py-2 text-left"
       >
         <CalendarDays className={cn('h-4 w-4 shrink-0', floatBar ? 'text-white/80' : pickerOpen ? 'text-foreground' : 'text-muted-foreground')} />

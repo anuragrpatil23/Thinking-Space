@@ -93,6 +93,7 @@ export default function ProjectDestinationListBlock({
             are searching *for*. */}
         <button
           type="button"
+          aria-current={activeKey === null || undefined}
           onClick={() => onSelect(null)}
           className={rowClass(activeKey === null)}
         >
@@ -111,6 +112,7 @@ export default function ProjectDestinationListBlock({
             <button
               key={destination.key}
               type="button"
+              aria-current={active || undefined}
               onClick={() => onSelect(destination.key)}
               title={destination.segments.join('/')}
               className={rowClass(active)}

@@ -1,8 +1,9 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
-import type {
-  EditorCommandBlock,
-  EditorCommandSectionBlock,
+import {
+  editorSlashRowIdBlock,
+  type EditorCommandBlock,
+  type EditorCommandSectionBlock,
 } from '@/components/lego_blocks/units/editorCommandsBlock'
 
 // The `/` menu. Purely presentational: it owns no query state, no filtering and
@@ -23,9 +24,6 @@ export interface EditorSlashMenuPositionBlock {
   top?: number
   bottom?: number
 }
-
-/** A command's row in the menu `id`: the editor points at it while its own caret keeps the focus. */
-export const editorSlashRowIdBlock = (id: string, commandId: string) => `${id}-${commandId}`
 
 export interface EditorSlashCommandMenuBlockProps {
   id: string

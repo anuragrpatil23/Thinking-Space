@@ -106,6 +106,26 @@ it('a day jumped to is drawn and scrolled to', () => {
   expect(list.scrollTop).toBe(2900)
 })
 
+it('Escape puts the days away and gives the focus back; the days stand in the bar, not over its buttons', () => {
+  show()
+  const button = screen.getByRole('button', { name: 'Jump to a date' })
+  fireEvent.click(button)
+  const days = screen.getByRole('group', { name: 'Days' })
+  expect(button.closest('.sticky')?.contains(days)).toBe(true)
+  fireEvent.keyDown(days.querySelector('button')!, { key: 'Escape' })
+  expect(screen.queryByRole('group', { name: 'Days' })).toBeNull()
+  expect(document.activeElement).toBe(button)
+})
+
+it('Select and the button that ends it hand each other the focus', () => {
+  show()
+  const press = (name: string) => { const button = screen.getByRole('button', { name }); button.focus(); fireEvent.click(button) }
+  press('Select articles')
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Leave selection mode')
+  press('Leave selection mode')
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Select articles')
+})
+
 it('remembers the article at the top, and opens there again, however far down', () => {
   const list = show()
   list.scrollTop = 330
