@@ -60,3 +60,7 @@ it('the app starts without the markdown reader', () => {
   expect(size).toBeGreaterThan(300)
   expect(found).toEqual([])
 })
+
+it('an iPhone does not start with the board or the whole AI activity panel, which it does not open on', () => {
+  expect(reaches('main.tsx', /pages\/HomeCanvas$|CanvasSurfaceOrch$|AiActivityPanelBlock$/).found).toEqual([])
+})

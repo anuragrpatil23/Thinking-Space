@@ -40,9 +40,9 @@ import { useWorkspaceProfileBlock } from '@/components/lego_blocks/hooks/useWork
 import { noteRouteReplaceBlock, useWorkspaceTabHistoryBlock } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 import type { AppWorkspaceTabBlockModel } from '@/components/lego_blocks/units/AppTabsBlock'
 import ClosedUnexpectedlyBlock from '@/components/lego_blocks/units/ClosedUnexpectedlyBlock'
-// The two homes are the first screen, so they are the only pages in the entry; the rest load when it is idle.
+// The dashboard is the only page in the entry; the rest load when it is idle, or before the first drawing (main.tsx).
 import { preloadWhenIdleBlock } from '@/components/lego_blocks/units/PreloadableComponentBlock'
-import { PRELOADED_PAGES } from '@/pages/appPagesBlock'
+import { pagesToPreloadBlock } from '@/pages/appPagesBlock'
 import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { readSchedulerSettingsBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
 import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
@@ -84,7 +84,7 @@ function App() {
   useWorkspaceProfileBlock()
 
   useEffect(() => startStallDetector(), [])
-  useEffect(() => preloadWhenIdleBlock(PRELOADED_PAGES), [])
+  useEffect(() => preloadWhenIdleBlock(pagesToPreloadBlock()), [])
 
   const gitSyncToolsSupported = useMemo(() => isGitSyncToolsSupportedOrch(), [])
 
