@@ -59,6 +59,19 @@ describe('the themes', () => {
     expect(found).toEqual([])
   })
 
+  // Tailwind makes no class for a colour it does not know, and says nothing: the words then take the colour
+  // around them. In the charts' hover card that was black on dark grey (2026-12-25).
+  it('have every text colour that is asked for', () => {
+    const config = readFileSync(resolve(src, '../tailwind.config.js'), 'utf8')
+    const known = new Set([...config.matchAll(/--([\w-]+-foreground)\b|colour\('([\w-]+-foreground)'\)/g)].map(match => match[1] ?? match[2]).concat([...appCss().matchAll(/--([\w-]+-foreground):/g)].map(match => match[1])))
+    expect(known.size).toBeGreaterThan(5)
+    const missing: string[] = []
+    for (const file of readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(name => /\.tsx?$/.test(name))) {
+      for (const [asked, name] of readFileSync(resolve(src, file), 'utf8').matchAll(/(?:\b(?:text|bg|fill|stroke)-|var\(--)([a-z]+(?:-[a-z]+)*-foreground)\b/g)) if (!known.has(name)) missing.push(`${file}: ${asked}`)
+    }
+    expect(missing).toEqual([])
+  })
+
   it('are what their pictures in Settings are painted with', () => {
     for (const { id } of UI_THEME_OPTIONS_BLOCK) {
       for (const paint of Object.values(themePictureBlock(id))) {

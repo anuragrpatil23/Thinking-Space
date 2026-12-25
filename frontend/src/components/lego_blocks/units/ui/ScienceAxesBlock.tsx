@@ -47,7 +47,7 @@ function Hint({ words, x, y }: { words: string; x: number; y: number }) {
   return (
     <g pointerEvents="none" transform={`translate(${x - width / 2} ${y})`}>
       <rect width={width} height={24} rx={8} style={{ fill: 'hsl(var(--popover))', filter: 'drop-shadow(0 1px 1px hsl(0 0% 0% / 0.08)) drop-shadow(0 4px 12px hsl(0 0% 0% / 0.16))' }} />
-      <text x={width / 2} y={16} textAnchor="middle" style={{ fill: 'hsl(var(--popover-foreground))', fontSize: 12 }}>{words}</text>
+      <text x={width / 2} y={16} textAnchor="middle" style={{ fill: 'hsl(var(--foreground))', fontSize: 12 }}>{words}</text>
     </g>
   )
 }

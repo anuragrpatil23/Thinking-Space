@@ -155,7 +155,7 @@ export function ScienceTipBlock({ x, y, edge, floor = Infinity, roof, spans = fa
   useLayoutEffect(() => { if (size.width > 0) was.current = key }, [key, size.width])
   const isOverHead = spans && roof !== undefined && head >= 40
   return (
-    <div ref={own} aria-hidden style={isOverHead ? { transform: `translateY(${roof - size.height}px)`, width: '100%' } : { transform: `translate(${left}px, ${top}px)`, minWidth: Math.max(150, size.width) }} className="pointer-events-none absolute left-0 top-0 z-10 w-max rounded-panel bg-popover px-3 py-2 text-label tabular-nums text-popover-foreground shadow-lg">
+    <div ref={own} aria-hidden style={isOverHead ? { transform: `translateY(${roof - size.height}px)`, width: '100%' } : { transform: `translate(${left}px, ${top}px)`, minWidth: Math.max(150, size.width) }} className="pointer-events-none absolute left-0 top-0 z-10 w-max rounded-panel bg-popover px-3 py-2 text-label tabular-nums text-foreground shadow-lg">
       <div className="flex justify-between gap-4 text-muted-foreground"><span className="min-w-0 flex-1">{title}</span>{side && <span>{side}</span>}</div>
       {rows.length > 0 && (
         <div className="-mx-1.5 mt-1 grid grid-cols-[minmax(0,1fr)_auto_auto]">

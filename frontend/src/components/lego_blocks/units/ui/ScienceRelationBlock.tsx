@@ -185,7 +185,7 @@ export function ScienceRelationPictureBlock({ width, isNarrow, props, state, cha
         )}
       </svg>
       {on && x.target === undefined && (
-        <ScienceTipBlock x={x(on.x)} y={y(on.y)} edge={isNarrow ? width : edge} floor={bottom} way={way} never={[{ x0: 0, x1: left, y0: y(on.y) - 10, y1: y(on.y) + 10 }]} title={<span className="font-semibold text-popover-foreground">{on.name}</span>} rows={from ? [{ key: 'fit', name: 'From the line', value: signed(on.y - from.line.at(on.x).value) }] : []} />
+        <ScienceTipBlock x={x(on.x)} y={y(on.y)} edge={isNarrow ? width : edge} floor={bottom} way={way} never={[{ x0: 0, x1: left, y0: y(on.y) - 10, y1: y(on.y) + 10 }]} title={<span className="font-semibold text-foreground">{on.name}</span>} rows={from ? [{ key: 'fit', name: 'From the line', value: signed(on.y - from.line.at(on.x).value) }] : []} />
       )}
     </>
   )

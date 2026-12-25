@@ -206,7 +206,7 @@ export function ScienceLinesTipBlock({ plot, now, width, isNarrow, axis }: { plo
 export function ScienceStretchBlock({ words, said, onZoom }: { words: string; said: ReactNode; onZoom?: () => void }) {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-1.5 flex justify-center">
-      <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-popover py-1 pl-4 pr-1 text-label tabular-nums text-popover-foreground shadow-lg">
+      <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-popover py-1 pl-4 pr-1 text-label tabular-nums text-foreground shadow-lg">
         <span className="pr-3"><b className="font-semibold">{words}</b> <span className="text-muted-foreground">{said}</span></span>
         {onZoom && <Button type="button" size="sm" onClick={onZoom}>Zoom in</Button>}
       </div>

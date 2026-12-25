@@ -124,7 +124,7 @@ function ChangeWords({ changes, say }: { changes: readonly Change[]; say: (value
     return (
       <span key={one.key} className="ml-3 whitespace-nowrap">
         {changes.length > 1 && <><i aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: one.color }} />{one.name}{' '}</>}
-        <b className="font-semibold text-popover-foreground">{share ?? much}</b>{share && <> {much}</>}
+        <b className="font-semibold text-foreground">{share ?? much}</b>{share && <> {much}</>}
       </span>
     )
   })
@@ -179,7 +179,7 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
   const isMany = lines.filter(line => line.points.length > 2 && !line.isBehind).length > 1
   const told = on === null ? null : tip?.(on)
   const place = { left, right, top: top - 12, bottom }
-  const box = (words: ReactNode) => <div className="text-popover-foreground">{words}</div>
+  const box = (words: ReactNode) => <div className="text-foreground">{words}</div>
   const count = scienceTimeLinesUpBlock(top, bottom)
 
   return (
