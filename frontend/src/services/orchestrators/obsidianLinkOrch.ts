@@ -11,7 +11,7 @@ import {
 } from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 import { listMarkdownPaths } from './fileSystemOrch'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { getVaultAssetIndexRecords, onCacheTablesWrittenBlock } from '@/services/lego_blocks/integrations/dbBlock'
+import { getVaultAssetIndexPaths, onCacheTablesWrittenBlock } from '@/services/lego_blocks/integrations/dbBlock'
 
 const WIKILINK_CACHE_TTL_MS = 20_000
 
@@ -138,20 +138,34 @@ export async function resolveWikilinkTargetOrch(input: {
   })
 }
 
-// The paths of every file that is not a note, from the list the last sync kept. Read when a picture is first looked for
-// by its name, held for the next one, and let go when a sync writes the list.
-let assetPaths: Promise<string[]> | null = null
+// Every file that is not a note, under its own name in small letters, from the list the last sync kept. Read when a
+// picture is first looked for by its name, held for the next one, and let go when a sync writes the list. Only what has
+// the name asked for goes on to be weighed: the full table of a vault's names (four for each file) made 60 MB of 20,000 files.
+let assetsByName: Promise<Map<string, string | string[]>> | null = null
 let watchesAssets = false
 
-function keptAssetPaths(): Promise<string[]> {
+function byName(paths: string[]): Map<string, string | string[]> {
+  const names = new Map<string, string | string[]>()
+  for (const path of paths) {
+    const name = path.slice(path.lastIndexOf('/') + 1).toLowerCase()
+    const before = names.get(name)
+    if (before === undefined) names.set(name, path)
+    else if (typeof before === 'string') names.set(name, [before, path])
+    else before.push(path)
+  }
+  return names
+}
+
+async function assetsNamed(name: string): Promise<string[]> {
   if (!watchesAssets) {
     watchesAssets = true
-    onCacheTablesWrittenBlock(['assets'], () => { assetPaths = null })
+    onCacheTablesWrittenBlock(['assets'], () => { assetsByName = null })
   }
-  const reading = assetPaths ?? getVaultAssetIndexRecords().then(files => files.map(file => file.path))
-  assetPaths = reading
-  reading.catch(() => { if (assetPaths === reading) assetPaths = null })
-  return reading
+  const reading = assetsByName ?? getVaultAssetIndexPaths().then(byName)
+  assetsByName = reading
+  reading.catch(() => { if (assetsByName === reading) assetsByName = null })
+  const names = await reading
+  return [name, `${name}.excalidraw`].flatMap(each => names.get(each.toLowerCase()) ?? [])
 }
 
 /** Tells when files other than notes came or went: a picture that was not found looks again. Returns the unsubscribe. */
@@ -185,7 +199,7 @@ export async function resolveWikilinkAssetTargetOrch(input: {
   }
 
   if (normalizedRawPath.includes('/')) return null
-  const { path } = resolveWikilinkPathBlock({ ...input, candidatePaths: await keptAssetPaths().catch(() => []) })
+  const { path } = resolveWikilinkPathBlock({ ...input, candidatePaths: await assetsNamed(normalizedRawPath).catch(() => []) })
   return path && await fs.exists(path) ? path : null
 }
 

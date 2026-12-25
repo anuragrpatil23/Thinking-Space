@@ -1,7 +1,7 @@
 import {
   getBacklinksForPathPrefix,
   getLinkingNotesUnderPath,
-  getVaultAssetIndexRecords,
+  getVaultAssetIndexPaths,
   getVaultFileIndexPaths,
   updateLinkSourcePaths,
   updateLinkTargets,
@@ -131,7 +131,7 @@ export async function rewriteMovedPathReferencesOrch(
   if (affected.length > 0) {
     // Candidate paths for link resolution, as they were before the move
     const candidatePathsBeforeMove = [...new Set(notePaths.map(before))]
-    const assets = inside.length > 0 || affected.some(path => remapPathAfterMoveBlock(path, from, to) !== path) ? (await getVaultAssetIndexRecords()).map(asset => afterLastMoves(asset.path)) : []
+    const assets = inside.length > 0 || affected.some(path => remapPathAfterMoveBlock(path, from, to) !== path) ? (await getVaultAssetIndexPaths()).map(afterLastMoves) : []
     const filesBeforeMove = new Set([...candidatePathsBeforeMove, ...assets.map(before)])
 
     let reason: unknown = null
