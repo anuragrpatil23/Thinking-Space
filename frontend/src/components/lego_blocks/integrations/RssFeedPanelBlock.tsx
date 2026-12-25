@@ -1,6 +1,5 @@
 import { useCallback, useMemo, type ReactNode } from 'react'
-import { Layers, ListFilter, Plus, Rss, X } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Layers, ListFilter, Rss, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
@@ -28,6 +27,7 @@ import {
   useRssFeedsBlock,
 } from '@/components/lego_blocks/hooks/shared/useRssFeedsBlock'
 import { RssSourceFilterBlock, type RssThemeDigestEntryBlock } from './RssDayListBlock'
+import RssFollowFieldBlock from './RssFollowFieldBlock'
 import RssPhoneListBlock from './RssPhoneListBlock'
 import RssReadingBarBlock from './RssReadingBarBlock'
 import { RssReadingListBlock, RssReadingSourcesBlock } from './RssReadingListBlock'
@@ -93,7 +93,6 @@ export default function RssFeedPanelBlock({
   phoneTitle = { title: 'Feed' },
 }: RssFeedPanelBlockProps) {
   const reading = appearance === 'reading'
-  const navigate = useNavigate()
   const view = useRssPanelViewBlock({ phone: !reading, articleOpen: Boolean(articleOpen) })
   const { cycleViewMode, reelsFullBleed } = view
   // Feed data, read state and every article mutation live in one module-level
@@ -147,16 +146,7 @@ export default function RssFeedPanelBlock({
     )
   }
 
-  if (!hasFeedsConfigured && feeds.length === 0) {
-    return (
-      <div className={cn('flex h-full flex-col', !reading && 'bg-background', className)}>
-        {!reading && <PhoneLargeTitleBlock title={phoneTitle.title} />}
-        {configError
-          ? <ErrorStateBlock fill title="Your feeds could not be read" description={configError} onRetry={() => { void refresh() }} />
-          : <EmptyStateBlock fill icon={Rss} title="No feeds yet" description="Follow a site or a blog and its new articles show up here." action={{ label: 'Add a feed', icon: Plus, onClick: () => navigate('/settings?tab=rss') }} />}
-      </div>
-    )
-  }
+  if (!hasFeedsConfigured && feeds.length === 0) return <NoFeeds title={reading ? null : phoneTitle.title} error={configError} onRetry={() => { void refresh() }} className={className} />
 
   const timeline = (timelineFeeds: RssFeedResultBlock[]) => (
     <RssTimelineBlock
@@ -173,7 +163,9 @@ export default function RssFeedPanelBlock({
   )
 
   if (reading) {
-    const failed = chosenSources.length === 1 ? columnSources.find(source => source.feedId === chosenSources[0] && source.error) : undefined
+    // With one source there is nothing to choose: what is wrong with it is why there is nothing here.
+    const only = chosenSources.length === 1 ? chosenSources[0] : columnSources.length === 1 ? columnSources[0].feedId : null
+    const failed = columnSources.find(source => source.feedId === only && source.error)
     const empty = failed ? `${failed.name} is not loading: ${failed.error}`
       : loadingFeedIds.size > 0 ? 'Fetching the stories…'
         : unreadOnly ? 'Nothing unread here. Turn Unread off to see what you have read.' : 'No stories here.'
@@ -278,6 +270,20 @@ export default function RssFeedPanelBlock({
           headerActions={reelsFullBleed ? <RssReelsActions onCycleView={cycleViewMode} onRefresh={refresh} refreshing={refreshing} onClose={onClose} /> : undefined}
         />
       ) : timeline(inboxFeeds)}
+    </div>
+  )
+}
+
+/** Nothing is followed yet, with the field to follow the first one; or the feeds could not be read, which is not the same. */
+function NoFeeds({ title, error, onRetry, className }: { /** The iPhone's large title. */ title: ReactNode; error: string | null; onRetry: () => void; className?: string }) {
+  return (
+    <div className={cn('flex h-full flex-col', title !== null && 'bg-background', className)}>
+      {title !== null && <PhoneLargeTitleBlock title={title} />}
+      {error ? <ErrorStateBlock fill title="Your feeds could not be read" description={error} onRetry={onRetry} /> : (
+        <EmptyStateBlock fill icon={Rss} title="No feeds yet" description="Follow a site or a blog and its new articles show up here.">
+          <RssFollowFieldBlock className="mt-1 w-full max-w-[420px]" />
+        </EmptyStateBlock>
+      )}
     </div>
   )
 }

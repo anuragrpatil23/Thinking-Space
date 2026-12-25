@@ -30,6 +30,7 @@ export function EmptyStateBlock({
   fill = false,
   done = false,
   picture,
+  children,
 }: {
   /** What would be here. At full size Clawd is thinking of it. */
   icon?: ComponentType<{ className?: string }>
@@ -46,6 +47,8 @@ export function EmptyStateBlock({
   fill?: boolean
   /** Empty because it is all dealt with, not because nothing has come yet. */
   done?: boolean
+  /** In place of `action`, where the one way to add it is a field to type in. */
+  children?: ReactNode
 }) {
   const ActionIcon = action?.icon
   // At full size it is what the page is about.
@@ -67,6 +70,7 @@ export function EmptyStateBlock({
           {action.label}
         </Button>
       )}
+      {children}
     </div>
   )
 }

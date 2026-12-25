@@ -105,7 +105,7 @@ export default function AppRoutesBlock({
       <Route path="/chat" element={<Navigate to="/" replace />} />
       <Route path="/thinking-space" element={<ThinkingSpace />} />
       <Route path="/vault-graph" element={<VaultGraph />} />
-      <Route path="/feed" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><FeedPage /></div>} />
+      <Route path="/feed" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><FeedPage /><TabNoticeHostBlock /></div>} />
       <Route path="/reading" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable={Boolean(PrivateTextbooksBlock)} /></div>} />
       {PrivateTextbooksBlock && <Route path="/textbooks" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable><div className="ltm-page"><PrivateTextbooksBlock /></div></ReadingPage></div>} />}
       {PERSONAL_TABS_BLOCK.map(tab => (
