@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore, type ComponentPropsWithoutRef, type Dispatch, type MouseEvent as ReactMouseEvent, type SetStateAction } from 'react'
 import remarkGfm from 'remark-gfm'
-import { markdownMathRehypePluginsBlock, markdownMathRemarkPluginsBlock } from '@/services/lego_blocks/integrations/markdownMathPluginsBlock'
+import { markdownMathRemarkPluginsBlock } from '@/services/lego_blocks/integrations/markdownMathOnDemandBlock'
+import { useFormulaPluginsBlock } from '@/components/lego_blocks/hooks/shared/useFormulaPluginsBlock'
 import { markdownCodeHighlightRehypePluginsBlock } from '@/services/lego_blocks/integrations/markdownCodeHighlightPluginBlock'
 import TikzDiagramBlock from '@/components/lego_blocks/units/TikzDiagramBlock'
 import { markdownFenceRendererBlock, markdownFenceRenderersVersionBlock, subscribeMarkdownFenceRenderersBlock } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
@@ -19,6 +20,14 @@ import { MarkdownWikilinkImageBlock } from '@/components/lego_blocks/units/Markd
 function isPictureAloneBlock(node: unknown): boolean {
   const inside = ((node as { children?: { tagName?: string; value?: string }[] } | undefined)?.children ?? []).filter(child => child.value?.trim() !== '')
   return inside.length === 1 && inside[0].tagName === 'img'
+}
+
+function useRehypePluginsBlock(text: string) {
+  const formulaPlugins = useFormulaPluginsBlock(text)
+  return useMemo(
+    () => [rehypeTrimBlockWhitespaceBlock, rehypeNameTaskBoxesBlock, ...formulaPlugins, ...markdownCodeHighlightRehypePluginsBlock],
+    [formulaPlugins],
+  )
 }
 
 /**
@@ -44,10 +53,7 @@ export function useMarkdownViewRenderingBlock({
       ...markdownMathRemarkPluginsBlock, remarkObsidianWikilinksOrch],
     [],
   )
-  const markdownRehypePlugins = useMemo(
-    () => [rehypeTrimBlockWhitespaceBlock, rehypeNameTaskBoxesBlock, ...markdownMathRehypePluginsBlock, ...markdownCodeHighlightRehypePluginsBlock],
-    [],
-  )
+  const markdownRehypePlugins = useRehypePluginsBlock(renderedViewMarkdown)
   const shouldRelaxWhitespacePreservation = useMemo(
     () => /```tikz\b|(^|[^\\])\$\$|(^|[^\\])\$[^$\n]+\$/m.test(renderedViewMarkdown),
     [renderedViewMarkdown],

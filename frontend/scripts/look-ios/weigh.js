@@ -93,6 +93,10 @@
   const nextFrame = window.requestAnimationFrame.bind(window)
   window.requestAnimationFrame = (act) => nextFrame((at) => { frames++; act(at) })
 
+  // `--set 'look-css=.ltm-home-scene{display:none}'`: to find what holds the memory, take one thing away and measure again.
+  const style = localStorage.getItem('look-css')
+  if (style) document.addEventListener('DOMContentLoaded', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: style })) })
+
   // WebKit gives no resource entries for the app's own files: the links a page asks for ahead of an import are the same list.
   const linked = [...document.querySelectorAll('link[href]')].map((one) => [0, one.getAttribute('href')])
   new MutationObserver((changes) => {
