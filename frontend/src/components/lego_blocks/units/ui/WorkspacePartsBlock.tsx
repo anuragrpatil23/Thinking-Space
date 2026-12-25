@@ -124,7 +124,7 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
             )}
           >
             {Icon && <Icon className="h-3.5 w-3.5" />}
-            <KeepWidthBlock>{option.label}</KeepWidthBlock>{' '}{option.count !== undefined && <span data-count="" className={cn('ml-1 tabular-nums', option.countTone === 'warn' ? 'rounded-full bg-warning-vivid/20 px-1.5 text-micro font-medium text-warning-strong' : 'opacity-60')}>{option.count}</span>}
+            <KeepWidthBlock>{option.label}</KeepWidthBlock>{' '}{option.count !== undefined && <span data-count="" className={cn('ml-1 tabular-nums', option.countTone === 'warn' ? 'rounded-full bg-warning-vivid/20 px-1.5 text-micro font-medium text-warning-strong' : 'opacity-60')}>{option.count.toLocaleString()}</span>}
           </button>
         )
       })}

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DataTableBlock, type DataTableColumnBlock } from '@/kit/UIKit'
+import { DataTableBlock, ViewTabsBlock, type DataTableColumnBlock } from '@/kit/UIKit'
 import { orderTableRowsBlock, tableSortKeysBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { tableChartDataBlock, type TableChartFieldBlock } from '@/services/lego_blocks/units/tableChartBlock'
 import { copiedTableBlock } from '@/services/lego_blocks/units/tableCopyBlock'
@@ -68,6 +68,14 @@ describe('what a cell shows and gives', () => {
     const rows = [{ id: '1', name: 'Fern', dry: true, years: [2024, 2025], share: NaN }, { id: '2', name: 'Moss', dry: false, years: [], share: 2 }]
     render(<DataTableBlock rows={rows} rowKey={row => row.id} columns={[{ key: 'name', header: 'Plant' }, { key: 'dry', header: 'Dry' }, { key: 'years', header: 'Years' }, { key: 'share', header: 'Share', formatValue: value => `${value} kg` }]} />)
     expect([0, 1].map(line => [1, 2, 3].map(column => cell(line, column).textContent))).toEqual([['Yes', '2024, 2025', '—'], ['No', '—', '2 kg']])
+  })
+
+  it('keeps a figure on one line, and parts the thousands of a count on the bar and on a tab as beside the rows', () => {
+    render(table([{ ...PLANTS[0], kg: -4200000 }], { views: { label: 'Which', value: 'all', onChange: () => {}, options: [{ value: 'all', label: 'All', count: 1234567 }, { value: 'few', label: 'Few', count: 0 }] } }))
+    expect([0, 3].map(column => cell(0, column).className.includes('whitespace-nowrap'))).toEqual([false, true])
+    expect(document.querySelector('[data-count]')!.textContent).toBe('1,234,567')
+    render(<ViewTabsBlock ariaLabel="Sheets" value="a" onChange={() => {}} tabs={[{ id: 'a', label: 'One', count: 12345 }]} />)
+    expect(screen.getByRole('tab').textContent).toContain('12,345')
   })
 
   it('one cell alone is copied as its words: no quotes doubled, and not set in', () => {
