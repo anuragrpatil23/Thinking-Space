@@ -30,7 +30,8 @@ import { listIfThereBlock } from '@/services/lego_blocks/integrations/readIfTher
 import { unreadLinesBlock } from '@/services/lego_blocks/units/keepUnknownBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import { getReadingInstallIdBlock } from '@/services/lego_blocks/units/storageKeyBlock'
+import { keepReadingDaysBlock, readKeptReadingDaysBlock } from '@/services/lego_blocks/integrations/aiActivitySnapshotStoreBlock'
+import { getReadingInstallIdBlock, getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { getVaultWriteAiActivityAnyEnabled } from '@/services/lego_blocks/units/vaultWritePrefsBlock'
 import { traceReadingBlock } from '@/services/lego_blocks/units/readingTraceBlock'
 import {
@@ -231,7 +232,22 @@ export async function editThinkingspaceReadingRecord(
 //
 // Without this the cost grows without bound: the panel has an "all" preset, so
 // a horizon would silently truncate history rather than bound the work.
+// Days that are over are also kept on the device (aiActivitySnapshotStoreBlock), so a
+// start reads the ones that changed, not a file for every day of the year.
 const _dayCache = new Map<string, { stamp: string | null; records: ThinkingspaceReadingRecord[] }>()
+let _keptDays: { vaultRoot: string; taken: Promise<void> } | null = null
+
+/** Once for each vault, before the first load: what the last visit read. */
+function takeKeptDaysBlock(vaultRoot: string): Promise<void> {
+  if (_keptDays?.vaultRoot === vaultRoot) return _keptDays.taken
+  if (_keptDays) _dayCache.clear() // another vault's days
+  const taken = readKeptReadingDaysBlock(vaultRoot).then((days) => {
+    if (_keptDays?.taken !== taken) return
+    for (const { name, stamp, records } of days) if (!_dayCache.has(name)) _dayCache.set(name, { stamp, records })
+  })
+  _keptDays = { vaultRoot, taken }
+  return taken
+}
 
 function invalidateDayCacheBlock(fileName: string): void {
   _dayCache.delete(fileName)
@@ -240,6 +256,7 @@ function invalidateDayCacheBlock(fileName: string): void {
 /** Test seam — the cache is module state and would otherwise leak between cases. */
 export function resetReadingDayCacheBlock(): void {
   _dayCache.clear()
+  _keptDays = null
 }
 
 export interface LoadReadingSpansOptions {
@@ -267,6 +284,8 @@ export async function loadThinkingspaceReadingSessions(
   }
   const known = (names: string[]) =>
     parseThinkingspaceReadingLog(names.flatMap(name => _dayCache.get(name)?.records ?? []))
+  const vaultRoot = getStoredVaultRoot() ?? ''
+  await takeKeptDaysBlock(vaultRoot)
   try {
     const { files: listed } = await listIfThereBlock(fs, READING_DIR)
     const names = listed.filter(isAsked)
@@ -290,6 +309,11 @@ export async function loadThinkingspaceReadingSessions(
       const text = texts[i]
       if (text !== null) _dayCache.set(name, { stamp: stamps?.get(name) ?? null, records: parseLogText(text) })
     })
+    const over = cold.flatMap((name, i) => {
+      const stamp = stamps?.get(name)
+      return stamp && texts[i] !== null && name < todayKey ? [{ name, stamp, records: _dayCache.get(name)?.records ?? [] }] : []
+    })
+    if (over.length > 0) void keepReadingDaysBlock(vaultRoot, over, listed.filter(name => DAY_FILE_PATTERN.test(name)))
 
     return known(names)
   } catch {
