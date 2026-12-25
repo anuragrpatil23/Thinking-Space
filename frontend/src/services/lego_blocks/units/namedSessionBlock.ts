@@ -39,9 +39,13 @@ const endOf = (session: ParsedSession): string => session.endedIso || session.st
 /** A transcript's own path: its sittings add `#…` to it. */
 const transcriptOf = (path: string): string => path.split('#')[0]
 
+/** As a session signs what it posts, where a name is one word. */
+const inOneWord = (name: string): string => name.trim().replace(/\s+/g, '-')
+
 /**
  * The named sessions among `sessions`, by name. `writtenAt` gives when each
  * transcript file last changed (ms), which is newer than what was parsed.
+ * One whose name has spaces is found by it in one word too, and is given under its own.
  */
 export function namedSessionsBlock(
   names: readonly string[],
@@ -52,7 +56,7 @@ export function namedSessionsBlock(
   const wanted = new Set(names)
   const byName = new Map<string, ParsedSession[]>()
   for (const session of sessions) {
-    if (!session.sessionName || !wanted.has(session.sessionName)) continue
+    if (!session.sessionName || !(wanted.has(session.sessionName) || wanted.has(inOneWord(session.sessionName)))) continue
     byName.set(session.sessionName, [...(byName.get(session.sessionName) ?? []), session])
   }
   const found: Record<string, NamedSessionBlock> = {}
