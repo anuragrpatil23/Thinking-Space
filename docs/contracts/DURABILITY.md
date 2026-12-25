@@ -39,6 +39,7 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 - The journal is driven by changes, never a periodic timer; its writes coalesce.
 - Typing never waits for a read: what is typed is joined below the file when it arrives (`typeOntoContentBlock`).
 - Never assign a read-back to the buffer: rebase onto it (`rebaseBufferOntoWriteBlock`). Resolve the journal only when the buffer equals the disk.
+- Work that comes back later (a save, a read, a timer) decides on what is true then, not on what was last drawn: `useStateNowBlock`, never a ref set while drawing. What was changed during a save is still unsaved after it.
 - A failed save always tries again, 2 s doubling to 30 s (`useSaveByItselfBlock`); never in To Do mode.
 - Offered as a draft (`keepTextAsDraftBlock`): what a failed save on the way out, an ended write or a clash with words typed here would lose. A board is kept on the device.
 

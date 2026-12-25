@@ -33,6 +33,11 @@ import {
   saveMarkdownDocument,
 } from '@/services/orchestrators/markdownDocumentsOrch'
 
+function sceneOnCanvas(api: ExcalidrawCanvasApiBlock | null): ParsedExcalidrawScene | null {
+  if (!api) return null
+  return { elements: api.getSceneElementsBlock() as unknown[], appState: api.getAppStateBlock(), files: api.getFilesBlock() }
+}
+
 export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSurface, file, onSaved }: {
   path: string
   isExcalidrawDoc: boolean
@@ -125,15 +130,7 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
 
     try {
       if (content === null) return
-      const sceneForSave = sceneRef.current ?? (() => {
-        const api = apiRef.current
-        if (!api) return null
-        return {
-          elements: api.getSceneElementsBlock() as unknown[],
-          appState: api.getAppStateBlock(),
-          files: api.getFilesBlock(),
-        } satisfies ParsedExcalidrawScene
-      })()
+      const sceneForSave = sceneRef.current ?? sceneOnCanvas(apiRef.current)
       if (!sceneForSave) return
       const savedMark = excalidrawSceneMarkBlock(sceneForSave.elements)
 
