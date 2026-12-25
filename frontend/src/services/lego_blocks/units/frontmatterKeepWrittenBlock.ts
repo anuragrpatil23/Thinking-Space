@@ -2,6 +2,7 @@
 // YAML is read into values, and a comment is no value: written back from the values alone it was gone (2026-12-25).
 import yaml from 'js-yaml'
 
+import { restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 import { frontmatterBlockToYamlText, splitFrontmatter, YAML_AS_WRITTEN_BLOCK } from '@/services/lego_blocks/units/frontmatterTextBlock'
 
 const read = (text: string): unknown => {
@@ -30,13 +31,22 @@ function linesByField(yamlText: string): Map<string, { above: string[]; own: str
   return fields
 }
 
+/** The comment after a field's value, on a field of one line: ` # why`. */
+function commentBeside(name: string, own: string[], value: unknown): string {
+  if (own.length !== 1) return ''
+  for (let at = own[0].indexOf(' #'); at >= 0; at = own[0].indexOf(' #', at + 1)) {
+    if (isSame((read(own[0].slice(0, at)) as Record<string, unknown> | undefined)?.[name], value)) return own[0].slice(own[0].slice(0, at).trimEnd().length)
+  }
+  return ''
+}
+
 /**
  * `next`, a note as it is about to be written, with every field that still says the same as in `before` in the words
- * it had there, and the comments where they stood. Should the two not say the same in the end, `next` as it is.
+ * it had there, the comments where they stood (also beside a value that changed), and the file's own line ends. Should the two not say the same in the end, `next` as it is.
  */
 export function keepWrittenFrontmatterBlock(before: string, next: string): string {
   const [old, now] = [before, next].map(text => frontmatterBlockToYamlText(splitFrontmatter(text.replace(/^\uFEFF/, '')).frontmatter))
-  if (!old || !now) return next
+  if (!old || !now) return restoreLineEndingsBlock(before, next)
   const values = read(now) as Record<string, unknown>
   const [was, is] = [linesByField(old), linesByField(now)]
   const lines: string[] = []
@@ -46,8 +56,12 @@ export function keepWrittenFrontmatterBlock(before: string, next: string): strin
     const written = kept && name ? (read(kept.own.join('\n')) as Record<string, unknown> | undefined)?.[name] : undefined
     // A field that is gone leaves the comment above it, before what is new or at the end.
     if (name === '') for (const [, rest] of was) lines.push(...rest.above)
-    else lines.push(...kept?.above ?? [], ...(kept && written !== undefined && isSame(written, values[name]) ? kept.own : own))
+    else {
+      const isUnchanged = kept !== undefined && written !== undefined && isSame(written, values[name])
+      const beside = kept && !isUnchanged ? commentBeside(name, kept.own, written) : ''
+      lines.push(...kept?.above ?? [], ...(isUnchanged ? kept.own : beside ? [`${own[0]}${beside}`, ...own.slice(1)] : own))
+    }
   }
   const text = lines.join('\n').replace(/\n+$/, '')
-  return isSame(read(text), values) ? next.replace(now, () => text) : next
+  return restoreLineEndingsBlock(before, isSame(read(text), values) ? next.replace(now, () => text) : next)
 }
