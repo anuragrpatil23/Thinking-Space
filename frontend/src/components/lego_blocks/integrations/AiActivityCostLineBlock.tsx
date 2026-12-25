@@ -23,9 +23,9 @@ export default function AiActivityCostLineBlock({ label, chains, allSessions, da
   const lines = useMemo(() => costLineBlock({ label, chains, limits, dayCount: dates.length }), [label, chains, limits, dates])
   if (lines.length === 0) return null
   return (
-    <div className="mt-2 text-body tabular-nums">
-      {lines.map((parts, index) => (
-        <p key={parts[0].text} className={index === 0 && chains.length > 0 ? 'text-foreground/85' : 'text-muted-foreground'}>
+    <div className="mt-2 text-body tabular-nums text-muted-foreground">
+      {lines.map(parts => (
+        <p key={parts[0].text}>
           {parts.map(({ text, title }) => <span key={text} title={title}>{text}</span>)}
         </p>
       ))}
