@@ -43,12 +43,21 @@ enum VaultFolder {
         }
     }
 
+    /// The system's own answer, which can take as long as iCloud does. Another only for `scripts/ios-write/main.swift`.
+    static var resolve: (Data, inout Bool) throws -> URL = { try URL(resolvingBookmarkData: $0, options: [], relativeTo: nil, bookmarkDataIsStale: &$1) }
+    /// One asks the system at a time. Never taken with `lock` held: whoever knows the folder already waits for nobody.
+    private static let asking = NSLock()
+
     /// Where the folder is now, asked anew: the bookmark goes with one that was renamed or moved.
-    static func reopen() throws -> URL {
-        try lock.withLock {
-            guard let data = settings.data(forKey: bookmarkKey) else { throw notReached }
-            var isStale = false
-            let url = try URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &isStale)
+    static func reopen() throws -> URL { try asking.withLock { try ask() } }
+
+    private static func ask() throws -> URL {
+        guard let data = lock.withLock({ settings.data(forKey: bookmarkKey) }) else { throw notReached }
+        var isStale = false
+        let url = try resolve(data, &isStale)
+        let folder = lock.withLock { () -> URL in
+            // Another folder was chosen meanwhile: that one stays.
+            guard settings.data(forKey: bookmarkKey) == data else { return picked ?? url }
             if url.path != picked?.path { _ = url.startAccessingSecurityScopedResource() }
             picked = url
             if isStale, let new = try? url.bookmarkData(options: .minimalBookmark) {
@@ -57,17 +66,26 @@ enum VaultFolder {
                     settings.set((settings.dictionary(forKey: namesKey) ?? [:]).merging([name: new]) { $1 }, forKey: namesKey)
                 }
             }
-            if isThrownAway(url) { throw notReached }
             return url
         }
+        if isThrownAway(folder) { throw notReached }
+        return folder
     }
 
     /// The first call of a launch can come before the page has asked for the bookmark, so it is opened here too.
     /// And again when the folder is not where it was: it may have been moved, or be back from there.
     static func chosen() -> URL? {
-        if let url = lock.withLock({ picked }), FileManager.default.fileExists(atPath: url.path) { return url }
-        _ = try? reopen()
-        return lock.withLock { picked }
+        if let url = known() { return url }
+        return asking.withLock {
+            // Whoever was before in the line has asked already.
+            if let url = known() { return url }
+            _ = try? ask()
+            return lock.withLock { picked }
+        }
+    }
+
+    private static func known() -> URL? {
+        lock.withLock { picked }.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
     }
 
     /// In Files' "Recently Deleted", where the bookmark goes with it and all of it is erased after some weeks.
@@ -87,13 +105,22 @@ enum VaultFolder {
             }
             // Gone, or not permitted any more. Never made again: an empty folder in its place reads as a vault
             // whose every note was deleted, and is in the way when the real one comes back.
-            guard !isThrownAway(chosen), (try? FileManager.default.contentsOfDirectory(atPath: chosen.path)) != nil else {
+            guard !isThrownAway(chosen), canBeListed(chosen) else {
                 throw notReached
             }
             return chosen
         }
         // The app's own is made with its first file.
         return documents.appendingPathComponent(try clean(given), isDirectory: true)
+    }
+
+    /// As certain as listing it, by its first entry alone. This is asked before every file: with a thousand notes in
+    /// the folder itself the whole list took a hundred times as long as reading the note.
+    static func canBeListed(_ folder: URL) -> Bool {
+        guard let opened = opendir(folder.path) else { return false }
+        defer { closedir(opened) }
+        errno = 0
+        return readdir(opened) != nil || errno == 0
     }
 
     private static let notReached = Refused(says: "Your Thinking Space folder cannot be reached. It may have been moved, or iCloud Drive may be off.", code: "NO_FOLDER")

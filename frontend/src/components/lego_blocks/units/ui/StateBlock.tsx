@@ -30,6 +30,7 @@ export function EmptyStateBlock({
   fill = false,
   done = false,
   picture,
+  children,
 }: {
   /** What would be here. At full size Clawd is thinking of it. */
   icon?: ComponentType<{ className?: string }>
@@ -39,13 +40,16 @@ export function EmptyStateBlock({
   title: string
   /** One sentence on what to do, or what will appear here. */
   description?: ReactNode
-  action?: { label: string; onClick: () => void; icon?: ComponentType<{ className?: string }> }
+  /** `quiet`: an extra, not what the page is waiting for. */
+  action?: { label: string; onClick: () => void; icon?: ComponentType<{ className?: string }>; quiet?: boolean }
   /** Inside a panel or a column, where the full size would shout. */
   compact?: boolean
   /** The whole pane is empty: centred in all of it, with no dashed box around it. */
   fill?: boolean
   /** Empty because it is all dealt with, not because nothing has come yet. */
   done?: boolean
+  /** In place of `action`, where the one way to add it is a field to type in. */
+  children?: ReactNode
 }) {
   const ActionIcon = action?.icon
   // At full size it is what the page is about.
@@ -62,11 +66,12 @@ export function EmptyStateBlock({
         {description && <p className="mx-auto mt-1 max-w-[42ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {action && (
-        <Button type="button" className="mt-1" onClick={action.onClick}>
+        <Button type="button" variant={action.quiet ? 'outline' : 'default'} className="mt-1" onClick={action.onClick}>
           {ActionIcon && <ActionIcon />}
           {action.label}
         </Button>
       )}
+      {children}
     </div>
   )
 }

@@ -488,10 +488,16 @@ async function askOnceInAllWindows<TInput, TOutputSchema extends SchemaNode>(
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
   if (!locks || run.options.onlyThisComputer === true) return askAndRecord(run)
   const name = `ai-question:${run.contract.id}:${run.cacheKey}`
+  const askedAt = Date.now()
   const first = await locks.request(name, { ifAvailable: true }, async lock => (lock ? { result: await askAndRecord(run) } : null))
   if (first) return first.result
   try {
-    return await locks.request(name, { signal: stop }, async () => (await readKeptAnswer(run)) ?? askAndRecord(run))
+    return await locks.request(name, { signal: stop }, async () => {
+      const kept = await readIntelligenceCacheBlock(run.contract.id, run.cacheKey, { isFresh: true })
+      // Asked for anew, only an answer that came while this one waited will do
+      const isNewEnough = !run.options.refresh || (kept !== null && Date.parse(kept.generatedAt) >= askedAt)
+      return (isNewEnough ? await readKeptAnswer(run) : null) ?? askAndRecord(run)
+    })
   } catch (err) {
     return failure(mapErrorBlock(err, run.provider.id, run.contract.id, run.model))
   }
@@ -573,7 +579,9 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
 
   // The same question asked the ordinary way is another job: it may go elsewhere.
   const jobKey = `${contract.id}:${cacheKey}${isPrivate ? ':here' : ''}`
-  const useless = uselessAnswers.get(jobKey)
+  // With other room for the text it may fit, or end
+  const uselessKey = `${jobKey}:${profile.contextWindow}`
+  const useless = uselessAnswers.get(uselessKey)
   // Until the app starts again, or a person asks.
   if (useless && !options.refresh && options.priority !== 'interactive') return failure(useless)
   const whenStopped = (reason: unknown) => failure(reason instanceof DOMException
@@ -594,7 +602,7 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
   const answer = enqueueIntelligenceJobBlock<RunContractResult<unknown>>(mine.queueKey, async () => {
     try {
       const result = await askOnceInAllWindows(run, mine.stop.signal)
-      if (!isPrivate) rememberIfUseless(jobKey, result)
+      if (!isPrivate) rememberIfUseless(uselessKey, result)
       return result
     } finally {
       if (sharedRuns.get(jobKey) === mine) sharedRuns.delete(jobKey)

@@ -101,7 +101,8 @@ async function settledBlock() {
   // An unsigned build in the Simulator has no Keychain: that one message is not the page's.
   for (const close of document.querySelectorAll<HTMLElement>('button[aria-label]')) {
     const said = close.parentElement?.textContent ?? ''
-    if (said.includes('-34018') && said.length < 200) close.click()
+    // Not in the closed debug console, whose Copy put the message on the clipboard at each launch
+    if (said.includes('-34018') && said.length < 200 && !close.closest('[aria-hidden="true"]')) close.click()
   }
   const loading = () => [...document.querySelectorAll('[role="status"][aria-label]')].some(el => el.getClientRects().length > 0)
   for (let waited = 0; waited < 20_000 && loading(); waited += EVERY_MS) await pause(EVERY_MS)

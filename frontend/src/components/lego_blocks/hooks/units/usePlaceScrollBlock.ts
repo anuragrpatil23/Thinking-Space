@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type RefObject, type UIEvent } from 'react'
+import { scrollParentBlock } from '@/components/lego_blocks/units/scrollParentBlock'
 
 /**
  * Each place keeps its own position in the shell's shared scroller (`main`, which scrolls the page
@@ -55,4 +56,33 @@ export function usePushedPageScrollBlock(pushed: boolean, active: boolean): void
       scroller.scrollTop = listTop.current
     }
   }, [active, pushed])
+}
+
+/**
+ * The same for a frame whose list and page scroll in boxes of their own (WorkspaceShellBlock). The list is taken
+ * away while a page is open, so it came back at its top; the page's box stays, so the next page opened as far
+ * down as the last one was left (both found 2026-12-25 in Settings).
+ */
+export function usePhoneStepScrollBlock(listMode: boolean, detailMode: boolean) {
+  const list = useRef<HTMLDivElement>(null)
+  const page = useRef<HTMLDivElement>(null)
+  const listTop = useRef(0)
+  useLayoutEffect(() => {
+    if (listMode && list.current) list.current.scrollTop = listTop.current
+  }, [listMode])
+  useLayoutEffect(() => {
+    if (detailMode && page.current) page.current.scrollTop = 0
+  }, [detailMode])
+  const onListScroll = (event: UIEvent<HTMLDivElement>) => { if (listMode) listTop.current = event.currentTarget.scrollTop }
+  return { list, page, onListScroll }
+}
+
+/**
+ * And for a page that takes another's place in the same box, such as a row's own page after the table it was opened
+ * from: it opened as far down as the table stood. The ref goes on something in the page, which is drawn anew.
+ */
+export function usePageOpensAtTopBlock() {
+  const inPage = useRef<HTMLElement>(null)
+  useLayoutEffect(() => { scrollParentBlock(inPage.current)?.scrollTo?.({ top: 0 }) }, [])
+  return inPage
 }

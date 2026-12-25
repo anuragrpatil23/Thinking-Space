@@ -22,6 +22,7 @@ interface UseNativeTopChromeOptions extends TopChromeStateBlock {
   onRefreshTap: () => void
   onSidebarToggleTap: () => void
   onCreateTap: () => void
+  onNewTabTap: () => void
   onExpandBottomTap: () => void
   onSelectTab: (tabId: string) => void
   onCloseTab: (tabId: string) => void
@@ -34,6 +35,7 @@ interface NativeTopChromeCallbackRegistry {
   onRefreshTap: () => void
   onSidebarToggleTap: () => void
   onCreateTap: () => void
+  onNewTabTap: () => void
   onExpandBottomTap: () => void
   onSelectTab: (tabId: string) => void
   onCloseTab: (tabId: string) => void
@@ -59,6 +61,7 @@ export function useNativeTopChromeBlock({
   onRefreshTap,
   onSidebarToggleTap,
   onCreateTap,
+  onNewTabTap,
   onExpandBottomTap,
   onSelectTab,
   onCloseTab,
@@ -84,30 +87,22 @@ export function useNativeTopChromeBlock({
   optionalNavItemIds,
   personalTabs,
 }: UseNativeTopChromeOptions): void {
-  const callbackRegistryRef = useRef<NativeTopChromeCallbackRegistry>({
+  const callbacks: NativeTopChromeCallbackRegistry = {
     onMenuTap,
     onNavItemTap,
     onSearchTap,
     onRefreshTap,
     onSidebarToggleTap,
     onCreateTap,
+    onNewTabTap,
     onExpandBottomTap,
     onSelectTab,
     onCloseTab,
-  })
+  }
+  const callbackRegistryRef = useRef(callbacks)
 
   useEffect(() => {
-    callbackRegistryRef.current = {
-      onMenuTap,
-      onNavItemTap,
-      onSearchTap,
-      onRefreshTap,
-      onSidebarToggleTap,
-      onCreateTap,
-      onExpandBottomTap,
-      onSelectTab,
-      onCloseTab,
-    }
+    callbackRegistryRef.current = callbacks
   })
 
   // Serialize tabs to a stable string so the dependency array uses a primitive
@@ -175,6 +170,7 @@ export function useNativeTopChromeBlock({
           addTopChromeListenerBlock('topChromeRefreshTap', () => callbackRegistryRef.current.onRefreshTap()),
           addTopChromeListenerBlock('topChromeSidebarToggleTap', () => callbackRegistryRef.current.onSidebarToggleTap()),
           addTopChromeListenerBlock('topChromeCreateTap', () => callbackRegistryRef.current.onCreateTap()),
+          addTopChromeListenerBlock('topChromeNewTabTap', () => callbackRegistryRef.current.onNewTabTap()),
           addTopChromeListenerBlock('topChromeExpandBottomTap', () => callbackRegistryRef.current.onExpandBottomTap()),
           addTopChromeListenerBlock('topChromeSelectTab', (payload) => {
             const tabId = resolveTabId(payload)

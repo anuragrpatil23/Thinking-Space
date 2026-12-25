@@ -32,6 +32,11 @@ const lines = tableLinesBlock({
 const table = { lines, columns: COLUMNS, readOf: new Map(COLUMNS.map(column => [column.key, tableColumnReadBlock(column, PLANTS)])), grouped: true, isTotalRow }
 
 describe('what the lines of a table hold', () => {
+  it('a row of a group that is not there stands above the first heading, not out of sight', () => {
+    const own = tableLinesBlock({ rows: [{ id: '1', bed: 'a' }, { id: '2', bed: 'gone' }], rowKey: row => row.id, isFlipped: () => false, groups: [{ id: 'a' }], groupOf: row => row.bed, groupsFollowRows: false, foldGroups: false })
+    expect([0, 1, 2].map((at) => { const line = own.at(at)!; return line.kind === 'row' ? line.item.row.id : `group ${line.group.id}` })).toEqual(['2', 'group a', '1'])
+    expect(own.rowCount).toBe(2)
+  })
   // The lines: group a, North, Tomato, Leek, group b, Basil.
   it('copies stored values, and the drawn words where nothing is stored', () => {
     expect(copiedTableLineBlock(table, 1, 0, 3)).toEqual(['North', 5, 7, 'see n'])

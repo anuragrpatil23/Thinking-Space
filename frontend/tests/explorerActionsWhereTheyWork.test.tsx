@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { useDeletePathBlock } from '@/components/lego_blocks/hooks/shared/useDeletePathBlock'
 import { useExplorerFileActionsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFileActionsBlock'
 import VaultExplorerBlock from '@/components/lego_blocks/integrations/VaultExplorerBlock'
 
@@ -9,6 +10,7 @@ import VaultExplorerBlock from '@/components/lego_blocks/integrations/VaultExplo
 const moved = vi.hoisted(() => vi.fn(async (path: string, folder: string) => [folder, path.split('/').pop()].filter(Boolean).join('/')))
 const trashed = vi.hoisted(() => vi.fn(async () => null))
 let held: string[] = []
+let links: string[] = []
 const can = vi.hoisted(() => ({ change: false }))
 vi.mock('@/services/orchestrators/fileSystemOrch', async (load) => ({
   ...await load<object>(),
@@ -17,13 +19,14 @@ vi.mock('@/services/orchestrators/fileSystemOrch', async (load) => ({
   createFileOrch: async () => 'New File.md',
   listFolders: async () => ['Projects', 'Projects/Garden'],
   listFolderEntries: async () => ({ folders: [], files: held }),
+  isLinkPathOrch: async (path: string) => links.includes(path),
   trashVaultPathOrch: trashed,
   moveVaultPathOrch: moved,
 }))
 
 let files = ['top.md']
 function Explorer() {
-  const { actions, dialogs } = useExplorerFileActionsBlock({ openFile: () => {}, dropDeleted: () => {} })
+  const { actions, dialogs } = useExplorerFileActionsBlock({ openFile: () => {} })
   return <><VaultExplorerBlock loadEntries={async () => ({ folders: [], files })} onOpenFile={() => {}} {...actions} />{dialogs}</>
 }
 const row = async (name: string) => { await waitFor(() => expect(document.querySelector(`[data-path="${name}"]`)).not.toBeNull()); return document.querySelector<HTMLElement>(`[data-path="${name}"]`)! }
@@ -77,7 +80,7 @@ it('before a folder is deleted it says where it goes and what goes with it', asy
   render(<Explorer />)
   await row('top.md')
   held = ['a.md', 'b.md']
-  const { result } = renderHook(() => useExplorerFileActionsBlock({ openFile: () => {}, dropDeleted: () => {} }))
+  const { result } = renderHook(() => useExplorerFileActionsBlock({ openFile: () => {} }))
   let done: unknown
   act(() => { done = result.current.actions.onDeleteFolder!('Old') })
   await waitFor(() => { render(<>{result.current.dialogs}</>); expect(screen.getAllByText('Move the folder “Old” to Recently Deleted?').length).toBeGreaterThan(0) })
@@ -86,4 +89,22 @@ it('before a folder is deleted it says where it goes and what goes with it', asy
   fireEvent.click(screen.getAllByRole('button', { name: 'Move to Recently Deleted' })[0])
   await done
   expect(trashed).toHaveBeenCalledWith('Old')
+})
+
+it.each([
+  ['folder', 'deleteFolder', 'Linked', 'It is a link to a folder elsewhere. Only the link goes; the files stay where they are.'],
+  ['file', 'deleteFile', 'linked.md', 'It is a link to a file elsewhere. Only the link goes; the file stays where it is.'],
+] as const)('of a link to a %s it says that only the link goes', async (_kind, action, path, words) => {
+  can.change = true
+  held = ['a.md', 'b.md']
+  links = [path]
+  function Asking() {
+    const { confirmDialog, ...actions } = useDeletePathBlock()
+    return <><button onClick={() => { void actions[action](path) }}>Ask</button>{confirmDialog}</>
+  }
+  render(<Asking />)
+  fireEvent.click(screen.getByText('Ask'))
+  expect(await screen.findByText(words)).toBeTruthy()
+  expect(screen.queryByText(/go with it/)).toBeNull()
+  links = []
 })

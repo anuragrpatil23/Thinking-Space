@@ -29,6 +29,13 @@ const WEEKS = [2, 4, 7, 6, 9, 12, 8, 5].map((picked, index) => ({ week: index + 
 const NET = [{ year: '2023', net: -40 }, { year: '2024', net: -12 }, { year: '2025', net: 18 }, { year: '2026', net: 31 }]
 
 // Twenty years of daily spending: a long table, drawn only where it is on screen.
+const YEAR = [
+  { label: 'Rent', amount: 21600, sub: '45% of it', history: Array.from({ length: 12 }, () => 1800) },
+  { label: 'Food', amount: 9315.5, sub: '$776 a month', history: [700, 740, 690, 780, 810, 760, 880, 920, 790, 730, 710, 805.5] },
+  { label: 'Garden', amount: 1240, sub: 'two new beds', history: [0, 20, 240, 380, 210, 90, 60, 40, 80, 110, 10, 0] },
+  { label: 'Set aside', amount: 14760, sub: 'more than last year', history: [900, 950, 980, 1040, 1100, 1180, 1210, 1290, 1340, 1400, 1460, 1910] },
+]
+
 const SPENDING = Array.from({ length: 20_000 }, (_, index) => {
   const day = new Date(Date.UTC(2006, 0, 1) + index * 86_400_000).toISOString().slice(0, 10)
   return { id: `s${index}`, day, what: ['Groceries', 'Fuel', 'Rent', 'Books', 'Dinner out'][index % 5], amount: ((index * 7919) % 50_000) / 100 }
@@ -119,6 +126,21 @@ export default function CompareViewBlock() {
             { key: 'cost', header: 'Cost', align: 'right', sortFirst: 'desc', cell: bed => formatTabMoneyBlock(bed.cost) },
             { key: 'harvest', header: 'Picked', align: 'right', sortFirst: 'desc', cell: bed => `${bed.harvest} lb` },
           ]}
+        />
+      </Part>
+
+      <Part title="The same figures, two other ways" note="SummaryPanelBlock across, with a look. lines: under each figure what it was, month by month. parts: one bar, where the figures together are the whole. A look that is not true of the figures is drawn plain.">
+        <SummaryPanelBlock
+          across look="lines" label="Left this year" value={formatTabMoneyBlock(1284.5)} history={[20, 60, 90, 70, 110, 160, 150, 120, 170, 90, 120, 124.5]}
+          rows={[
+            { label: 'Came in', value: formatTabMoneyBlock(48200), sub: '12 months', history: [3800, 3800, 3900, 4000, 4000, 4000, 4100, 4100, 4100, 4100, 4100, 4200] },
+            ...YEAR.map(({ label, amount, sub, history }) => ({ label, value: formatTabMoneyBlock(amount), sub, history })),
+          ]}
+        />
+        <SummaryPanelBlock
+          across look="parts" label="Left this year" value={formatTabMoneyBlock(1284.5)} amount={1284.5}
+          whole={{ amount: 48200, words: `of ${formatTabMoneyBlock(48200)} that came in` }}
+          rows={YEAR.map(({ label, amount, sub }) => ({ label, amount, value: formatTabMoneyBlock(amount), sub }))}
         />
       </Part>
 

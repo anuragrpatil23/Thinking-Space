@@ -19,6 +19,7 @@ import {
   leafLinkPathBlock,
   normalizeLinkPathBlock,
   relativeLinkPathBlock,
+  spelledAsFileBlock,
 } from '@/services/lego_blocks/units/linkPathBlock'
 import {
   MARKDOWN_LINK_PATTERN_BLOCK,
@@ -267,9 +268,9 @@ export function rewriteMovedPathsInMarkdownBlock(
 
       const readings = markdownPathReadingsBlock(destination.path).map(path => ({
         path,
-        absolute: path.startsWith('/')
+        absolute: spelledAsFileBlock(path.startsWith('/')
           ? normalizeLinkPathBlock(path.slice(1))
-          : normalizeLinkPathBlock(joinLinkPathBlock(dirnameLinkPathBlock(normalizedCurrentPath), path)),
+          : normalizeLinkPathBlock(joinLinkPathBlock(dirnameLinkPathBlock(normalizedCurrentPath), path)), candidatePathsBeforeMove),
       }))
       const meant = readings.find(({ absolute }) => absolute && isSameOrChildPathBlock(absolute, normalizedSourcePath))
         ?? (hasMoved ? readings.find(({ path, absolute }) => absolute && !path.startsWith('/') && leadsToFile(absolute, filesBefore)) : undefined)

@@ -22,9 +22,10 @@ import {
   type SectionRecord,
 } from '@/services/lego_blocks/units/aiActivitySectionBlock'
 import {
-  getProjectSessionDigestBlock,
-  putProjectSessionDigestBlock,
+  moveProjectSessionDigestBlock,
 } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import { deleteVaultPathOrch, trashVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
 import { sessionActiveDurationMsBlock } from '@/services/lego_blocks/units/aiActivitySessionDigestBlock'
 import {
   listProjectChainsOrch,
@@ -483,15 +484,17 @@ export async function tagUndertakingOrch(
  * stale copy left to repair. Fixing attribution at the source (a mapping rule in
  * Settings ▸ AI Activity) remains the better move where the misattribution is
  * systematic rather than one-off; this is the escape hatch for the one-off.
+ *
+ * It moves the record, not the session: while the session's folder still belongs to
+ * the old project, the app can make a record there again.
  */
 export async function setSessionProjectOrch(
   fromProjectId: string,
   sessionId: string,
   toProjectId: string,
 ): Promise<{ sessionId: string }> {
-  const digest = await getProjectSessionDigestBlock(fromProjectId, sessionId)
-  if (!digest) throw new Error(`Session not found: ${sessionId}`)
-  await putProjectSessionDigestBlock({ ...digest, projectId: toProjectId })
+  // The Trash, as for any file a person takes away in the app; where there is none, nothing is deleted.
+  await moveProjectSessionDigestBlock(fromProjectId, sessionId, toProjectId, isElectron() ? deleteVaultPathOrch : trashVaultPathOrch)
   return { sessionId }
 }
 

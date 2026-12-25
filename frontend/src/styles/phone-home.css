@@ -128,7 +128,8 @@
 }
 .ltm-home-dots {
   right: -5px;
-  top: 46%;
+  /* The middle of the screen, from the stage's top, which is the screen's. */
+  top: calc(50svh - 9.5px);
 }
 /* What there is no room for above the card (homeStageFitBlock). */
 .ltm-home-stage[data-room='no-quote'] .ltm-home-quote {
@@ -148,4 +149,28 @@
 .ltm-home-stage[data-room='no-card'] .ltm-home-rest {
   justify-content: flex-end;
   padding-bottom: max(0px, calc(var(--ltm-safe-bottom, 0px) + 60px - var(--ltm-safe-top, 0px) - 1.5rem));
+}
+/* As tall as there is room for (homeTilesFitBlock); low for one note with its first lines, and for the line that says there is none. */
+.ltm-home-notes {
+  height: var(--notes-tall, 202px);
+}
+.ltm-home-notes:has(li:only-child, section p) {
+  height: 138px;
+}
+html[data-ltm-text='largest'] .ltm-home-notes:has(li:only-child, section p) {
+  height: var(--notes-tall, 202px);
+}
+/* No room for the latest notes on the second screen (homeTilesFitBlock). */
+.ltm-home-stage[data-notes='none'] .ltm-home-notes {
+  display: none;
+}
+/* A note there is no whole row for waits out of sight in the widget's next column: VoiceOver would still find it. */
+.ltm-home-notes li:nth-child(n + 5),
+html[data-ltm-text='largest'] .ltm-home-notes li:nth-child(n + 3) {
+  display: none;
+}
+@container (max-height: 240px) {
+  .ltm-home-notes li:nth-child(n + 4) {
+    display: none;
+  }
 }

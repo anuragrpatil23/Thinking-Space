@@ -236,6 +236,42 @@ describe('overlays over one another', () => {
     expect(document.activeElement).toBe(screen.getByText('ask'))
   })
 
+  it('a screen reader hears the dialog and what is announced, not the page behind, and the page again afterwards', async () => {
+    // As a browser reads it: any case of "true"
+    const heard = (element: Element) => { for (let at: Element | null = element; at; at = at.parentElement) if (at.getAttribute('aria-hidden')?.toLowerCase() === 'true') return false; return true }
+    function Page() {
+      const [open, setOpen] = useState(false)
+      const [menu, setMenu] = useState(false)
+      const more = useRef<HTMLButtonElement | null>(null)
+      return <>
+        <main><button onClick={() => setOpen(true)}>ask</button><p>page</p><section aria-hidden={false}><p>place in front</p></section><section aria-hidden><p>place behind</p></section></main>
+        <div aria-live="polite">Moved. Undo</div>
+        {open && <DialogBlock title="Sure?" onClose={() => setOpen(false)}><button ref={more} data-at="100,100,30,30" onClick={() => setMenu(true)}>more</button>{menu && <PopoverBlock anchor={more} onClose={() => setMenu(false)} label="panel">words</PopoverBlock>}</DialogBlock>}
+      </>
+    }
+    const { container } = render(<Page />)
+    const before = container.innerHTML
+    screen.getByText('ask').focus()
+    fireEvent.click(screen.getByText('ask'))
+    fireEvent.click(screen.getByText('more'))
+    await settle()
+    const behind = ['ask', 'page', 'place in front'].map(text => screen.getByText(text))
+    expect(behind.map(heard)).toEqual([false, false, false])
+    expect(['Sure?', 'more', 'words', 'Moved. Undo'].map(text => heard(screen.getByText(text)))).toEqual([true, true, true, true])
+    // To the shell's CSS and the checks, "true" is a place that is not in front: this one still is
+    expect(behind.some(element => element.closest('[aria-hidden="true"]'))).toBe(false)
+    // Chrome will not hide what holds the focus: only the rest is
+    act(() => behind[0].focus())
+    expect(behind.map(heard)).toEqual([true, false, false])
+    act(() => screen.getByText('more').focus())
+    expect(behind.map(heard)).toEqual([false, false, false])
+    fireEvent.keyDown(screen.getByText('more'), { key: 'Escape' })
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await settle()
+    expect(screen.queryByText('Sure?')).toBeNull()
+    expect(container.innerHTML).toBe(before)
+  })
+
   it('a dialog that is a form starts in its first field, one that asks for none in itself', () => {
     const { rerender } = render(<DialogBlock title="Password" onClose={() => {}} onSubmit={() => {}}><input type="file" /><input aria-label="secret" /><input aria-label="second" /></DialogBlock>)
     expect(document.activeElement).toBe(screen.getByLabelText('secret'))

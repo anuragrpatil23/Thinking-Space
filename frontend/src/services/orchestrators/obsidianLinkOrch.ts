@@ -1,4 +1,4 @@
-import { dirnameLinkPathBlock, joinLinkPathBlock, normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
+import { dirnameLinkPathBlock, foundByBlock, joinLinkPathBlock, leafLinkPathBlock, mayHaveAccentsBlock, normalizeLinkPathBlock, spelledAsFileBlock } from '@/services/lego_blocks/units/linkPathBlock'
 import {
   buildWikilinkSuggestionsBlock,
   buildThinkingSpaceWikilinkHrefBlock,
@@ -147,7 +147,7 @@ let watchesAssets = false
 function byName(paths: string[]): Map<string, string | string[]> {
   const names = new Map<string, string | string[]>()
   for (const path of paths) {
-    const name = path.slice(path.lastIndexOf('/') + 1).toLowerCase()
+    const name = foundByBlock(path.slice(path.lastIndexOf('/') + 1))
     const before = names.get(name)
     if (before === undefined) names.set(name, path)
     else if (typeof before === 'string') names.set(name, [before, path])
@@ -165,7 +165,7 @@ async function assetsNamed(name: string): Promise<string[]> {
   assetsByName = reading
   reading.catch(() => { if (assetsByName === reading) assetsByName = null })
   const names = await reading
-  return [name, `${name}.excalidraw`].flatMap(each => names.get(each.toLowerCase()) ?? [])
+  return [name, `${name}.excalidraw`].flatMap(each => names.get(foundByBlock(each)) ?? [])
 }
 
 /** Tells when files other than notes came or went: a picture that was not found looks again. Returns the unsubscribe. */
@@ -202,7 +202,10 @@ export async function resolveMarkdownLinkFileOrch(input: {
 
   for (const candidate of candidates) {
     if (!candidate) continue
-    if (await fs.exists(candidate)) return candidate
+    if (!(await fs.exists(candidate))) continue
+    if (!mayHaveAccentsBlock(candidate)) return candidate
+    // The disk finds a name with an accent however it is written; the app knows the file by its own spelling
+    return spelledAsFileBlock(candidate, await (/\.md$/i.test(candidate) ? getCachedMarkdownPaths() : assetsNamed(leafLinkPathBlock(candidate))).catch(() => []))
   }
 
   if (normalizedRawPath.includes('/')) return null

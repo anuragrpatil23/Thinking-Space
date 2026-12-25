@@ -12,6 +12,12 @@ const provider = {
   availability: async () => ({ available: true, defaultModel: 'haiku', details: {} }),
   chat: (request: IntelligenceRequest, signal: AbortSignal) => chat(request, signal) as Promise<unknown>,
 }
+/** How much the model reads at once; null: as its profile says. */
+const room = vi.hoisted(() => ({ tokens: null as number | null }))
+vi.mock('@/services/lego_blocks/units/intelligence/modelProfileBlock', async (original) => {
+  const own = await original<typeof import('@/services/lego_blocks/units/intelligence/modelProfileBlock')>()
+  return { ...own, resolveModelProfileBlock: (...args: Parameters<typeof own.resolveModelProfileBlock>) => ({ ...own.resolveModelProfileBlock(...args), ...(room.tokens ? { contextWindow: room.tokens } : {}) }) }
+})
 vi.mock('@/services/lego_blocks/integrations/intelligence/providerRegistryBlock', () => ({ resolveProviderBlock: () => provider, listProvidersBlock: () => [provider] }))
 
 const said = (content: string) => ({ content, reasoning: '', latencyMs: 1, finishReason: 'stop', providerModel: 'haiku', usage: { promptTokens: 1, completionTokens: 1 } })
@@ -105,4 +111,47 @@ it('work on its own does not pay again and again for an answer the app can make 
   chat.mockRejectedValueOnce(new Error('Connection error.')).mockResolvedValue(said('fine'))
   expect(await ask('p')).toMatchObject({ ok: false })
   expect(await ask('p')).toMatchObject({ ok: true, value: 'fine' })
+})
+
+it('asked for anew in two windows, the second is not given the old answer when the first gets none', async () => {
+  const [one, two] = [await openWindow(), await openWindow()]
+  chat.mockResolvedValue(said('old'))
+  await one('q')
+  const answers: Array<{ resolve: (value: unknown) => void; reject: (error: Error) => void }> = []
+  chat.mockImplementation(() => new Promise((resolve, reject) => { answers.push({ resolve, reject }) }))
+  const first = one('q', { refresh: true })
+  await vi.waitFor(() => expect(answers).toHaveLength(1))
+  const second = two('q', { refresh: true })
+  await new Promise(resolve => setTimeout(resolve, 20))
+  answers[0].reject(new Error('Connection error.'))
+  expect(await first).toMatchObject({ ok: false })
+  await vi.waitFor(() => expect(answers).toHaveLength(2))
+  answers[1].resolve(said('new'))
+  expect(await second).toMatchObject({ ok: true, value: 'new' })
+})
+
+it('asked for anew in two windows, the second gets the new answer of the first, not the old one it remembers', async () => {
+  const [one, two] = [await openWindow(), await openWindow()]
+  chat.mockResolvedValue(said('old'))
+  await one('q')
+  expect(await two('q')).toMatchObject({ value: 'old' })
+  const answers = slowly()
+  const first = one('q', { refresh: true })
+  await vi.waitFor(() => expect(answers).toHaveLength(1))
+  const second = two('q', { refresh: true })
+  await new Promise(resolve => setTimeout(resolve, 20))
+  answers[0]('new')
+  expect([await first, await second]).toMatchObject([{ value: 'new' }, { value: 'new' }])
+  expect(chat).toHaveBeenCalledTimes(2)
+})
+
+it('a question too long for the model is asked again once the model has more room, and not before', async () => {
+  const ask = await openWindow()
+  chat.mockResolvedValue(said('read it all'))
+  room.tokens = 10
+  const long = 'words '.repeat(400)
+  expect(await ask(long)).toMatchObject({ ok: false, error: { kind: 'context-overflow' } })
+  expect(await ask(long)).toMatchObject({ ok: false, error: { kind: 'context-overflow' } })
+  room.tokens = null
+  expect(await ask(long)).toMatchObject({ ok: true, value: 'read it all' })
 })

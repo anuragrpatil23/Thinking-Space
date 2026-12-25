@@ -2,12 +2,11 @@ import { startAtPageBlock } from '@/components/lego_blocks/units/windowPartsBloc
 import { Suspense, memo, useEffect, useMemo, type CSSProperties, type MutableRefObject } from 'react'
 import KeptPlacesBlock from '@/components/lego_blocks/units/KeptPlacesBlock'
 import { KEPT_PLACES_BUDGET_BLOCK, keptPlaceKeyBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
-import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 import { UnknownAddressBlock } from '@/components/lego_blocks/units/UnknownAddressBlock'
 import Home from '@/pages/Home'
-import HomeCanvas from '@/pages/HomeCanvas'
 import PersonalTabHostBlock from '@/components/lego_blocks/integrations/PersonalTabHostBlock'
 import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
@@ -20,7 +19,7 @@ import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerS
 import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { type AppWorkspaceTab } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { type WorkspaceTabsPersistentMounts } from '@/components/lego_blocks/units/workspaceTabsStateBlock'
-import { FeedPage as FeedPageBlock, ThinkingSpace, NewThought, Settings, Schedules, ReadingPage, VaultGraph as VaultGraphBlock, HomeSection as HomeSectionBlock } from '@/pages/appPagesBlock'
+import { FeedPage as FeedPageBlock, HomeCanvas, ThinkingSpace, NewThought, Settings, Schedules, ReadingPage, VaultGraph as VaultGraphBlock, HomeSection as HomeSectionBlock } from '@/pages/appPagesBlock'
 
 // Pages a kept place shows (KeptPlacesBlock), memoised: shown again with the same props, the page
 // is not drawn again (one that reads the address, like Feed, still follows it while shown).
@@ -105,7 +104,7 @@ export default function AppRoutesBlock({
       <Route path="/chat" element={<Navigate to="/" replace />} />
       <Route path="/thinking-space" element={<ThinkingSpace />} />
       <Route path="/vault-graph" element={<VaultGraph />} />
-      <Route path="/feed" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><FeedPage /></div>} />
+      <Route path="/feed" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><FeedPage /><TabNoticeHostBlock /></div>} />
       <Route path="/reading" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable={Boolean(PrivateTextbooksBlock)} /></div>} />
       {PrivateTextbooksBlock && <Route path="/textbooks" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable><div className="ltm-page"><PrivateTextbooksBlock /></div></ReadingPage></div>} />}
       {PERSONAL_TABS_BLOCK.map(tab => (
@@ -174,7 +173,7 @@ export default function AppRoutesBlock({
           )
         })}
         <KeptPlacesBlock
-          budget={isCapacitorNative() ? KEPT_PLACES_BUDGET_BLOCK.ios : KEPT_PLACES_BUDGET_BLOCK.desktop}
+          budget={isCapacitorNative() ? KEPT_PLACES_BUDGET_BLOCK.ios : isElectron() ? KEPT_PLACES_BUDGET_BLOCK.mac : KEPT_PLACES_BUDGET_BLOCK.browser}
           alwaysKept={ALWAYS_KEPT_TABS}
           homeIsCanvas={homeIsCanvas}
           showRoutes={!usesPersistentRouteSurface}

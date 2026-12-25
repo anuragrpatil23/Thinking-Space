@@ -29,6 +29,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { HashRouter, BrowserRouter } from 'react-router-dom'
 import App from './App'
+import { firstPageReadyBlock } from '@/pages/appPagesBlock'
 import { MarkdownViewerProvider } from './components/orchestrators/MarkdownViewerOrch'
 import { UILayoutProviderBlock } from '@/components/lego_blocks/units/UILayoutBlock'
 import { UIThemeProviderBlock } from './components/lego_blocks/units/UIThemeBlock'
@@ -72,8 +73,9 @@ const appTree = (
   </Router>
 )
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const root = ReactDOM.createRoot(document.getElementById('root')!)
+void firstPageReadyBlock().then(() => root.render(
   disableStrictModeForCapacitorDebug
     ? appTree
     : <React.StrictMode>{appTree}</React.StrictMode>,
-)
+))

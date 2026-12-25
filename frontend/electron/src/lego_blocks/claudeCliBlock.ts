@@ -172,14 +172,17 @@ function parseClaudeJsonOutputBlock(stdout: string): ParsedClaudeResultBlock {
       api_error_status?: unknown;
       stop_reason?: unknown;
     };
-    const content = typeof obj.result === 'string' ? obj.result : '';
+    // Refused, or stopped in the middle: no answer, whether or not this version calls it an error.
+    const isRefused = obj.stop_reason === 'refusal';
+    const isCutOff = obj.stop_reason === 'max_tokens' && obj.is_error !== true;
+    const content = isCutOff ? 'The answer was cut off before its end.' : typeof obj.result === 'string' ? obj.result : '';
     const sessionId = typeof obj.session_id === 'string' ? obj.session_id : null;
     return {
       content,
       sessionId,
-      isError: obj.is_error === true,
+      isError: obj.is_error === true || isRefused || isCutOff,
       ...(typeof obj.api_error_status === 'number' ? { httpStatus: obj.api_error_status } : {}),
-      ...(obj.stop_reason === 'refusal' || /output token maximum|prompt is too long/i.test(content) ? { isAboutQuestion: true } : {}),
+      ...(isRefused || isCutOff || /output token maximum|prompt is too long/i.test(content) ? { isAboutQuestion: true } : {}),
     };
   } catch {
     return { content: trimmed, sessionId: null, isError: false };
@@ -187,6 +190,9 @@ function parseClaudeJsonOutputBlock(stdout: string): ParsedClaudeResultBlock {
 }
 
 const runningProcesses = new Map<string, ChildProcess>();
+// An app that quits leaves its children running: the question went on, for an answer nobody reads, out of
+// the person's plan.
+process.once('exit', () => { for (const proc of runningProcesses.values()) proc.kill('SIGTERM'); });
 
 export async function invokeClaudeCliChatBlock(
   requestId: string,

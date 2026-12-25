@@ -10,6 +10,8 @@
   margin-inline: auto;
 }
 [data-note-column] .prose[data-markdown-nav-root] > :is(pre, table, [data-picture], :has(table, pre)) { max-width: var(--note-column-wide); }
+/* A table takes the words' column, and more only when its content needs it: drawn wider, a row's two ends stood a page apart. */
+[data-note-column] .prose[data-markdown-nav-root] > :is(table, :has(table)) { width: fit-content; min-width: min(100%, var(--note-column)); }
 [data-note-column] .prose[data-markdown-nav-root] > [data-picture] > img { margin-inline: auto; }
 [data-note-column] [data-note-lead] > * { max-width: var(--note-column); margin-inline: auto; }
 

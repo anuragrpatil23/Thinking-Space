@@ -176,6 +176,7 @@ export type { NumberGridPictureBlock, NumberGridBarGroupBlock, NumberGridBarBloc
 export { ListGroupBlock, ListRowBlock } from '@/components/lego_blocks/units/ui/ListBlock'
 export { CardGridBlock, InfoCardBlock, InitialMarkBlock } from '@/components/lego_blocks/units/ui/CardGridBlock'
 export { NumberedNameBlock, NumberMarkBlock } from '@/components/lego_blocks/units/ui/NumberedNameBlock'
+export { useOneTabStopBlock } from '@/components/lego_blocks/hooks/units/useOneTabStopBlock'
 export { ListAndReadingBlock, ReadingListGroupBlock, ReadingListRowBlock } from '@/components/lego_blocks/units/ui/ListAndReadingBlock'
 export { SwipeRowBlock, type SwipeActionBlock } from '@/components/lego_blocks/units/ui/SwipeRowBlock'
 export { usePullToRefreshBlock } from '@/components/lego_blocks/hooks/shared/usePullToRefreshBlock'
@@ -198,7 +199,9 @@ export { TimelineBlock, type TimelineItemBlock } from '@/components/lego_blocks/
 export { default as MonthStripBlock, type MonthStripItemBlock } from '@/components/lego_blocks/units/ui/MonthStripBlock'
 
 // ── Numbers and charts ──
-export { SummaryPanelBlock, StatBlock, StatRowBlock, StatStripBlock, StatCellBlock, type SummaryRowBlock, type StatTrendBlock } from '@/components/lego_blocks/units/ui/StatBlock'
+export { SummaryPanelBlock, StatBlock, StatRowBlock, StatStripBlock, type StatTrendBlock } from '@/components/lego_blocks/units/ui/StatBlock'
+export { StatCellBlock } from '@/components/lego_blocks/units/ui/StatCellBlock'
+export type { SummaryLookBlock, SummaryRowBlock } from '@/components/lego_blocks/units/ui/SummaryAcrossBlock'
 export {
   ChartBlock,
   ChartLegendBlock,

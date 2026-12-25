@@ -11,7 +11,7 @@ import {
   unmountDocumentsBlock,
   type MountedDocumentBlock,
 } from '@/services/lego_blocks/units/mountedDocumentsBlock'
-import { tellFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
+import { deleteOpenFilesBlock, tellFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import type { UILayoutState } from '@/services/lego_blocks/units/uiLayoutBlock'
 
 const docs = (...paths: string[]): MountedDocumentBlock[] => paths.map(path => ({ path, initialMode: 'view' }))
@@ -68,12 +68,12 @@ describe('the document stage', () => {
     expect(stage()).toMatchObject({ file: null, notebook: null, ruledNotebook: null })
   })
 
-  it('follows a move of the open note and closes with its folder', () => {
+  it('follows a move of the open note and closes with its folder', async () => {
     const { stage, address } = open('/thinking-space?file=in/a.md')
     act(() => tellFileMovedBlock('in', 'out'))
     expect(address()).toBe('/thinking-space?file=out/a.md')
     expect(paths(stage().documents)).toEqual(['out/a.md'])
-    act(() => stage().dropDeleted('out'))
+    await act(() => deleteOpenFilesBlock('out', async () => undefined))
     expect(stage()).toMatchObject({ file: null, documents: [] })
     expect(address()).toBe('/thinking-space')
   })
@@ -83,6 +83,13 @@ describe('the document stage', () => {
     act(() => tellFileMovedBlock('in/a.md', 'in/c.md'))
     expect(stage().file).toBe('in/c.md')
     expect(paths(stage().documents)).toEqual(['in/c.md'])
+    expect(address()).toBe('/thinking-space?file=b.md')
+  })
+
+  it('behind another tab, closes with its file and leaves the address of that one alone', async () => {
+    const { stage, address } = open('/thinking-space?file=b.md', '/thinking-space?file=in/a.md')
+    await act(() => deleteOpenFilesBlock('in/a.md', async () => undefined))
+    expect(stage()).toMatchObject({ file: null, documents: [] })
     expect(address()).toBe('/thinking-space?file=b.md')
   })
 

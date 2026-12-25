@@ -165,7 +165,11 @@ describe('showing a session', () => {
     expect(execFileSync('/bin/sh', [file], { encoding: 'utf8' }).trim().split('\n')).toEqual([
       folder, '--resume', A, '-n', "w-o'brien $(x)", '--model', 'claude-opus-5-5', '--permission-mode', 'auto',
     ])
-    expect(launched!.split('\n')[0]).toMatch(/^rm -rf '.*\/launch\/tab-\w+'$/)
+    // Once, though: iTerm gives a new tab in the window the same file, which is a plain shell by then.
+    const tab = args[0].split(' ').pop()!
+    writeFileSync(tab, `${launched!.split('\n')[0]}\necho the command`)
+    expect(execFileSync('/bin/zsh', ['-f', tab], { encoding: 'utf8' })).toBe('the command\n')
+    expect(readFileSync(tab, 'utf8')).toBe('exec /bin/zsh -il\n')
   })
 
   it('passes on no option from a transcript that is not one it knows', async () => {

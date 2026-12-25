@@ -517,12 +517,15 @@ public class FolderPickerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         }
     }
 
-    /// Answers with where the folder is now.
+    /// Answers with where the folder is now. Not on Capacitor's queue, which all plugins share: it is asked at every
+    /// start and every return, the system may ask iCloud, and the bars and every file call would wait for that.
     @objc func restoreBookmark(_ call: CAPPluginCall) {
-        do {
-            call.resolve(["url": try VaultFolder.reopen().path])
-        } catch {
-            call.reject("The folder cannot be reached: \(error.localizedDescription)", "NO_FOLDER")
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                call.resolve(["url": try VaultFolder.reopen().path])
+            } catch {
+                call.reject("The folder cannot be reached: \(error.localizedDescription)", "NO_FOLDER")
+            }
         }
     }
 

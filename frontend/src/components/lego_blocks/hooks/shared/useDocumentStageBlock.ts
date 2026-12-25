@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
+import { leaveToWhereCameFromBlock } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { feedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
 import {
@@ -16,7 +17,7 @@ import {
   pushNativeWithForwardBlock,
   setNativeNavigationStackBlock,
 } from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
-import { onFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
+import { onFileDeletedBlock, onFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 
 const STAGE_ROUTE = '/thinking-space'
@@ -106,6 +107,26 @@ function useFollowMoves({ shown, isInFront, show, setShown, setDocuments }: {
     else setShown(next)
   }
   useEffect(() => onFileMovedBlock((from, to, edited) => followRef.current(from, to, edited)), [])
+}
+
+/** A file or folder was deleted, from the list or from the menu of the note itself: what was open of it closes. */
+function useCloseDeleted({ shown, isInFront, show, setShown, setDocuments, closeOnPhone }: Parameters<typeof useFollowMoves>[0] & {
+  /** The iPhone's way back to the list, which empties the stage itself. */
+  closeOnPhone: (() => void) | null
+}) {
+  const closeRef = useRef((_path: string) => {})
+  closeRef.current = (path) => {
+    const isShown = shown.file !== null && isSameOrInsideBlock(shown.file, path)
+    if (isShown && isInFront && closeOnPhone) {
+      closeOnPhone()
+      return
+    }
+    setDocuments(prev => unmountDocumentsBlock(prev, path))
+    if (!isShown) return
+    if (isInFront) show(NOTHING)
+    else setShown(NOTHING)
+  }
+  useEffect(() => onFileDeletedBlock(path => closeRef.current(path)), [])
 }
 
 /**
@@ -223,7 +244,7 @@ export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeO
   }, [closeAll, onPhone])
 
   // The iPhone's back chevron and edge swipe close what is on top. The address
-  // is the phone's to change here.
+  // is the phone's to change here, but for a file opened from another page (Reading, the search): that is gone back to.
   useNativeBackHandlerBlock({
     active: onPhone && Boolean(shown.file || shown.notebook || shown.ruledNotebook),
     route: STAGE_ROUTE,
@@ -234,17 +255,15 @@ export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeO
       else if (shown.file) {
         setShown({ ...shown, file: null })
         setDocuments([])
+        if (leaveToWhereCameFromBlock()) return false
       }
     },
   })
 
-  useFollowMoves({ shown, isInFront: pathname === STAGE_ROUTE && sameShown(readShown(searchParams), shown), show, setShown, setDocuments })
+  const isInFront = pathname === STAGE_ROUTE && sameShown(readShown(searchParams), shown)
+  useFollowMoves({ shown, isInFront, show, setShown, setDocuments })
 
-  /** After a file or folder was deleted: what was open of it closes. */
-  const dropDeleted = useCallback((path: string) => {
-    setDocuments(prev => unmountDocumentsBlock(prev, path))
-    if (shown.file && isSameOrInsideBlock(shown.file, path)) show(NOTHING)
-  }, [show, shown.file])
+  useCloseDeleted({ shown, isInFront, show, setShown, setDocuments, closeOnPhone: isCapacitorNative() && onPhone ? closeFile : null })
 
   return {
     ...shown,
@@ -257,6 +276,5 @@ export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeO
     openRuledNotebook,
     closeFile,
     closeAll,
-    dropDeleted,
   }
 }

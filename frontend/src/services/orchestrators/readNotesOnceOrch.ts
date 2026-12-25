@@ -1,12 +1,12 @@
-// Reads every note of the vault one time more, on the computer, so that an index made
+// Reads every note of the vault one time more, on the computer and in the web app, so that an index made
 // before 2026-12-25 gets what it lacks: rows for notes without a uuid, and links to them; links
-// written `My%20note.md` or `<My note.md>`.
+// written `My%20note.md` or `<My note.md>`; links to pictures and other files that are no notes.
 // A sync would not: it reads only files that changed. A few files at a time with a rest
 // between, behind any sync; closing the app stops it, and the next visit goes on from there.
 // The iPhone has no such reading (memory, battery, and files iCloud would have to fetch):
 // there a note is put right when it changes, or with "Rebuild the search index" in Settings.
 
-import { getVaultFS, isElectron, type VaultEntry, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCapacitorNative, getVaultFS, type VaultEntry, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   applyFileIndexChanges,
   bulkDeleteNodesByPaths,
@@ -38,7 +38,7 @@ const wait = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, 
 
 /** Begin once the visit's first sync has ended. Answers with what stops it. */
 export function startReadingNotesOnceOrch(): () => void {
-  if (!isElectron() || getNotesReadUpTo() === null) return () => undefined
+  if (isCapacitorNative() || getNotesReadUpTo() === null) return () => undefined
   const { startAfterMs, restMs } = pace()
   let stopped = false
   const timer = setTimeout(() => {

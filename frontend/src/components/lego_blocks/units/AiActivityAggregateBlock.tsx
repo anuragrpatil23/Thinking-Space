@@ -37,7 +37,7 @@ const GRANULARITIES: ReadonlyArray<{ value: AggregateGranularity; label: string 
 const GRANULARITY_IDS: AggregateGranularity[] = ['week', 'set', 'month', 'year']
 const DISPLAYS: Array<'table' | 'graph'> = ['table', 'graph']
 const METRICS: PeriodGraphMetricBlock[] = ['time', 'chains', 'msgs', 'cost']
-const METRIC_WORDS: Record<PeriodGraphMetricBlock, string> = { time: 'time', chains: 'chains', msgs: 'msgs', cost: '~cost' }
+const METRIC_WORDS: Record<PeriodGraphMetricBlock, string> = { time: 'time', chains: 'pieces of work', msgs: 'messages', cost: 'cost' }
 
 /** AI activity by week, month or year: a table to read, or a graph of the projects in each. */
 export default function AiActivityAggregateBlock({

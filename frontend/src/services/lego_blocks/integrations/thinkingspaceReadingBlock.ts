@@ -33,6 +33,7 @@ import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParse
 import { keepReadingDaysBlock, readKeptReadingDaysBlock } from '@/services/lego_blocks/integrations/aiActivitySnapshotStoreBlock'
 import { getReadingInstallIdBlock, getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { getVaultWriteAiActivityAnyEnabled } from '@/services/lego_blocks/units/vaultWritePrefsBlock'
+import { readRecordTextBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import { traceReadingBlock } from '@/services/lego_blocks/units/readingTraceBlock'
 import {
   mergeReadingRecordsBlock,
@@ -303,7 +304,7 @@ export async function loadThinkingspaceReadingSessions(
     const cold = names.filter(name => !isKnown(name))
     // A file that cannot be read just now is not an empty day: what was known of it stays, and the next load asks again.
     const texts = await Promise.all(
-      cold.map(name => fs.read(`${READING_DIR}/${name}`).catch(() => null)),
+      cold.map(name => readRecordTextBlock(fs, `${READING_DIR}/${name}`).catch(() => null)),
     )
     cold.forEach((name, i) => {
       const text = texts[i]

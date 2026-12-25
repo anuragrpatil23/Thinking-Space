@@ -40,10 +40,8 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
     setIsHeaderRenameActive(false)
   }, [shownName])
 
-  useEffect(() => {
-    if (isEditing) return
-    setIsHeaderRenameActive(false)
-  }, [isEditing])
+  // Into the editor or out of it, the field goes
+  useEffect(() => { setIsHeaderRenameActive(false) }, [isEditing])
 
   useEffect(() => {
     if (!isHeaderRenameActive) return
@@ -54,7 +52,7 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
   }, [isHeaderRenameActive])
 
   const commitHeaderRename = useCallback(async (typed?: string) => {
-    if (doneRef.current || !isEditing || !canRenameInHeader || renaming) return
+    if (doneRef.current || !canRenameInHeader || renaming) return
     doneRef.current = true
     const said = (typed ?? filenameDraft).trim()
     const nextName = onIos ? typedFileNameBlock(said, filename) : said
@@ -67,15 +65,15 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
     setRenaming(true)
     setRenameError(null)
     // The save below may end the editing (a table's does), and it goes on at the new name.
-    const stop = holdOpenFileBlock(() => ({ path, isEditing: true, saveFirst: async () => true }))
+    const stop = holdOpenFileBlock(() => ({ path, isEditing, saveFirst: async () => true }))
     try {
       if (!(await saveAll())) throw new Error(`Not renamed: this ${what} could not be saved first.`)
       const nextPath = await renameVaultPathOrch(path, nextName)
       setFilenameDraft(nextPath.split('/').pop() || nextPath)
       setIsHeaderRenameActive(false)
       dispatchGlobalSyncRefreshBlock({ source: 'unknown', requestedAt: Date.now(), vaultSyncAttempted: false, vaultSyncSucceeded: false })
-      if (onOpenPathForEdit) onOpenPathForEdit(nextPath)
-      else if (onOpenPath) onOpenPath(nextPath)
+      const open = isEditing ? onOpenPathForEdit ?? onOpenPath : onOpenPath ?? onOpenPathForEdit
+      open?.(nextPath)
     } catch (err) {
       setFilenameDraft(shownName)
       setRenameError(err instanceof Error ? err.message : 'Failed to rename file')
@@ -87,12 +85,12 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
   }, [canRenameInHeader, filename, filenameDraft, isEditing, onIos, onOpenPath, onOpenPathForEdit, path, renaming, saveAll, shownName, what])
 
   const startHeaderRename = useCallback(() => {
-    if (!isEditing || !canRenameInHeader || renaming) return
+    if (!canRenameInHeader || renaming) return
     setFilenameDraft(filename)
     setRenameError(null)
     doneRef.current = false
     setIsHeaderRenameActive(true)
-  }, [canRenameInHeader, filename, isEditing, renaming])
+  }, [canRenameInHeader, filename, renaming])
 
   const cancelHeaderRename = useCallback(() => {
     doneRef.current = true

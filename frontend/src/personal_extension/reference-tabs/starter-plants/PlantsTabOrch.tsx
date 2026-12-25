@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Droplets } from 'lucide-react'
 import { InitialMarkBlock, TabWorkspaceBlock, showTabErrorNoticeBlock, showTabNoticeBlock, toTabDayBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock } from '@/kit/UIKit'
-import { appendTabLogRowOrch, useTabLoadBlock, useTabThingsBlock } from '@/kit/DataKit'
+import { appendTabLogRowOrch, changedValuesBlock, useTabLoadBlock, useTabThingsBlock } from '@/kit/DataKit'
 import PlantDialogBlock from './PlantDialogBlock'
 import PlantPageBlock from './PlantPageBlock'
 import TodayPageBlock from './TodayPageBlock'
@@ -117,7 +117,7 @@ export default function PlantsTabOrch() {
           onClose={() => setEditing(null)}
           onSave={async (values) => {
             if (editing !== 'new') {
-              await garden.update(editing.id, values)
+              await garden.update(editing.id, changedValuesBlock(editing, values))
               setEditing(null)
               return
             }

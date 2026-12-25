@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import { ensureChainDigestOrch } from '@/services/orchestrators/aiActivityChainDigestOrch'
 import { isRangeSettledBlock, isSettledBlock } from '@/services/lego_blocks/units/aiActivityLivenessBlock'
-import { ensureRangeSummaryOrch, type RangeSummaryDigestInput } from '@/services/orchestrators/aiActivityRangeSummaryOrch'
+import type { RangeSummaryDigestInput } from '@/services/orchestrators/aiActivityRangeSummaryOrch'
 import type { AiActivityRangeSummaryProvider } from '@/services/lego_blocks/units/storageKeyBlock'
 import type { ProjectRangeSummary } from '@/services/lego_blocks/units/aiActivityRangeSummaryBlock'
 import { workedSpansBlock } from '@/services/lego_blocks/units/workedSpansBlock'
@@ -12,6 +11,11 @@ import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 // Extracted from AiActivityRangeSummaryBlock (2026-10-16) so the This Week
 // project rows can read the summary's themes for their collapsed line, not
 // only render its body.
+
+// All that writes a summary (what is asked, of whom, the queue) comes with the first one shown: Home is the first
+// screen, and an iPhone's has no summary on it.
+const digests = () => import('@/services/orchestrators/aiActivityChainDigestOrch')
+const summaries = () => import('@/services/orchestrators/aiActivityRangeSummaryOrch')
 
 export interface UseProjectRangeSummaryArgs {
   projectId: string
@@ -37,7 +41,7 @@ export interface UseProjectRangeSummaryResult {
  * Newest first, all the way through. The queue is FIFO, so enqueue order is run order: the days just worked on come
  * before six months of backlog. The model sees the same order. Fingerprints sort their own input.
  */
-const digestedChains = (chains: ActivityChain[]): Promise<RangeSummaryDigestInput[]> => Promise.all(
+const digestedChains = async (chains: ActivityChain[], { ensureChainDigestOrch }: Awaited<ReturnType<typeof digests>>): Promise<RangeSummaryDigestInput[]> => Promise.all(
   [...chains].sort((a, b) => Date.parse(b.startedIso) - Date.parse(a.startedIso)).map(async (chain) => {
     const digest = (await ensureChainDigestOrch(chain).catch(() => null))?.digest ?? null
     return {
@@ -86,8 +90,8 @@ export function useProjectRangeSummaryBlock({
       setLoading(true)
       setError(null)
       try {
-        const enriched = await digestedChains(chains)
-        const result = await ensureRangeSummaryOrch({
+        const enriched = await digestedChains(chains, await digests())
+        const result = await (await summaries()).ensureRangeSummaryOrch({
           projectId,
           projectLabel: projectLabel ?? projectId,
           rangeStartDate,
@@ -119,8 +123,8 @@ export function useProjectRangeSummaryBlock({
           if (!cancelled) setSummary(null)
           return
         }
-        const enriched = await digestedChains(chains)
-        const result = await ensureRangeSummaryOrch({
+        const enriched = await digestedChains(chains, await digests())
+        const result = await (await summaries()).ensureRangeSummaryOrch({
           projectId,
           projectLabel: projectLabel ?? projectId,
           rangeStartDate,

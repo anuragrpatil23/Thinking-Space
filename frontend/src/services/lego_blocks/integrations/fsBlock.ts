@@ -28,6 +28,8 @@ export interface VaultStat {
   mtime: number
   ctime?: number
   isDirectory?: boolean
+  /** The path itself is a link; the rest is said of what it points at. Absent where the platform does not tell. */
+  isLink?: boolean
 }
 
 // ── Interface ──
@@ -127,9 +129,11 @@ export function isElectron(): boolean {
   return !!window.electronAPI?.isElectron
 }
 
+/** The app on a phone or a tablet. Not the desktop app: its preload names itself to Capacitor as the platform
+ *  "electron", and Capacitor's own `isNativePlatform()` is true there too. */
 export function isCapacitorNative(): boolean {
   try {
-    return Capacitor.isNativePlatform()
+    return Capacitor.isNativePlatform() && Capacitor.getPlatform() !== 'electron'
   } catch {
     return false
   }

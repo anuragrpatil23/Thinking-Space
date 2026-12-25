@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import * as fsPromises from 'node:fs/promises'
 import * as os from 'node:os'
 import * as path from 'node:path'
+import { listCapabilitiesOrch } from '../src/services/orchestrators/capabilityRegistryOrch'
 import { resolveOutputFormat } from '../scripts/agent/answerText'
+import { leanAnswer } from '../scripts/agent/leanAnswer'
 import { renderCapabilityHelp, renderRunnerHelp } from '../scripts/agent/commandHelp'
 import { buildCLIInvokePayload, materializeFileBackedInputs, resolveCommandShortcut } from '../scripts/agent/commandLineArgs'
 import { buildOrganizerContextFromArgs, parseOrganizerContextUrl, renderOrganizerContextHelp } from '../scripts/agent/organizerContext'
@@ -226,20 +228,20 @@ describe('capabilityRunner CLI argument parsing', () => {
   })
 
   it('uses json output by default in non-TTY mode', () => {
-    const resolved = resolveOutputFormat(['list'], { isTTY: false })
+    const resolved = resolveOutputFormat(['skill.list'], { isTTY: false })
     expect(resolved.format).toBe('json')
     expect(resolved.verbosity).toBe('full')
-    expect(resolved.args).toEqual(['list'])
+    expect(resolved.args).toEqual(['skill.list'])
   })
 
   it('answers in words where the answer is read, whoever reads it, unless JSON is asked for', () => {
-    for (const command of ['ai_activity.undertakings.list --projectId Garden', 'skill get --name drawings', 'skill.file --name drawings']) {
+    for (const command of ['ai_activity.undertakings.list --projectId Garden', 'skill get --name drawings', 'skill.file --name drawings', 'settings list', 'list']) {
       const typed = command.split(' ')
       expect(resolveOutputFormat(typed, { isTTY: false }).format, command).toBe('text')
       expect(resolveOutputFormat(['--json', ...typed], { isTTY: false }).format, command).toBe('json')
       expect(resolveOutputFormat(typed, { isTTY: false, envFormat: 'json' }).format, command).toBe('json')
     }
-    for (const command of ['skill validate', 'organizer.nodes.search --query sessions']) expect(resolveOutputFormat(command.split(' '), { isTTY: false }).format, command).toBe('json')
+    for (const command of ['skill validate', 'settings get appearance.theme', 'organizer.nodes.list_all', 'organizer.nodes.search --query sessions']) expect(resolveOutputFormat(command.split(' '), { isTTY: false }).format, command).toBe('json')
   })
 
   it('prints So Far as its sections in their order, each line by key and title, and a report as it is', () => {
@@ -553,5 +555,23 @@ describe('capabilityRunner CLI arguments for ai_activity capabilities', () => {
     const help = renderCapabilityHelp('ai_activity.undertaking.tag')
     expect(help).toContain('--allowNew')
     expect(help).toContain('tags.yaml')
+  })
+
+  it('every example --help shows is one the command takes', () => {
+    for (const { name } of listCapabilitiesOrch()) {
+      for (const example of renderCapabilityHelp(name).split('\n').filter(line => line.startsWith('  thinkspc '))) {
+        const words = (example.replace(/ #.*/, '').match(/(?:'[^']*'|"[^"]*"|[^\s'"])+/g) ?? []).map(word => word.replace(/^(['"])(.*)\1$/s, '$2')).slice(1).filter(word => word !== '--json')
+        const { command, args } = resolveCommandShortcut(words[0], words.slice(1))
+        expect(() => buildCLIInvokePayload(command, args), example).not.toThrow()
+      }
+    }
+  })
+
+  it('a sitting says what it was and which sessions, not all they hold', () => {
+    const chain = { chainKey: 'Garden::s1', projectId: 'Garden', title: 'Soil', date: '2026-12-01', filesRead: ['a', 'b'], filesWritten: ['c'], undertaking: ['u-soil'], sessions: [{ sessionId: 's1', title: 'Soil', digest: 'long words' }] }
+    const lean = { chainKey: 'Garden::s1', title: 'Soil', date: '2026-12-01', filesWritten: 1, undertaking: ['u-soil'], sessions: [{ sessionId: 's1', title: 'Soil' }] }
+    expect(leanAnswer({ ok: true, capability: 'ai_activity.chains.list', warnings: [], data: { chains: [chain] } })).toEqual({ ok: true, capability: 'ai_activity.chains.list', data: { chains: [lean] } })
+    expect(leanAnswer({ ok: true, capability: 'ai_activity.undertaking.get', data: { undertaking: { record: { key: 'u-soil' }, tail: {}, chains: [chain] } } }))
+      .toEqual({ ok: true, capability: 'ai_activity.undertaking.get', data: { undertaking: { record: { key: 'u-soil' }, tail: {}, chains: [lean] } } })
   })
 })

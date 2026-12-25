@@ -3,6 +3,7 @@ import {
   DateFieldBlock, FieldRowBlock, FormActionsBlock, NumberFieldBlock, SelectFieldBlock, SidePanelBlock,
   TagsFieldBlock, TextAreaFieldBlock, TextFieldBlock, toTabDayBlock, type TabActionBlock,
 } from '@/kit/UIKit'
+import { changedValuesBlock } from '@/kit/DataKit'
 import { BOOK_STATUSES, BOOK_STATUS_LABEL, type Book, type BookStatus } from './booksBlock'
 
 // The form for one book, in a side panel. Its own file because a panel with a
@@ -25,9 +26,11 @@ export default function BookPanelBlock({
   others: Book[]
   startStatus: BookStatus
   onClose: () => void
-  onSave: (values: { title: string; author: string; status: BookStatus; pages: number | null; finished: string | null; tags: string[]; led_by: string; body: string }) => Promise<void>
+  onSave: (values: { title: string; author: string; status: BookStatus; pages: number | null; finished: string | null; tags: string[]; led_by: string; body: string }, changed: Partial<Book>) => Promise<void>
   actions: TabActionBlock[]
 }) {
+  // As it was when the form opened: what is saved is what the person changed since, and nothing over a change made elsewhere.
+  const [was] = useState(book)
   const [title, setTitle] = useState(book?.title ?? '')
   const [author, setAuthor] = useState(book?.author ?? '')
   const [status, setStatus] = useState<BookStatus>(book?.status ?? startStatus)
@@ -45,7 +48,8 @@ export default function BookPanelBlock({
     setTried(true)
     if (!title.trim() || saving) return
     setSaving(true)
-    await onSave({ title, author, status, pages, finished, tags, led_by: ledBy, body })
+    const values = { title, author, status, pages, finished, tags, led_by: ledBy, body }
+    await onSave(values, was ? changedValuesBlock(was, values) : values)
     setSaving(false)
   }
 

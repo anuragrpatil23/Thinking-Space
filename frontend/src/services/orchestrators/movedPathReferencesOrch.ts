@@ -74,10 +74,13 @@ const isNote = (path: string) => /\.md$/i.test(path)
 
 /** The notes that link to what is at `path`, and those that move with it: their `../` links lead from elsewhere then. */
 async function notesTouchedByMove(path: string): Promise<{ notes: string[]; inside: string[] }> {
-  // A picture is mostly named without its folder, `![[boat.png]]`, and listed so (linkIndexBlock)
-  const bareName = isNote(path) ? null : leafLinkPathBlock(path)
-  const [backlinks, named, inside] = await Promise.all([getBacklinksForPathPrefix(path), bareName && bareName !== path ? getBacklinksForPathPrefix(bareName) : [], getLinkingNotesUnderPath(path)])
-  return { notes: [...new Set([...backlinks, ...named].map(link => link.sourceFilePath).concat(inside))], inside }
+  // A picture is mostly named without its folder, `![[boat.png]]`, and listed so, with its accents as the note has them (linkIndexBlock)
+  const names = [path, ...(isNote(path) ? [] : [leafLinkPathBlock(path)])]
+  const [backlinks, inside] = await Promise.all([
+    Promise.all([...new Set(names.flatMap(name => [name, name.normalize('NFC')]))].map(getBacklinksForPathPrefix)),
+    getLinkingNotesUnderPath(path),
+  ])
+  return { notes: [...new Set(backlinks.flat().map(link => link.sourceFilePath).concat(inside))], inside }
 }
 
 /** The last moves this window finished: the index hears of a moved file only from the next sync. */
@@ -113,15 +116,29 @@ async function readWhereItIs(fs: VaultFS, path: string, id: string): Promise<{ p
   }
 }
 
-/** Obsidian's canvases that show what moved follow it. Not from the phone, as the board on Home: iCloud may have yet to bring them. */
-async function moveOnCanvases(fs: VaultFS, from: string, to: string, before: (path: string) => string): Promise<void> {
-  if (fs.readAside) return
-  const canvases = (await getVaultAssetIndexPaths()).map(path => before(afterLastMoves(path))).filter(path => /\.canvas$/i.test(path))
-  if (canvases.length === 0) return
-  const notes = (await getVaultFileIndexPaths()).map(path => before(afterLastMoves(path)))
-  for (const path of canvases) {
-    await changeFileBlock(remapPathAfterMoveBlock(path, from, to), now => now && moveOnCanvasBlock(now, from, to, text => rewriteMovedPathsInMarkdownBlock(text, path, from, to, notes)), fs)
+const isCanvas = (path: string) => /\.canvas$/i.test(path)
+
+/** Obsidian's canvases that show what moved follow it. Answers the ones that could not, by their paths before the move:
+ *  the move stays written down for them. Not from the phone, as the board on Home: iCloud may have yet to bring them. */
+async function moveOnCanvases(fs: VaultFS, { id, from, to }: Pick<MovedLinksBlock, 'id' | 'from' | 'to'>, before: (path: string) => string): Promise<{ missed: string[]; reason: unknown }> {
+  const missed: string[] = []
+  let reason: unknown = null
+  if (fs.readAside) return { missed, reason }
+  const others = (await getVaultAssetIndexPaths()).map(path => before(afterLastMoves(path)))
+  const canvases = others.filter(isCanvas)
+  const notes = canvases.length > 0 ? (await getVaultFileIndexPaths()).map(path => before(afterLastMoves(path))) : []
+  // A card's words name pictures too, as a note's do
+  const candidates = isNote(from) ? notes : [...new Set([...notes, ...others])]
+  for (const path of new Set(canvases)) {
+    try {
+      const place = await placeNow(fs, remapPathAfterMoveBlock(path, from, to), id)
+      await changeFileBlock(place, now => now && moveOnCanvasBlock(now, from, to, text => rewriteMovedPathsInMarkdownBlock(text, path, from, to, candidates)), fs)
+    } catch (error) {
+      missed.push(path)
+      reason ??= error
+    }
   }
+  return { missed, reason }
 }
 
 /** After a file or folder moved: the notes that linked to it, and the link index, follow. Run twice, it changes nothing more. */
@@ -138,7 +155,8 @@ export async function rewriteMovedPathReferencesOrch(
   const later = (await unfinishedMovesBlock(id)).reverse()
   const before = (path: string) => remapPathAfterMoveBlock(later.reduce((now, move) => remapPathAfterMoveBlock(now, move.to, move.from), path), to, from)
   const { notes, inside } = await notesTouchedByMove(from)
-  const affected = [...new Set([...writtenDown, ...notes.map(before)])]
+  // A canvas is no note: moveOnCanvases
+  const affected = [...new Set([...writtenDown, ...notes.map(before)])].filter(path => !isCanvas(path))
   const missed: string[] = []
   let updatedFiles = 0
 
@@ -181,14 +199,13 @@ export async function rewriteMovedPathReferencesOrch(
       tellFailureBlock(`${from} is now ${to}, but these notes still link to the old name: ${said.slice(0, 5).join(', ')}${more}. They are tried again when they can be read.`, reason, 'Files')
     }
   }
-  await moveOnCanvases(fs, from, to, before).catch((error: unknown) => {
-    if (!isLate) tellFailureBlock(`${from} is now ${to}, but a canvas it is on still says the old name.`, error, 'Files')
-  })
+  const canvases = await moveOnCanvases(fs, { id, from, to }, before)
+  if (canvases.missed.length > 0 && !isLate) tellFailureBlock(`${from} is now ${to}, but these canvases still show the old name: ${canvases.missed.join(', ')}. They are tried again at the next start.`, canvases.reason, 'Files')
   await moveNotesOnHomeBoardBlock(from, to).catch((error: unknown) => {
     if (!isLate) tellFailureBlock(`${from} is now ${to}, but its card on Home still says the old name.`, error, 'Files')
   })
   // The notes are done; what follows is the index, which can be made again
-  if (id) await settleMoveBlock(id, missed)
+  if (id) await settleMoveBlock(id, [...missed, ...canvases.missed])
   if (!isLate) lastFinished = [...lastFinished.slice(-19), { from, to }]
 
   await updateLinkTargets(from, to)

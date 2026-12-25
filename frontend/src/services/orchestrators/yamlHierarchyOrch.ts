@@ -4,6 +4,7 @@
 
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { rewriteNoteBlock } from '@/services/lego_blocks/units/noteRewriteBlock'
 import {
   ALLOWED_RECORD_KINDS,
@@ -16,6 +17,7 @@ import {
   type NodeStatus,
   type NodeType,
   type YAMLFrontmatter,
+  type YAMLNote,
   NODE_TYPE_LEVEL,
 } from '@/services/lego_blocks/units/yamlNoteBlock'
 import {
@@ -115,9 +117,11 @@ export async function createYamlNode(params: {
 
   if (params.parentKey) {
     const parentRecord = await getNodeByKey(params.parentKey)
+    // Written all the same it stood under nothing, and nobody was told
+    if (!parentRecord) throw new Error(`Parent not found: ${params.parentKey}`)
     note.frontmatter = mergeWikiLinksIntoFrontmatterBlock(note.frontmatter, {
       generatedLinks: resolveGeneratedWikiLinksForFrontmatterBlock(note.frontmatter, {
-        parentFilePath: parentRecord?.filePath,
+        parentFilePath: parentRecord.filePath,
       }),
     }).frontmatter as YAMLFrontmatter
   }
@@ -209,32 +213,49 @@ export async function renameYamlNode(
   return updated
 }
 
+interface NodeUpdates {
+  type?: NodeType
+  title?: string
+  tags?: string[]
+  projectPresetTags?: string[]
+  status?: NodeStatus
+  priority?: 'low' | 'medium' | 'high' | 'critical'
+  description?: string
+  /** All of its comments. */
+  comments?: Array<string | YAMLCommentEntry>
+  /** One more, after those in the file as it is then: the index may not have another agent's yet. */
+  addComment?: YAMLCommentEntry
+  /** Given the note's own fields as they are then, for one that goes on from what is there. */
+  extraFields?: Record<string, unknown> | ((now: YAMLFrontmatter) => Record<string, unknown>)
+}
+
 /**
- * Update a node's type or other metadata fields.
+ * Update a node's type or other metadata fields. When somebody else writes the note at the same moment, theirs is
+ * read and the update made again on it.
  */
-export async function updateYamlNode(
-  uuid: string,
-  updates: {
-    type?: NodeType
-    title?: string
-    tags?: string[]
-    projectPresetTags?: string[]
-    status?: NodeStatus
-    priority?: 'low' | 'medium' | 'high' | 'critical'
-    description?: string
-    comments?: Array<string | YAMLCommentEntry>
-    extraFields?: Record<string, unknown>
-  },
-  fs?: VaultFS,
-): Promise<NodeRecord> {
+export async function updateYamlNode(uuid: string, updates: NodeUpdates, fs?: VaultFS): Promise<NodeRecord> {
   const vaultFs = fs ?? getVaultFS()
   const record = await getNodeByUuid(uuid)
   if (!record) throw new Error(`Node not found: ${uuid}`)
 
-  const content = await vaultFs.read(record.filePath)
-  const note = parseNote(content)
-  if (!note) throw new Error(`Failed to parse YAML for: ${record.filePath}`)
+  let written = ''
+  await changeFileBlock(record.filePath, content => {
+    if (content === null) throw new Error(`The note of this node is gone: ${record.filePath}`)
+    const note = parseNote(content)
+    if (!note) throw new Error(`Failed to parse YAML for: ${record.filePath}`)
+    updateNote(note, updates)
+    written = rewriteNoteBlock(content, note)
+    return written
+  }, vaultFs)
+  await syncSingleFile(record.filePath, vaultFs)
 
+  const updated = uncachedRecord(record.filePath, written) ?? await getNodeByUuid(uuid)
+  if (!updated) throw new Error(`Failed to sync updated node: ${uuid}`)
+  return updated
+}
+
+function updateNote(note: YAMLNote, updates: NodeUpdates): void {
+  const extraFields = typeof updates.extraFields === 'function' ? updates.extraFields(note.frontmatter) : updates.extraFields
   if (updates.type !== undefined) {
     note.frontmatter.type = updates.type
     note.frontmatter.level = NODE_TYPE_LEVEL[updates.type]
@@ -252,6 +273,7 @@ export async function updateYamlNode(
   const shouldSyncBodySections = (
     updates.description !== undefined ||
     updates.comments !== undefined ||
+    updates.addComment !== undefined ||
     Array.isArray(note.frontmatter.comments)
   )
   if (shouldSyncBodySections) {
@@ -270,9 +292,10 @@ export async function updateYamlNode(
     const nextDescription = updates.description !== undefined
       ? (updates.description.trim() || undefined)
       : currentDescription
-    const nextComments = updates.comments !== undefined
-      ? normalizeCommentEntries(updates.comments)
-      : currentComments
+    const nextComments = [
+      ...(updates.comments !== undefined ? normalizeCommentEntries(updates.comments) : currentComments),
+      ...normalizeCommentEntries(updates.addComment && [updates.addComment]),
+    ]
 
     note.body = upsertOrganizerBodySections(note.body, {
       description: nextDescription,
@@ -280,18 +303,8 @@ export async function updateYamlNode(
     })
   }
   delete note.frontmatter.comments
-  if (updates.extraFields !== undefined) {
-    applyExtraFrontmatterFields(note.frontmatter, updates.extraFields)
-  }
+  applyExtraFrontmatterFields(note.frontmatter, extraFields)
   note.frontmatter.updated_at = new Date().toISOString()
-
-  const written = rewriteNoteBlock(content, note)
-  await vaultFs.write(record.filePath, written, { expected: content })
-  await syncSingleFile(record.filePath, vaultFs)
-
-  const updated = uncachedRecord(record.filePath, written) ?? await getNodeByUuid(uuid)
-  if (!updated) throw new Error(`Failed to sync updated node: ${uuid}`)
-  return updated
 }
 
 /**
@@ -641,35 +654,37 @@ function normalizeSingleCommentEntry(
   }
 }
 
+/** What a node has a field of its own for: never written as an extra one. */
+export const NODE_OWN_FIELDS: ReadonlySet<string> = new Set([
+  'uuid',
+  'key',
+  'title',
+  'type',
+  'level',
+  'parent',
+  'parent_uuid',
+  'parent_type',
+  'tags',
+  'project_preset_tags',
+  'status',
+  'priority',
+  'project_root',
+  'ticket',
+  WIKI_LINKS_FIELD_BLOCK,
+  'description',
+  'comments',
+  'created_at',
+  'updated_at',
+])
+
 function applyExtraFrontmatterFields(
   frontmatter: YAMLFrontmatter,
   extraFields: Record<string, unknown> | undefined,
 ): void {
   if (!extraFields) return
-  const reserved = new Set([
-    'uuid',
-    'key',
-    'title',
-    'type',
-    'level',
-    'parent',
-    'parent_uuid',
-    'parent_type',
-    'tags',
-    'project_preset_tags',
-    'status',
-    'priority',
-    'project_root',
-    'ticket',
-    WIKI_LINKS_FIELD_BLOCK,
-    'description',
-    'comments',
-    'created_at',
-    'updated_at',
-  ])
   for (const [key, value] of Object.entries(extraFields)) {
     if (!key.trim()) continue
-    if (reserved.has(key)) continue
+    if (NODE_OWN_FIELDS.has(key)) continue
     if (value === undefined || value === null || value === '') {
       delete frontmatter[key]
       continue

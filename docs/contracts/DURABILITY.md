@@ -93,6 +93,10 @@ file run in the order they were asked for (`inOrderBlock`). A new note whose wri
 `leftoverTextsBlock` offers it with its name and time. Tests: `phoneSaveBesideIcloud.test.ts`, `iosFileWrite.test.ts`
 (`scripts/ios-write/try.sh`, which ends the real Swift code at each step).
 
+### Several programs, one note
+
+The app and each `thinkspc` take turns at comparing with `expected` and replacing (`fileTurnBlock.ts`).
+
 ### Two devices, one note
 
 Looked for when a note is opened or come back to, on the phone only, never in a walk. What the two began from is not known:

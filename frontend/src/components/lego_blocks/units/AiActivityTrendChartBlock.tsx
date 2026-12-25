@@ -1,6 +1,6 @@
 import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
-import { useMemo, useEffect, useState } from 'react'
+import { memo, useMemo, useEffect, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import {
   Bar,
@@ -21,6 +21,7 @@ import {
   fmtDurationMsBlock,
   mergedDurationMsBlock,
 } from '@/services/lego_blocks/units/aiActivityStatsBlock'
+import ChartAsTableBlock from '@/components/lego_blocks/units/ChartAsTableBlock'
 import { CHART_GUTTER_PX, getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
@@ -62,6 +63,25 @@ function formatTooltipDate(iso: string): string {
   const d = new Date(iso + 'T00:00:00')
   return d.toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
 }
+
+/** The highest day, with some air above it. */
+function topOfScale(rows: ReadonlyArray<Record<string, unknown>>, projects: ReadonlyArray<{ name: string }>): number {
+  const highest = Math.max(0, ...rows.map(row => projects.reduce((sum, { name }) => sum + ((row[name] as number) ?? 0), 0)))
+  return Math.max(1, Math.ceil(highest * 1.15))
+}
+
+/** The hours of each day in words, the longest first. */
+const TrendInWordsBlock = memo(function TrendInWordsBlock({ days, projects, msByDay }: {
+  days: ReadonlyArray<{ date: string }>
+  projects: ReadonlyArray<{ name: string }>
+  msByDay: ReadonlyMap<string, ReadonlyMap<string, number>>
+}) {
+  const rows = days.map(({ date }) => {
+    const parts = projects.map(({ name }) => ({ name, ms: msByDay.get(date)?.get(name) ?? 0 })).filter(({ ms }) => ms > 0).sort((a, b) => b.ms - a.ms)
+    return { key: date, cells: [formatTooltipDate(date), parts.map(({ name, ms }) => `${projectLabelBlock(name)} ${fmtDurationMsBlock(ms)}`).join('; ') || 'Nothing'] }
+  })
+  return <ChartAsTableBlock caption="Time spent each day" head={['Day', 'On']} rows={rows} />
+})
 
 export default function AiActivityTrendChartBlock({
   days,
@@ -158,15 +178,7 @@ export default function AiActivityTrendChartBlock({
     })
   }, [days, visibleProjects, durMsByDateProject])
 
-  const yMax = useMemo(() => {
-    let max = 0
-    for (const row of data) {
-      let sum = 0
-      for (const p of visibleProjects) sum += (row[p.name] as number) ?? 0
-      if (sum > max) max = sum
-    }
-    return Math.max(1, Math.ceil(max * 1.15))
-  }, [data, visibleProjects])
+  const yMax = useMemo(() => topOfScale(data, visibleProjects), [data, visibleProjects])
 
   // Dark scope drives the dark palette variant for project series colors.
   const { hostRef, isDark } = useDarkModeClassBlock()
@@ -183,6 +195,8 @@ export default function AiActivityTrendChartBlock({
   }, [hostRef])
 
   return (
+    <div className="relative min-w-0">
+    <TrendInWordsBlock days={days} projects={visibleProjects} msByDay={durMsByDateProject} />
     <div ref={hostRef} className="h-44 min-w-0">
       {ready && (
         <ResponsiveContainer
@@ -317,6 +331,7 @@ export default function AiActivityTrendChartBlock({
           </ComposedChart>
         </ResponsiveContainer>
       )}
+    </div>
     </div>
   )
 }

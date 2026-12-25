@@ -277,7 +277,7 @@ const checks = {
   },
   /** The one reading of all notes (readNotesOnceOrch.ts): begins after the first sync, goes on after a quit, ends, and never begins again. */
   async once() {
-    const readTo = () => live.page.evaluate(() => localStorage.getItem('thinkingspace:notesReadOnce2'))
+    const readTo = () => live.page.evaluate(() => localStorage.getItem('thinkingspace:notesReadOnce3'))
     const isDone = async () => (await readTo()) === 'done'
     /** The paths that have a row, after taking away the rows of `drop` ('all' of them, or one path). */
     const rows = (drop = null) => live.page.evaluate((drop) => new Promise((done, fail) => {
@@ -302,7 +302,7 @@ const checks = {
     if (all.length < 40) fail(`only ${all.length} notes have a row`)
     // As an older version left it: the files are known, the rows are not.
     await rows('all')
-    await live.page.evaluate(() => { localStorage.removeItem('thinkingspace:notesReadOnce2'); localStorage.setItem('thinkingspace:notesReadOncePace', '{"startAfterMs":300,"restMs":500}') })
+    await live.page.evaluate(() => { localStorage.removeItem('thinkingspace:notesReadOnce3'); localStorage.setItem('thinkingspace:notesReadOncePace', '{"startAfterMs":300,"restMs":500}') })
     await restart()
     await until('the reading begun', readTo)
     await quit()
@@ -395,7 +395,8 @@ const checks = {
     // A normal quit is no crash, and what was said is not said again
     await quit(); ({ app, page } = await open())
     await none('after a normal quit')
-    if (crashes('app').length + crashes('stopped').length) fail('a normal quit was called a crash')
+    const called = [...crashes('app'), ...crashes('stopped')]
+    if (called.length) fail(`a normal quit was called a crash: ${readFileSync(join(folder, called[0]), 'utf8').slice(0, 900)}`)
 
     // Main killed from outside: a report, but no crash. Files of last month go at the start.
     writeFileSync(join(folder, 'errors-2020-01-01.txt'), 'old')
@@ -429,6 +430,16 @@ const checks = {
     await page.reload()
     await page.locator('a[href*="/settings"]').first().waitFor()
     await none('a second time')
+  },
+  /** A question to Claude Code still open is ended with the app, and does not go on out of the person's plan. */
+  async question() {
+    const { app, page, log } = live
+    await app.evaluate(() => { global.__lookApp.keepsAnswering = true })
+    await page.evaluate(() => { void window.electronAPI.claudeCliChat('look', { userPrompt: 'Sum up the week', timeoutMs: 60_000 }) })
+    await until('the question asked', async () => (await app.evaluate(() => global.__lookApp.asked)).some((each) => each.startsWith('ask Claude')))
+    if (log.join('').includes('Claude ended')) fail('the question was ended before the quit')
+    await quit()
+    if (!log.join('').includes('look-app: Claude ended SIGTERM')) fail('the question goes on after the app is gone')
   },
   async quit() {
     const typed = 'Typed just before quitting.'

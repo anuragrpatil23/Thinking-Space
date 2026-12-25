@@ -58,10 +58,10 @@ function useNativeStepsInStep(enabled: boolean, pathname: string | null) {
   }, [enabled, pathname, tell])
   return useRef({
     begins: () => { sliding.current = true },
-    ends: (path: string) => {
+    ends: (path: string, isRecounted: boolean) => {
       sliding.current = false
-      // Somewhere else was gone to while it slid
-      if (now.current !== null && now.current !== path.split('?')[0]) tell()
+      // Somewhere else was gone to while it slid, or the page itself said where Back leads
+      if (isRecounted || (now.current !== null && now.current !== path.split('?')[0])) tell()
     },
   }).current
 }
@@ -92,6 +92,7 @@ export function useNativePushNavigationBlock(
 ): UseNativePushNavigationApi {
   const { onRequestRender, onDidFinish, enabled = true, pathname } = options
   const slide = useNativeStepsInStep(enabled, pathname)
+  const stays = useRef(false)
 
   // Stable refs so the listener effect doesn't re-subscribe on every render.
   const onRequestRenderRef = useRef(onRequestRender)
@@ -111,6 +112,7 @@ export function useNativePushNavigationBlock(
           const path = payload.path
           if (typeof path !== 'string' || path.length === 0) return
           slide.begins()
+          stays.current = false
           const direction = payload.direction === 'back' ? 'back' : 'forward'
           void (async () => {
             try {
@@ -128,8 +130,8 @@ export function useNativePushNavigationBlock(
               // pushNativeNavigationBlock with a real URL), navigate(path)
               // does the work.
               if (direction === 'back') {
-                invokeNativeBackHandlerBlock()
-                await onRequestRenderRef.current(path)
+                stays.current = await invokeNativeBackHandlerBlock()
+                if (!stays.current) await onRequestRenderRef.current(path)
               } else {
                 const fwd = consumePendingForwardBlock()
                 if (fwd) {
@@ -161,7 +163,7 @@ export function useNativePushNavigationBlock(
         (payload) => {
           const path = payload.path
           if (typeof path !== 'string' || path.length === 0) return
-          slide.ends(path)
+          slide.ends(path, stays.current)
           onDidFinishRef.current?.(path)
         },
       )

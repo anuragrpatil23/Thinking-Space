@@ -18,6 +18,7 @@ import {
   type PlanUsageDayBlock,
   type PlanUsageWeekBlock,
 } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
+import ChartAsTableBlock from '@/components/lego_blocks/units/ChartAsTableBlock'
 import { CHART_GUTTER_PX, LEGEND_TOP_PROJECTS, getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
@@ -109,6 +110,37 @@ function formatTooltipDate(iso: string): string {
   const d = new Date(iso + 'T00:00:00')
   return d.toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
 }
+
+/** The projects that used the most, and how many more there are. */
+function UsageLegendBlock({ rows, more, isDark }: { rows: Array<[string, number]>; more: number; isDark: boolean }) {
+  if (rows.length === 0) return null
+  return (
+    <div data-activity-names="" className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-caption"
+      style={{ paddingLeft: CHART_GUTTER_PX }}>
+      {rows.map(([name, pct]) => (
+        <span key={name} className="inline-flex items-baseline gap-1.5">
+          <span
+            className="h-1.5 w-1.5 shrink-0 self-center rounded-full"
+            style={{ background: getProjectColor(name, isDark).stroke }}
+          />
+          <span className="text-muted-foreground">{projectLabelBlock(name)}</span>
+          <span className="tabular-nums text-foreground/80">{formatPlanUsagePctBlock(pct)}</span>
+        </span>
+      ))}
+      {more > 0 && <span className="text-muted-foreground">+{more} more</span>}
+    </div>
+  )
+}
+
+/** The same days in words, for who hears the page: the arrow keys show a day's card, which nothing reads out. */
+const usageRows = (rows: UsageDayRowBlock[]) => rows.map(({ date, total, parts }) => ({
+  key: date,
+  cells: [
+    formatTooltipDate(date),
+    formatPlanUsagePctBlock(total),
+    [...parts].reverse().map(part => `${part.project === null ? 'Not from a session here' : projectLabelBlock(part.project)}${part.agent ? ', agents' : ''} ${formatPlanUsagePctBlock(part.pct)}`).join('; '),
+  ],
+}))
 
 /**
  * How much of the weekly plan limit each day used, stacked by project.
@@ -219,7 +251,8 @@ function AiPlanUsageChartBlock({
   }, [hostRef])
 
   return (
-    <div className="min-w-0">
+    <div className="relative min-w-0">
+    <ChartAsTableBlock caption="Weekly limit used each day" head={['Day', 'Used', 'By']} rows={usageRows(data)} />
     <div ref={hostRef} className="h-44 min-w-0">
       {width > 0 && (
         <ResponsiveContainer
@@ -327,22 +360,7 @@ function AiPlanUsageChartBlock({
         </ResponsiveContainer>
       )}
     </div>
-    {legend.length > 0 && (
-      <div data-activity-names="" className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-caption"
-        style={{ paddingLeft: CHART_GUTTER_PX }}>
-        {legend.map(([name, pct]) => (
-          <span key={name} className="inline-flex items-baseline gap-1.5">
-            <span
-              className="h-1.5 w-1.5 shrink-0 self-center rounded-full"
-              style={{ background: getProjectColor(name, isDark).stroke }}
-            />
-            <span className="text-muted-foreground">{projectLabelBlock(name)}</span>
-            <span className="tabular-nums text-foreground/80">{formatPlanUsagePctBlock(pct)}</span>
-          </span>
-        ))}
-        {legendMore > 0 && <span className="text-muted-foreground">+{legendMore} more</span>}
-      </div>
-    )}
+    <UsageLegendBlock rows={legend} more={legendMore} isDark={isDark} />
     </div>
   )
 }

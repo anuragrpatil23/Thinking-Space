@@ -7,7 +7,7 @@ import {
   markdownPathReadingsBlock,
   parseMarkdownDestinationBlock,
 } from '@/services/lego_blocks/units/markdownDestinationBlock'
-import { dirnameLinkPathBlock, hasUriSchemeBlock, joinLinkPathBlock, normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
+import { dirnameLinkPathBlock, hasUriSchemeBlock, joinLinkPathBlock, normalizeLinkPathBlock, spelledAsFileBlock } from '@/services/lego_blocks/units/linkPathBlock'
 import {
   splitTextByWikilinksBlock,
   parseWikilinkTargetBlock,
@@ -155,7 +155,7 @@ function extractMarkdownLinks(
 
     links.push({
       // A name with a % of its own is there letter by letter
-      targetFilePath: asWritten && candidatePaths.includes(asWritten) ? asWritten : absolutePath,
+      targetFilePath: asWritten && candidatePaths.includes(asWritten) ? asWritten : spelledAsFileBlock(absolutePath, candidatePaths),
       linkType: 'markdown',
       rawText: match[0],
     })

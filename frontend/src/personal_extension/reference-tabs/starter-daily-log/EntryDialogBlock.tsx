@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, DateFieldBlock, DialogBlock, FieldRowBlock, NumberFieldBlock, TextFieldBlock, toTabDayBlock } from '@/kit/UIKit'
-import type { UseTabLogBlock } from '@/kit/DataKit'
+import { changedValuesBlock, type UseTabLogBlock } from '@/kit/DataKit'
 import type { WeightEntry, weightLog } from './weightLogBlock'
 
 /** One entry put right: the only way on a phone, where a table's cells are not written in. */
@@ -13,7 +13,7 @@ export default function EntryDialogBlock({ entry, log, onClose }: { entry: Weigh
   const save = async () => {
     if (!isWhole || saving) return
     setSaving(true)
-    if (await log.update(entry.id, { day, kg, note: note.trim() })) onClose()
+    if (await log.update(entry.id, changedValuesBlock(entry, { day, kg, note: note.trim() }))) onClose()
     else setSaving(false)
   }
   return (

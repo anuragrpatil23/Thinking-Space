@@ -29,7 +29,7 @@ export type PeriodGraphMetricBlock = 'time' | 'chains' | 'msgs' | 'cost'
 
 const METRICS: ReadonlyArray<{ value: PeriodGraphMetricBlock; label: string }> = [
   { value: 'time', label: 'Time' },
-  { value: 'chains', label: 'Chains' },
+  { value: 'chains', label: 'Pieces of work' },
   { value: 'msgs', label: 'Messages' },
   { value: 'cost', label: 'Cost' },
 ]

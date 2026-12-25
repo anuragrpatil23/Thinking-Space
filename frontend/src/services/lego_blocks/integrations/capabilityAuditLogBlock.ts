@@ -1,3 +1,4 @@
+import { addLinesBlock, changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 export interface CapabilityAuditEntry {
@@ -16,9 +17,7 @@ export interface CapabilityAuditEntry {
   errorMessage?: string
 }
 
-const THINKING_SPACE_DIR = '.thinking-space'
-const AUDIT_DIR = `${THINKING_SPACE_DIR}/audit`
-const AUDIT_FILE = `${AUDIT_DIR}/capability-audit.log`
+const AUDIT_FILE = '.thinking-space/audit/capability-audit.log'
 
 export async function writeCapabilityAuditEntry(
   entry: CapabilityAuditEntry,
@@ -26,18 +25,8 @@ export async function writeCapabilityAuditEntry(
 ): Promise<void> {
   if (!fs) return
 
-  await ensureAuditDir(fs)
-  const line = JSON.stringify(entry)
-  const exists = await fs.exists(AUDIT_FILE)
-  if (!exists) {
-    await fs.create(AUDIT_FILE, `${line}\n`)
-    return
-  }
-
-  await fs.process(AUDIT_FILE, current => {
-    const needsBreak = current.length > 0 && !current.endsWith('\n')
-    return `${current}${needsBreak ? '\n' : ''}${line}\n`
-  })
+  // Several agents at once: each line goes after those that are there by then
+  await changeFileBlock(AUDIT_FILE, now => addLinesBlock(now, [JSON.stringify(entry)]), fs)
 }
 
 export function createCapabilityInputHash(value: unknown): string {
@@ -64,17 +53,4 @@ function hashString(value: string): string {
     hash = ((hash << 5) + hash) ^ value.charCodeAt(i)
   }
   return `h${(hash >>> 0).toString(16)}`
-}
-
-async function ensureAuditDir(fs: VaultFS): Promise<void> {
-  try {
-    await fs.mkdir(THINKING_SPACE_DIR)
-  } catch {
-    // Directory likely exists.
-  }
-  try {
-    await fs.mkdir(AUDIT_DIR)
-  } catch {
-    // Directory likely exists.
-  }
 }

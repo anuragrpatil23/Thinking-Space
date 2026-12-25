@@ -339,3 +339,28 @@ describe('the tab over the card', () => {
     } finally { vi.useRealTimers() }
   })
 })
+
+it('the rectangle stays on the cells through a right-click and Copy, and fills once to show what was taken', async () => {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(80) // jsdom lays nothing out
+  const fills = vi.fn()
+  Object.assign(HTMLElement.prototype, { animate: fills })
+  const writeText = vi.fn(async () => undefined)
+  vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
+  try {
+    render(table())
+    const seen = () => [...document.querySelectorAll<HTMLElement>('[data-table-block]')].map(mark => mark.style.display)
+    drag(cell(0, 0), cell(1, 1))
+    expect(seen()).toContain('block')
+    fireEvent.contextMenu(cell(0, 1))
+    expect(seen()).toContain('block')
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: /^Copy ?⌘C/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Copy ?⌘C/ }))
+    await waitFor(() => expect(fills).toHaveBeenCalled())
+    expect(writeText).toHaveBeenCalledWith('Tomato\tNorth\nBasil\tSouth')
+    expect(seen()).toContain('block')
+  } finally {
+    delete (HTMLElement.prototype as { animate?: unknown }).animate
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  }
+})

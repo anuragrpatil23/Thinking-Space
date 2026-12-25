@@ -6,6 +6,7 @@ import {
   recordNavigationVisitBlock,
   replaceNavigationCurrentBlock,
   stepNavigationBlock,
+  stepsToWhereCameFromBlock,
   type NavigationHistoryBlock,
 } from '../src/services/lego_blocks/units/navigationHistoryBlock'
 
@@ -13,6 +14,14 @@ const visit = (routes: string[]): NavigationHistoryBlock =>
   routes.reduce((h, r) => recordNavigationVisitBlock(h, r), emptyNavigationHistoryBlock())
 
 describe('navigationHistoryBlock', () => {
+  it('knows the page a file was opened from, past the links followed since, and not when the list came first', () => {
+    const steps = (...entries: string[]) => stepsToWhereCameFromBlock({ entries, index: entries.length - 1 })
+    expect(steps('/', '/reading', '/files?file=a')).toBe(1)
+    expect(steps('/reading', '/files?file=a', '/files?file=b')).toBe(2)
+    expect(steps('/reading', '/files', '/files?file=a')).toBeNull()
+    expect(steps('/files?file=a')).toBeNull()
+  })
+
   it('records visits and ignores arriving where you already are', () => {
     const h = visit(['/a', '/b', '/b', '/c'])
     expect(h).toEqual({ entries: ['/a', '/b', '/c'], index: 2 })
