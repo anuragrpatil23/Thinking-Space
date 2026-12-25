@@ -51,6 +51,7 @@ export function DataTableBarBlock<T>({ table }: { table: DataTableNowBlock<T> })
       kept={kept}
       counts={counts}
       action={asked.action}
+      start={asked.barStart}
       menu={menu.length > 0 ? menu : undefined}
     />
   )

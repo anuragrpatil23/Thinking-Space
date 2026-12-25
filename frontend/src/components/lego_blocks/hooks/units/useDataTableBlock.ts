@@ -90,7 +90,7 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
   const widths = useTableWidthsBlock({ asked, columns, pinCount, isAway, refs })
   const selection = useTableSelectionBlock({
     asked, columns, shown, readOf, grouped, pinCount, refs,
-    arrangement: `${isAway}|${grouped}|${layout.group}|${sort?.key}|${sort?.direction}|${shownKeys}`,
+    arrangement: `${isAway}|${grouped}|${layout.group}|${sort?.key}|${sort?.direction}|${JSON.stringify(shownKeys)}`,
     order: view,
   })
   const spec = useTableRowSpecBlock({ asked, columns, grouped, pinCount, reads: view.reads, foldRow: shown.foldRow, onLook: selection.toggleLook })
@@ -124,7 +124,7 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
     /** The tab over the card's right corner is there when it has something to press. */
     hasTab: hasTools || hasFilter || isAway || view.words !== '' || menu.length > 0,
     /** Something stands in the tab over the card's left corner. */
-    hasLeft: Boolean(views || asked.action || kept.kept.length > 0 || counts.values.length > 0),
+    hasLeft: Boolean(views || asked.action || asked.barStart || kept.kept.length > 0 || counts.values.length > 0),
   }
 }
 

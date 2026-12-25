@@ -235,6 +235,11 @@ export interface DataTablePropsBlock<T> {
   views?: DataTableViewsBlock<T>
   /** The one thing most often done with the table, beside the views. */
   action?: DataTableActionBlock
+  /**
+   * The tab's own controls for the table, after `action` and before the views: a choice, an export with a menu of
+   * its own. The bar is there for it, whatever `tools` says; where it is narrow this stands on a line above the rest.
+   */
+  barStart?: ReactNode
   /** What else can be done with the whole table, in a "…" menu at the end of the right tab, over a row for the table's size. `[]` for the size alone. */
   menu?: ContextMenuEntryBlock[]
   /** `false` for a table whose rows make no sense as a chart. One inside something of yours has none. */

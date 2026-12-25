@@ -90,6 +90,27 @@ describe('the two tabs over a table', () => {
   })
 })
 
+describe('the page\'s own controls on the bar (barStart)', () => {
+  const start = <button type="button">Saved lists</button>
+  const left = () => document.querySelector<HTMLElement>('.ltm-table-left')!
+
+  it('stand in the left tab, between the action and the views, on the line of the table\'s own tools', () => {
+    render(<Garden barStart={start} action={{ label: 'Add plant…', onClick: () => {} }} />)
+    expect(within(left()).getAllByRole('button').slice(0, 3).map(button => button.textContent?.replace(/\W*3$/, ''))).toEqual(['Add plant…', 'Saved lists', 'Growing'])
+    expect(document.querySelector('.ltm-table-tabs')!.contains(screen.getByRole('button', { name: 'Find in the table' }))).toBe(true)
+  })
+
+  it('are there without the table\'s own tools, and over a table with no rows', () => {
+    render(<Garden barStart={start} views={undefined} tools={false} filterable={false} />)
+    expect(left().textContent).toBe('Saved lists')
+    expect(document.querySelector('.ltm-table-tab')).toBeNull()
+    cleanup()
+    render(<Garden barStart={start} views={undefined} rows={[]} />)
+    expect(left().textContent).toBe('Saved lists')
+    expect(screen.getByText('None lost')).toBeTruthy()
+  })
+})
+
 describe('the looks a page gives beside the table and its chart', () => {
   const looks = [{ key: 'beds', label: 'Beds', icon: Sprout, draw: (plants: typeof GROWING) => <p data-beds="">{plants.map(plant => plant.name).join(' ')}</p> }]
   const beds = () => document.querySelector('[data-beds]')?.textContent
