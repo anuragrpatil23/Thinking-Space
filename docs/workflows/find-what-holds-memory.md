@@ -70,7 +70,7 @@ A snapshot holds the text of the person's notes: it never goes into the vault, t
 - Every helper's arguments name the others' features, so finding "Renderer" in them finds the graphics process too. Go by `--type=`.
 - Electron's own figure (`app.getAppMetrics`) leaves out nearly all of the graphics.
 - An invisible thing costs as much as a visible one, and one that is `display: none` nothing.
-- Every change of place takes the graphics process from 130 to 520-770 MB (Home 1,050) for about six seconds. It is Chromium's own: 470 with nothing drawn on the page, and no switch but drawing on the processor changes it (2026-12-24). Do not hunt it again. It is given back in steps, the last of size 12 s after the last drawing (2-3 MB more at 28 s): weigh the graphics after that.
+- Every change of place takes the graphics process from 130 to 520-770 MB (Home 1,050) for about six seconds. It is Chromium's own: 470 with nothing drawn on the page, and no switch but drawing on the processor changes it (2026-12-24). Do not hunt it again. It is given back in steps, the last some 36 s after the last drawing: weigh the graphics after that.
 - One reading is no measurement. Two versions are compared in the same places, in the same order, after the same minutes; twice, when the difference is under 30 MB.
 - The first reading at rest looks like the whole truth. On 2026-12-24 it said 423 MB, and ten minutes later, in use, the same app stood at 1,000. Say which moment a number is from.
 - The app being in use while you measure "at rest": ask, or look at the processor time in `ps`.
