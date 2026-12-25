@@ -142,10 +142,68 @@ td[data-edit]:hover { background-color: hsl(var(--muted)); }
   z-index: 4;
   animation: ltm-table-stay linear both;
   animation-timeline: --ltm-table;
-  animation-range: exit-crossing 0% exit-crossing calc(100% - var(--table-head-height, 38px));
+  /* They come to rest under the bar, where it stays too: earlier by its height. A table of another size counts in its own pixels. */
+  --over: calc(var(--table-bar-over, 0px) / var(--table-zoom, 1));
+  animation-range: exit-crossing calc(0% - var(--over)) exit-crossing calc(100% - var(--table-head-height, 38px) - var(--over));
 }
 @supports not (animation-timeline: view()) { .ltm-table-stays thead { animation: none; } }
 @keyframes ltm-table-stay { to { transform: translateY(var(--table-head-room, 0)); } }
+/* The bar goes with them, moved in the same way, and is one bar while it is held: the ground under its tabs fades in and
+   their corners go. Nothing changes its place. A bar of two lines, or with a card open under its tab, stays where it is.
+   `--held` (0 or 1) is said by the browser too; what follows from it is reckoned, so that it can fade. */
+.ltm-table-whole[data-bar-stays]:not(:has(> .ltm-table-top > :is([data-open], [data-room~='lines'], [data-room~='own']))) {
+  --table-bar-over: var(--table-bar-height);
+  --bar-way: ltm-table-bar-way;
+  --bar-over: ltm-table-bar-over;
+  --bar-held: ltm-table-bar-held;
+  --bar-gone: var(--table-bar-gone, 0px);
+  view-timeline: --ltm-table-whole block;
+}
+[data-bar-stays] > .ltm-table-top {
+  position: relative;
+  animation: var(--bar-way, none) linear forwards, var(--bar-over, none) linear forwards;
+  animation-timeline: --ltm-table-whole;
+  animation-range: exit-crossing 0% exit-crossing var(--table-bar-room, 0px), exit-crossing 0.5px exit-crossing 1px;
+}
+/* Said on the tabs, not on the bar: the bar is reckoned anew as it moves, and what it handed down would be too. */
+[data-bar-stays] > .ltm-table-top > .ltm-table-tabs {
+  position: relative;
+  animation: var(--bar-held, none) linear forwards;
+  animation-timeline: --ltm-table-whole;
+  animation-range: exit-crossing 0.5px exit-crossing 1px;
+}
+@keyframes ltm-table-bar-way { to { transform: translateY(var(--table-bar-room, 0)); } }
+/* Over the headings (4) and the fades (5), and only then: at rest the card draws its line over the tabs' feet. */
+@keyframes ltm-table-bar-over { from, to { z-index: 6; } }
+@keyframes ltm-table-bar-held { from, to { --held: 1; --held-clip: inset(0); } }
+@supports not (animation-timeline: view()) {
+  [data-bar-stays] > .ltm-table-top, [data-bar-stays] > .ltm-table-top > .ltm-table-tabs { animation: none; }
+  [data-bar-stays][data-bar-held] > .ltm-table-top { transform: translateY(var(--bar-gone, 0)); }
+  [data-bar-stays][data-bar-held]:not(:has(> .ltm-table-top > :is([data-open], [data-room~='lines'], [data-room~='own']))) > .ltm-table-top { z-index: 6; --held: 1; --held-clip: inset(0); }
+}
+[data-bar-stays] > .ltm-table-top > .ltm-table-tabs::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  /* A pixel further each way: the headings' first is clear, and rows would show in it. The line at the foot lies there. */
+  inset: -1px 0;
+  background: linear-gradient(hsl(var(--border)), hsl(var(--border))) bottom / 100% 1px no-repeat hsl(var(--card));
+  box-shadow: var(--shadow-hairline);
+  opacity: var(--held, 0);
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+[data-bar-stays] .ltm-table-tabs:not([data-open], [data-room~='lines'], [data-room~='own']) > :is(.ltm-table-left, .ltm-table-middle, .ltm-table-tab) {
+  --corner: calc((var(--radius) + 2px) * (1 - var(--held, 0)));
+  border-top-left-radius: var(--corner);
+  border-top-right-radius: var(--corner);
+  /* Its hairline lies outside it, and is cut off. */
+  clip-path: var(--held-clip, none);
+  transition: border-radius 150ms ease-out, background-color 150ms ease-out;
+}
+[data-bar-stays] .ltm-table-tabs:not([data-open], [data-room~='lines'], [data-room~='own']) > .ltm-table-middle.ltm-table-toned { background-color: color-mix(in srgb, hsl(var(--card)) calc(var(--held, 0) * 100%), var(--extra-fill)); }
+/* What the keyboard goes to comes out from under them. */
+.ltm-table-stays tbody :is(a, button, input, [tabindex]) { scroll-margin-top: calc(var(--table-head-height, 38px) + var(--table-bar-over, 0px)); }
 .ltm-table-fades::before,
 .ltm-table-fades::after {
   content: '';
@@ -190,7 +248,9 @@ td[data-edit]:hover { background-color: hsl(var(--muted)); }
 }
 .dark .ltm-table-pin-edge::before { background: linear-gradient(to right, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.18) 45%, transparent); }
 .ltm-table-fades[data-slid] .ltm-table-pin-edge::before { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .ltm-table-fades::before, .ltm-table-fades::after, .ltm-table-pin-edge::before, .ltm-table-head { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ltm-table-fades::before, .ltm-table-fades::after, .ltm-table-pin-edge::before, .ltm-table-head,
+  [data-bar-stays] > .ltm-table-top > .ltm-table-tabs::before,
+  [data-bar-stays] .ltm-table-tabs:not([data-open], [data-room~='lines'], [data-room~='own']) > :is(.ltm-table-left, .ltm-table-middle, .ltm-table-tab) { transition: none; } }
 
 /* The field over a cell being changed: one border, its own; the selection's is away meanwhile. */
 .ltm-table-editor, .ltm-table-editor:focus { border: 0; border-radius: 0; outline: 2px solid var(--accent-line); outline-offset: -2px; box-shadow: none; }

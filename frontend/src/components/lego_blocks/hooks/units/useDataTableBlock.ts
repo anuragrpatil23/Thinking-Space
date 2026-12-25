@@ -91,7 +91,7 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
 
   // A table with a height of its own has its headings sticky in it. An empty one has none.
   const headStays = asked.headings && !maxHeight && !isCards && !isAway && !(asked.inText && bare)
-  useStayingHeadBlock({ frame: refs.frame, enabled: headStays && rows.length > 0 })
+  useStayingHeadBlock({ frame: refs.frame, enabled: headStays && rows.length > 0, withBar: !isPhone && !bare && !scrollsInParent && !asked.inText })
   const widths = useTableWidthsBlock({ asked, columns, pinCount, isAway, refs })
   const selection = useTableSelectionBlock({
     asked, columns, shown, readOf, grouped, pinCount, refs, opened, forget,

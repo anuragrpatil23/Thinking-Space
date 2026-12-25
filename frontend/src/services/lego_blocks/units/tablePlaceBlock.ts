@@ -78,7 +78,9 @@ export function revealTableCellBlock(given: {
   const scroller = given.scrollsDown ? box : scrollsDownBlock(box)
   if (!scroller) return
   const room = scroller.getBoundingClientRect()
-  const covered = head ? head.getBoundingClientRect().height : 0
+  // On a page that scrolls, its small title and the table's own bar cover the top too.
+  const over = given.scrollsDown ? 0 : (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(box).getPropertyValue('--table-bar-over')) || 0)
+  const covered = over + (head ? head.getBoundingClientRect().height : 0)
   const row = lineAt(body, line)
   if (row) {
     const at = row.getBoundingClientRect()

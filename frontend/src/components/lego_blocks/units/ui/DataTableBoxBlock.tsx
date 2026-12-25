@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import type { DataTableNowBlock } from '@/components/lego_blocks/hooks/units/useDataTableBlock'
 import { DataTableBodyBlock } from '@/components/lego_blocks/units/ui/DataTableBodyBlock'
 import { DataTableCellEditBlock } from '@/components/lego_blocks/units/ui/DataTableCellEditBlock'
@@ -84,7 +84,7 @@ export function DataTableBoxBlock<T>({ table, children }: { table: DataTableNowB
     },
   }
   return (
-    <div ref={refs.frame} style={size === TABLE_SIZE_BLOCK.usual ? undefined : { zoom: size / 100 }} className={cn('ltm-table-fades relative', fills && 'min-h-0 flex-1', headStays && 'ltm-table-stays', (isAway || isEmpty) && 'hidden')}>
+    <div ref={refs.frame} style={size === TABLE_SIZE_BLOCK.usual ? undefined : { zoom: size / 100, '--table-zoom': size / 100 } as CSSProperties} className={cn('ltm-table-fades relative', fills && 'min-h-0 flex-1', headStays && 'ltm-table-stays', (isAway || isEmpty) && 'hidden')}>
       <div
         ref={refs.box}
         data-editing={edits.editing ? '' : undefined}
