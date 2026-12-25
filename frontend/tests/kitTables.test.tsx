@@ -3,8 +3,9 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { DataTableBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TableNameCellBlock, type DataTableColumnBlock } from '@/kit/UIKit'
+import { DataTableBlock, NumberGridBlock, StatCellBlock, StatStripBlock, SummaryPanelBlock, TableNameCellBlock, type DataTableColumnBlock } from '@/kit/UIKit'
 import { markdownTableComponentsBlock } from '@/kit/DocumentKit'
+import { evenColumnChoicesBlock } from '@/services/lego_blocks/units/evenColumnsBlock'
 
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
 
@@ -161,6 +162,34 @@ describe('NumberGridBlock', () => {
   it('has no heading row when nothing is written in it', () => {
     render(<NumberGridBlock columns={[{ key: 'v', label: null }]} rows={[{ key: 'r', label: 'Price', cells: ['$4'] }]} />)
     expect(document.querySelector('thead')).toBeNull()
+  })
+})
+
+describe('SummaryPanelBlock across', () => {
+  const figures = (count: number) => Array.from({ length: count }, (_, at) => ({ label: `Bed ${at}`, value: `${at} lb` }))
+  const grid = () => screen.getByText('Bed 0').closest<HTMLElement>('.grid')!
+  const columns = () => grid().style.gridTemplateColumns
+
+  it('puts eight figures in two lines of four, and leaves an empty one out', () => {
+    render(<SummaryPanelBlock across label="Picked" note="This year" rows={[...figures(8), { label: 'Fertiliser', value: '' }]} />)
+    expect(grid().children).toHaveLength(8)
+    expect(columns()).toBe('repeat(4, minmax(0, 1fr))')
+    expect(screen.queryByText('Fertiliser')).toBeNull()
+    expect(screen.getByText('This year')).toBeTruthy()
+  })
+
+  it('has its own figure first, and up to seven on one line', () => {
+    render(<SummaryPanelBlock across label="Picked" value="50 lb" rows={figures(6)} />)
+    expect(grid().firstElementChild!.textContent).toBe('Picked50 lb')
+    expect(columns()).toBe('repeat(7, minmax(0, 1fr))')
+  })
+
+  it('stands even at every width: no cell is left alone on the last line', () => {
+    expect(evenColumnChoicesBlock(6)).toEqual([6, 3, 2, 1])
+    expect(evenColumnChoicesBlock(7)).toEqual([7, 4, 2, 1])
+    expect(evenColumnChoicesBlock(8)).toEqual([4, 3, 2, 1])
+    expect(evenColumnChoicesBlock(13)).toEqual([7, 5, 2, 1])
+    expect(evenColumnChoicesBlock(0)).toEqual([1])
   })
 })
 
