@@ -44,7 +44,7 @@ export default memo(function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBl
         aria-hidden={!isOpen}
         data-ltm-sheet={isOpen ? '' : undefined} style={{ width: `min(96vw, ${sheet.width}px)` }}
         className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background ${
-          isOpen ? 'animate-slide-in shadow-2xl' : 'translate-x-full'
+          isOpen ? 'animate-slide-in shadow-2xl' : 'invisible translate-x-full'
         }`}
       >
         <div className="flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-3">

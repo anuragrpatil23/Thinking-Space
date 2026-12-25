@@ -644,7 +644,7 @@ export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear
         aria-hidden={!isOpen}
         data-ltm-sheet={isOpen ? '' : undefined} style={{ width: `min(96vw, ${sheet.width}px)` }}
         className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background ${
-          isOpen ? 'animate-slide-in shadow-2xl' : 'translate-x-full'
+          isOpen ? 'animate-slide-in shadow-2xl' : 'invisible translate-x-full'
         }`}
       >
         {/* Header */}

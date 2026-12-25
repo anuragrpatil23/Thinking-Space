@@ -91,6 +91,24 @@
   const nextFrame = window.requestAnimationFrame.bind(window)
   window.requestAnimationFrame = (act) => nextFrame((at) => { frames++; act(at) })
 
+  // What the system may keep a picture of its own for, the largest first: a whole screen is some 12 MB, twice or three times.
+  const layers = () => [...document.querySelectorAll('*')].flatMap((el) => {
+    const style = getComputedStyle(el)
+    const why = [
+      style.willChange !== 'auto' && `will-change ${style.willChange}`,
+      style.transform.startsWith('matrix3d') && '3d',
+      ['fixed', 'sticky'].includes(style.position) && style.position,
+      /auto|scroll/.test(style.overflowY) && el.scrollHeight > el.clientHeight && 'scrolls',
+      (style.backdropFilter ?? 'none') !== 'none' && 'backdrop',
+      style.backfaceVisibility === 'hidden' && 'backface',
+      el.tagName === 'CANVAS' && `canvas ${el.width}x${el.height}`,
+      style.mixBlendMode !== 'normal' && style.mixBlendMode,
+      el.getAnimations().length > 0 && `animation ${el.getAnimations().map((one) => `${one.animationName ?? one.transitionProperty} ${one.playState}`)}`,
+    ].filter(Boolean)
+    const { width, height } = el.getBoundingClientRect()
+    return why.length > 0 && width * height > 0 && style.display !== 'none' ? [[Math.round(width), Math.round(height), `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).slice(0, 90)}`, why.join(', ')]] : []
+  }).sort((a, b) => b[0] * b[1] - a[0] * a[1]).slice(0, 40)
+
   window.__ltmWeigh = () => {
     const now = Math.round(performance.now())
     const said = {
@@ -102,7 +120,7 @@
       asked, database, timers, list,
       nodes: document.getElementsByTagName('*').length,
       moving: document.getAnimations().filter((one) => one.playState === 'running').length,
-      layers: [...document.querySelectorAll('*')].filter((el) => getComputedStyle(el).willChange !== 'auto').length,
+      layers: layers(),
     }
     since = now; asked = {}; database = {}; stood = []; frames = 0; timers = {}; list = []
     return said
