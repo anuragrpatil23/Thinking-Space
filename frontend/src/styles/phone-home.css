@@ -128,7 +128,8 @@
 }
 .ltm-home-dots {
   right: -5px;
-  top: 46%;
+  /* The middle of the screen, from the stage's top, which is the screen's. */
+  top: calc(50svh - 9.5px);
 }
 /* What there is no room for above the card (homeStageFitBlock). */
 .ltm-home-stage[data-room='no-quote'] .ltm-home-quote {
