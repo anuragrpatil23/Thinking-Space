@@ -33,6 +33,16 @@ Round steps for a scale you work out yourself: `chartStepBlock(span, count)`, th
 
 A colour is one value or a `ChartColorBlock` with one for each mode.
 
+## A grid of figures as a chart
+
+`NumberGridBlock` with `chart` (`NumberGridChartBlock`) has one row over it: your own controls (`choices`), and at the right lines, comparison, many small ones, stacked | table, chart | what it is drawn on, copy. It opens as the table; the kind that was pressed is kept on this device under its `id`.
+
+- `format` writes an amount; `measure` and `across` name the two axes; `isNewestFirst` where the columns run from new to old.
+- A column needs a `name` in plain words to be drawn. `part` ("3 months") when it is not a whole one: it is never joined to the others or compared with them. `before` is the key of the column it is compared with: for a quarter, the same one a year ago.
+- A cell gives its `amount` when its `value` is more than a number, a row its `name` when its `label` is more than words.
+- Each `heading` with its rows is one section, and one is drawn at a time: the chart's title is the menu of them. `isParts` on a heading says that its rows add up to a whole; only then can they be stacked.
+- A row has one colour in all four kinds, by its place in its section. `null` is nothing there, never 0: a line ends.
+
 ## The look of figures across a page
 
 A `SummaryPanelBlock` with `across` has a `look` (`SummaryLookBlock`):

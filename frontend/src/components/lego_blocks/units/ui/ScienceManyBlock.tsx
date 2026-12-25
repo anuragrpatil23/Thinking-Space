@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ScienceDotMarkBlock, ScienceNeedleBlock, scienceNumberBlock, SciencePillBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
 import type { ScienceManyBlock as Props } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
+import { chartWordsWidthBlock } from '@/services/lego_blocks/units/chartNamesBlock'
 import { chartBandBlock, chartCurveBlock } from '@/services/lego_blocks/units/chartCurveBlock'
 import { chartDecimalsBlock, chartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 import { scienceDrawnLinesBlock, scienceLineHuesBlock, sciencePlacesBlock } from '@/services/lego_blocks/units/scienceReadBlock'
@@ -55,7 +56,8 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
       }}
     >
       <text className="science-name" x={0} y={10}>{yAxis.name}</text>
-      {names.map((name, one) => {
+      {/* One line in each says what it is over it already */}
+      {names.length > 1 && names.map((name, one) => {
         const x = nameX
         nameX += name.length * 7.4 + 38
         return (
@@ -74,6 +76,9 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
         const isRead = at !== null && isLast && at.chart % columns === one % columns
         const read = at ? Math.min(at.place, places.length - 1) : places.length - 1
         const across = x.round(2)
+        // The first stands to the right of its mark and the last to the left: in a small chart they would meet
+        const wordsWide = (at: number) => chartWordsWidthBlock(sayX(across[at]), 11.5)
+        const hasPlace = (at: number) => at === 0 || x(across[at]) - x(across[0]) > wordsWide(0) + wordsWide(at) * (at === across.length - 1 ? 1 : 0.5) + 8
         const say = (value: number) => yAxis.format?.(value) ?? scienceNumberBlock(value, 2)
         return (
           <g key={chart.name} className="science-press" role="button" tabIndex={0} aria-label={`${chart.name}: open it large`} onClick={() => onOpen(chart.name)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen(chart.name) } }}>
@@ -90,7 +95,7 @@ export function ScienceManyPictureBlock({ width, isNarrow, props, isOwn, onOpen 
             {across.map((value, place) => (
               <g key={value}>
                 <path className="science-mark science-mark-strong" d={`M${x(value)} ${top + tall + 9}v5`} />
-                {isLast && !(isRead && Math.abs(x(value) - x(places[read])) < 52) && <text className="science-number" x={x(value)} y={top + tall + 30} textAnchor={place === 0 ? 'start' : place === across.length - 1 ? 'end' : 'middle'}>{sayX(value)}</text>}
+                {isLast && hasPlace(place) && !(isRead && Math.abs(x(value) - x(places[read])) < 52) && <text className="science-number" x={x(value)} y={top + tall + 30} textAnchor={place === 0 ? 'start' : place === across.length - 1 ? 'end' : 'middle'}>{sayX(value)}</text>}
               </g>
             ))}
             {lines.map((line, place) => {

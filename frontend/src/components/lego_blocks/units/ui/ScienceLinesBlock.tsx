@@ -2,7 +2,7 @@ import { useCallback, useId, useMemo } from 'react'
 import { useSciencePointerBlock } from '@/components/lego_blocks/hooks/units/useSciencePointerBlock'
 import { useSlidingScalesBlock } from '@/components/lego_blocks/hooks/units/useSlidingScalesBlock'
 import { ScienceAxisXBlock, ScienceAxisYBlock, scienceNumberBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
-import { ScienceLineNamesBlock, ScienceLinesPointedBlock, ScienceLinesTipBlock, ScienceStillLinesBlock, ScienceStretchBlock, type ScienceLinesPlotBlock, type ScienceLinesShowBlock } from '@/components/lego_blocks/units/ui/ScienceLinesPartsBlock'
+import { scienceNameColumnsBlock, ScienceLineNamesBlock, ScienceLinesPointedBlock, ScienceLinesTipBlock, ScienceStillLinesBlock, ScienceStretchBlock, type ScienceLinesPlotBlock, type ScienceLinesShowBlock } from '@/components/lego_blocks/units/ui/ScienceLinesPartsBlock'
 import type { ScienceLinesBlock as Props } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 import { scienceDecimalsBlock, scienceLineHuesBlock, type ScienceDrawnLineBlock } from '@/services/lego_blocks/units/scienceReadBlock'
@@ -92,7 +92,7 @@ export function ScienceLinesPictureBlock(own: PictureProps) {
   })
   const under = bottom + 72 + (xAxis.places?.some(place => place.under) ? 15 : 0)
   const readY = now && now.line !== null ? drawn[now.line].amounts[now.at] : null
-  const height = isNarrow ? under + Math.ceil(shown.length / 2) * 26 - 6 : under - 14
+  const height = isNarrow ? under + Math.ceil(shown.length / scienceNameColumnsBlock(width, lines)) * 26 - 6 : under - 14
   const place = { left, right, top: top - 14, bottom }
   const canLogX = !xAxis.places && !xAxis.range && places[0] > 0 && places[places.length - 1] / places[0] >= 5
   return (

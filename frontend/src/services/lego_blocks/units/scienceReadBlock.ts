@@ -10,7 +10,7 @@ export const SCIENCE_BASE_BLOCK = 'var(--science-base)'
 
 export function scienceLineHuesBlock(lines: readonly ScienceLineBlock[]): Array<{ color: string; dash?: string }> {
   let place = -1
-  return lines.map((line) => { if (line.isBaseline) return { color: SCIENCE_BASE_BLOCK }; place += 1; return scienceHueBlock(place) })
+  return lines.map((line) => { if (line.isBaseline) return { color: SCIENCE_BASE_BLOCK }; if (line.hue) return line.hue; place += 1; return scienceHueBlock(place) })
 }
 
 export function scienceAmountBlock({ value, low, high, of, runs }: ScienceAmountBlock): ChartEstimateBlock | null {

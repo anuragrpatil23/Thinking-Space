@@ -119,10 +119,11 @@ export const scienceMarkWordsFitBlock = (marks: NonNullable<ScienceBarsBlock['ma
 function lyingPlan({ rows, series, layout, width: whole, isNarrow, say, marks }: Given): ScienceBarsPlanBlock {
   const all = series.map((_, at) => at)
   const noted = Math.max(...rows.map(row => (row.note ? chartWordsWidthBlock(row.note, SIZE) + 18 : 0)))
-  const notes = isNarrow ? 0 : noted
-  const width = whole - notes
   const widest = Math.max(...rows.map(row => chartWordsWidthBlock(nameOf(row), SIZE)), 1)
   const isOver = widest > whole * (isNarrow ? 0.34 : 0.45) && (isNarrow || whole < 700)
+  // Narrow, a note stands beside a name that is over its bar; beside the bar itself it needs its room there too.
+  const notes = isNarrow && isOver ? 0 : noted
+  const width = whole - notes
   const room = isOver ? width - 4 - (isNarrow ? noted : 0) : Math.min(widest + 2, width * 0.45)
   const left = isOver ? 4 : Math.ceil(room) + 14
   // What stands after each bar.

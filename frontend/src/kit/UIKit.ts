@@ -174,6 +174,7 @@ export {
 } from '@/components/lego_blocks/units/ui/DataTableBlock'
 export { TableBarBlock, type TableBarPartBlock } from '@/components/lego_blocks/units/ui/TableBarBlock'
 export { NumberGridBlock, type NumberGridColumnBlock, type NumberGridRowBlock, type NumberGridCellBlock, type NumberGridOverBlock } from '@/components/lego_blocks/units/ui/NumberGridBlock'
+export type { NumberGridChartBlock } from '@/components/lego_blocks/units/ui/NumberGridChartBlock'
 export type { NumberGridPictureBlock, NumberGridBarGroupBlock, NumberGridBarBlock } from '@/components/lego_blocks/units/ui/NumberGridPictureBlock'
 
 // ── Lists ──
