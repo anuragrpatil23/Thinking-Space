@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react'
 import type { ActivityDay } from '@/components/lego_blocks/hooks/shared/useAiActivityBlock'
 import { useAiPlanUsageBlock } from '@/components/lego_blocks/hooks/shared/useAiPlanUsageBlock'
 import { usePlanUsageMovesBlock } from '@/components/lego_blocks/hooks/units/usePlanUsageMovesBlock'
+import { usePlanUsageOwnersBlock } from '@/components/lego_blocks/hooks/units/usePlanUsageOwnersBlock'
 import AiPlanUsageSectionBlock, { AiPlanUsageProviderToggleBlock } from '@/components/lego_blocks/integrations/AiPlanUsageSectionBlock'
 import AiActivityPanelSectionBlock from '@/components/lego_blocks/units/AiActivityPanelSectionBlock'
 import type { ActivityChain, ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { visibleProvidersBlock, type AiLimitsProviderIdBlock } from '@/services/lego_blocks/units/aiLimitsModelBlock'
-import { planUsageProviderIdsBlock, type PlanUsageMoveBlock } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
+import { planUsageProviderIdsBlock } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
-import { baseSessionIdBlock } from '@/services/orchestrators/aiLimitShareOrch'
 
 /**
  * Plan usage in the AI activity panel: where the limits stand now, and how the
@@ -30,41 +30,8 @@ export default function AiActivityPlanUsageBlock({ chains, allSessions, days, fi
 }) {
   const planUsage = useAiPlanUsageBlock()
   const planUsageMoves = usePlanUsageMovesBlock(chains)
-  const projectByBaseSid = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const s of allSessions) {
-      if (s.source !== 'claude-code' && s.source !== 'codex') continue
-      if (s.project) map.set(baseSessionIdBlock(s), s.project)
-    }
-    return map
-  }, [allSessions])
+  const { projectByBaseSid, actorOfMove } = usePlanUsageOwnersBlock(allSessions)
   const planUsageDates = useMemo(() => days.map(d => d.date), [days])
-  // The plan limit is one pool the person and their agents share, so the chart
-  // always shows both — whatever the actor view — with the agents' part
-  // hatched. A move is credited to whichever window of its session was running
-  // when it was read: the latest one started by then.
-  const actorOfMove = useMemo(() => {
-    const starts = new Map<string, Array<{ ms: number; agent: boolean }>>()
-    for (const s of allSessions) {
-      if (s.source !== 'claude-code' && s.source !== 'codex') continue
-      const sid = baseSessionIdBlock(s)
-      const arr = starts.get(sid) ?? []
-      arr.push({ ms: Date.parse(s.startedIso), agent: s.actor === 'agent' })
-      starts.set(sid, arr)
-    }
-    for (const arr of starts.values()) arr.sort((a, b) => a.ms - b.ms)
-    return (move: PlanUsageMoveBlock): 'me' | 'agent' => {
-      const arr = move.baseSid ? starts.get(move.baseSid) : undefined
-      if (!arr || arr.length === 0) return 'me'
-      const t = move.t * 1000
-      let pick = arr[0]
-      for (const w of arr) {
-        if (w.ms <= t) pick = w
-        else break
-      }
-      return pick.agent ? 'agent' : 'me'
-    }
-  }, [allSessions])
   const planUsageProviderIds = useMemo(
     () => planUsageProviderIdsBlock(planUsage.providers, planUsageMoves),
     [planUsage.providers, planUsageMoves],
