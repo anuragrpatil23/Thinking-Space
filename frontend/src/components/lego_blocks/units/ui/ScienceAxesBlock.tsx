@@ -124,7 +124,7 @@ export function ScienceAxisYBlock({ scale, axis, place, count = chartRoomBlock(s
   place: SciencePlaceBlock
   count?: number
   /** How high its name stands; over the plot when left out. */
-  nameAt?: number
+  nameAt?: number | null
 }) {
   const look = useScienceLookBlock()
   const [at, setAt] = useState<{ x: number; y: number } | null>(null)
@@ -140,7 +140,7 @@ export function ScienceAxisYBlock({ scale, axis, place, count = chartRoomBlock(s
       <path className="science-hair" d={round.map(value => `M${left} ${scale(value).toFixed(1)}H${right}`).join('')} style={look === 'paper' ? { stroke: 'var(--science-paper-strong)' } : undefined} />
       {marks.map((mark, at) => <path key={at} className={`science-mark${mark.size === 3 ? ' science-mark-strong' : ''}`} d={`M${left - OFF} ${mark.at.toFixed(2)}h${(-LONG[mark.size] * 0.72).toFixed(1)}`} />)}
       {round.map(value => <text key={value} className="science-number science-fades" textAnchor="end" x={left - 20} y={scale(value) + 4} style={{ opacity: read.some(at => Math.abs(at - scale(value)) < 16) ? 0 : 1 }}>{say(value)}</text>)}
-      <Name axis={axis} isLog={isLog} canSwitch={Boolean(onSwitch)} x={0} y={nameAt ?? high - 26} />
+      {nameAt !== null && <Name axis={axis} isLog={isLog} canSwitch={Boolean(onSwitch)} x={0} y={nameAt ?? high - 26} />}
       {onSwitch && (
         <rect
           className="science-hit"

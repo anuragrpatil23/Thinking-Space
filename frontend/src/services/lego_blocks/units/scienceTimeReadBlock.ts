@@ -95,7 +95,8 @@ export function scienceTimeDotWordsBlock(dots: ReadonlyArray<{ key: string; x: n
         const y0 = isOver ? dot.y - 6 - far - tall : dot.y + 5 + far
         const spot = { x0: side < 0 ? x - wide : x, x1: side < 0 ? x : x + wide, y0, y1: y0 + tall }
         if (spot.x0 < within.x0 || spot.x1 > within.x1 || spot.y0 < within.y0 || spot.y1 > within.y1 || !isFree(spot, taken)) continue
-        taken.push(spot)
+        // Clear of the next words too, or two names read as one
+        taken.push({ ...spot, y0: spot.y0 - 5, y1: spot.y1 + 5 })
         return [{ key: dot.key, x, y: y0 + 11, anchor: side < 0 ? 'end' as const : 'start' as const, words: dot.words, more: dot.more }]
       }
     }

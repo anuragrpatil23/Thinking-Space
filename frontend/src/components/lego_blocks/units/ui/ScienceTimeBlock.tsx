@@ -230,7 +230,7 @@ const Still = memo(function Still({ props, plot, colors, stripAt, onItem }: { pr
     <>
       <Behind props={props} plot={plot} />
       <ScienceAxisXBlock scale={x} axis={axis} place={place} isLog={false} />
-      <ScienceAxisYBlock scale={y} axis={props.y} place={place} nameAt={12} count={linesUp(top, bottom)} isLog={false} />
+      <ScienceAxisYBlock scale={y} axis={props.y} place={place} nameAt={props.y.isInTitle ? null : 12} count={linesUp(top, bottom)} isLog={false} />
       <Lines props={props} plot={plot} colors={colors} />
       <PieceWords props={props} plot={plot} />
       {props.today && <text textAnchor="middle" x={x(props.today.at)} y={top - 18}>{props.today.label}</text>}
@@ -259,10 +259,10 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
   const hasAmounts = props.x !== undefined
   const hasTop = Boolean(props.pieces?.some(piece => piece.title))
   const plot = useMemo((): Plot => {
-    const [left, right, top] = [48, width - Math.max(8, scienceTimeEdgeWidthBlock(width < SCIENCE_TIME_NARROW_BLOCK ? edge.filter(one => one.isBadge).map(one => ({ ...one, note: undefined })) : edge)), 44 + (props.today ? 6 : 0) + (hasTop ? 8 : 0)]
+    const [left, right, top] = [48, width - Math.max(8, scienceTimeEdgeWidthBlock(width < SCIENCE_TIME_NARROW_BLOCK ? edge.filter(one => one.isBadge).map(one => ({ ...one, note: undefined })) : edge)), (yAxis.isInTitle ? 26 : 44) + (props.today ? 6 : 0) + (hasTop ? 8 : 0)]
     const bottom = height - (hasAmounts ? 64 : 50) - (strip ? 48 : 0)
     return { left, right, top, bottom, width, id, x: chartScaleBlock([from, to], [left + 2, right - 2]), y: chartScaleBlock([low, high], [bottom, top]), paint: color => chartColorBlock(color, isDark) }
-  }, [width, height, edge, strip, from, to, low, high, isDark, id, props.today, hasTop, hasAmounts])
+  }, [width, height, edge, strip, yAxis.isInTitle, from, to, low, high, isDark, id, props.today, hasTop, hasAmounts])
   const colors = useMemo(() => lines.map((line, at) => chartColorBlock(line.color ?? chartPieceLineBlock(at), isDark)), [lines, isDark])
   const { x, y, left, right, top, bottom } = plot
   const shown = useMemo(() => times.filter(at => at >= from && at <= to), [times, from, to])

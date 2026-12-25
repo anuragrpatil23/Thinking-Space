@@ -77,7 +77,7 @@
 
 **Along an amount** in place of days: give `x`, and every `at` is that amount (what a thing is worth at each price). A line's `against` holds it against a level, faint in one colour over it and in another under it; a dot's `label` names it, clear of the lines.
 
-**Turn it into a table of your own**: `turn` (`ScienceTurnBlock`: `head` with your title, `aside`, `table`, `isTable`, `onTurn`) puts the same two icons over it as over the shared table. It keeps its height. For a table that says the same in more rows, in place of one under the chart; keep `isTable` with `useTabChoiceBlock` and it is remembered.
+**Turn it into a table of your own**: with `bare="titled"`, `turn` (`ScienceTurnBlock`: `table`, `isTable`, `onTurn`) puts the same two icons at the right of its title as over the shared table. It keeps its height. For a table that says the same in more rows, in place of one under the chart; keep `isTable` with `useTabChoiceBlock` and it is remembered.
 
 The words along the days and at the edge find their own places and leave out what has no room; on a phone the edge's words stand inside. The pointer reads the nearest day: every line's amount, or your own `tip`. `from` and `to` choose the stretch, `tall` the height, `onPick` opens a day, `lit` lights one line up.
 
@@ -104,6 +104,8 @@ Where the wholes differ in size a person can turn them all to one height ("Share
 | name a few set places along the bottom ("none", "1 to 4") | `places` on `x`, each with `under` for a quiet second line; `afterBreak` where one does not follow from the last |
 | pick out the row the page is about | `isPicked` on it |
 | draw it under a title of the page's own, without a card | `bare` |
+| stand on a page's own card with the title over it | `bare="titled"`: `title` in the middle, `subtitle` under it, your switches in `choices` at the left, `note` at the foot. `y.isInTitle` where the title names what is measured |
+| give a picture of your own the same head and foot | `ScienceHeadBlock`, `ScienceFootBlock` (`extras`: tick boxes at the right; `caption`: a sentence on the whole figure; `notes`: footnotes, each on one mark or word, with * where one is meant) |
 | draw a level to be held against, such as before training | `levels` |
 | show a point that does not belong to the line | `apart: 'on fewer examples'` on it: a ring, not joined |
 | say more about a point when it is pointed at | `said: '41 of 60'` |

@@ -72,17 +72,15 @@ interface Common {
   note?: ReactNode
   /** What one run is called: "seeds". */
   runWord?: string
-  /** The picture alone, for a page that has the title and the words itself: no card, no tabs. */
-  bare?: boolean
+  /** The picture alone, for a page that has the title and the words itself: no card, no tabs. `titled`: on a page's own card, with the title over it and `note` under it. */
+  bare?: boolean | 'titled'
+  /** With `bare="titled"`: the page's own choices, at the left of the title. */
+  choices?: ReactNode
   className?: string
 }
 
-/** A chart that turns into the page's own table, in the same place and at the same height. The page holds which it is. */
+/** A chart with `bare="titled"` that turns into the page's own table, in the same place and at the same height. The page holds which it is. */
 export interface ScienceTurnBlock {
-  /** At the left of the line over it: the title, a switch. */
-  head: ReactNode
-  /** Quietly before the two icons: what it is worked out on. */
-  aside?: ReactNode
   table: ReactNode
   isTable: boolean
   onTurn: (isTable: boolean) => void
@@ -319,7 +317,8 @@ export interface ScienceTimeBlock extends Common {
   /** Along an amount in place of days: every `at` is then that amount. */
   x?: ScienceAxisBlock
   turn?: ScienceTurnBlock
-  y: ScienceAxisBlock
+  /** `isInTitle`: the chart's title says it already, so it is not written over the axis too. */
+  y: ScienceAxisBlock & { isInTitle?: boolean }
   lines: readonly ScienceTimeLineBlock[]
   /** The first and last day shown, in milliseconds. Left out: as far as the lines and blocks go. */
   from?: number
