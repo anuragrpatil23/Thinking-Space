@@ -49,6 +49,17 @@ describe('sync panel', () => {
     expect(ROWS[0].run!.onClick).toHaveBeenCalledOnce()
   })
 
+  it('names what a source has nothing for in one line, to be asked for again; the raw answer is on hover', () => {
+    const again = vi.fn()
+    panel({ rows: [{ ...ROWS[0], failures: [{ key: 'MSFT', label: 'MSFT', error: 'The site answered: an error', raw: '{"status":500}' }],
+      nothing: { text: 'Not at the site: ACME', title: 'Only stocks traded in the US', again: { label: 'Try again', title: 'Ask again', disabled: false, onClick: again } } }] })
+    expect(screen.getByText(/Not at the site: ACME/).title).toBe('Only stocks traded in the US')
+    fireEvent.click(screen.getByText('Try again'))
+    expect(again).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByText('1 failed'))
+    expect(screen.getByText('The site answered: an error').title).toBe('{"status":500}')
+  })
+
   it('offers Stop only while a run goes, and lets children replace the rows', () => {
     const stop = vi.fn()
     panel({ progress: 0.5, stop: { title: 'Stop', onClick: stop }, children: <p>Account details</p> })
