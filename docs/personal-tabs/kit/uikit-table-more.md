@@ -38,7 +38,7 @@ The rest is off until asked for.
 | keep the left columns in view | `pinFirstColumn`, or `pinColumns={3}`: as many as leave half the width |
 | keep the headings in view | nothing: they stay while the page scrolls. `maxHeight` for a table that scrolls by itself |
 | show thousands of rows (a whole history of transactions) | nothing: past 150 lines only those on screen are drawn, and past 12 columns of a set px `width` only the columns on screen too. Numbers with `align: 'right'` line up in tabular figures. |
-| set how wide it is | `tableWidth="max(100%, 1100px)"`, or `naturalWidth` (each column as wide as its words) |
+| set how wide it is | `tableWidth="max(100%, 1100px)"`, or `naturalWidth` (as wide as its words, for cells that do not wrap: `tableWidth` cuts them) |
 | say something about a whole row | `rowTone` (a `DataTableRowToneBlock`: `info`, `good`, `warn`, `quiet`), `rowNote` (a line under it, as wide as is seen of the table; nothing where it draws nothing; told as its second word whether the row is unfolded), `rowTitle`, `rowClassName` |
 | say more about a cell | on the column: `tip` (a hover card), `cellTitle`, `headerTitle`, `className` (a string, or worked out from the row) |
 | change what a cell does | on the column: `onCellClick`, `span` (runs across the next ones), `blank` (in place of "—"), `sortFirst: 'desc'` |
