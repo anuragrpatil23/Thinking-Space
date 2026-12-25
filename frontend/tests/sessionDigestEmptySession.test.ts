@@ -46,4 +46,9 @@ describe('session digest contract · empty sessions', () => {
     )
     expect(out!.value.summary).toContain('no user message')
   })
+
+  it('takes a title in a language without spaces', () => {
+    expect(sessionDigestContract.finalize!('TITLE: 修复登录页面的错误\n\n1. 修复。', session)?.value.title).toBe('修复登录页面的错误')
+    expect(sessionDigestContract.finalize!('好', session)).toBeNull()
+  })
 })
