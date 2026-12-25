@@ -133,7 +133,7 @@ describe('ScienceChartBlock', () => {
     fireEvent.keyDown(two.querySelector('svg')!, { key: 'ArrowRight' })
     expect(two.querySelector('.bg-popover')?.textContent).toContain('Low$20.00')
     cleanup()
-    const own = await show({ ...TIME, tip: at => (at === DAYS[1].at ? 'reported' : null) } as ScienceChartPropsBlock)
+    const own = await show({ ...TIME, tip: (at: number) => (at === DAYS[1].at ? 'reported' : null) } as ScienceChartPropsBlock)
     fireEvent.keyDown(own.querySelector('svg')!, { key: 'ArrowRight' })
     expect(own.querySelector('.bg-popover')).toBeNull()
     fireEvent.keyDown(own.querySelector('svg')!, { key: 'ArrowRight' })
