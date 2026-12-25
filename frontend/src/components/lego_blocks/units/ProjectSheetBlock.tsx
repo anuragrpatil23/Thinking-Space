@@ -6,14 +6,16 @@ import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { loadProjectRegistryBlock } from '@/services/lego_blocks/integrations/projectRegistryLoaderBlock'
 import { PROJECTS_NOT_WRITTEN_BLOCK, removeProjectBlock, updateProjectBlock } from '@/services/lego_blocks/integrations/projectsStorageBlock'
 import type { ProjectBlock } from '@/services/lego_blocks/units/projectBlock'
-import { projectDraftBlock, projectDraftDiffersBlock, projectFromDraftBlock, type ProjectDraftBlock } from '@/services/lego_blocks/units/projectDraftBlock'
+import { projectDraftDiffersBlock, projectFromDraftBlock, type ProjectDraftBlock } from '@/services/lego_blocks/units/projectDraftBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 
 /** One project, open: what is said about it, saved or deleted here. The page keeps the draft, so closing loses nothing typed. */
-export default function ProjectSheetBlock({ project, draft, onChange, onClose }: {
+export default function ProjectSheetBlock({ project, draft, onChange, onLetGo, onClose }: {
   project: ProjectBlock
   draft: ProjectDraftBlock
   onChange: (patch: Partial<ProjectDraftBlock>) => void
+  /** What was typed is saved or not wanted. */
+  onLetGo: () => void
   onClose: () => void
 }) {
   const [busy, setBusy] = useState(false)
@@ -36,6 +38,7 @@ export default function ProjectSheetBlock({ project, draft, onChange, onClose }:
       // Re-warm the registry caches so a renamed project is labelled correctly
       // the next time an activity view renders, without an app restart.
       await loadProjectRegistryBlock()
+      onLetGo()
       onClose()
       showTabNoticeBlock({ text: `Saved ${draft.name.trim() || project.name}.` })
     } catch (err) {
@@ -78,7 +81,7 @@ export default function ProjectSheetBlock({ project, draft, onChange, onClose }:
         footer={(
           <>
             <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => { void onRemove() }} disabled={busy}>Delete project</Button>
-            <Button type="button" variant="outline" onClick={() => { onChange(projectDraftBlock(project)); onClose() }} disabled={busy}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => { onLetGo(); onClose() }} disabled={busy}>Cancel</Button>
             <Button type="button" onClick={() => { void onSave() }} disabled={!busy && !projectDraftDiffersBlock(project, draft)} busy={busy}>Save</Button>
           </>
         )}
