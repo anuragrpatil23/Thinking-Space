@@ -81,7 +81,7 @@ export function WorkspaceShellBlock({
               'min-h-0 flex-1 overflow-y-auto px-3 py-4',
               // `overscroll-none`: WebKit rubber-bands a pane on a wheel gesture even when
               // its content fits, and the sidebar then reads as a scrolling web page.
-              phoneListMode ? 'w-full bg-background/40 overscroll-contain' : 'ltm-sidebar-ground bg-background/40 px-2.5 overscroll-none',
+              phoneListMode ? 'w-full bg-background overscroll-contain' : 'ltm-sidebar-ground bg-background/40 px-2.5 overscroll-none',
               // The native dock floats over the web view (64pt above the home
               // indicator) — nothing reserves room for it, so the last row sat
               // under it with no way to scroll clear.
