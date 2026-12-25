@@ -40,7 +40,7 @@ describe('two fingers magnify the window', () => {
     const again = drawSettings()
     expect(again.knob()!.getAttribute('aria-checked')).toBe('true')
     act(() => again.knob()!.click())
-    expect(asked.at(-1)).toBe(false)
+    expect(asked[asked.length - 1]).toBe(false)
     again.leave()
   })
 
@@ -68,6 +68,6 @@ describe('two fingers magnify the window', () => {
     expect(isMarked()).toBe(false)
     localStorage.setItem('ltm-pinch-magnify', 'on')
     window.dispatchEvent(new StorageEvent('storage', { key: 'ltm-pinch-magnify' }))
-    expect(asked.at(-1)).toBe(true)
+    expect(asked[asked.length - 1]).toBe(true)
   })
 })
