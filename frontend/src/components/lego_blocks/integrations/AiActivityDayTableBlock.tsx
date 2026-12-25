@@ -11,7 +11,7 @@ import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import AiActivitySittingDetailBlock from '@/components/lego_blocks/integrations/AiActivitySittingDetailBlock'
 import AiActivitySittingRowBlock from '@/components/lego_blocks/units/AiActivitySittingRowBlock'
 import { chainsMarkdownBlock, dayTokensBlock } from '@/components/lego_blocks/units/aiActivityChainTextBlock'
-import ChainTranscriptSlideOverBlock from '@/components/lego_blocks/integrations/ChainTranscriptSlideOverBlock'
+import ChainTranscriptSlideOverLazyBlock from '@/components/lego_blocks/integrations/ChainTranscriptSlideOverLazyBlock'
 import ReadingSessionEditModalBlock from '@/components/lego_blocks/integrations/ReadingSessionEditModalBlock'
 import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
@@ -455,7 +455,7 @@ export default function AiActivityDayTableBlock({
         </TableFrame>
       )}
       <AiActivityDayTokensBlock totals={dayTotals} chainCount={sorted.length} folded={stacked} />
-      <ChainTranscriptSlideOverBlock chain={transcriptChain} onClose={() => setTranscriptChain(null)} />
+      <ChainTranscriptSlideOverLazyBlock chain={transcriptChain} onClose={() => setTranscriptChain(null)} />
       {rowMenu && (
         <RowMenu
           at={rowMenu}

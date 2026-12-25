@@ -86,7 +86,7 @@ export function scheduleFormOfBlock(spec: ScheduleSpecBlock): ScheduleFormStateB
     for (const e of spec.schedule.entries) {
       const key = `${e.hour}:${e.minute}`
       const slot = uniqueTimes.get(key) ?? { hour: e.hour, minute: e.minute, weekdays: new Set<number>() }
-      if (typeof e.weekday === 'number') slot.weekdays.add(e.weekday)
+      if (typeof e.weekday === 'number') slot.weekdays.add(e.weekday || 7) // launchd takes 0 for Sunday too
       uniqueTimes.set(key, slot)
     }
     const weekdaySets = Array.from(uniqueTimes.values()).map((s) => Array.from(s.weekdays).sort().join(','))
@@ -104,7 +104,7 @@ export function scheduleFormOfBlock(spec: ScheduleSpecBlock): ScheduleFormStateB
     base.windowStartMinute = spec.schedule.start.minute
     base.windowStopHour = spec.schedule.stop.hour
     base.windowStopMinute = spec.schedule.stop.minute
-    base.windowWeekdays = spec.schedule.weekdays ?? []
+    base.windowWeekdays = [...new Set((spec.schedule.weekdays ?? []).map(day => day || 7))]
   }
   if (spec.execution.kind === 'shell') {
     base.executionKind = 'shell'

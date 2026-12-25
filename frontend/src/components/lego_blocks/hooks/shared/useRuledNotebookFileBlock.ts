@@ -3,6 +3,7 @@ import { useFileChangedElsewhereBlock } from '@/components/lego_blocks/hooks/sha
 import { useNotebookWritesBlock } from '@/components/lego_blocks/hooks/shared/useNotebookWritesBlock'
 import { splitInkFencedBlock } from '@/services/lego_blocks/units/inkFencedBlock'
 import type { InkStroke } from '@/services/lego_blocks/units/inkStrokeBlock'
+import { formulasReadyBlock } from '@/services/lego_blocks/integrations/markdownMathOnDemandBlock'
 import { readMarkdownDocument } from '@/services/orchestrators/markdownDocumentsOrch'
 
 /* The note a ruled notebook shows, and the ink on it. How both get into the
@@ -28,7 +29,8 @@ export function useRuledNotebookFileBlock(path: string) {
     let cancelled = false
     setLoading(true)
     setError(null)
-    readMarkdownDocument(path, { includeHash: false }).then((document) => {
+    readMarkdownDocument(path, { includeHash: false }).then(async (document) => {
+      await formulasReadyBlock(document.content)
       if (cancelled) return
       show(document)
       setCreatedSeconds(document.ctime ?? null)
@@ -45,7 +47,8 @@ export function useRuledNotebookFileBlock(path: string) {
   const looks = useRef(0)
   const readAgain = useCallback(() => {
     const look = looks.current += 1
-    void readNow().then((document) => {
+    void readNow().then(async (document) => {
+      if (document) await formulasReadyBlock(document.content)
       if (document && look === looks.current) show(document)
     }).catch(() => undefined)
   }, [readNow, show])

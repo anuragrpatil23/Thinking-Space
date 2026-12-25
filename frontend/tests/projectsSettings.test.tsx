@@ -94,3 +94,15 @@ it('a new project keeps its typed name through Cancel, and opens once it is adde
   await waitFor(() => expect(screen.getByLabelText('Kind of work for Tides')).toBeTruthy())
   expect(store.add).toHaveBeenLastCalledWith({ name: 'Kites', mission: '', key: 'Kites' })
 })
+
+it('shows and saves a change made elsewhere meanwhile, beside what was typed here', async () => {
+  store.update.mockResolvedValue(store.projects[0])
+  const { rerender } = render(<ProjectsSettingsBlock />)
+  store.projects = [project('garden', 'Garden', { roots: ['projects/garden', '/code/garden', '/code/beds'] }), project('tides', 'Tides', { roots: ['tides'] })]
+  rerender(<ProjectsSettingsBlock />)
+  expect(screen.queryByText('Not saved yet')).toBeNull()
+  const picked = pickKind()
+  fireEvent.click(button('Save'))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(store.update.mock.calls[0][1]).toMatchObject({ roots: ['projects/garden', '/code/garden', '/code/beds'], kind: picked })
+})

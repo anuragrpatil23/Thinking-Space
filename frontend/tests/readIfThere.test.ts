@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const phone = vi.hoisted(() => ({ files: new Map<string, string>(), answers: true }))
+const phone = vi.hoisted(() => ({ files: new Map<string, string>(), answers: true, saysMissing: false }))
 vi.mock('@capacitor/core', async original => {
   const looks = (await import('./helpers/madeUpPhoneBlock')).madeUpLooksBlock(() => {
     if (!phone.answers) throw new Error('The operation couldn’t be completed.')
@@ -15,6 +15,7 @@ vi.mock('@capacitor/core', async original => {
     registerPlugin: () => ({
       ...looks,
       read: async ({ root, path }: { root: string; path: string }) => {
+        if (phone.saysMissing) throw Object.assign(new Error(`Cannot read ${path}`), { code: 'NOT_THERE' })
         if (!phone.answers || !phone.files.has(`${root}/${path}`)) throw new Error(`Cannot read ${path}`)
         return { data: phone.files.get(`${root}/${path}`) }
       },
@@ -32,7 +33,7 @@ const PATH = 'log/2026/a.md'
 
 describe('on the phone', () => {
   const vault = () => new CapacitorVaultFS('vault')
-  beforeEach(() => { phone.files.clear(); phone.answers = true })
+  beforeEach(() => { phone.files.clear(); phone.answers = true; phone.saysMissing = false })
 
   it('says no for a file, a folder or a whole vault that is not there yet, and the first write works', async () => {
     expect(await readIfThereBlock(vault(), PATH)).toBeNull()
@@ -41,6 +42,11 @@ describe('on the phone', () => {
     expect(await readIfThereBlock(vault(), 'log/2026/b.md')).toBeNull()
     await vault().create('log/b.md', 'two')
     expect(await vault().read('log/b.md')).toBe('two')
+  })
+  it('asks no second time when the shell has looked for it already', async () => {
+    phone.saysMissing = true
+    phone.answers = false // the second question would fail
+    expect(await readIfThereBlock(vault(), PATH)).toBeNull()
   })
   it('does not say no when nothing answers, and creates nothing then', async () => {
     await vault().write(PATH, 'one')
