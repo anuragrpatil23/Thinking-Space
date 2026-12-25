@@ -85,6 +85,16 @@ export function stepNavigationBlock(
   return { history: { entries: history.entries, index }, route: history.entries[index] }
 }
 
+/** How many steps back is the page this place was come to from: a book opened in Reading is one step from Reading, however
+ *  many links were followed on the way. Null when the place's own first page (its address with nothing after it) came first, or nothing did. */
+export function stepsToWhereCameFromBlock({ entries, index }: NavigationHistoryBlock): number | null {
+  for (let at = index - 1; at >= 0; at--) {
+    if (pathnameOf(entries[at]) !== pathnameOf(entries[index])) return index - at
+    if (entries[at] === pathnameOf(entries[at])) return null
+  }
+  return null
+}
+
 /** How many places the menu on Back lists. */
 export const BACK_PLACES_LIMIT_BLOCK = 10
 

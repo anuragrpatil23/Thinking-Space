@@ -25,6 +25,7 @@ import {
   recordNavigationVisitBlock,
   replaceNavigationCurrentBlock,
   stepNavigationBlock,
+  stepsToWhereCameFromBlock,
   type NavigationHistoryBlock,
 } from '@/services/lego_blocks/units/navigationHistoryBlock'
 
@@ -70,6 +71,10 @@ let replaceNextRoute: string | null = null
 export function noteRouteReplaceBlock(route: string): void {
   replaceNextRoute = route
 }
+
+let leave: (() => boolean) | null = null
+/** The iPhone's Back out of a file: to the page it was opened from, when that is not its own list. False: there is none. */
+export const leaveToWhereCameFromBlock = (): boolean => leave?.() ?? false
 
 const IS_MAC = typeof navigator !== 'undefined'
   && /(Mac|iPhone|iPad|iPod)/i.test(navigator.platform || navigator.userAgent || '')
@@ -140,6 +145,15 @@ export function useWorkspaceTabHistoryBlock(inputs: WorkspaceTabHistoryInputsBlo
   const goBackBy = useCallback((steps: number) => step(-steps), [step])
   const goBack = useCallback(() => step(-1), [step])
   const goForward = useCallback(() => step(1), [step])
+  useEffect(() => {
+    const go = () => {
+      const steps = stepsToWhereCameFromBlock(historiesRef.current.get(activeTabId) ?? emptyNavigationHistoryBlock())
+      if (steps !== null) goBackBy(steps)
+      return steps !== null
+    }
+    leave = go
+    return () => { if (leave === go) leave = null }
+  }, [activeTabId, goBackBy])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
