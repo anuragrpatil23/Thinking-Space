@@ -2,10 +2,10 @@ import { useState, type ReactNode } from 'react'
 import { Archive, Inbox, Trash2 } from 'lucide-react'
 import {
   Button, DataStateBlock, EmptyStateBlock, ListGroupBlock, ListRowBlock, TabSectionBlock, TextFieldBlock, UnreadableFilesBlock,
-  formatTabCountBlock, formatTabDayBlock, showTabErrorNoticeBlock, showTabNoticeBlock,
+  formatTabDayBlock, toTabDayBlock, showTabErrorNoticeBlock, showTabNoticeBlock,
 } from '@/kit/UIKit'
 import {
-  FileDropBlock, defineTabJournalOrch, hashTabFileOrch, listTabFilesOrch, moveTabFileOrch, readTabVaultTextOrch, trashTabFilesOrch,
+  FileDropBlock, defineTabJournalOrch, hashTabFileOrch, listTabFilesOrch, listTabFoldersOrch, moveTabFileOrch, readTabVaultTextOrch, trashTabFilesOrch,
   useTabCachedBlock, useTabJournalBlock, useTabLoadBlock, type TabFileBlock,
 } from '@/kit/DataKit'
 
@@ -42,7 +42,7 @@ function Part({ title, note, children }: { title: string; note: string; children
 
 export default function KeepViewBlock() {
   const inbox = useTabLoadBlock({ tab: TAB, name: 'inbox', watch: INBOX, load: () => listTabFilesOrch(TAB, INBOX) })
-  const filed = useTabLoadBlock({ tab: TAB, name: 'filed', watch: FILED, load: () => listTabFilesOrch(TAB, FILED) })
+  const filed = useTabLoadBlock({ tab: TAB, name: 'filed', watch: FILED, load: () => listTabFoldersOrch(TAB, FILED) })
   // Every byte of every file is read for this, so it is kept until the files change.
   const same = useTabCachedBlock({ tab: TAB, name: 'same-files', version: 1, inputs: inbox.value ?? undefined, compute: sameAs })
   const thoughts = useTabJournalBlock(journal)
@@ -53,7 +53,7 @@ export default function KeepViewBlock() {
   const reload = () => Promise.all([inbox.reload(), filed.reload()])
   const file = async (from: TabFileBlock) => {
     try {
-      await moveTabFileOrch(TAB, from.path, `${FILED}/${from.name}`)
+      await moveTabFileOrch(TAB, from.path, `${FILED}/${toTabDayBlock(new Date()).slice(0, 7)}/${from.name}`)
       await reload()
     } catch (error) {
       showTabErrorNoticeBlock('Not filed', error)
@@ -79,10 +79,10 @@ export default function KeepViewBlock() {
 
   return (
     <>
-      <Part title="Files that arrive" note="FileDropBlock, listTabFilesOrch, hashTabFileOrch with useTabCachedBlock, moveTabFileOrch, trashTabFilesOrch, readTabVaultTextOrch. Kept byte for byte. Two that say the same are told apart from two with one name; filing copies, checks, then removes. The Trash needs the desktop app, which asks first.">
+      <Part title="Files that arrive" note="FileDropBlock, listTabFilesOrch, listTabFoldersOrch, hashTabFileOrch with useTabCachedBlock, moveTabFileOrch, trashTabFilesOrch, readTabVaultTextOrch. Kept byte for byte. Two that say the same are told apart from two with one name; filing copies, checks, then removes. The Trash needs the desktop app, which asks first.">
         <FileDropBlock tab={TAB} folder={INBOX} onSaved={() => void reload()} hint="Any file. It is kept in the tab's own folder." />
         <DataStateBlock status={inbox.status} error={inbox.error} onRetry={() => void inbox.reload()} isEmpty={files.length === 0} empty={<EmptyStateBlock compact icon={Inbox} title="Nothing waiting" />}>
-          <ListGroupBlock footnote={filed.value?.length ? `${formatTabCountBlock(filed.value.length, 'file')} filed.` : undefined}>
+          <ListGroupBlock footnote={filed.value?.length ? `Filed, by month: ${filed.value.join(', ')}.` : undefined}>
             {files.map(one => (
               <ListRowBlock
                 key={one.path}
