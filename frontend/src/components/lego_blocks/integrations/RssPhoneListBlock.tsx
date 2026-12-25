@@ -159,7 +159,7 @@ export default function RssPhoneListBlock(props: Props) {
             : <APP_ICONS.refresh className="h-5 w-5 text-muted-foreground" style={{ opacity: pull, transform: `rotate(${pull * 270}deg)` }} />}
         </div>
       )}
-      <div ref={scrollerRef} className="h-full scroll-pt-24 overflow-y-auto overscroll-contain bg-background pb-[calc(var(--ltm-safe-bottom,0px)+7rem)]">
+      <div ref={scrollerRef} className="h-full scroll-pt-28 overflow-y-auto overscroll-contain bg-background pb-[calc(var(--ltm-safe-bottom,0px)+7rem)]">
         <PhoneLargeTitleBlock
           title={props.title}
           compactTitle={props.compactTitle}
