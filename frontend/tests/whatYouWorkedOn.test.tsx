@@ -134,6 +134,13 @@ describe('What you worked on', () => {
     expect(within(row(/Garden/i)).queryByText(/~/)).toBeNull()
   })
 
+  it('says who wrote the summaries only where there are some', () => {
+    activity.chains = []
+    render(<ThisWeekDigestBlock />)
+    expect(screen.getByText('No AI activity yet this week.')).toBeTruthy()
+    expect(screen.queryByText('Not written by AI')).toBeNull()
+  })
+
   it('says the days of a list made without AI as the rest of the page does', () => {
     const chain = (title: string, date: string) => ({ chainKey: title, title, date, msgCount: 1, spans: [[0, 1_200_000]] as Array<[number, number]> })
     vi.setSystemTime(new Date('2026-06-13T10:00'))

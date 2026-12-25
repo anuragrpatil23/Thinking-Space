@@ -290,7 +290,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
           {!onPage && (
           <HeadingBlock level="section" className="mb-0">What you worked on</HeadingBlock>
           )}
-          {providerBadge && (
+          {providerBadge && totalSummary.chains > 0 && (
             <span
               className={cn('block text-caption', providerBadge.className)}
               title="Who writes the summaries here is set in Settings, under AI"
