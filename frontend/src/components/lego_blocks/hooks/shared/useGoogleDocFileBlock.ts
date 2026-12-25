@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
+import { useStateNowBlock } from '@/components/lego_blocks/hooks/shared/useStateNowBlock'
 import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
 import { useVersionedReadAgainBlock } from '@/components/lego_blocks/hooks/shared/useVersionedReadAgainBlock'
 import { useVersionedSaveBlock, type FileVersionBlock } from '@/components/lego_blocks/hooks/shared/useVersionedSaveBlock'
@@ -25,18 +26,16 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
   initialMode: 'view' | 'edit'
   onSaved?: (result: { output_path: string; revision_path: string | null }) => void
 }) {
-  const [isEditing, setIsEditing] = useState(initialMode === 'edit')
+  const [isEditing, setIsEditing, isEditingNow] = useStateNowBlock(initialMode === 'edit')
   /** As it is in the file. */
-  const [document, setDocument] = useState<GoogleDocDocumentModelBlock | null>(null)
+  const [document, setDocument, documentRef] = useStateNowBlock<GoogleDocDocumentModelBlock | null>(null)
   /** As it is on the page. */
-  const [draft, setDraft] = useState<GoogleDocDocumentModelBlock | null>(null)
-  const draftRef = useRef(draft)
-  draftRef.current = draft
-  const [base, setBase] = useState<FileVersionBlock | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [draft, setDraft, draftRef] = useStateNowBlock<GoogleDocDocumentModelBlock | null>(null)
+  const [, setBase, baseRef] = useStateNowBlock<FileVersionBlock | null>(null)
+  const [loading, setLoading, loadingNow] = useStateNowBlock(true)
   const [error, setError] = useState<string | null>(null)
-  const { save, writtenRef, saving, saveError, conflict, clash, forgetOutcome } = useVersionedSaveBlock({
-    path, draftRef, base, clashes: GoogleDocDocumentConflictError,
+  const { save, writtenRef, saving, saveError, conflict, clash, isBusy, forgetOutcome } = useVersionedSaveBlock({
+    path, draftRef, baseRef, clashes: GoogleDocDocumentConflictError,
     write: (at, written: GoogleDocDocumentModelBlock, { mtime, hash }) => saveGoogleDocDocument({ path: at, document: written, baseMtime: mtime, baseHash: hash }),
     onLanded: (result, written) => {
       setDocument(result.document)
@@ -50,11 +49,11 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
     },
   })
 
-  const show = (read: { document: GoogleDocDocumentModelBlock } & FileVersionBlock) => {
+  const show = useCallback((read: { document: GoogleDocDocumentModelBlock } & FileVersionBlock) => {
     setDocument(read.document)
     setDraft(read.document)
     setBase({ mtime: read.mtime, hash: read.hash })
-  }
+  }, [setBase, setDocument, setDraft])
 
   const newestLoad = useRef(0)
   const loadDocument = useCallback(async () => {
@@ -75,12 +74,12 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
     } finally {
       if (load === newestLoad.current) setLoading(false)
     }
-  }, [forgetOutcome, path])
+  }, [forgetOutcome, path, setBase, setDocument, setDraft, setLoading, show])
 
   useEffect(() => {
     setIsEditing(initialMode === 'edit')
     void loadDocument()
-  }, [initialMode, loadDocument])
+  }, [initialMode, loadDocument, setIsEditing])
 
   const hasChanges = useMemo(() => comparableBlock(draft) !== comparableBlock(document), [document, draft])
 
@@ -88,19 +87,18 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
     const current = draftRef.current
     if (!current) return
     // At once, for a page that is closed in the same moment
-    draftRef.current = { ...current, descriptor: normalizeDescriptorBlock({ ...current.descriptor, ...patch }) }
-    setDraft(draftRef.current)
+    setDraft({ ...current, descriptor: normalizeDescriptorBlock({ ...current.descriptor, ...patch }) })
     forgetOutcome()
   }
 
-  const isUnsaved = () => isEditing && draftRef.current !== writtenRef.current && comparableBlock(draftRef.current) !== comparableBlock(document)
+  const isUnsaved = () => isEditingNow.current && draftRef.current !== writtenRef.current && comparableBlock(draftRef.current) !== comparableBlock(documentRef.current)
   useSaveOnLeaveBlock(isUnsaved, save, () => (
     `The settings of ${path.split('/').pop() || path}, as they were when they could not be saved:\n\n\`\`\`json\n${JSON.stringify(draftRef.current?.descriptor, null, 2)}\n\`\`\`\n`
   ), path)
 
   useVersionedReadAgainBlock(path, {
     read: readGoogleDocDocument,
-    base, unsaved: isEditing && hasChanges, busy: loading || saving || conflict !== null,
+    base: () => baseRef.current, unsaved: isUnsaved, busy: () => loadingNow.current || isBusy(),
     clash: read => clash(new GoogleDocDocumentConflictError('This file changed on disk while you were editing.', {
       currentMtime: read.mtime, currentHash: read.hash, currentDocument: read.document,
     })),
