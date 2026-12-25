@@ -14,6 +14,7 @@ import { useExplorerGreetingBlock } from '@/components/lego_blocks/hooks/shared/
 import ExplorerOpenMenuBlock from '@/components/lego_blocks/units/ExplorerOpenMenuBlock'
 import ExplorerCalmHeaderBlock from '@/components/lego_blocks/integrations/ExplorerCalmHeaderBlock'
 import ExplorerToolbarBlock from '@/components/lego_blocks/integrations/ExplorerToolbarBlock'
+import { useExplorerWayShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerWayShownBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import ExplorerSearchFieldBlock from '@/components/lego_blocks/integrations/ExplorerSearchFieldBlock'
 import ExplorerFileInfoBlock from '@/components/lego_blocks/units/ExplorerFileInfoBlock'
@@ -73,6 +74,7 @@ function VaultExplorerBlockInner({
 
   const [showInfoPanel, setShowInfoPanel] = useState(false)
   const numbersShown = useExplorerNumbersShownBlock()
+  const wayShown = useExplorerWayShownBlock()
   const { query, setQuery, normalizedQuery, filterActive, searchRanking, searchTokens, searchCollapsed, foldSearchBranch, isInMatchedFolder, searchListing, pathMatchesSearch } = useExplorerSearchBlock(listenToGlobalSyncRefresh)
 
   const onIos = useUILayoutBlock().layout.surface === 'capacitor-ios'
@@ -146,7 +148,7 @@ function VaultExplorerBlockInner({
 
   const { available: folderLabelsAvailable, folderLabel } = useExplorerFolderLabelsBlock(hideFolderLabels)
   const renderPath = useExplorerRowsBlock({
-    getNode, isExpanded, viewMode, numbersShown, hideEndings: onIos, folderLabel, selectedFilePath, selectedFolderPath, pickingFolder,
+    getNode, isExpanded, viewMode, numbersShown, wayShown, hideEndings: onIos, folderLabel, selectedFilePath, selectedFolderPath, pickingFolder,
     filterActive, searchTokens, searchCollapsed, isInMatchedFolder, searchListing, telemetryFilterOn, activeTelemetry, describeTelemetryTouch,
     canDragFiles, canDragFolders, canDropOnRows, dropOverPath, setDropOverPath, handleDragOverTarget, handleDropOnTarget,
     inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, commitInlineRename, cancelInlineRename, setPendingRename,

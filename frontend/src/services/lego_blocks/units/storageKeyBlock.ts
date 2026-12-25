@@ -19,6 +19,7 @@ export const STORAGE_KEYS = {
   /** 'waiting' on a new install until the example tabs were mentioned once (exampleTabsShownBlock). */
   exampleTabsMention: 'ltm-example-tabs-mention',
   explorerNumbersShown: 'ltm-explorer-numbers-shown',
+  explorerWayShown: 'ltm-explorer-way-shown',
   homePageChoice: 'ltm-home-page-choice',
   regionFormat: 'ltm-region-format',
   appZoom: 'ltm-app-zoom',

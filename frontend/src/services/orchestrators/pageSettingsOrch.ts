@@ -23,6 +23,7 @@ import { readBackgroundSyncOffBlock, writeBackgroundSyncOffBlock } from '@/servi
 import { isConsoleWarningsVisible, setConsoleWarningsVisible } from '@/services/lego_blocks/units/consoleNoiseFilterBlock'
 import { shownExampleTabsBlock, writeShownExampleTabsBlock } from '@/services/lego_blocks/units/exampleTabsShownBlock'
 import { EXPLORER_NUMBERS_CHANGED_EVENT_BLOCK, areExplorerNumbersShownBlock, setExplorerNumbersShownBlock } from '@/services/lego_blocks/units/explorerNumbersSettingBlock'
+import { EXPLORER_WAY_CHANGED_EVENT_BLOCK, isExplorerWayShownBlock, setExplorerWayShownBlock } from '@/services/lego_blocks/units/explorerWaySettingBlock'
 import { HOME_PAGE_CHANGED_EVENT_BLOCK, readHomePageChoiceBlock, setHomePageChoiceBlock, type HomePageChoiceBlock } from '@/services/lego_blocks/integrations/homePageSettingBlock'
 import { NAV_RAIL_LABELS_CHANGED_EVENT_BLOCK, areNavRailLabelsShownBlock, setNavRailLabelsShownBlock } from '@/services/lego_blocks/units/navRailLabelsSettingBlock'
 import { NAV_RAIL_PREFS_EVENT, getNavRailPrefsBlock, setNavRailPrefsBlock, type NavRailHomePosition } from '@/services/lego_blocks/units/navRailPrefsBlock'
@@ -128,6 +129,7 @@ export const PAGE_SETTING_ACCESS_ORCH: Record<string, PageSettingAccess> = {
   'rail.order': rail('order'),
   'rail.hidden': rail('hidden'),
   'files.numbers': access(areExplorerNumbersShownBlock, setExplorerNumbersShownBlock),
+  'files.way': access(isExplorerWayShownBlock, setExplorerWayShownBlock),
   'activity.colourBy': access<'time' | 'kind'>(() => (getAiActivityWorkMixMode() ? 'kind' : 'time'), by => setAiActivityWorkMixMode(by === 'kind')),
   'activity.focusHours': access(getAiActivityThinkingPoolHours, setAiActivityThinkingPoolHours),
   'activity.dayHours': access(getAiActivityUsableHours, setAiActivityUsableHours),
@@ -250,7 +252,7 @@ export function followSettingsOfOtherWindowsOrch(): () => void {
     if (now === known) return
     known = now
     tellMarkdownEditorSettingsBlock()
-    for (const name of [NAV_RAIL_PREFS_EVENT, NAV_RAIL_LABELS_CHANGED_EVENT_BLOCK, EXPLORER_NUMBERS_CHANGED_EVENT_BLOCK, HOME_PAGE_CHANGED_EVENT_BLOCK, SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK]) window.dispatchEvent(new CustomEvent(name))
+    for (const name of [NAV_RAIL_PREFS_EVENT, NAV_RAIL_LABELS_CHANGED_EVENT_BLOCK, EXPLORER_NUMBERS_CHANGED_EVENT_BLOCK, EXPLORER_WAY_CHANGED_EVENT_BLOCK, HOME_PAGE_CHANGED_EVENT_BLOCK, SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK]) window.dispatchEvent(new CustomEvent(name))
   }
   // Fires for whatever another window keeps, often several at once: looked at once, a moment later.
   const onStorage = () => { waiting ??= window.setTimeout(look, 50) }

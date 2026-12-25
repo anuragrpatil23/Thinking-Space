@@ -14,7 +14,7 @@ export function useExplorerRowsBlock(given: ExplorerRowsFromBlock) {
   const from = useMemo(() => given, Object.values(given)) // eslint-disable-line react-hooks/exhaustive-deps
   return useCallback(function renderPath(path: string, depth: number): JSX.Element[] {
     const {
-      getNode, isExpanded, viewMode, numbersShown, selectedFilePath, selectedFolderPath, pickingFolder,
+      getNode, isExpanded, viewMode, numbersShown, wayShown, selectedFilePath, selectedFolderPath, pickingFolder,
       filterActive, searchCollapsed, isInMatchedFolder, searchListing, telemetryFilterOn, activeTelemetry,
     } = from
     const node = getNode(path)
@@ -29,7 +29,7 @@ export function useExplorerRowsBlock(given: ExplorerRowsFromBlock) {
     /* The folder holding the open file is not a choice still being made, even
        when it was the last thing clicked. */
     const atOpenFile = selectedFilePath !== null && getParentPath(selectedFilePath) === selectedFolderPath
-    const guided = pickingFolder && !atOpenFile && viewMode !== 'compact' && selectedFolderPath
+    const guided = wayShown && pickingFolder && !atOpenFile && viewMode !== 'compact' && selectedFolderPath
       ? guidedFoldersBlock(selectedFolderPath, filterActive ? !searchCollapsed.has(selectedFolderPath) : isExpanded(selectedFolderPath))
       : []
     const pickingGuides = (rowPath: string) => guided.length > 0 && (
@@ -75,7 +75,7 @@ export function useExplorerRowsBlock(given: ExplorerRowsFromBlock) {
         isLoading: folderNode.loading,
         number: isNumbered ? folderIndex + 1 : null,
         pickingGuides: pickingGuides(folderPath),
-        routeHook: <ExplorerRouteHookBlock folderPath={folderPath} pickedFolder={selectedFolderPath} depth={depth} rowsAbove={rows.length} goesOn={expanded && (searchBranch || folderNode.loaded)} />,
+        routeHook: wayShown && <ExplorerRouteHookBlock folderPath={folderPath} pickedFolder={selectedFolderPath} depth={depth} rowsAbove={rows.length} goesOn={expanded && (searchBranch || folderNode.loaded)} />,
       }))
 
       if (expanded && searchBranch) {

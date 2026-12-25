@@ -25,7 +25,7 @@ export function explorerFileRowBlock({ from, folder, row, depth, activeGuideFold
   pickingGuides: ReactNode
 }): JSX.Element {
   const {
-    viewMode, selectedFilePath, filterActive, searchTokens, activeTelemetry, describeTelemetryTouch, canDropOnRows, dropOverPath,
+    viewMode, wayShown, selectedFilePath, filterActive, searchTokens, activeTelemetry, describeTelemetryTouch, canDropOnRows, dropOverPath,
     inlineRename, setPendingRename, bindRowRef, setSelectedFilePath, setSelectedFolderPath, setPickingFolder, onSelectFile, onOpenFile, onOpenInNewTab,
   } = from
   const filePath = joinPath(folder, row.name)
@@ -90,7 +90,7 @@ export function explorerFileRowBlock({ from, folder, row, depth, activeGuideFold
       data-map-unmapped={row.unmapped ? 'true' : undefined}
       data-map-pinned={row.pinned ? 'true' : undefined}
     >
-      {viewMode === 'compact' && <ExplorerIndentGuidesBlock count={depth} basePath={folder} activeFolder={activeGuideFolder} />}
+      {wayShown && viewMode === 'compact' && <ExplorerIndentGuidesBlock count={depth} basePath={folder} activeFolder={activeGuideFolder} />}
       {!isSelected && pickingGuides}
       {row.index != null ? (
         <ExplorerNumberBlock value={row.index} kind="file" selected={isSelected} />

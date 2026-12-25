@@ -52,6 +52,7 @@ export const PAGE_SETTINGS_BLOCK: Readonly<Record<string, PageSettingBlock>> = {
   'rail.hidden': { page: 'navigation', label: 'What is on it', kind: wordListKindBlock('addresses left off the rail', address) },
 
   'files.numbers': { page: 'explorer', label: 'Number what is in the open folder', kind: onOff },
+  'files.way': { page: 'explorer', label: 'Show the way to the open folder', kind: onOff },
 
   'activity.colourBy': { page: 'ai_activity', label: 'Colour days by', kind: { type: 'choice', values: ['time', 'kind'] } },
   'activity.focusHours': { page: 'ai_activity', label: 'A full day of focus', kind: { type: 'number', min: 0.5, max: 12, step: 0.25 } },

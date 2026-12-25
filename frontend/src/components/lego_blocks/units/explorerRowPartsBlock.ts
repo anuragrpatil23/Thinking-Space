@@ -20,6 +20,8 @@ export type ExplorerRowsFromBlock =
     isExpanded: (path: string) => boolean
     viewMode: ExplorerViewModeBlock
     numbersShown: boolean
+    /** The lines and the grey fill down to the folder picked. */
+    wayShown: boolean
     /** The iPhone and iPad: a name without the ending its icon says already. */
     hideEndings: boolean
     folderLabel: (path: string) => string | null | undefined

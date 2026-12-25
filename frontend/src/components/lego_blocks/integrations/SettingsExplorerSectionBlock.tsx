@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { setExplorerNumbersShownBlock } from '@/services/lego_blocks/units/explorerNumbersSettingBlock'
+import { setExplorerWayShownBlock } from '@/services/lego_blocks/units/explorerWaySettingBlock'
+import { useExplorerWayShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerWayShownBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import { useExplorerColorSettingsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerColorSettingsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -26,6 +28,7 @@ export default function SettingsExplorerSectionBlock({
   onExplorerIconStyleChange: (nextStyle: ExplorerIconStyleBlock) => void
 }) {
   const numbersShown = useExplorerNumbersShownBlock()
+  const wayShown = useExplorerWayShownBlock()
   const colours = useExplorerColorSettingsBlock({ explorerFolderColorRules, onExplorerFolderColorRulesChange })
   const [openId, setOpenId] = useState<string | null>(null)
   /** The folder is being chosen: for a new colour, or for the open one. */
@@ -55,6 +58,12 @@ export default function SettingsExplorerSectionBlock({
           label="Number what is in the open folder"
           description="1, 2, 3 beside each file and folder."
           control={<Switch checked={numbersShown} onCheckedChange={setExplorerNumbersShownBlock} aria-label="Number what is in the open folder" />}
+        />
+        <SettingsRowBlock
+          as="label"
+          label="Show the way to the open folder"
+          description="Lines beside the list, and grey on each folder down to it."
+          control={<Switch checked={wayShown} onCheckedChange={setExplorerWayShownBlock} aria-label="Show the way to the open folder" />}
         />
       </SettingsGroupBlock>
 
