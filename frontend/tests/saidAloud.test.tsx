@@ -106,7 +106,7 @@ it('names a story on the timeline by its title, and each of its buttons by the s
 
 it('takes the focus into the list of sources, and gives it back at Escape', async () => {
   render(<RssSourceFilterBlock options={[{ feedId: 'm', title: 'Measure' }]} chosen={[]} onChange={() => undefined} />)
-  const chip = screen.getByRole('button', { name: 'Sources' })
+  const chip = screen.getByRole('button', { name: 'All sources' })
   chip.focus()
   document.documentElement.setAttribute('data-keyboard-nav', '')
   fireEvent.click(chip, { detail: 0 })
