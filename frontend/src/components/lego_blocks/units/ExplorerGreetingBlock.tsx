@@ -67,8 +67,12 @@ function useSizeGlideBlock(large: boolean) {
   const sizeBefore = useRef(0)
   useLayoutEffect(() => {
     const size = words.current ? parseFloat(window.getComputedStyle(words.current).fontSize) || 0 : 0
-    const from = sizeBefore.current / size
+    const ratio = sizeBefore.current / size
     sizeBefore.current = size
+    // Never wider than its row: a long name would lie over the buttons beside it in the first frames.
+    const box = words.current?.getBoundingClientRect()
+    const room = (words.current?.parentElement?.getBoundingClientRect().right ?? 0) - (box?.left ?? 0)
+    const from = ratio > 1 && box && box.width > 0 ? Math.min(ratio, Math.max(1, room / box.width)) : ratio
     if (!Number.isFinite(from) || from <= 0 || from === 1 || prefersReducedMotionBlock()) return
     words.current?.animate?.(
       [{ transform: `scale(${from})` }, { transform: 'scale(1)' }],
