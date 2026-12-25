@@ -20,7 +20,7 @@ The person may know nothing about code or design. Talk in plain words. Never ask
 
 ## The four rules
 
-1. **Everything on screen comes from the kit**: `import { … } from '@/kit/UIKit'`, and `DataKit`, `DocumentKit`, `ServiceKit` or `AIKit` for the rest (`cd frontend && npm run -s kit -- <what it should do>` names the piece; [the map](../../../docs/personal-tabs/KIT.md) has them all). Never build a button, table, input, dialog, panel, sidebar or empty state by hand.
+1. **Everything on screen comes from the kit**: `import { … } from '@/kit/UIKit'`, and `DataKit`, `DocumentKit`, `ServiceKit` or `AIKit` for the rest (`cd frontend && npm run -s kit -- <what it should do>` names the piece; [the map](../../../docs/personal-tabs/KIT.md) has them all). Never build a button, table, input, dialog, panel, sidebar or empty state by hand. A chart on a page is `ScienceChartBlock`; the plain `ChartBlock` is only for something small, on Home, in a card or beside a number.
 2. **Copy a starter, then change it.** Never start from an empty file.
 3. **Only touch files inside `my-tabs/`.** Adding a tab changes no other file.
 4. **Data goes in the vault through the data hooks.** Never browser storage.

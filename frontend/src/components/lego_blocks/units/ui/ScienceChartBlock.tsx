@@ -12,7 +12,9 @@ const Drawn = lazy(() => import('@/components/lego_blocks/units/ui/ScienceChartD
  * to its numbers and copied. Give it what was measured, runs and all; the
  * means, the 95% intervals and the differences are worked out here.
  *
- * Six kinds: `lines` over something that goes on (steps, dose, time), `compare`
+ * Eight kinds: `time` for what goes on from day to day (a price, with the years
+ * behind it, a range, what happened when); `bars` for amounts of a few or of hundreds of named things, or by
+ * month (they stand, or lie down when the names need it); `lines` over something that goes on (steps, dose, time), `compare`
  * a row each for a few named things, `relation` between two amounts, `spread` of
  * many values, `many` small charts on one scale, `parts` of
  * a whole that each bar stands for.

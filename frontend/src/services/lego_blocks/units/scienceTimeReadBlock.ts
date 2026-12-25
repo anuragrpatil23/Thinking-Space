@@ -1,0 +1,192 @@
+import type { ScienceTimeEdgeBlock, ScienceTimeLineBlock, ScienceTimePieceBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
+import { chartWordsWidthBlock } from '@/services/lego_blocks/units/chartNamesBlock'
+import type { ChartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
+
+// A scientific chart over days (ScienceTimeBlock), before anything is drawn:
+// the days that are written, where words keep clear of the lines, and what
+// stands at the right edge. Times are in milliseconds, read in UTC.
+
+const DAY = 86_400_000
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export interface ScienceTimeWordBlock { at: number; label: string; under?: string }
+
+/** The days written along the bottom, with room for each in `width` pixels: months with their year under the first and each January, else days, else years. */
+export function scienceTimeWordsBlock(from: number, to: number, width: number): ScienceTimeWordBlock[] {
+  const days = (to - from) / DAY
+  const count = Math.max(1, width / 58)
+  if (!(days > 0)) return []
+  const out: ScienceTimeWordBlock[] = []
+  if (days < 75) {
+    const step = [1, 2, 7, 14].find(one => days / one <= count) ?? 14
+    for (let at = Math.ceil((from - DAY / 2) / DAY) * DAY + DAY / 2; at <= to; at += step * DAY) {
+      const day = new Date(at)
+      const month = MONTHS[day.getUTCMonth()]
+      out.push({ at, label: `${month} ${day.getUTCDate()}`, under: out.length === 0 ? String(day.getUTCFullYear()) : undefined })
+    }
+    return out
+  }
+  const months = days / 30.44
+  const step = [1, 2, 3, 6, 12, 24, 60, 120].find(one => months / one <= count) ?? 120
+  const first = new Date(from)
+  let month = first.getUTCFullYear() * 12 + first.getUTCMonth()
+  month = Math.ceil(month / step) * step
+  let year: number | null = null
+  for (; ; month += step) {
+    const at = Date.UTC(Math.floor(month / 12), month % 12, 1, 12)
+    if (at > to) break
+    if (at < from) continue
+    const own = Math.floor(month / 12)
+    if (step >= 12) out.push({ at, label: String(own) })
+    else out.push({ at, label: MONTHS[month % 12], under: own === year ? undefined : String(own) })
+    year = own
+  }
+  return out
+}
+
+/** Every time that has a point, in order: what the pointer can stand on. */
+export function scienceTimesBlock(lines: readonly ScienceTimeLineBlock[]): number[] {
+  const times = new Set<number>()
+  for (const line of lines) for (const point of line.points) if (point.value !== null) times.add(point.at)
+  return [...times].sort((a, b) => a - b)
+}
+
+/** The place in `times` nearest to `at`. */
+export function scienceNearestTimeBlock(times: readonly number[], at: number): number {
+  let [low, high] = [0, times.length - 1]
+  while (high - low > 1) { const middle = (low + high) >> 1; if (times[middle] < at) low = middle; else high = middle }
+  return Math.abs(times[low] - at) <= Math.abs(times[high] - at) ? low : high
+}
+
+/** The last amount a line has at or before a time; null before its first, after its last, and in a gap. */
+export function scienceTimeValueBlock({ points, look }: ScienceTimeLineBlock, at: number): number | null {
+  let [low, high] = [0, points.length]
+  while (low < high) { const middle = (low + high) >> 1; if (points[middle].at <= at) low = middle + 1; else high = middle }
+  const point = points[low - 1]
+  if (!point) return null
+  if (point.at === at || look === 'steps') return point.value
+  return null
+}
+
+/** A straight line from day to day, broken where an amount is missing. Every day is in it: nothing is averaged. */
+export function scienceTimePathBlock(line: ScienceTimeLineBlock, x: ChartScaleBlock, y: ChartScaleBlock): string {
+  let path = ''
+  let isOn = false
+  for (const { at, value } of line.points) {
+    if (value === null) { isOn = line.joinsGaps ? isOn : false; continue }
+    const [px, py] = [x(at).toFixed(1), y(value).toFixed(1)]
+    path += !isOn ? `M${px} ${py}` : line.look === 'steps' ? `H${px}V${py}` : `L${px} ${py}`
+    isOn = true
+  }
+  return path
+}
+
+export interface ScienceTimeSpotBlock { x0: number; x1: number; y0: number; y1: number }
+/** What words must not lie on: the lines, as the box each short stretch of them fills. */
+export function scienceTimeInTheWayBlock(lines: readonly ScienceTimeLineBlock[], x: ChartScaleBlock, y: ChartScaleBlock): ScienceTimeSpotBlock[] {
+  return lines.flatMap((line) => {
+    const own: ScienceTimeSpotBlock[] = []
+    let last: { x: number; y: number } | null = null
+    for (const { at, value } of line.points) {
+      if (value === null) { last = null; continue }
+      const now = { x: x(at), y: y(value) }
+      const spot = own[own.length - 1]
+      if (last && spot && now.x - spot.x0 < 6) { spot.x1 = now.x; spot.y0 = Math.min(spot.y0, now.y); spot.y1 = Math.max(spot.y1, now.y) }
+      else if (last) {
+        // A long stretch without points between is cut into short ones: a slope fills no box.
+        const parts = Math.max(1, Math.ceil((now.x - last.x) / 8))
+        for (let part = 0; part < parts; part += 1) {
+          const [a, b] = [part / parts, (part + 1) / parts].map(share => last!.y + (now.y - last!.y) * share)
+          own.push({ x0: last.x + (now.x - last.x) * (part / parts), x1: last.x + (now.x - last.x) * ((part + 1) / parts), y0: Math.min(a, b), y1: Math.max(a, b) })
+        }
+      } else own.push({ x0: now.x, x1: now.x, y0: now.y, y1: now.y })
+      last = now
+    }
+    return own
+  })
+}
+
+/** Where words of this width stand between two edges and lie on nothing: from the left on, or null. */
+export function scienceTimeClearBlock(width: number, from: number, to: number, top: number, bottom: number, inTheWay: readonly ScienceTimeSpotBlock[]): number | null {
+  if (to - from < width) return null
+  const near = inTheWay.filter(spot => spot.x1 > from - 6 && spot.x0 < to + 6 && spot.y1 > top - 3 && spot.y0 < bottom + 3)
+  for (let share = 0; share <= 12; share += 1) {
+    const at = from + ((to - from - width) * share) / 12
+    if (!near.some(spot => spot.x1 > at - 5 && spot.x0 < at + width + 5)) return at
+  }
+  return null
+}
+
+export interface ScienceTimeTitledBlock { key: string; words: string; more?: string; x: number; y: number }
+export interface ScienceTimeLabelledBlock { key: string; words: string; x: number; y: number }
+
+/** The words over and in the blocks: each in full, shorter, or not at all, and never on a line. */
+export function scienceTimePieceWordsBlock(pieces: readonly ScienceTimePieceBlock[], x: ChartScaleBlock, y: ChartScaleBlock, lines: readonly ScienceTimeSpotBlock[]): { titles: ScienceTimeTitledBlock[]; labels: ScienceTimeLabelledBlock[] } {
+  const titles: ScienceTimeTitledBlock[] = []
+  const labels: ScienceTimeLabelledBlock[] = []
+  const [left, right] = x.range
+  for (const piece of pieces) {
+    const [from, to] = [Math.max(left, x(piece.from)), Math.min(right, x(piece.to))]
+    const [top, bottom] = [y(Math.max(piece.low, piece.high)), y(Math.min(piece.low, piece.high))]
+    if (piece.title) {
+      const base = Math.max(12, top - 9)
+      for (const [words, more] of [[piece.title.words, piece.title.more], [piece.title.words], [piece.title.more]] as Array<[string | undefined, string?]>) {
+        if (!words) continue
+        const width = chartWordsWidthBlock(words, 12.5) + (more ? chartWordsWidthBlock(` ${more}`, 12.5) + 5 : 0)
+        const at = scienceTimeClearBlock(width, from, to + 6, base - 10, base + 3, lines)
+        if (at !== null) { titles.push({ key: piece.key, words, more, x: at, y: base }); break }
+      }
+    }
+    if (piece.label && bottom - top >= 16) {
+      const width = chartWordsWidthBlock(piece.label, 11.5)
+      const middle = (top + bottom) / 2
+      const at = scienceTimeClearBlock(width, from + 9, to - 9, middle - 6, middle + 6, lines)
+      if (at !== null) labels.push({ key: piece.key, words: piece.label, x: at, y: middle + 4 })
+    }
+  }
+  return { titles, labels }
+}
+
+/** Where the words at the right edge stand: each as near its amount as the others let it. A badge keeps its place first. */
+export function scienceTimeEdgePlacesBlock(edge: readonly ScienceTimeEdgeBlock[], y: ChartScaleBlock, top: number, bottom: number): Map<string, number> {
+  const half = (one: ScienceTimeEdgeBlock) => (one.isBadge ? (one.note ? 21 : 13) : one.note ? 15 : 8)
+  const out = new Map<string, number>()
+  const placed: Array<{ at: number; half: number }> = []
+  for (const one of [...edge].sort((a, b) => Number(Boolean(b.isBadge)) - Number(Boolean(a.isBadge)))) {
+    const [own, wanted] = [half(one), Math.max(top, Math.min(bottom, y(one.value)))]
+    const isFree = (at: number) => at >= top - 6 && at <= bottom + 20 && placed.every(other => Math.abs(other.at - at) >= other.half + own + 1)
+    let at = wanted
+    for (let off = 0; off < 160; off += 1) {
+      if (isFree(wanted + off)) { at = wanted + off; break }
+      if (isFree(wanted - off)) { at = wanted - off; break }
+    }
+    placed.push({ at, half: own })
+    out.set(one.key, at)
+  }
+  return out
+}
+/** Narrower than this, only the badge stands beside the picture; the other words go into it, each on its own line. */
+export const SCIENCE_TIME_NARROW_BLOCK = 480
+export interface ScienceTimeInsideBlock { key: string; words: string; more?: string; x: number; y: number }
+/** The edge's words inside a narrow picture: over or under their height, as far right as they are clear of the lines. */
+export function scienceTimeInsideWordsBlock(edge: readonly ScienceTimeEdgeBlock[], y: ChartScaleBlock, left: number, right: number, lines: readonly ScienceTimeSpotBlock[]): ScienceTimeInsideBlock[] {
+  const way = [...lines]
+  return edge.filter(one => !one.isBadge).flatMap((one) => {
+    const at = y(one.value)
+    // From the right on: the finder goes from the left, so it is asked on the picture's mirror.
+    const mirror = way.map(spot => ({ ...spot, x0: left + right - spot.x1, x1: left + right - spot.x0 }))
+    for (const more of one.note ? [one.note, undefined] : [undefined]) for (const base of [at - 6, at + 15]) {
+      const width = chartWordsWidthBlock(one.label, 12.5) * 1.05 + (more ? chartWordsWidthBlock(more, 12.5) + 5 : 0)
+      const found = scienceTimeClearBlock(width, left + 4, right - 4, base - 10, base + 3, mirror)
+      if (found === null) continue
+      const x = left + right - found - width
+      way.push({ x0: x, x1: x + width, y0: base - 10, y1: base + 3 })
+      return [{ key: one.key, words: one.label, more, x, y: base }]
+    }
+    return []
+  })
+}
+export const scienceTimeEdgeWidthBlock = (edge: readonly ScienceTimeEdgeBlock[]): number =>
+  (edge.length === 0 ? 0 : Math.ceil(Math.max(...edge.map(one => Math.max(chartWordsWidthBlock(one.label, 13) + (one.isBadge ? 18 : 0), one.note ? chartWordsWidthBlock(one.note, 11.5) : 0)))) + 12)
+
+/** A day in full: "Mar 4, 2026". */
+export const scienceTimeDayBlock = (at: number) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })

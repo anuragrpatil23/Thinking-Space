@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import type { ScienceTimeLineBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
+import { chartScaleBlock } from '@/services/lego_blocks/units/chartScaleBlock'
+import { scienceNearestTimeBlock, scienceTimeClearBlock, scienceTimeEdgePlacesBlock, scienceTimeInsideWordsBlock, scienceTimeInTheWayBlock, scienceTimePathBlock, scienceTimePieceWordsBlock, scienceTimeValueBlock, scienceTimeWordsBlock } from '@/services/lego_blocks/units/scienceTimeReadBlock'
+
+const day = (words: string) => Date.parse(`${words}T12:00:00Z`)
+const x = chartScaleBlock([0, 100], [50, 450])
+const y = chartScaleBlock([0, 100], [300, 0])
+const line = (points: Array<[number, number | null]>, more: Partial<ScienceTimeLineBlock> = {}): ScienceTimeLineBlock => ({ key: 'a', name: 'A', points: points.map(([at, value]) => ({ at, value })), ...more })
+
+describe('the days along the bottom', () => {
+  it('are months with their year where it starts, fewer where it is narrow, and days for a short stretch', () => {
+    const [from, to] = [day('2025-12-24'), day('2026-12-24')]
+    const wide = scienceTimeWordsBlock(from, to, 800)
+    expect(wide.slice(0, 2)).toMatchObject([{ label: 'Jan', under: '2026' }, { label: 'Feb', under: undefined }])
+    expect(scienceTimeWordsBlock(from, to, 240).map(one => one.label)).toEqual(['Jan', 'Apr', 'Jul', 'Oct'])
+    expect(scienceTimeWordsBlock(day('2015-06-01'), to, 400).every(one => /^20\d\d$/.test(one.label))).toBe(true)
+    expect(scienceTimeWordsBlock(day('2026-12-01'), to, 800)[0]).toMatchObject({ label: 'Dec 1', under: '2026' })
+  })
+})
+
+describe('a line over days', () => {
+  it('goes through every day as it was, breaks at a gap, and steps where it holds', () => {
+    // One day's peak among a thousand others is still there.
+    const many = line(Array.from({ length: 1000 }, (_, at): [number, number] => [at / 10, at === 500 ? 97 : 10]))
+    expect(scienceTimePathBlock(many, x, y)).toContain(`${x(50).toFixed(1)} ${y(97).toFixed(1)}`)
+    expect(scienceTimePathBlock(line([[0, 1], [10, null], [20, 2], [30, 3]]), x, y).match(/M/g)).toHaveLength(2)
+    expect(scienceTimePathBlock(line([[0, 1], [50, 2]], { look: 'steps' }), x, y)).toMatch(/^M\S+ \S+H\S+V\S+$/)
+  })
+  it('is read at the day itself, and holds between days only in steps', () => {
+    const points: Array<[number, number]> = [[0, 1], [10, 2]]
+    expect([scienceTimeValueBlock(line(points), 10), scienceTimeValueBlock(line(points), 5), scienceTimeValueBlock(line(points, { look: 'steps' }), 5)]).toEqual([2, null, 1])
+    expect([scienceNearestTimeBlock([0, 10, 20], 14), scienceNearestTimeBlock([0, 10, 20], 16), scienceNearestTimeBlock([0], 9)]).toEqual([1, 2, 0])
+  })
+})
+
+describe('words', () => {
+  const way = scienceTimeInTheWayBlock([line([[0, 50], [50, 50], [100, 90]])], x, y)
+  it('never lie on the line: they move along, get shorter, or stay away', () => {
+    const at = scienceTimeClearBlock(80, 60, 440, 140, 155, way)
+    expect(at === null || at > x(50)).toBe(true)
+    const { titles, labels } = scienceTimePieceWordsBlock([{ key: 'p', from: 0, to: 40, low: 0, high: 48, color: 'red', title: { words: 'Year', more: 'much' }, label: 'Q1' }, { key: 'flat', from: 60, to: 100, low: 0, high: 2, color: 'red', label: 'no room' }], x, y, way)
+    expect(titles).toEqual([])
+    expect(labels.map(one => one.key)).toEqual(['p'])
+  })
+  it('at the edge keep apart, and the badge keeps its own height', () => {
+    const places = scienceTimeEdgePlacesBlock([{ key: 'low', value: 50, label: '$50', note: 'begins' }, { key: 'now', value: 52, label: '$52', isBadge: true }], y, 0, 300)
+    expect(places.get('now')).toBe(y(52))
+    expect(Math.abs(places.get('low')! - y(52))).toBeGreaterThanOrEqual(28)
+  })
+  it('in a narrow picture stand inside it, clear of the line and of each other', () => {
+    const inside = scienceTimeInsideWordsBlock([{ key: 'high', value: 95, label: '$95', note: 'top' }, { key: 'low', value: 20, label: '$20', note: 'begins' }, { key: 'now', value: 90, label: '$90', isBadge: true }], y, 50, 450, way)
+    expect(inside.map(one => one.key)).toEqual(['high', 'low'])
+    for (const one of inside) expect(way.some(spot => spot.x1 > one.x && spot.x0 < one.x + 30 && spot.y1 > one.y - 9 && spot.y0 < one.y)).toBe(false)
+  })
+})

@@ -1,13 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { CHART_SERIES_COLORS_BLOCK } from '@/components/lego_blocks/units/ui/ChartCanvasBlock'
 import {
   isInTableChartBarBlock,
+  sayTableChartOthersBlock,
   sayTableChartTotalBlock,
   settledTableChartBlock,
+  tableChartBarNamesBlock,
+  tableChartColourBlock,
   tableChartDataBlock,
-  tableChartNameBlock,
   type TableChartBarBlock,
   type TableChartChoiceBlock,
   type TableChartFieldBlock,
@@ -47,15 +48,15 @@ function useChartRoom() {
   return { box, side, body, isTight, spare }
 }
 
-/** The colours, each a switch. */
+/** The colours, each a switch: on two lines at most, which slide in a narrow table when they are longer. */
 function Legend<T>({ chart, onToggle, onLit }: { chart: TableChartDrawnBlock<T>; onToggle: (key: string) => void; onLit: (key: string | null) => void }) {
-  const { split, data, off } = chart
-  const colours = CHART_SERIES_COLORS_BLOCK
+  const { split, data, off, isNarrow } = chart
   if (!split) return null
   return (
-    <div role="group" aria-label={split.name} className="-ml-2 mt-2 flex flex-wrap gap-1">
+    <div role="group" aria-label={split.name} className={cn('-ml-2 mt-2 flex gap-1', isNarrow ? 'grid auto-cols-max grid-flow-col grid-rows-2 justify-start overflow-x-auto [scrollbar-width:none]' : 'flex-wrap')}>
       {data.series.map((one, at) => {
         const isOn = !off.has(one.key)
+        const colour = tableChartColourBlock(one.key, at)
         return (
           <Button
             key={one.key}
@@ -63,14 +64,15 @@ function Legend<T>({ chart, onToggle, onLit }: { chart: TableChartDrawnBlock<T>;
             variant="outline"
             size="sm"
             aria-pressed={isOn}
+            title={one.label}
             onClick={() => onToggle(one.key)}
             onPointerEnter={() => onLit(isOn ? one.key : null)}
             onPointerLeave={() => onLit(null)}
-            className={cn('bg-transparent px-2 font-normal shadow-none', !isOn && 'text-muted-foreground line-through')}
+            className={cn('bg-transparent px-2 font-normal shadow-none', isNarrow ? 'max-w-[180px] justify-self-start' : 'max-w-[calc(25%-4px)]', !isOn && 'text-muted-foreground line-through')}
           >
-            <i aria-hidden className={cn('h-2.5 w-2.5 rounded-[3px] dark:hidden', !isOn && 'opacity-40')} style={{ background: colours.light[at] }} />
-            <i aria-hidden className={cn('hidden h-2.5 w-2.5 rounded-[3px] dark:block', !isOn && 'opacity-40')} style={{ background: colours.dark[at] }} />
-            {one.label}
+            <i aria-hidden className={cn('h-2.5 w-2.5 rounded-[3px] dark:hidden', !isOn && 'opacity-40')} style={{ background: colour.light }} />
+            <i aria-hidden className={cn('hidden h-2.5 w-2.5 rounded-[3px] dark:block', !isOn && 'opacity-40')} style={{ background: colour.dark }} />
+            <span className="truncate">{one.label}</span>
           </Button>
         )
       })}
@@ -104,12 +106,15 @@ export default function DataTableChartBlock<T>({ rows, rowWord, isPicked, totals
   const { isPhone } = useTabLayoutBlock()
   const { box, side, body, isTight, spare } = useChartRoom()
   const isNarrow = isPhone || isTight
+  /** For which X columns every bar is asked for. */
+  const [allOf, setAllOf] = useState<string | null>(null)
+  const hasAll = allOf === asked.x.join()
   const [lit, setLit] = useState<string | null>(null)
   const x = useMemo(() => asked.x.flatMap(key => fields.find(field => field.key === key) ?? []), [asked.x, fields])
   const y = useMemo(() => measures.filter(measure => asked.y.includes(measure.key)), [asked.y, measures])
   const split = fields.find(field => field.key === asked.split) ?? null
   const off = hidden.split === asked.split ? hidden.keys : NONE
-  const data = useMemo(() => tableChartDataBlock({ rows, x, y, split, how: asked.how, off }), [rows, x, y, split, asked.how, off])
+  const data = useMemo(() => tableChartDataBlock({ rows, x, y, split, how: asked.how, off, hasAll }), [rows, x, y, split, asked.how, off, hasAll])
   const isTime = x.length === 1 && x[0].isDate
   const choice = settledTableChartBlock(asked, isTime, data.hasNegative)
 
@@ -120,13 +125,14 @@ export default function DataTableChartBlock<T>({ rows, rowWord, isPicked, totals
     if (keys.size < data.series.length) setHidden({ split: asked.split, keys })
   }
 
-  const labelOf = (bar: TableChartBarBlock) => bar.parts.map((part, at) => tableChartNameBlock(x[at], part)).join(', ')
+  const names = useMemo(() => tableChartBarNamesBlock(data.bars, x, rowWord), [data.bars, x, rowWord])
+  const labelOf = (bar: TableChartBarBlock) => { const { name, group, more } = names.get(bar.id)!; return `${group ? `${group}, ` : ''}${name}${more ? ` (${more})` : ''}` }
   const showRows = (bar: TableChartBarBlock) => {
     const found = rows.filter(row => isInTableChartBarBlock(row, bar, x, split, data.series, off))
     if (found.length) onShowRows(found, labelOf(bar))
   }
   const title = `${joined(y.map(measure => measure.name))} by ${joined(x.map(field => field.name.toLowerCase()))}`
-  const chart: TableChartDrawnBlock<T> = { x, y, split, choice, data, isTime, isNarrow, off, lit, spare, labelOf, showRows }
+  const chart: TableChartDrawnBlock<T> = { x, y, split, choice, data, isTime, isNarrow, off, lit, spare, labelOf, showRows, rowWord, showAll: () => setAllOf(asked.x.join()) }
 
   return (
     <div ref={box} data-not-text="" className={cn('flex', isNarrow ? 'flex-col-reverse' : 'flex-wrap')}>
@@ -144,9 +150,10 @@ export default function DataTableChartBlock<T>({ rows, rowWord, isPicked, totals
               {isPicked ? `From the ${rows.length.toLocaleString()} ${rowWord} you selected` : `From all ${rows.length.toLocaleString()} ${rowWord} shown`}
               {totals > 0 && `, without ${totals.toLocaleString()} that ${totals === 1 ? 'totals' : 'total'} the rows under ${totals === 1 ? 'it' : 'them'}`}
               {choice.how === 'average' && ', averages'}{choice.kind === 'share' && ', each as a share of its bar'}
-              {data.left > 0 && `. The ${isTime ? 'latest' : 'largest'} ${data.bars.length}; ${data.left.toLocaleString()} more are left out`}
+              {data.left > 0 && (isTime ? `. The latest ${data.bars.length}; ${data.left.toLocaleString()} more are left out` : `. The ${data.bars.length} largest, and ${sayTableChartOthersBlock(data.left)} in one bar`)}
             </p>
           </div>
+          {(hasAll ? data.bars.length > 30 : data.rest) && <Button variant="outline" size="sm" onClick={() => setAllOf(hasAll ? null : asked.x.join())}>{hasAll ? 'Largest only' : 'Show all'}</Button>}
           {isPicked && <Button variant="outline" size="sm" onClick={onAllRows}>Use all rows</Button>}
         </div>
         <Legend chart={chart} onToggle={toggle} onLit={setLit} />

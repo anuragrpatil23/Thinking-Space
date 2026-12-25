@@ -29,6 +29,8 @@ export interface TableColumnReadBlock<T> {
   stored?: (row: T) => TableStoredValueBlock
   /** The stored value as the person reads it: a code as its name, a day as they write it. */
   say: (value: TableStoredValueBlock) => string
+  /** Words that are sorted by a number of their own: a status, 0 to 3. */
+  rank?: (row: T) => number | null
 }
 
 /** How many filled rows decide what a column holds. */
@@ -74,11 +76,13 @@ export function tableColumnReadBlock<T>(column: TableValueColumnBlock<T>, rows: 
   const kind: TableColumnKindBlock = areNumbers(values) ? 'number'
     : values.length > 0 && values.every(entry => typeof entry === 'string' && DAY.test(entry)) ? 'date' : 'text'
   const label = column.filterLabel
+  const ranked = kind === 'text' && sortValue && read !== sortValue && areNumbers(sampled(sortValue)) ? sortValue : null
   return {
     key: column.key,
     name: tableColumnNameBlock(column),
     kind,
     stored: read && (row => clean(read(row))),
+    rank: ranked ? (row) => { const rank = ranked(row); return typeof rank === 'number' && Number.isFinite(rank) ? rank : null } : undefined,
     say: entry => (entry === null ? '' : typeof entry === 'string' && label && (!filterValue || read === filterValue || read === raw) ? label(entry) : String(entry)),
   }
 }

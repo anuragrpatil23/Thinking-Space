@@ -46,6 +46,7 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, r
           isDate,
           isName: read.key === shownKeys[0] && !isDate,
           of: isDate ? row => String(read.stored!(row) ?? '').slice(0, 7) : row => String(read.stored!(row) ?? ''),
+          rank: isDate || read.key === shownKeys[0] ? undefined : read.rank,
           say: isDate ? month => formatTabMonthBlock(`${month}-01`) : read.say,
         }
       }),

@@ -98,6 +98,43 @@ export const CHART_SERIES_BLOCK: readonly RgbBlock[] = [
   [232, 121, 249], // fuchsia
 ]
 
+const [sky, emerald, violet, teal, indigo, amber, orange, rose, fuchsia] = CHART_SERIES_BLOCK
+/** The same hues by name, for a chart whose colours have a meaning; `slate` for what is not one of them. */
+export const CHART_HUES_BLOCK = { sky, emerald, violet, teal, indigo, amber, orange, rose, fuchsia, slate: SLATE } as const
+
+/** The order in which a chart's pieces take them: neighbours in a pile stay apart, for colour-blind eyes too. Sky, rose, amber, emerald, orange, violet, fuchsia. */
+const PIECES: readonly RgbBlock[] = [sky, rose, amber, emerald, orange, violet, fuchsia]
+/** How many pieces have a colour of their own; the rest together are grey (`rest`). */
+export const CHART_PIECES_BLOCK = PIECES.length
+
+/** Hue, saturation and lightness, as CSS writes them. */
+function hslOf([r, g, b]: RgbBlock): [number, number, number] {
+  const [red, green, blue] = [r / 255, g / 255, b / 255]
+  const [high, low] = [Math.max(red, green, blue), Math.min(red, green, blue)]
+  const [light, span] = [(high + low) / 2, high - low]
+  if (span === 0) return [0, 0, light * 100]
+  const hue = high === red ? (green - blue) / span + (green < blue ? 6 : 0) : high === green ? (blue - red) / span + 2 : (red - green) / span + 4
+  return [Math.round(hue * 60), Math.round((span / (light > 0.5 ? 2 - high - low : high + low)) * 100), Math.round(light * 100)]
+}
+
+/** How strongly a surface lies on the page, in every chart and in AI activity. */
+export const CHART_SURFACE_BLOCK = 0.45
+/** A hue as a surface: by day laid thinly on the card, at night its pastel, the same as a project's (`getProjectColor`). Words on it are dark.
+ *  A small part beside a large one may be stronger (0.8); 1 is the hue itself, for a hatching or a band that thins it. */
+export function chartSurfaceBlock(hue: RgbBlock, strength: number = CHART_SURFACE_BLOCK): { light: string; dark: string } {
+  const [h, s, l] = hslOf(hue)
+  return { light: rgbaBlock(hue, strength), dark: `hsl(${h} ${Math.round(s * 0.7)}% ${Math.max(l, 70)}% / 0.95)` }
+}
+/** The same hue as a line or a small mark: by day a deeper step, so that amber and sky are seen on white. */
+export function chartLineBlock(hue: RgbBlock): { light: string; dark: string } {
+  const [h, s, l] = hslOf(hue)
+  return { light: `hsl(${h} ${Math.min(s, 88)}% ${h > 180 && h < 215 ? 44 : h > 225 && h < 260 ? 62 : 50}%)`, dark: `hsl(${h} ${s}% ${Math.max(l, 66)}%)` }
+}
+const REST = { light: rgbaBlock(SLATE, 0.45), dark: rgbaBlock(SLATE, 0.45) }
+/** The colour of a chart's piece by its place; past the last one, and for "the rest", grey. */
+export const chartPieceBlock = (at: number, isRest = false): { light: string; dark: string } => (isRest || !PIECES[at] ? REST : chartSurfaceBlock(PIECES[at]))
+export const chartPieceLineBlock = (at: number, isRest = false): { light: string; dark: string } => (isRest || !PIECES[at] ? { light: rgbBlock(SLATE), dark: rgbBlock(SLATE) } : chartLineBlock(PIECES[at]))
+
 /** Work with no project: a warm clay, so that such a day shows beside empty grey ones. */
 export const CHART_UNKNOWN_BLOCK: RgbBlock = [217, 119, 87]
 /** Background activity (commits, pings): a dusty mauve, for the same reason. */

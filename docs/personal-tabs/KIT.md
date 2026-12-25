@@ -136,9 +136,10 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | show facts about one thing | `SummaryPanelBlock`; one: `WorkspaceFactRowBlock` |
 | show one important number | a `StatCellBlock`; with facts under it, `SummaryPanelBlock` and its `value` |
 | show figures across a page | 2 to 4: `StatCellBlock`s in a `StatStripBlock`; more: `SummaryPanelBlock` with `across` |
-| show a number over time | `ChartBlock` |
-| show bars against a line, a target range, "today", gains and losses | `ChartBlock`: a series' `draw`, `colorOf`, `valueLabel`; `marks`, `edge`, `strip` |
-| show results: runs, intervals, a baseline, a fit, a log scale | `ScienceChartBlock` ([its page](kit/uikit-results.md)) |
+| chart a number over time, amounts, bars | `ScienceChartBlock` ([its page](kit/uikit-results.md)) |
+| show a target range, "today", what is expected | `ScienceChartBlock`, `time` |
+| a small chart on Home, in a card, beside a number | `ChartBlock` |
+| show results: runs, intervals, a baseline | `ScienceChartBlock` |
 | show shares of one whole | `DonutChartBlock` |
 | name what a chart draws, in a heading of your own | `ChartLegendBlock` |
 | a small trend by a number | `SparklineBlock` |

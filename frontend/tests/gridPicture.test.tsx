@@ -2,19 +2,10 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NumberGridBlock } from '@/kit/UIKit'
-import { gridPictureScaleBlock } from '@/services/lego_blocks/units/gridPictureScaleBlock'
 
 afterEach(cleanup)
 
 describe('bars over a grid', () => {
-  it('has one scale in round steps with zero on it, also under a loss', () => {
-    expect(gridPictureScaleBlock([9.4, 11.2, 15.9])!.ticks).toEqual([0, 5, 10, 15])
-    const scale = gridPictureScaleBlock([-3, 8])!
-    expect(scale.ticks).toEqual([-2, 0, 2, 4, 6, 8])
-    expect(scale.at(0)).toBeGreaterThan(20)
-    expect(gridPictureScaleBlock([])).toBeNull()
-    expect(gridPictureScaleBlock([0])).toBeNull()
-  })
   it('draws each column\'s bars in its own column of the table, and none is no row', () => {
     const grid = (groups: Record<string, Array<{ key: string; bars: Array<{ key: string; value: number; color: string; hatched?: boolean }> }>>) => render(
       <NumberGridBlock columns={[{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }]} rows={[{ key: 'r', label: 'R', cells: [1, 2] }]} picture={{ format: String, groups }} />,

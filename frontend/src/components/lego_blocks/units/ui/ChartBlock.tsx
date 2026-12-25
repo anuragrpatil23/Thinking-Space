@@ -266,7 +266,7 @@ export function ChartBlock<T extends object = ChartRowBlock>({ className, ...pro
 /** Slanted lines in a colour, as a CSS background: something expected, beside the solid of what is in already. */
 export function chartHatchBlock(color: string): string {
   const soft = (share: number) => `color-mix(in srgb, ${color} ${share}%, transparent)`
-  return `repeating-linear-gradient(-45deg, ${soft(55)} 0 1.5px, ${soft(13)} 1.5px 5px)`
+  return `repeating-linear-gradient(-45deg, ${soft(45)} 0 3px, transparent 3px 6px)`
 }
 
 export interface ChartLegendItemBlock {
