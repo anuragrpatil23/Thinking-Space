@@ -125,6 +125,17 @@ describe('typing in an open note', () => {
     expect(screen.queryByText(/changed on disk/)).toBeNull()
   })
 
+  // act() draws the page only at its end, as a Mac with its hands full does: the save is over long before it is drawn.
+  // The page then took its own save for someone else's, said "changed on disk" and saved nothing more (2026-12-25).
+  it('knows its own save, also when the page is drawn long after it', async () => {
+    const { vault } = await open('first')
+    type(' words')
+    await wait(1700)
+    type(' more')
+    await waitFor(() => expect(vault.files.get(PATH)).toMatch(/first words more$/), { timeout: 5000 })
+    expect(screen.queryByText(/changed on disk/)).toBeNull()
+  })
+
   // docs/contracts/EDITOR.md, "The file stays what was typed".
   it.each([
     ['Windows', '---\r\ntitle: A\r\ncreated_at: "x"\r\n---\r\n\r\none\r\ntwo\r\nlast', '\r\n'],

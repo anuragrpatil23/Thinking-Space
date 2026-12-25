@@ -33,26 +33,24 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
   initialMode: 'view' | 'edit'
   setMode: Dispatch<SetStateAction<'view' | 'edit'>>
   isEditing: boolean
-  /** Something typed or drawn that the file does not hold. */
-  hasChanges: boolean
+  /** Something typed or drawn that the file does not hold, asked at the moment it matters. */
+  hasChanges: () => boolean
   isExcalidrawDoc: boolean
   file: OpenFileBlock
   /** A whole new read begins: what the page keeps beside the text starts over. Not for a change put in place. */
   onLoad: () => void
 }) {
   const {
-    content, setContent, setDraft, baseMtime, setBaseMtime, setBaseCtime, baseHash, setBaseHash, setSizeBytes,
-    loading, setLoading, setError, saving, autoSaving, setSaveError, conflict, setConflict,
+    known, setContent, setDraft, setBaseMtime, setBaseCtime, setBaseHash, setSizeBytes,
+    setLoading, setError, setSaveError, setConflict,
   } = file
   const onLoadRef = useRef(onLoad)
   onLoadRef.current = onLoad
   // A read takes a moment, and typing or a save may begin during it: what is
   // true is asked when it is back, not when it was asked for.
-  const latest = {
-    isEditing, hasChanges, baseMtime, baseHash, content, loading, saving, autoSaving, hasConflict: conflict !== null, isExcalidrawDoc,
-  }
-  const latestRef = useRef(latest)
-  latestRef.current = latest
+  const pageRef = useRef({ isEditing, hasChanges, isExcalidrawDoc })
+  pageRef.current = { isEditing, hasChanges, isExcalidrawDoc }
+  const ask = useCallback(() => ({ ...known(), ...pageRef.current, hasChanges: pageRef.current.hasChanges() }), [known])
   const pathRef = useRef(path)
   pathRef.current = path
 
@@ -87,8 +85,8 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
 
   /** Unlike a whole new read this swaps the text in place: no loading state, so the reader keeps their place. */
   const reloadInPlace = useCallback(async (): Promise<boolean> => {
-    const snap = latestRef.current
-    if (snap.loading || snap.saving || snap.autoSaving || snap.hasConflict) return true
+    const snap = ask()
+    if (snap.isLoading || snap.isSaving || snap.hasConflict) return true
     if (snap.isEditing && snap.isExcalidrawDoc) return true
     // It could not be read before. A whole read then: with only its text put in place the editor stayed empty beside
     // it, and that emptiness was saved over the note.
@@ -100,8 +98,8 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
       const current = await readMarkdownDocument(path)
       if (pathRef.current !== path) return true
       if (current.content === snap.content || current.hash === snap.baseHash) return true
-      const now = latestRef.current
-      if (now.saving || now.autoSaving) return true
+      const now = ask()
+      if (now.isSaving) return true
       // Saved here during the read
       if (current.content === now.content || current.hash === now.baseHash) return true
       if (now.isEditing && now.hasChanges) {
@@ -123,11 +121,11 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
       // Gone or unreadable mid-write — the next event (or refresh) retries.
       return false
     }
-  }, [loadDocument, path, setContent, setDraft, setBaseMtime, setBaseCtime, setBaseHash, setSizeBytes, setConflict, setSaveError])
+  }, [ask, loadDocument, path, setContent, setDraft, setBaseMtime, setBaseCtime, setBaseHash, setSizeBytes, setConflict, setSaveError])
 
   const joinVersions = useJoinVersionsBlock(path, () => {
-    const snap = latestRef.current
-    return !snap.hasChanges && !snap.saving && !snap.autoSaving && !snap.hasConflict
+    const snap = ask()
+    return !snap.hasChanges && !snap.isSaving && !snap.hasConflict
   }, async () => { await reloadInPlace() })
 
   useEffect(() => {
@@ -137,38 +135,21 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
 
   useEffect(() => {
     return addGlobalSyncRefreshListenerBlock(() => {
-      const snap = latestRef.current
-      if (snap.loading || snap.saving || snap.autoSaving || snap.hasConflict) return
+      const snap = ask()
+      if (snap.isLoading || snap.isSaving || snap.hasConflict) return
 
       // In place: a whole new read takes the page away, and with it the caret, the undo and the keys pressed meanwhile.
-      if (snap.content !== null && !snap.hasChanges && !(snap.isEditing && snap.isExcalidrawDoc)) {
+      if (snap.content !== null && !(snap.isEditing && snap.isExcalidrawDoc)) {
         void reloadInPlace().then(async (isRead) => {
           // It cannot be read: that is said, unless something was typed meanwhile
-          if (!isRead && !latestRef.current.hasChanges) await loadDocument()
+          if (!isRead && !ask().hasChanges) await loadDocument()
         }).then(joinVersions)
         return
       }
-
-      if (!snap.isEditing || !snap.hasChanges) {
-        void loadDocument().then(joinVersions)
-        return
-      }
-
-      if (snap.isExcalidrawDoc) return
-      if (snap.baseMtime === null) return
-
-      void (async () => {
-        try {
-          const current = await readMarkdownDocument(path)
-          if (current.content === snap.content || current.hash === snap.baseHash) return
-          setConflict(changedOnDiskBlock(current))
-          setSaveError(CHANGED_ON_DISK)
-        } catch {
-          // ignore — surface on next save attempt
-        }
-      })()
+      // A drawing with changes stays as it is: its own save notices another version.
+      if (!snap.isEditing || !snap.hasChanges) void loadDocument().then(joinVersions)
     })
-  }, [joinVersions, loadDocument, path, reloadInPlace, setConflict, setSaveError])
+  }, [ask, joinVersions, loadDocument, reloadInPlace])
 
   // An edit made outside the app (an agent, Obsidian, iCloud) shows up without
   // a manual refresh. Unlike the refresh button this swaps content in place —
