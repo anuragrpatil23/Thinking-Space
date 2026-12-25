@@ -1,3 +1,4 @@
+import { downloadFileBlock } from '@/services/lego_blocks/integrations/downloadFileBlock'
 import { base64ToBytesBlock } from '@/services/lego_blocks/units/byteEncodingBlock'
 import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
@@ -252,16 +253,9 @@ export function toTabCsvOrch(header: string[], rows: Array<Array<string | number
   return `${[header, ...rows].map(row => row.map(cell).join(',')).join('\n')}\n`
 }
 
-/** Save some text as a file the person picks up from their downloads. */
+/** Hand some text over as a file: into the downloads, or on the iPhone and iPad to the share sheet. Straight from the tap, not after a wait. */
 export function downloadTabTextFileOrch(fileName: string, text: string, mimeType = 'text/plain'): void {
-  const url = URL.createObjectURL(new Blob([text], { type: `${mimeType};charset=utf-8` }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
+  downloadFileBlock(fileName, [text], `${mimeType};charset=utf-8`)
 }
 
 export async function copyTabTextOrch(text: string): Promise<void> {
