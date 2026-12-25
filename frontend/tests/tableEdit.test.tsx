@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { useState } from 'react'
+import { StrictMode, useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataTableBlock, formatTabDayBlock, type DataTableColumnBlock, type DataTableEditBlock } from '@/kit/UIKit'
@@ -205,6 +205,17 @@ describe('pasting and taking back', () => {
     fireEvent.doubleClick(cell(0, 3))
     fireEvent.change(editor(), { target: { value: '7' } })
     unmount()
+    expect(saved).toHaveBeenLastCalledWith([{ row: PLANTS[0], values: { kg: 7 } }])
+  })
+
+  it('keeps a single digit that opened the field by being typed, once, also in React\'s strict mode', () => {
+    const { unmount } = render(<StrictMode><Garden /></StrictMode>)
+    pick(0, 3)
+    fireEvent.keyDown(box(), { key: '7' })
+    expect(editor().value).toBe('7')
+    expect(saved).not.toHaveBeenCalled()
+    unmount()
+    expect(saved).toHaveBeenCalledTimes(1)
     expect(saved).toHaveBeenLastCalledWith([{ row: PLANTS[0], values: { kg: 7 } }])
   })
 

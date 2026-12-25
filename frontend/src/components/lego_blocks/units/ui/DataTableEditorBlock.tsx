@@ -35,7 +35,8 @@ export function DataTableEditorBlock({ place, name, words, isTyped, isRight, onE
     // Taken away with words in it (the page left by a shortcut, its row gone from sight): a browser
     // tells of no blur then, and they are kept as if it had been left.
     return () => {
-      if (isDone.current || input.value === words) return
+      // Still standing: React's strict mode only tries the clean-up. Opened by typing, `words` is new itself.
+      if (isDone.current || input.isConnected || (input.value === words && !isTyped)) return
       isDone.current = true
       latestEnd.current(input.value)
     }
