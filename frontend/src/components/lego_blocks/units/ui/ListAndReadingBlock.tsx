@@ -218,7 +218,7 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, numbere
         title={hint}
         onClick={() => onClick(passing.current)}
         style={depth > 0 ? { paddingLeft: depth * NUMBERED_STEP_PX + 13 } : undefined}
-        className={cn('flex min-w-0 flex-1 rounded-control text-left', FOCUS_RING_CLASS_BLOCK, 'focus-visible:ring-inset', inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5' : expanded === undefined ? 'gap-2.5 p-2.5' : 'gap-1.5 py-2 pl-1.5')}
+        className={cn('flex min-w-0 flex-1 rounded-control text-left', FOCUS_RING_CLASS_BLOCK, 'focus-visible:ring-inset', inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5 [@media(pointer:coarse)]:py-3' : expanded === undefined ? 'gap-2.5 p-2.5' : 'gap-1.5 py-2 pl-1.5 [@media(pointer:coarse)]:py-3')}
       >
         {expanded === undefined
           ? !numbered && (dot === 'done' ? <Check aria-hidden strokeWidth={2.5} className="-mx-0.5 mt-1 h-3 w-3 shrink-0 text-muted-foreground/70" /> : <span className={cn('mt-1.5 shrink-0 rounded-full', inset ? 'h-1.5 w-1.5' : 'h-2 w-2', DOTS[dot])} />)

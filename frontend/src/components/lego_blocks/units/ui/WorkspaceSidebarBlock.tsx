@@ -79,6 +79,7 @@ export interface WorkspaceNavGroupBlock {
    * Makes the group's name a link to the group itself (a project's own page),
    * drawn in the accent colour while it or one of its items is on screen.
    * In a group that folds, the arrow beside the name does the folding.
+   * On the iPhone's list the heading over the group opens it.
    */
   heading?: { current: boolean; onSelect: () => void }
   /** Unfolded until the person folds it. Without it a group starts folded. */
@@ -344,7 +345,7 @@ export function WorkspaceSidebarBlock({
             )}
             {(section.groups ?? []).filter(group => group.items.length > 0).map(group => (
               <div key={group.id}>
-                <PhoneListSectionHeaderBlock>{group.phoneCount ? `${group.label} · ${group.phoneCount}` : group.label}</PhoneListSectionHeaderBlock>
+                <PhoneListSectionHeaderBlock onOpen={group.heading?.onSelect}>{group.phoneCount ? `${group.label} · ${group.phoneCount}` : group.label}</PhoneListSectionHeaderBlock>
                 <PhoneListGroupBlock enabled>
                   {group.items.map(item => <PhoneNavRowBlock key={item.id} item={item} />)}
                 </PhoneListGroupBlock>

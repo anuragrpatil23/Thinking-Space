@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
  * It is the header alone: what it stands over, and how that scrolls, is the page's.
  */
 export function PageHeaderBlock({ title, titleBox, path, mark, label, detail, actions, maxButtons, trailing, back, onExpand, onClose, tabs, className }: {
-  /** Two lines at most; the whole of it is in the tooltip. */
+  /** Two lines at most, the whole of it in the tooltip; four where a finger has none. */
   title: string
   /** In place of the title while it is written: a box that types in the title's own type. */
   titleBox?: ReactNode
@@ -37,7 +37,7 @@ export function PageHeaderBlock({ title, titleBox, path, mark, label, detail, ac
   className?: string
 }) {
   const hasLine = Boolean(path || label)
-  const name = titleBox ? <div className="min-w-0 flex-1 text-heading font-bold leading-snug tracking-tight text-foreground">{titleBox}</div> : <h2 title={title} className={cn('line-clamp-2 text-heading font-bold leading-snug tracking-tight text-foreground [overflow-wrap:anywhere]', !hasLine && 'min-w-0 flex-1 py-0.5')}>{title}</h2>
+  const name = titleBox ? <div className="min-w-0 flex-1 text-heading font-bold leading-snug tracking-tight text-foreground">{titleBox}</div> : <h2 title={title} className={cn('line-clamp-2 [@media(pointer:coarse)]:line-clamp-4 text-heading font-bold leading-snug tracking-tight text-foreground [overflow-wrap:anywhere]', !hasLine && 'min-w-0 flex-1 py-0.5')}>{title}</h2>
   return (
     <header className={cn('shrink-0 border-b border-border bg-sheet px-5', className)}>
       <div className={cn('flex items-center gap-3 pt-2', tabs ? 'pb-1' : 'pb-2.5')}>

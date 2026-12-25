@@ -64,7 +64,7 @@ export function DayTitleBlock({ title, isSteady = false, ...pick }: DayPickProps
       {/* The same gap after the title as between the words of the date */}
       <span className="relative ml-[0.4em] inline-flex items-baseline gap-[0.3em]">
         {/* One line box (leading-none), the words on one baseline */}
-        <button type="button" onClick={open} title="Pick a day" className={`inline-flex items-baseline gap-[0.3em] whitespace-nowrap leading-none ${isSteady ? 'min-w-[5em]' : ''}`}>
+        <button type="button" onClick={open} title="Pick a day" className={`ltm-touch-reach inline-flex items-baseline gap-[0.3em] whitespace-nowrap leading-none ${isSteady ? 'min-w-[5em]' : ''}`}>
           <span className="font-normal text-foreground/65">for</span>
           <span className="font-normal text-foreground/40">{month}</span>
           <span className="tabular-nums">{dayNumber}</span>
@@ -101,7 +101,7 @@ type InViewProps = {
   inView: DaysInViewBlock
   /** Every day there is, the newest first. */
   days: readonly string[]
-  /** Goes there: `inView.goTo(day)`, after opening it when it is folded. */
+  /** Goes there: `inView.goTo(day)`, with what opens it as the second when it can be folded. */
   onGo: (day: string) => void
 }
 

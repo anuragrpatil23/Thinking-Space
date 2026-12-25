@@ -48,6 +48,7 @@ export function TabWorkspaceBlock({
   title: ownTitle,
   sections = [],
   sidebarFooter,
+  isFooterOnPhone,
   isSidebarWide,
   inspector,
   children,
@@ -59,6 +60,8 @@ export function TabWorkspaceBlock({
   sections?: WorkspaceNavSectionBlock[]
   /** Pinned under the sidebar: how fresh the data is, a refresh. */
   sidebarFooter?: ReactNode
+  /** The iPhone's list ends with it too: it says something the person must see or do there (words that were not sent). */
+  isFooterOnPhone?: boolean
   /** Wider, for a sidebar whose rows are read: questions, ideas. */
   isSidebarWide?: boolean
   /** A column at the right for what is selected on the page (an InspectorPanelBlock), as on a canvas board. Null when nothing is. */
@@ -83,6 +86,7 @@ export function TabWorkspaceBlock({
     items: section.items?.map(item => ({ ...item, onSelect: () => select(item.onSelect) })),
     groups: section.groups?.map(group => ({
       ...group,
+      heading: group.heading && { ...group.heading, onSelect: () => select(group.heading!.onSelect) },
       items: group.items.map(item => ({ ...item, onSelect: () => select(item.onSelect) })),
     })),
   })), [sections, select])
@@ -100,6 +104,7 @@ export function TabWorkspaceBlock({
           />
         )}
         sidebarFooter={sidebarFooter}
+        isFooterOnPhone={isFooterOnPhone}
         isSidebarWide={isSidebarWide}
         inspector={inspector}
       >
