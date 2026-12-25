@@ -3,7 +3,7 @@ import { useSameListBlock } from '@/components/lego_blocks/hooks/units/useSameLi
 import { orderTableRowsBlock, sortTableRowsBlock, tableSortKeysBlock, type TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { filterTableRowsBlock, isTableFilterAllBlock, rangeTableRowsBlock, type TableFilterColumnBlock, type TableFiltersBlock, type TableRangesBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { tableSightBlock, tableTreeBlock } from '@/services/lego_blocks/units/tableTreeBlock'
-import { tableColumnReadBlock, type TableColumnReadBlock, type TableValueColumnBlock } from '@/services/lego_blocks/units/tableValuesBlock'
+import { tableColumnReadBlock, tableMonthOfBlock, type TableColumnReadBlock, type TableValueColumnBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
 /** What a column sorts by: its `sortValue`, else the value it stores. `null` for one that is not sorted. */
 function sortReadOf<T>(columns: ReadonlyArray<TableValueColumnBlock<T>>, key: string): ((row: T) => unknown) | null {
@@ -99,7 +99,7 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
     // The first column names the row: each has its own, so there is nothing to tick.
     if (filterable !== 'all' || at === 0 || !stored || kind === 'number') return []
     // Days are ticked by month: a list of three hundred days is no choice.
-    return [{ key: column.key, filterValue: kind === 'date' ? row => String(stored(row) ?? '').slice(0, 7) : row => stored(row) as string | null }]
+    return [{ key: column.key, filterValue: kind === 'date' ? (row) => { const value = stored(row); return tableMonthOfBlock(value) ?? (value as string | null) } : row => stored(row) as string | null }]
   })), [columns, reads, filterable])
   const numberOf = useCallback((key: string) => reads.find(read => read.key === key && read.kind === 'number')?.stored, [reads])
 
