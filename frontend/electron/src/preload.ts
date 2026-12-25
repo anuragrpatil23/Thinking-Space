@@ -540,12 +540,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   engineTurnOff: async (id: string) => engines = await ipcRenderer.invoke('engine:turnOff', id) as EngineInfoBlock[],
   engineCall: (id: string, name: string, payload?: unknown) => ipcRenderer.invoke('engine:call', id, name, payload) as Promise<unknown>,
   fetchBytes: (url: string, options?: { userAgent?: string }) => ipcRenderer.invoke('net:fetchBytes', url, options) as Promise<{ status: number; bytesBase64: string; contentType: string | null }>,
-  googleOauthRequest: (payload: {
-    method: 'GET' | 'POST' | 'PUT'
-    url: string
-    headers?: Record<string, string>
-    body?: string
-  }) => ipcRenderer.invoke('google:oauth:request', payload),
   vaultRootGetPersisted: () => getPersistedVaultRootBlock(),
   vaultRootSetPersisted: async (vaultRoot: string | null) => {
     const normalized = normalizePersistedVaultRootBlock(vaultRoot)

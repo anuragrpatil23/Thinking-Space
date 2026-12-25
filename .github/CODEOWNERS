@@ -16,7 +16,6 @@
 /frontend/electron/src/lego_blocks/profilesIpcBlock.ts               @anuragrpatil23
 /frontend/electron/src/lego_blocks/windowsIpcBlock.ts                @anuragrpatil23
 /frontend/electron/src/lego_blocks/capabilitiesIpcBlock.ts           @anuragrpatil23
-/frontend/electron/src/lego_blocks/googleRequestBlock.ts             @anuragrpatil23
 /frontend/electron/src/lego_blocks/networkIpcBlock.ts                @anuragrpatil23
 /frontend/electron/src/lego_blocks/aiPlanUsageIpcBlock.ts            @anuragrpatil23
 /frontend/electron/src/lego_blocks/intelligenceIpcBlock.ts           @anuragrpatil23

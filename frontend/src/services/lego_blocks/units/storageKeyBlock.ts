@@ -52,14 +52,11 @@ export const STORAGE_KEYS = {
   aiOauthCredentials: 'ltm-ai-oauth-credentials',
   /** Which AI keys are saved, and no part of one: an answer before the holder has been asked. */
   aiKeysStatus: 'ltm-ai-keys-status',
-  googleDriveAuth: 'ltm-google-drive-auth',
   // GitHub repos read as linked code folders outside the desktop app. The token is a secret: it never roams,
   // and on the iPhone and iPad it is in the Keychain (this is where it was, and where a development browser has it).
   githubSourceToken: 'ltm-github-source-token',
   githubSourceRepos: 'ltm-github-source-repos',
-  googleDriveOauthClientId: 'ltm-google-drive-oauth-client-id',
   connectionsLastTested: 'ltm-connections-last-tested',
-  googleDriveAccountEmail: 'ltm-google-drive-account-email',
   rssFeedConfigs: 'ltm-rss-feed-configs',
   rssFeedRetentionDays: 'ltm-rss-feed-retention-days',
   webSites: 'ltm-web-sites',
@@ -103,12 +100,11 @@ export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS] | Exte
 
 // Secrets the static web build never keeps. Its localStorage is readable by any
 // script on the page's origin (shared by every Pages site on the account), so
-// API keys and OAuth tokens are neither written nor read there; the AI and
-// Google integrations are desktop/iOS features.
+// API keys and OAuth tokens are neither written nor read there; the AI is a
+// desktop/iOS feature.
 const STATIC_WEB_SECRET_KEYS_BLOCK: ReadonlySet<StorageKey> = new Set<StorageKey>([
   STORAGE_KEYS.aiManualCredentials,
   STORAGE_KEYS.aiOauthCredentials,
-  STORAGE_KEYS.googleDriveAuth,
   STORAGE_KEYS.githubSourceToken,
 ])
 

@@ -54,7 +54,6 @@ describe('Settings pages', () => {
 
   it.each([
     ['api key', 'accounts'],
-    ['google docs', 'accounts'],
     ['font size', 'writing'],
     ['dark mode', 'appearance'],
     ['vault folder', 'folder'],

@@ -9,5 +9,4 @@ export const CONNECTION_MARK_PALETTE_BLOCK = {
   claude: { tile: '#f4ece4', ink: '#d97757' },
   claudeCode: { tile: '#262624', ink: '#d97757' },
   azure: { tile: '#0078d4', ink: '#ffffff' },
-  google: { tile: '#ffffff', red: '#ea4335', blue: '#4285f4', yellow: '#fbbc05', green: '#34a853' },
 } as const

@@ -218,7 +218,6 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'accounts', label: 'Local model', words: 'connections ollama lm studio mlx local server endpoint address' },
   { page: 'accounts', label: 'Add an AI', words: 'connections api key claude anthropic openai azure login provider' },
   { page: 'accounts', label: 'GitHub', words: 'token repos code account' },
-  { page: 'accounts', label: 'Google Drive', words: 'google drive pick connect account oauth client docs sheets picker sign-in' },
   { page: 'accounts', label: 'Use these AI sign-ins on your phone', words: 'desktop login transfer code copy iphone ipad move' },
   { page: 'accounts', label: 'Bring AI sign-ins from your Mac', words: 'desktop login transfer code paste import iphone ipad' },
   { page: 'space_profiles', label: 'Add profile', words: 'thinking space profiles workspace windows spaces work chrome open in new window' },

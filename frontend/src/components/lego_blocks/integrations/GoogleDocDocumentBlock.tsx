@@ -87,7 +87,7 @@ function GoogleDocDocumentBlock({ path, initialMode = 'view', onSaved, onClose, 
             icon={FileText}
             title="Not linked to a Google Doc yet"
             description={isGoogleDriveVaultOrch()
-              ? 'Pick it from Drive in this file\'s settings, or open the file in Google Docs once.'
+              ? 'Open the file in Google Docs once, or add the document\'s address or ID in this file\'s settings.'
               : 'Add the document\'s address or ID in this file\'s settings.'}
           />
         )}

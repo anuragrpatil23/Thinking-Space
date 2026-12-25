@@ -56,7 +56,7 @@ export function useCacheSettingsBlock({ confirm, device }: {
 
   const reset = () => run('reset', {
     title: `Reset ${device}?`,
-    description: `Every choice and sign-in kept on ${device} is removed, for the AI, Google Drive, GitHub and the look of the app, and the app reloads. Your files, and what your other devices keep, are not touched.`,
+    description: `Every choice and sign-in kept on ${device} is removed, for the AI, GitHub and the look of the app, and the app reloads. Your files, and what your other devices keep, are not touched.`,
     confirmLabel: 'Reset and reload',
     destructive: true,
   }, 'Could not reset', async () => {

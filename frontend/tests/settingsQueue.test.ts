@@ -82,11 +82,11 @@ describe('changes waiting for the app', () => {
   })
 
   it('keep of what the page says only names on the list, values they may have, and yes or no for a secret', async () => {
-    await queue.saveNow('default', { values: { 'appearance.theme': 'ink', 'writing.textSize': 900, 'secrets.claude': 'sk-1', extra: 'sk-2' }, secrets: { 'secrets.claude': 'sk-3', 'secrets.google': true, more: 'sk-4' } })
+    await queue.saveNow('default', { values: { 'appearance.theme': 'ink', 'writing.textSize': 900, 'secrets.claude': 'sk-1', extra: 'sk-2' }, secrets: { 'secrets.claude': 'sk-3', 'secrets.codexSignIn': true, more: 'sk-4' } })
     const kept = queue.now('default')!
     expect(kept.values).toEqual({ 'appearance.theme': 'ink' })
     expect(kept.secrets['secrets.claude']).toBe(false)
-    expect(kept.secrets['secrets.google']).toBe(true)
+    expect(kept.secrets['secrets.codexSignIn']).toBe(true)
     expect(JSON.stringify(kept)).not.toContain('sk-')
   })
 })

@@ -25,7 +25,6 @@ export const HELD_SETTINGS_BLOCK: HeldSettingBlock[] = [
   secret('localModel', 'Local model: its address, model and key'),
   secret('claudeSignIn', 'Claude sign-in from another device'),
   secret('codexSignIn', 'Codex sign-in from another device'),
-  secret('google', 'Google sign-in and its client id'),
   secret('github', 'GitHub token', accounts, 'secure-storage/github-source.v1.json'),
   secret('tabs', 'Keys of your tabs', accounts, 'secure-storage/tab-secrets.v1.json'),
   secret('mail', 'Mail logins of your tabs', accounts, 'secure-storage/tab-mail-logins.v1.json'),

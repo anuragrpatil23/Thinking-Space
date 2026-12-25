@@ -92,7 +92,7 @@ export const PAGE_SETTINGS_BLOCK: Readonly<Record<string, PageSettingBlock>> = {
 };
 
 /** Which sign-ins are saved, by name. The page may say yes or no to these and nothing else about them. */
-export const PAGE_SECRETS_BLOCK = ['secrets.claude', 'secrets.openai', 'secrets.azure', 'secrets.localModel', 'secrets.claudeSignIn', 'secrets.codexSignIn', 'secrets.google'] as const;
+export const PAGE_SECRETS_BLOCK = ['secrets.claude', 'secrets.openai', 'secrets.azure', 'secrets.localModel', 'secrets.claudeSignIn', 'secrets.codexSignIn'] as const;
 
 function checkProjectNamesBlock(value: unknown): unknown {
   const given = value as { rules?: unknown; colors?: unknown } | null;

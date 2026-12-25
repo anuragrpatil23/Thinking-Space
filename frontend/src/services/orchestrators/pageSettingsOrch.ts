@@ -30,14 +30,12 @@ import { NAV_RAIL_PREFS_EVENT, getNavRailPrefsBlock, setNavRailPrefsBlock, type 
 import { isPinchMagnifyOnBlock, setPinchMagnifyBlock } from '@/services/lego_blocks/units/pinchMagnifyBlock'
 import { readRegionFormatBlock, setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import {
-  STORAGE_KEYS,
   getAiActivityRangeSummaryProvider,
   getAiActivityRestDaysAuto,
   getAiActivityThinkingPoolHours,
   getAiActivityUsableHours,
   getAiActivityWorkMixMode,
   getAiInputBudgetTokens,
-  getJsonStorageItem,
   getReadingKeepScreenAwake,
   setAiActivityRangeSummaryProvider,
   setAiActivityRestDaysAuto,
@@ -197,7 +195,6 @@ function sayWhatIsSet(): void {
     'secrets.localModel': keys.local.saved,
     'secrets.claudeSignIn': keys.claudeSignIn,
     'secrets.codexSignIn': keys.codexSignIn,
-    'secrets.google': getJsonStorageItem<unknown>(STORAGE_KEYS.googleDriveAuth, null) !== null,
   }
   const now = JSON.stringify({ values, secrets: isSaved })
   if (now === lastSaid) return

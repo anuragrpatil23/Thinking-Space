@@ -78,7 +78,7 @@ describe('the settings the page keeps, changed from outside', () => {
     const now = vi.fn(async (_now: { values: Record<string, unknown>; secrets: Record<string, boolean> }) => undefined)
     const done = vi.fn(async () => undefined)
     setApi({ settingsQueueDone: done, settingsQueueNow: now, onSettingsQueueChanges: (handler: typeof offer) => { offer = handler; return () => undefined } })
-    localStorage.setItem(STORAGE_KEYS.googleDriveAuth, JSON.stringify({ accessToken: 'ya29.never-said' }))
+    localStorage.setItem(STORAGE_KEYS.aiKeysStatus, JSON.stringify({ codexSignIn: true, note: 'never-said' }))
     const reread = vi.fn(async () => undefined)
     const again = vi.fn()
     window.addEventListener(SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK, again)
@@ -97,7 +97,7 @@ describe('the settings the page keeps, changed from outside', () => {
 
     // Of a secret only yes or no, and nothing the page has beyond the list.
     const said = now.mock.calls[1][0]
-    expect(said.secrets['secrets.google']).toBe(true)
+    expect(said.secrets['secrets.codexSignIn']).toBe(true)
     expect(Object.keys(said.secrets).sort()).toEqual([...PAGE_SECRETS_BLOCK].sort())
     expect(JSON.stringify(said)).not.toContain('never-said')
     stop()

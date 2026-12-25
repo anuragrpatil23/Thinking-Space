@@ -61,7 +61,6 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `electron/src/lego_blocks/profilesIpcBlock.ts` | the workspace profiles: which vault a window gets |
 | `electron/src/lego_blocks/windowsIpcBlock.ts` | a new window, in the profile of the one that asked |
 | `electron/src/lego_blocks/capabilitiesIpcBlock.ts` | the capabilities, run as a child process in a vault the person chose |
-| `electron/src/lego_blocks/googleRequestBlock.ts` | the only hosts a Google request goes to |
 | `electron/src/lego_blocks/networkIpcBlock.ts` | what main fetches or opens for a page |
 | `electron/src/lego_blocks/aiPlanUsageIpcBlock.ts` | the one place the app writes to another program's settings, without arguments |
 | `electron/src/lego_blocks/intelligenceIpcBlock.ts` | questions to the person's own `claude`, and the cache of answers |

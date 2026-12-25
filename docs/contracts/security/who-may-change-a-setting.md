@@ -12,7 +12,7 @@ Rule: **every setting except a secret can be changed by an agent working for the
 
 Never by an agent, refused by name with the place where the person does it (`settingsNotForAgentsBlock.ts`):
 
-- **Secrets**: AI keys and their addresses, sign-ins, the GitHub token, the Google sign-in and its client id, tab secrets, mail logins, document passwords. An agent is told whether one is saved, never any part of it.
+- **Secrets**: AI keys and their addresses, sign-ins, the GitHub token, tab secrets, mail logins, document passwords. An agent is told whether one is saved, never any part of it.
 - **The yes to an engine** (`engines.json`): it lets a tab's code do anything on this computer.
 - **Deleting a profile**: it also deletes that profile's keys, sign-ins and browser data. Adding one, and changing its name, look or folder, are allowed and take effect at a restart.
 
