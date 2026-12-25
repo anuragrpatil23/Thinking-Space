@@ -78,7 +78,7 @@
 
 **Along an amount** in place of days: give `x`, and every `at` is that amount (what a thing is worth at each price). A line's `against` holds it against a level, faint in one colour over it and in another under it; a dot's `label` names it, clear of the lines.
 
-**Several charts read together**: give them the same `together` (`createScienceTogetherBlock()`, kept in a `useState`, a `ScienceTogetherBlock`). Pointing at a place in one shows it in all, and a stretch zoomed into is the stretch of all; `together.subscribe` and `read` tell the page which place that is. `readsNearest` on a line reads the nearest point where lines were not measured at the same places.
+**Several charts read together**: give them the same `together` (`createScienceTogetherBlock()`, kept in a `useState`, a `ScienceTogetherBlock`). Pointing at a place in one shows it in all, and a stretch zoomed into is the stretch of all; `together.subscribe` and `read` tell the page which place that is. `isBehind` on a line keeps it faint and unread (a line before it was smoothed); `readsNearest` reads the nearest point where lines were not measured at the same places.
 
 **Turn it into a table of your own**: with `bare="titled"`, `turn` (`ScienceTurnBlock`: `table`, `isTable`, `onTurn`) puts the same two icons at the right of its title as over the shared table. It keeps its height. For a table that says the same in more rows, in place of one under the chart; keep `isTable` with `useTabChoiceBlock` and it is remembered.
 

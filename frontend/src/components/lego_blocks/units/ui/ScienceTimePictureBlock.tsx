@@ -152,7 +152,7 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
   const jumpTo = (next: Ends | null) => { setView(next); setJumps(now => now + 1) }
 
   const { now, clearNow, part, clearPart, on: listens } = useSciencePointerBlock({
-    x, area: plot, places: times, from: first, to: last, lines: lines.map((_, at) => at), whole, ends, view: isPart ? ends : null, canZoom,
+    x, area: plot, places: times, from: first, to: last, lines: lines.flatMap((line, at) => (line.isBehind ? [] : [at])), whole, ends, view: isPart ? ends : null, canZoom,
     // A pinch follows the fingers; a way back in one go slides.
     onView: next => (next ? setView(next) : jumpTo(null)),
     heightOf: (line, at) => { const value = scienceTimeValueBlock(lines[line], times[at]); return value === null ? null : y(value) },
@@ -165,18 +165,18 @@ export function ScienceTimePictureBlock({ width, props }: { width: number; props
   /** Pointed at in another chart: the nearest place here, unless this one had not begun or was over. */
   const isFollowing = own === null && shared.at !== null && last >= first && shared.at >= times[first] && shared.at <= times[last]
   const on = isFollowing ? times[scienceNearestTimeBlock(times, shared.at!)] : own
-  const read = on === null ? [] : lines.flatMap((line, at) => { const value = scienceTimeValueBlock(line, on); return value === null ? [] : [{ key: line.key, line: at, name: line.name, color: colors[at], y: y(value), words: say(value) }] })
+  const read = on === null ? [] : lines.flatMap((line, at) => { const value = line.isBehind ? null : scienceTimeValueBlock(line, on); return value === null ? [] : [{ key: line.key, line: at, name: line.name, color: colors[at], y: y(value), words: say(value) }] })
   /** The line the axis at the side reads: the nearest one. */
   const near = now && now.line !== null ? read.findIndex(one => one.line === now.line) : -1
   const nearest = near < 0 ? null : read[near]
   const changes = useMemo(() => (!part ? [] : lines.flatMap((line, at): Change[] => {
     // A level says nothing here: it does not change.
-    const found = line.points.length > 2 ? scienceTimeStretchBlock(line, part[0], part[1]) : null
+    const found = line.points.length > 2 && !line.isBehind ? scienceTimeStretchBlock(line, part[0], part[1]) : null
     return found ? [{ key: line.key, name: line.name, color: colors[at], ...found }] : []
   })), [part, lines, colors])
   const held = strip?.items.find(one => one.key === item)
   /** Several lines that go on: a level has only its two ends, and says itself. */
-  const isMany = lines.filter(line => line.points.length > 2).length > 1
+  const isMany = lines.filter(line => line.points.length > 2 && !line.isBehind).length > 1
   const told = on === null ? null : tip?.(on)
   const place = { left, right, top: top - 12, bottom }
   const box = (words: ReactNode) => <div className="text-popover-foreground">{words}</div>

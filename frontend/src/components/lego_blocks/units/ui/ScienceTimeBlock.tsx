@@ -30,8 +30,8 @@ export function scienceTimeRangeBlock({ y, lines, pieces = [], bands = [], dots 
 }
 
 /** Whether a log scale tells something here: every amount above zero, some twice as large as others, and nothing that is measured from zero. */
-export function scienceTimeCanLogBlock({ x, lines, pieces = [], dots = [] }: Props): boolean {
-  if (x || pieces.length > 0 || lines.some(line => line.look === 'area' || line.against)) return false
+export function scienceTimeCanLogBlock({ x, y, lines, pieces = [], dots = [] }: Props): boolean {
+  if ((x && y.log === undefined) || pieces.length > 0 || lines.some(line => line.look === 'area' || line.against)) return false
   let [low, high] = [Infinity, -Infinity]
   for (const line of lines) for (const { value } of line.points) if (value !== null) { low = Math.min(low, value); high = Math.max(high, value) }
   return low > 0 && high >= low * 2 && dots.every(dot => (dot.low ?? dot.value) > 0)
@@ -199,7 +199,7 @@ const Line = memo(function Line({ line, next, at, plot, color, isFaded, isNear }
     }
   }, [line, next, at, plot, color, x, y, top, bottom, paint, id])
   return (
-    <g style={{ opacity: isFaded ? 0.2 : undefined }}>
+    <g style={{ opacity: isFaded ? 0.2 : line.isBehind ? 0.3 : undefined }}>
       {behind}
       {path && !isArea && <path className="science-line science-thickens" d={path} style={{ stroke: color, strokeWidth: (line.width ?? 1.9) + (isNear ? 0.75 : 0), strokeDasharray: line.look === 'dashed' || line.look === 'dotted' ? DASH[line.look] : undefined }} />}
       {over}

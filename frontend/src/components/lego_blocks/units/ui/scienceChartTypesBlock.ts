@@ -278,6 +278,8 @@ export interface ScienceTimeLineBlock {
   joinsGaps?: boolean
   /** Read between its points too, as the nearest of them: for lines that were not measured at the same places. */
   readsNearest?: boolean
+  /** Faint behind the others and never read: a line as it was before it was smoothed. */
+  isBehind?: boolean
   /** Held against a level: what lies between the two, very faint, in one colour over it and in another under it. */
   against?: { value: number; over: ChartColorBlock; under: ChartColorBlock }
   width?: number
@@ -334,7 +336,7 @@ export interface ScienceTimeBlock extends Common {
   /** Along an amount in place of days: every `at` is then that amount. */
   x?: ScienceAxisBlock
   turn?: ScienceTurnBlock
-  /** `isInTitle`: the chart's title says it already, so it is not written over the axis too. */
+  /** `isInTitle`: the chart's title says it already, so it is not written over the axis too. Along an amount (`x`), `log`, true or false, also offers the switch. */
   y: ScienceAxisBlock & { isInTitle?: boolean }
   /** The exact amount under the pointer, where the axis writes it rounded; the axis' way when left out. */
   say?: (value: number) => string
