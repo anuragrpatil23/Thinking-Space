@@ -65,7 +65,7 @@ const linkers = ['one.md', 'two.md']
 vi.mock('@/services/lego_blocks/integrations/dbBlock', () => ({
   getBacklinksForPathPrefix: async () => linkers.map(sourceFilePath => ({ sourceFilePath })),
   getLinkingNotesUnderPath: async () => [],
-  getVaultAssetIndexRecords: async () => [],
+  getVaultAssetIndexPaths: async () => [],
   getVaultFileIndexPaths: async () => [...phone.files.keys()],
   updateLinkSourcePaths: async () => {},
   updateLinkTargets: async () => {},
