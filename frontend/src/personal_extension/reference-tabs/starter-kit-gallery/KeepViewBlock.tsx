@@ -5,7 +5,7 @@ import {
   formatTabDayBlock, toTabDayBlock, showTabErrorNoticeBlock, showTabNoticeBlock,
 } from '@/kit/UIKit'
 import {
-  FileDropBlock, defineTabJournalOrch, hashTabFileOrch, listTabFilesOrch, listTabFoldersOrch, moveTabFileOrch, readTabVaultTextOrch, trashTabFilesOrch,
+  FileDropBlock, defineTabJournalOrch, hashTabFileOrch, listTabFilesOrch, listTabFoldersOrch, moveTabFileOrch, openTabFileOrch, readTabVaultTextOrch, trashTabFilesOrch,
   useTabCachedBlock, useTabJournalBlock, useTabLoadBlock, type TabFileBlock,
 } from '@/kit/DataKit'
 
@@ -69,6 +69,7 @@ export default function KeepViewBlock() {
       showTabErrorNoticeBlock('Not moved to the Trash', error)
     }
   }
+  const open = (at: TabFileBlock) => openTabFileOrch(TAB, at.path).catch((error: unknown) => showTabErrorNoticeBlock('Not opened', error))
   const look = async (at: TabFileBlock) => {
     try {
       setPeek({ path: at.path, text: (await readTabVaultTextOrch(at.path)) ?? 'It is no longer there.' })
@@ -79,7 +80,7 @@ export default function KeepViewBlock() {
 
   return (
     <>
-      <Part title="Files that arrive" note="FileDropBlock, listTabFilesOrch, listTabFoldersOrch, hashTabFileOrch with useTabCachedBlock, moveTabFileOrch, trashTabFilesOrch, readTabVaultTextOrch. Kept byte for byte. Two that say the same are told apart from two with one name; filing copies, checks, then removes. The Trash needs the desktop app, which asks first.">
+      <Part title="Files that arrive" note="FileDropBlock, listTabFilesOrch, listTabFoldersOrch, hashTabFileOrch with useTabCachedBlock, moveTabFileOrch, openTabFileOrch, trashTabFilesOrch, readTabVaultTextOrch. Kept byte for byte. Two that say the same are told apart from two with one name; filing copies, checks, then removes. Open hands a document to its own program, and like the Trash needs the desktop app.">
         <FileDropBlock tab={TAB} folder={INBOX} onSaved={() => void reload()} hint="Any file. It is kept in the tab's own folder." />
         <DataStateBlock status={inbox.status} error={inbox.error} onRetry={() => void inbox.reload()} isEmpty={files.length === 0} empty={<EmptyStateBlock compact icon={Inbox} title="Nothing waiting" />}>
           <ListGroupBlock footnote={filed.value?.length ? `Filed, by month: ${filed.value.join(', ')}.` : undefined}>
@@ -91,6 +92,7 @@ export default function KeepViewBlock() {
                 trailing={(
                   <>
                     {/\.(txt|csv|md)$/i.test(one.name) && <Button type="button" size="sm" variant="outline" onClick={() => void look(one)}>Peek</Button>}
+                    <Button type="button" size="sm" variant="outline" onClick={() => void open(one)}>Open</Button>
                     <Button type="button" size="sm" variant="outline" onClick={() => void file(one)}><Archive />File</Button>
                     <Button type="button" size="sm" variant="outline" onClick={() => void trash(one)}><Trash2 />Trash</Button>
                   </>

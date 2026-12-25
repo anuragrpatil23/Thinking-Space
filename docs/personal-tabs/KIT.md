@@ -170,6 +170,7 @@ The app owner's own workspace is built from the same pieces, which is why a tab 
 | let the person add a photo of a thing; any other file | `TabPhotoDialogBlock`; `FileDropBlock` |
 | keep original files (PDFs, statements): take them in, list, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `moveTabFileOrch` |
 | read, list or change any text file in the vault (notes, another program's CSV) | `readTabVaultNoteOrch`, `readTabVaultTextOrch`, `listTabVaultFilesOrch`, `writeTabVaultTextOrch`, `changeTabVaultTextOrch` |
+| open a file in its own program | `openTabFileOrch` |
 | let the person delete files they ticked (to the Trash, after the app asks them) | `trashTabFilesOrch` |
 | let the person ask the tab's tables in SQL (an Access-like query page) | `useTabSqlBlock` + `SqlQueryFieldBlock`, the answer in a `DataTableBlock` (UIKit) |
 | find or open the person's notes | `searchTabVaultOrch`; from DocumentKit `useReadVaultFileBlock` (over your page), `useOpenVaultFileBlock` (goes to it) |
