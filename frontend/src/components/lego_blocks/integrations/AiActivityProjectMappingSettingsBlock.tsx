@@ -91,7 +91,7 @@ function attributionTextBlock(source: ProjectAttributionSourceBlock, via: string
   if (source === 'root') return `folder ${via}`
   if (source === 'alias') return `alias "${via}"`
   if (source === 'rule') return `rule "${via}"`
-  return 'not claimed — folder name'
+  return 'by the folder’s own name'
 }
 
 export default function AiActivityProjectMappingSettingsBlock() {
