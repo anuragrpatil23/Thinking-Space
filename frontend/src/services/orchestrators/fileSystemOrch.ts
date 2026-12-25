@@ -4,7 +4,7 @@ import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/rea
 import { resolveFolderMapAgainstFilesBlock, type FolderMapOfFiles } from '@/services/lego_blocks/units/folderMapBlock'
 import { CapacitorVaultFS, normalizeCapacitorStoredVaultRoot } from '@/services/lego_blocks/integrations/capacitorVaultFsBlock'
 import { getVaultFS, type VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
-import { getAllFilePaths, getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
+import { getAllFilePaths, getVaultFileIndexPaths, getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { moveWithLinksOrch } from './movedPathReferencesOrch'
 import { getStoredVaultRoot } from '../lego_blocks/units/storageKeyBlock'
 import { deleteOpenFilesBlock, saveOpenFilesBlock } from '../lego_blocks/units/openFilesBlock'
@@ -265,7 +265,8 @@ export async function listFolderEntries(path: string): Promise<FolderEntries> {
  * on iPhone/iPad once the first sync has completed.
  */
 export async function listMarkdownPaths(): Promise<string[]> {
-  return (await listMarkdownFileIndexEntries()).map(e => e.path)
+  const indexed = await getVaultFileIndexPaths()
+  return indexed.length > 0 ? indexed : (await getVaultFS().walkVault(['.md'])).map(entry => entry.path)
 }
 
 /**
