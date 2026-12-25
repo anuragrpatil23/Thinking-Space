@@ -39,6 +39,8 @@ interface EventSourceLike {
 interface VisualViewportLike extends EventSourceLike {
   width: number
   height: number
+  /** 1, or how far two fingers magnified the window (pinchMagnifyBlock). */
+  scale?: number
 }
 
 export interface UILayoutWindowLike extends EventSourceLike {
@@ -141,13 +143,19 @@ function readSafeAreaInsetsFromWindow(windowRef: UILayoutWindowLike | null): UIS
   }
 }
 
+/** What is seen, at normal size: a magnified window shows less of the page, and is no smaller for it. */
+function seenSize({ width, height, scale = 1 }: VisualViewportLike): { width: number; height: number } {
+  return scale === 1 ? { width, height } : { width: Math.round(width * scale), height: Math.round(height * scale) }
+}
+
 function readViewport(windowRef: UILayoutWindowLike | null): { width: number; height: number } {
   if (!windowRef) {
     return { width: 1280, height: 800 }
   }
 
-  const viewportWidth = windowRef.visualViewport?.width ?? windowRef.innerWidth
-  const viewportHeight = windowRef.visualViewport?.height ?? windowRef.innerHeight
+  const seen = windowRef.visualViewport ? seenSize(windowRef.visualViewport) : null
+  const viewportWidth = seen?.width ?? windowRef.innerWidth
+  const viewportHeight = seen?.height ?? windowRef.innerHeight
 
   return {
     width: Number.isFinite(viewportWidth) ? viewportWidth : 1280,
@@ -160,7 +168,7 @@ function readKeyboardInset(windowRef: UILayoutWindowLike | null): number {
   // On the iPhone `innerHeight` is as small as what is seen once iOS has pushed the page up to show
   // a field, and the keyboard was then taken for gone. The page itself keeps its height.
   const full = Math.max(windowRef.innerHeight, windowRef.document?.documentElement?.clientHeight ?? 0)
-  const inset = full - windowRef.visualViewport.height
+  const inset = full - seenSize(windowRef.visualViewport).height
   if (!Number.isFinite(inset) || inset < KEYBOARD_INSET_MIN_PX) return 0
   return inset
 }

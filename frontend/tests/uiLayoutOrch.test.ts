@@ -148,6 +148,15 @@ describe('uiLayoutOrch', () => {
     expect(modes).toEqual(['tablet', 'desktop'])
   })
 
+  it('is the same window when two fingers magnify it: no narrow layout, no keyboard', () => {
+    const windowRef = createFakeWindow(1440, 900)
+    const runtimeFlags = { isElectron: true, isCapacitorNative: false, platformName: 'electron' as const }
+    const before = getUILayoutStateOrch({ windowRef, runtimeFlags })
+    Object.assign(windowRef.visualViewport!, { width: 480, height: 300, scale: 3 })
+    expect(getUILayoutStateOrch({ windowRef, runtimeFlags })).toEqual(before)
+    expect(before).toMatchObject({ mode: 'desktop', keyboardVisible: false })
+  })
+
   it('marks keyboard visible when visual viewport shrink exceeds threshold', () => {
     const windowRef = createFakeWindow(430, 932)
     windowRef.visualViewport!.height = 610
