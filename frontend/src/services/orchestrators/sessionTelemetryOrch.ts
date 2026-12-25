@@ -110,7 +110,10 @@ const _tails = new Map<string, { state: string; sinceMs: number; follower: Trans
 async function readRecentSessions(nowMs: number): Promise<ParsedSession[]> {
   if (!nativeAiSourcesAvailable()) return []
   const cutoffMs = nowMs - SESSION_TELEMETRY_MAX_AGE_MS
-  const entries = (await listNativeAiSessions()).filter(e => e.mtime >= cutoffMs / 1000)
+  const listed = await listNativeAiSessions().catch(() => null)
+  // Not listed just now: what was read of them before still holds.
+  if (!listed) return [..._tails.values()].flatMap(item => item.sessions)
+  const entries = listed.filter(e => e.mtime >= cutoffMs / 1000)
   const live = new Set<string>()
   await runNativeSessionReads(entries, async (entry) => {
     const key = `native/${entry.source}/${entry.relPath}`

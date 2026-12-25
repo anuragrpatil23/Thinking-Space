@@ -7,6 +7,7 @@ const NOW = Date.parse('2026-10-16T12:00:00Z')
 const nowSec = NOW / 1000
 
 const state = vi.hoisted(() => ({
+  cannotList: false,
   native: [] as { source: string; relPath: string; mtime: number; size: number }[],
   parsed: new Map<string, unknown[]>(),
   tailReads: [] as Array<{ relPath: string; sinceMs: number }>,
@@ -23,7 +24,7 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
 }))
 vi.mock('@/services/lego_blocks/integrations/nativeAiSessionsBlock', () => ({
   nativeAiSourcesAvailable: () => true,
-  listNativeAiSessions: async () => state.native,
+  listNativeAiSessions: async () => { if (state.cannotList) throw new Error('no answer'); return state.native },
   followTranscriptBlock: (_source: string, relPath: string, sinceMs: number) => {
     state.followed.push(relPath)
     return { read: async () => {
@@ -87,6 +88,16 @@ describe('session telemetry from transcript tails', () => {
     expect(state.tailReads[2].relPath).toBe('b.jsonl')
     // Read on, not started again.
     expect(state.followed.filter(relPath => relPath === 'b.jsonl')).toHaveLength(1)
+  })
+
+  it('keeps what it knew while the transcripts cannot be listed', async () => {
+    state.native = [{ source: 'claude', relPath: 'd.jsonl', mtime: nowSec - 5, size: 1 }]
+    state.parsed.set('d.jsonl', [row('d.jsonl', nowSec - 5, ['/vault/d.md'])])
+    await loadSessionTelemetry({ force: true })
+    state.cannotList = true
+    const kept = await loadSessionTelemetry({ force: true })
+    state.cannotList = false
+    expect([...kept?.all.files.keys() ?? []]).toContain('d.md')
   })
 
   it('leaves out transcripts older than its window', async () => {

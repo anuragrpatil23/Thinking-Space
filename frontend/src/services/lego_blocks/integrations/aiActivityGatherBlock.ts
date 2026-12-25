@@ -175,11 +175,11 @@ function isFresh(entry: NativeEntry, cachedWindows: ParsedSession[], spawnPatter
  * when there are long idle gaps. All windows from the same file share an
  * mtime, so on a cache hit we restore every sibling row for that key.
  */
-async function gatherTranscripts(nativeEntries: NativeEntry[], nativeAvailable: boolean, cached: Rows, gathered: GatheredSessionsBlock) {
+async function gatherTranscripts(nativeEntries: NativeEntry[] | null, cached: Rows, gathered: GatheredSessionsBlock) {
   const spawnPatterns = readAiActivitySpawnPatternsBlock()
   const cachedByFileKey = cachedByFile(cached, path => path.startsWith('native/'))
-  if (!nativeAvailable) {
-    // iPhone / web: no native IPC, so we can't list or re-parse native files.
+  if (nativeEntries === null) {
+    // iPhone / web: no native IPC, so we can't list or re-parse native files. Or the listing failed just now.
     // Carry every cached native window through unchanged — Electron wrote
     // them, iCloud synced them to us. Without this, `performLoad`'s prune step
     // would treat all native entries as stale and the next writeCache would
@@ -251,7 +251,7 @@ function gatherPromptLog(historyText: string | null, nativeAvailable: boolean, c
  * Every session row there is, before one record is chosen for each session.
  *
  * On non-Electron clients (iPhone/web) the native IPC isn't present, so
- * `listNativeAiSessions()` returns []. We still want the cached native
+ * nothing can be listed. We still want the cached native
  * sessions (Electron wrote them, iCloud synced them) — `gatherTranscripts`
  * does it by carrying every cached native row through unchanged when the native
  * source isn't available locally.
@@ -263,14 +263,14 @@ export async function gatherAiSessionsBlock(fs: VaultFS, walked: VaultEntry[] | 
   const [vaultSessions, nativeEntries, historyText] = await Promise.all([
     walked?.filter(entry => sourcePrefixes.some(prefix => entry.path.startsWith(prefix)))
       ?? walkVaultFoldersBlock(fs, sourcePrefixes, ['.md']),
-    listNativeAiSessions(),
+    nativeAvailable ? listNativeAiSessions().catch(() => null) : null,
     readClaudeHistory(),
   ])
 
   const cached = await readCached()
   const gathered: GatheredSessionsBlock = { next: {}, present: new Set(), reparsed: 0 }
   await gatherVaultNotes(fs, vaultSessions, cached, gathered)
-  await gatherTranscripts(nativeEntries, nativeAvailable, cached, gathered)
+  await gatherTranscripts(nativeEntries, cached, gathered)
   gatherPromptLog(historyText, nativeAvailable, cached, gathered)
   return { ...gathered, nativeAvailable, cached }
 }

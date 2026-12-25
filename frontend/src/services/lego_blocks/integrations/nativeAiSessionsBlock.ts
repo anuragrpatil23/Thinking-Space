@@ -75,14 +75,9 @@ export async function setNativeAiSessionRoots(
   return api.nativeAiSessionsSetRoots(roots)
 }
 
+/** Every transcript on this computer; none on other clients. Throws when they cannot be listed: that is not "none". */
 export async function listNativeAiSessions(): Promise<NativeListEntry[]> {
-  const api = getApi()
-  if (!api) return []
-  try {
-    return (await api.nativeAiSessionsList!()) ?? []
-  } catch {
-    return []
-  }
+  return (await getApi()?.nativeAiSessionsList!()) ?? []
 }
 
 /** Claude Code's permanent prompt log (`~/.claude/history.jsonl`). Returns ''

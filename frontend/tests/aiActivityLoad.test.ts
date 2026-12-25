@@ -4,9 +4,9 @@ import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParse
 
 // Putting the sources of AI activity together: what is read again, what is kept, and which of two records of one session stays.
 
-const from = vi.hoisted(() => ({ native: true, entries: [] as unknown[], parsed: {} as Record<string, unknown[]>, cache: {} as Record<string, unknown>, history: '', fromHistory: [] as unknown[], manual: [] as unknown[], keep: vi.fn(), parse: vi.fn() }))
+const from = vi.hoisted(() => ({ native: true, cannotList: false, entries: [] as unknown[], parsed: {} as Record<string, unknown[]>, cache: {} as Record<string, unknown>, history: '', fromHistory: [] as unknown[], manual: [] as unknown[], keep: vi.fn(), parse: vi.fn() }))
 vi.mock('@/services/lego_blocks/integrations/nativeAiSessionsBlock', () => ({
-  nativeAiSourcesAvailable: () => from.native, listNativeAiSessions: async () => (from.native ? from.entries : []), readClaudeHistory: async () => from.history,
+  nativeAiSourcesAvailable: () => from.native, listNativeAiSessions: async () => { if (from.cannotList) throw new Error('no answer'); return (from.native ? from.entries : []) }, readClaudeHistory: async () => from.history,
   loadAndParseNativeAiSession: async (entry: { relPath: string }) => { from.parse(entry.relPath); return from.parsed[entry.relPath] ?? [] },
   runNativeSessionReads: async (entries: unknown[], read: (entry: unknown) => Promise<unknown>) => { const out = []; for (const entry of entries) out.push(await read(entry)); return out },
 }))
@@ -27,7 +27,7 @@ const fs = { walkFolder: async (folder: string) => files.filter(file => file.pat
 const load = async () => (await loadAiActivity(fs, { force: true })).sessions.map(session => session.path)
 const kept = () => Object.keys((from.keep.mock.lastCall!.find(given => given?.sessions) as { sessions: object }).sessions).sort()
 
-beforeEach(() => { Object.assign(from, { native: true, entries: [], parsed: {}, cache: {}, history: '', fromHistory: [], manual: [] }); files = []; vi.clearAllMocks() })
+beforeEach(() => { Object.assign(from, { native: true, cannotList: false, entries: [], parsed: {}, cache: {}, history: '', fromHistory: [], manual: [] }); files = []; vi.clearAllMocks() })
 
 it('reads again only what changed, with every sitting of an unchanged file, and lets go of what is gone', async () => {
   const same = 'native/claude/a.jsonl', changed = 'native/claude/b.jsonl'
@@ -51,6 +51,13 @@ it('where transcripts cannot be read, carries them through and writes nothing', 
   from.native = false
   from.cache = Object.fromEntries([row('native/claude/a.jsonl', ID('a')), row('history/x', ID('d'))].map(one => [one.path, one]))
   expect((await load()).sort()).toEqual(['history/x', 'native/claude/a.jsonl'])
+  expect(from.keep).not.toHaveBeenCalled()
+})
+
+it('a list of transcripts that fails takes no session away, here or on the phone', async () => {
+  from.cannotList = true
+  from.cache = { 'native/claude/a.jsonl': row('native/claude/a.jsonl', ID('a')) }
+  expect(await load()).toEqual(['native/claude/a.jsonl'])
   expect(from.keep).not.toHaveBeenCalled()
 })
 

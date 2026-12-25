@@ -30,9 +30,13 @@ const fromVault = (path: string): string => {
   return root && path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path
 }
 
-/** When each transcript last changed, by the path the parsed sessions carry. */
+let _times = new Map<string, number>()
+
+/** When each transcript last changed, by the path the parsed sessions carry. As last known while they cannot be listed. */
 async function transcriptTimes(): Promise<Map<string, number>> {
-  return new Map((await listNativeAiSessions()).map(entry => [`native/${entry.source}/${entry.relPath}`, entry.mtime * 1000]))
+  const listed = await listNativeAiSessions().catch(() => null)
+  if (listed) _times = new Map(listed.map(entry => [`native/${entry.source}/${entry.relPath}`, entry.mtime * 1000]))
+  return _times
 }
 
 async function withDigests(found: NamedSessionBlock, sessions: Map<string, ParsedSession>): Promise<NamedSessionInfoBlock> {
