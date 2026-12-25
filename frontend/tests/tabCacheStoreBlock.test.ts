@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   TAB_CACHE_ENTRY_LIMIT_BYTES_BLOCK,
   clearTabCacheBlock,
@@ -61,5 +61,15 @@ describe('the personal tab cache', () => {
     forgetTabCacheMemoryBlock()
     expect(await readTabCacheBlock(old)).toBeNull()
     expect(await readTabCacheBlock(recent)).not.toBeNull()
+  })
+
+  it('finds out whether it is over its limit without loading a single kept value', async () => {
+    for (const n of [1, 2, 3]) await writeTabCacheBlock(tabCacheKeyBlock('books', `list ${n}`), 'books', `${n}`.repeat(100))
+    const loads = [
+      vi.spyOn(IDBObjectStore.prototype, 'getAll'), vi.spyOn(IDBIndex.prototype, 'getAll'),
+      vi.spyOn(IDBObjectStore.prototype, 'openCursor'), vi.spyOn(IDBIndex.prototype, 'openCursor'),
+    ]
+    await writeTabCacheBlock(tabCacheKeyBlock('books', 'list 4'), 'books', 'd'.repeat(100))
+    for (const load of loads) { expect(load).not.toHaveBeenCalled(); load.mockRestore() }
   })
 })
