@@ -46,6 +46,10 @@ export interface ClaudeCliChatResponseBlock {
   ok: boolean;
   content?: string;
   error?: string;
+  /** What Claude refused with (401, 429), when it was that. */
+  httpStatus?: number;
+  /** It is this question that has no answer (declined, or longer than it may be); another would have one. */
+  isAboutQuestion?: boolean;
   /** Rounded to ms — used for telemetry. */
   latencyMs?: number;
 }
@@ -149,6 +153,8 @@ interface ParsedClaudeResultBlock {
   sessionId: string | null;
   /** Claude Code says its words are a problem (a limit reached, no network, not logged in), not an answer. */
   isError: boolean;
+  httpStatus?: number;
+  isAboutQuestion?: boolean;
 }
 
 /** Parse `claude -p --output-format json` stdout. The CLI returns a single
@@ -163,10 +169,18 @@ function parseClaudeJsonOutputBlock(stdout: string): ParsedClaudeResultBlock {
       result?: unknown;
       session_id?: unknown;
       is_error?: unknown;
+      api_error_status?: unknown;
+      stop_reason?: unknown;
     };
     const content = typeof obj.result === 'string' ? obj.result : '';
     const sessionId = typeof obj.session_id === 'string' ? obj.session_id : null;
-    return { content, sessionId, isError: obj.is_error === true };
+    return {
+      content,
+      sessionId,
+      isError: obj.is_error === true,
+      ...(typeof obj.api_error_status === 'number' ? { httpStatus: obj.api_error_status } : {}),
+      ...(obj.stop_reason === 'refusal' || /output token maximum|prompt is too long/i.test(content) ? { isAboutQuestion: true } : {}),
+    };
   } catch {
     return { content: trimmed, sessionId: null, isError: false };
   }
@@ -258,7 +272,8 @@ export async function invokeClaudeCliChatBlock(
         return;
       }
       if (isError) {
-        resolve({ ok: false, error: parsed.content.trim() || stderr.trim() || `exit ${code}`, latencyMs });
+        const { httpStatus, isAboutQuestion } = parsed;
+        resolve({ ok: false, error: parsed.content.trim() || stderr.trim() || `exit ${code}`, httpStatus, isAboutQuestion, latencyMs });
         return;
       }
       resolve({ ok: true, content: parsed.content, latencyMs });

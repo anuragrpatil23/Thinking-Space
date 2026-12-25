@@ -28,6 +28,14 @@ it('a limit that is reached is a problem, not the summary', async () => {
   expect(await answerTo({ type: 'result', subtype: 'error_during_execution', is_error: true })).toMatchObject({ ok: false, error: 'exit 0' })
 })
 
+// As Claude Code 2.1.358 printed them, asked against a stand-in server.
+it('says whether Claude is away or it is this question', async () => {
+  const problem = { subtype: 'success', is_error: true }
+  expect(await answerTo({ ...problem, api_error_status: 429, result: 'API Error: Request rejected (429)' }, 1)).toMatchObject({ ok: false, httpStatus: 429, isAboutQuestion: undefined })
+  expect(await answerTo({ ...problem, api_error_status: null, stop_reason: 'refusal', result: "API Error: Haiku 5.5 can't help with this." }, 1)).toMatchObject({ ok: false, httpStatus: undefined, isAboutQuestion: true })
+  expect(await answerTo({ ...problem, api_error_status: null, stop_reason: 'stop_sequence', result: "API Error: Claude's response exceeded the 128000 output token maximum." }, 1)).toMatchObject({ ok: false, isAboutQuestion: true })
+})
+
 it('nobody logged in is said as before', async () => {
   expect(await answerTo('Not logged in · Please run /login')).toMatchObject({ ok: false, error: 'not-logged-in' })
   expect(await answerTo({ is_error: true, result: 'Invalid API key · Please run /login' }, 1)).toMatchObject({ ok: false, error: 'not-logged-in' })

@@ -673,6 +673,9 @@ function mapErrorBlock(err: unknown, providerId: string, taskId: string, model: 
       details: (err as { engineCrash: Record<string, unknown> }).engineCrash,
     })
   }
+  if (err && typeof err === 'object' && 'isAboutQuestion' in err) {
+    return makeIntelligenceErrorBlock('empty-content', err instanceof Error ? err.message : String(err), { providerId, taskId, model })
+  }
   if (err && typeof err === 'object' && 'httpStatus' in err) {
     return makeIntelligenceErrorBlock('http-error', err instanceof Error ? err.message : String(err), {
       providerId,
