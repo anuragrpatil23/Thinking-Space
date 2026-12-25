@@ -231,6 +231,7 @@ export { ScienceHeadBlock, ScienceFootBlock, SCIENCE_CHOICE_UNDER_CLASS_BLOCK } 
 export { createScienceTogetherBlock, type ScienceTogetherBlock } from '@/services/lego_blocks/units/scienceTogetherBlock'
 export { CHART_HUES_BLOCK, chartColorBlock, chartLineBlock, chartSurfaceBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 export { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
+export { useElementSizeBlock } from '@/components/lego_blocks/hooks/shared/useElementSizeBlock'
 export type { ScienceChartPropsBlock, ScienceTimeBlock, ScienceTimeLineBlock, ScienceTimePieceBlock, ScienceTimeBandBlock, ScienceTimeEdgeBlock, ScienceTimeStripItemBlock, ScienceTurnBlock, ScienceBarsBlock, ScienceBarRowBlock, ScienceBarSeriesBlock, ScienceLineBlock, ScienceRowBlock, ScienceDotBlock, ScienceAxisBlock, SciencePartBlock, ScienceWholeBlock, ScienceShareBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 
 // ═════ boards (docs/personal-tabs/kit/uikit-boards.md) ═════

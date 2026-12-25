@@ -67,6 +67,7 @@ The reading list starter shows it.
 | `useAppWorkAttentionBlock` | Counts the time spent working on a page that is not a document (a record, a list) in AI activity, as reading a note is: `const ref = useAppWorkAttentionBlock(record.path, record.title)`, then `ref` on the page's root. Time counts only between signs of someone there, and is filed under the folder of that path. A page left open counts nothing. |
 | `useRouteActivityBlock` | Whether the tab is on screen, drawn again when that changes: `const shown = useRouteActivityBlock()`. For something drawn differently while hidden, such as a portal of the tab's own; for a listener or a timer, the next one. |
 | `useRouteActivityListenerBlock` | Whether the tab is on screen, without drawing it again: `const shown = useRouteActivityListenerBlock(onShowOrHide)`, then `shown.current`. A key listener of the tab's own on `window` or `document` returns at once when `shown.current` is false, or it hears keys meant for the place in front. |
+| `useElementSizeBlock` | How large an element of your own is, for a layout that turns on its room and not on the window's: `const { width } = useElementSizeBlock(ref)`. 0 until it has been measured. |
 
 ## The tab's page in Settings
 
