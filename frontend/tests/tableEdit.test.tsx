@@ -129,10 +129,12 @@ describe('changing cells', () => {
   it('opens the row instead where the cell cannot be changed, and has no typing without `onEdit`', () => {
     const open = vi.fn()
     render(<Garden onRowClick={open} />)
+    fireEvent.click(cell(0, 4))
     fireEvent.doubleClick(cell(0, 4))
     expect(open).toHaveBeenCalledTimes(1)
     cleanup()
     render(<Garden onRowClick={open} onEdit={undefined} />)
+    fireEvent.click(cell(0, 3))
     fireEvent.doubleClick(cell(0, 3))
     expect(open).toHaveBeenCalledTimes(2)
     expect(document.querySelector('.ltm-table-editor')).toBeNull()

@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { DataTableNowBlock } from '@/components/lego_blocks/hooks/units/useDataTableBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { tableSortWordsBlock } from '@/components/lego_blocks/units/ui/DataTableHeadingMenuBlock'
@@ -17,6 +18,8 @@ export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<
   const { asked, columns, view, chart, readOf, shown, selection, menus, filters } = table
   const { lines } = shown
   const at = menus.cell
+  /** What was picked goes on working on the selected cell. */
+  const staysSelected = useRef(false)
 
   /** The cells selected as a chart: their rows, unless it is one row or the whole table. */
   const chartCells = () => {
@@ -50,10 +53,10 @@ export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<
         key: 'paste',
         label: 'Paste',
         detail: '⌘V',
-        onClick: () => { (navigator.clipboard?.readText?.() ?? Promise.reject(new Error('no clipboard'))).then(selection.edits.paste, () => selection.say('Press ⌘V to paste')) },
+        onClick: () => { staysSelected.current = true; (navigator.clipboard?.readText?.() ?? Promise.reject(new Error('no clipboard'))).then(selection.edits.paste, () => selection.say('Press ⌘V to paste')) },
       }] : []),
       { key: 'line-1', kind: 'separator' },
-      ...(selection.edits.canEdit(at.line, at.column) ? [{ key: 'edit', label: 'Edit', detail: 'F2', onClick: () => { selection.edits.start(at.line, at.column) } }] : []),
+      ...(selection.edits.canEdit(at.line, at.column) ? [{ key: 'edit', label: 'Edit', detail: 'F2', onClick: () => { staysSelected.current = true; selection.edits.start(at.line, at.column) } }] : []),
       ...(folds ? [{ key: 'fold', label: open ? 'Fold' : 'Unfold', onClick: () => shown.foldRow(key) }] : []),
       ...opens,
       ...own,
@@ -65,6 +68,12 @@ export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<
       ...(filter ? [{ key: 'filter', label: `Filter by ${values.map(value => (value === '' ? '(Blanks)' : filters.sayValue(column.key)(value))).join(', ')}`, onClick: () => filters.setFilter(column.key, values) }] : []),
     ]
   }
+  // A cell that only the right-click selected is let go with the menu; what the copy said stays.
+  const close = () => {
+    if (at?.isNew && !staysSelected.current) selection.follow(null)
+    staysSelected.current = false
+    menus.closeCell()
+  }
   const offered = at ? entries() : []
-  return at && offered.length > 0 && <ContextMenuBlock entries={offered} position={{ x: at.x, y: at.y }} onClose={menus.closeCell} />
+  return at && offered.length > 0 && <ContextMenuBlock entries={offered} position={{ x: at.x, y: at.y }} onClose={close} />
 }

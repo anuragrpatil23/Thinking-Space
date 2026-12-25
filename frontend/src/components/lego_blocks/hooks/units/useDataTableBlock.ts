@@ -11,6 +11,7 @@ import { useTableGroupsBlock } from '@/components/lego_blocks/hooks/units/useTab
 import { useTableKeptViewsBlock } from '@/components/lego_blocks/hooks/units/useTableKeptViewsBlock'
 import { useTableLinesBlock } from '@/components/lego_blocks/hooks/units/useTableLinesBlock'
 import { useTableMenusBlock } from '@/components/lego_blocks/hooks/units/useTableMenusBlock'
+import { useTableOpenedRowBlock } from '@/components/lego_blocks/hooks/units/useTableOpenedRowBlock'
 import { useTablePinsBlock } from '@/components/lego_blocks/hooks/units/useTablePinsBlock'
 import { useTableRowSpecBlock } from '@/components/lego_blocks/hooks/units/useTableRowSpecBlock'
 import { useTableSelectionBlock } from '@/components/lego_blocks/hooks/units/useTableSelectionBlock'
@@ -35,13 +36,14 @@ export const TABLE_PICKED_BLOCK = '#picked'
  * before the rows are measured, and the selection follows once they are drawn.
  */
 export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
-  const asked = dataTableAskedBlock(props)
-  const { rows, columns: given, rowKey, childrenOf, isTotalRow, countsTotalRows, countsTopRows, views, looks, bare, scrollsInParent, maxHeight } = asked
+  const props0 = dataTableAskedBlock(props)
+  const { rows, columns: given, rowKey, childrenOf, isTotalRow, countsTotalRows, countsTopRows, views, looks, bare, scrollsInParent, maxHeight } = props0
   const refs: DataTableRefsBlock = { card: useRef<HTMLDivElement>(null), frame: useRef<HTMLDivElement>(null), box: useRef<HTMLDivElement>(null), body: useRef<HTMLTableSectionElement>(null), heads: useRef<Array<HTMLTableCellElement | null>>([]) }
   const { isPhone } = useTabLayoutBlock()
-  useWheelScrollCaptureBlock(refs.box, asked.captureWheel ?? 'both', Boolean(asked.captureWheel))
+  useWheelScrollCaptureBlock(refs.box, props0.captureWheel ?? 'both', Boolean(props0.captureWheel))
 
-  const columns = useTableColumnsBlock({ asked, refs, isPhone })
+  const columns = useTableColumnsBlock({ asked: props0, refs, isPhone })
+  const { asked, opened, forget } = useTableOpenedRowBlock(props0, { enabled: columns.hasCells, place: columns.id })
   const { layout, change, sort, isCards, hasCells, isFilterable, shownKeys } = columns
   const view = useTableViewBlock({
     rows,
@@ -90,7 +92,7 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
   useStayingHeadBlock({ frame: refs.frame, enabled: headStays && rows.length > 0 })
   const widths = useTableWidthsBlock({ asked, columns, pinCount, isAway, refs })
   const selection = useTableSelectionBlock({
-    asked, columns, shown, readOf, grouped, pinCount, refs,
+    asked, columns, shown, readOf, grouped, pinCount, refs, opened, forget,
     arrangement: `${isAway}|${grouped}|${layout.group}|${sort?.key}|${sort?.direction}|${JSON.stringify(shownKeys)}`,
     order: view,
   })
@@ -113,7 +115,7 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
   const hasStart = Boolean(views || asked.action || asked.barStart || kept.kept.length > 0 || counts.values.length > 0)
   const menu = [...(asked.menu ?? []), ...(!asked.menu || isPhone || isEmpty || isAway ? [] : [columns.sizeEntry])]
   return {
-    asked, refs, columns, view, kept, counts, chart, chartWord, ownLook, isAway, pins, readOf, sortedColumn, grouping, grouped, shown, headStays, widths, selection, spec, markEdges, menus, filters, extras, rowTotal, isEmpty,
+    asked, refs, columns, view, kept, counts, chart, chartWord, ownLook, isAway, pins, readOf, sortedColumn, grouping, grouped, shown, headStays, widths, selection, opened, spec, markEdges, menus, filters, extras, rowTotal, isEmpty,
     finding: { isOpen: isFinding, set: setIsFinding },
     /** What the rows are narrowed to, each a chip over them: the filters, and the rows picked in the chart. */
     narrowed,

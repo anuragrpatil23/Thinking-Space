@@ -5,7 +5,7 @@ export type TableMenuKindBlock = 'heading' | 'columns' | 'filter' | 'group' | 'n
 /** Which of the shared table's menus is open, and where: one at a time, and beside them the menu of a cell. */
 export function useTableMenusBlock() {
   const [open, setOpen] = useState<{ kind: TableMenuKindBlock; key: string; anchor: Element } | null>(null)
-  const [cell, setCell] = useState<{ x: number; y: number; line: number; column: number; on: Element } | null>(null)
+  const [cell, setCell] = useState<{ x: number; y: number; line: number; column: number; on: Element; /** Its cell was selected by the right-click alone. */ isNew?: boolean } | null>(null)
   return {
     open,
     /** The column whose own menu, or page of the Filter menu, is open. */

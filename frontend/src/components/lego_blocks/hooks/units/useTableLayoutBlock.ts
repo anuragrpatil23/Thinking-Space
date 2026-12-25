@@ -37,7 +37,7 @@ export function useTableLayoutBlock(layoutId: string | false | undefined, column
       return { ...before, layout: next }
     })
   }, [])
-  return { layout, change }
+  return { id, layout, change }
 }
 
 function readKept(id: string | null): TableLayoutBlock {

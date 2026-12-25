@@ -99,27 +99,133 @@ describe('cells: what a selection copies and adds up', () => {
 })
 
 describe('cells: what opens a row', () => {
-  it('the name opens it, a click on another cell does not, a double-click and Enter do', () => {
+  /** A real click: down, up and the click that follows, with the place it is at. */
+  const press = (on: Element, how: Record<string, unknown> = {}) => {
+    const at = { button: 0, clientX: 40, clientY: 40, ...how }
+    fireEvent.pointerDown(on, at)
+    fireEvent.pointerUp(on, at)
+    fireEvent.click(on, at)
+  }
+  const marked = () => [...document.querySelectorAll('[data-table-block]')].some(one => (one as HTMLElement).style.display === 'block')
+  const hasBlock = () => box().hasAttribute('data-selecting')
+
+  it('a click on any cell opens it, and selects nothing; Enter opens the row one is on', () => {
     const open = vi.fn()
     render(table({ onRowClick: open }))
-    fireEvent.click(cell(0, 1))
-    expect(open).not.toHaveBeenCalled()
-    fireEvent.click(cell(0, 0))
+    press(cell(0, 1))
     expect(open).toHaveBeenLastCalledWith(PLANTS[0])
-    fireEvent.doubleClick(cell(1, 1))
+    press(cell(1, 0))
     expect(open).toHaveBeenLastCalledWith(PLANTS[1])
-    fireEvent.pointerDown(cell(2, 1), { button: 0 })
+    expect(marked() || hasBlock()).toBe(false)
+    press(cell(2, 1), { metaKey: true })
     fireEvent.keyDown(box(), { key: 'Enter' })
     expect(open).toHaveBeenLastCalledWith(PLANTS[2])
     expect(open).toHaveBeenCalledTimes(3)
   })
 
-  it('a table can say which column opens, and can keep whole rows that are pressed', () => {
+  it('a double-click opens once, and its second click presses nothing that came under the pointer', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const open = vi.fn()
+      const under = vi.fn()
+      render(<>{table({ onRowClick: open })}<button type="button" onClick={under}>Delete</button></>)
+      press(cell(0, 1), { detail: 1 })
+      press(cell(0, 1), { detail: 2 })
+      fireEvent.click(screen.getByText('Delete'), { detail: 2, clientX: 41, clientY: 40 })
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(under).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByText('Delete'), { detail: 1, clientX: 300, clientY: 40 })
+      expect(under).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(600)
+      fireEvent.click(screen.getByText('Delete'), { detail: 1, clientX: 40, clientY: 40 })
+      expect(under).toHaveBeenCalledTimes(2)
+    } finally { vi.useRealTimers() }
+  })
+
+  it('a drag selects and opens nothing, a short one within a cell too; so do Cmd-click and Shift-click', () => {
+    const open = vi.fn()
+    render(table({ onRowClick: open }))
+    drag(cell(0, 1), cell(1, 3))
+    fireEvent.click(cell(1, 3))
+    expect(copied()['text/plain']).toBe('North\t2026-03-02\t4.5\nSouth\t2026-03-20\t1.5')
+    fireEvent.pointerDown(cell(2, 1), { button: 0, clientX: 10, clientY: 10 })
+    fireEvent.pointerMove(cell(2, 1), { clientX: 20, clientY: 10 })
+    fireEvent.pointerUp(cell(2, 1), { clientX: 20, clientY: 10 })
+    fireEvent.click(cell(2, 1), { clientX: 20, clientY: 10 })
+    expect(copied()['text/plain']).toBe('North')
+    press(cell(1, 1), { metaKey: true })
+    expect(copied()['text/plain']).toBe('South')
+    press(cell(1, 2), { shiftKey: true })
+    expect(copied()['text/plain']).toBe('South\t2026-03-20')
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('a click beside a block of cells only lets it go; the next one opens; beside one cell it opens at once', () => {
+    const open = vi.fn()
+    render(table({ onRowClick: open }))
+    drag(cell(0, 1), cell(1, 3))
+    press(cell(2, 1))
+    expect(open).not.toHaveBeenCalled()
+    expect(hasBlock()).toBe(false)
+    press(cell(2, 1))
+    expect(open).toHaveBeenCalledTimes(1)
+    press(cell(0, 1), { metaKey: true })
+    press(cell(1, 1))
+    expect(open).toHaveBeenCalledTimes(2)
+  })
+
+  it('a cell that can be changed is selected; one with a press or a button of its own does that', () => {
+    const open = vi.fn()
+    const own = vi.fn()
+    const water = vi.fn()
+    const columns: Array<DataTableColumnBlock<Plant>> = [
+      { key: 'name', header: 'Plant' }, { key: 'bed', header: 'Bed', edit: { when: plant => plant.id === 'a' } },
+      { key: 'sown', header: 'Sown', onCellClick: () => own }, { key: 'kg', header: 'Harvest', cell: () => <button type="button" onClick={water}>Water</button> },
+    ]
+    render(table({ columns, onRowClick: open, onEdit: vi.fn() }))
+    press(cell(0, 1))
+    expect(hasBlock()).toBe(true)
+    press(cell(0, 2))
+    press(cell(0, 3).querySelector('button')!)
+    expect([own.mock.calls.length, water.mock.calls.length, open.mock.calls.length]).toEqual([1, 1, 0])
+    press(cell(1, 1))
+    expect(open).toHaveBeenLastCalledWith(PLANTS[1])
+    expect(screen.getAllByRole('button', { name: 'Tomato' })).toHaveLength(1)
+  })
+
+  it('a right-click opens nothing, and leaves no cell selected behind it', () => {
+    const open = vi.fn()
+    render(table({ onRowClick: open }))
+    fireEvent.contextMenu(cell(0, 1))
+    expect(hasBlock()).toBe(true)
+    // The keyboard is still on the table
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    fireEvent.keyDown(box(), { key: 'Escape' })
+    expect(screen.queryByRole('menuitem')).toBeNull()
+    expect(hasBlock()).toBe(false)
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('back from its page, the row is marked and the keys go on from it, with no cell framed', () => {
+    const open = vi.fn()
+    render(table({ onRowClick: open }))
+    press(cell(1, 2))
+    cleanup()
+    render(table({ onRowClick: open }))
+    expect(document.querySelector('tr[aria-selected="true"]')?.getAttribute('data-line')).toBe('1')
+    expect(document.activeElement).toBe(box())
+    expect(hasBlock()).toBe(false)
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    expect(open).toHaveBeenLastCalledWith(PLANTS[1])
+    fireEvent.keyDown(box(), { key: 'ArrowDown' })
+    expect(copied()['text/plain']).toBe('Leek')
+    expect(document.querySelector('tr[aria-selected="true"]')).toBeNull()
+  })
+
+  it('a table can say which column names the row, and can keep whole rows that are pressed', () => {
     const open = vi.fn()
     render(table({ onRowClick: open, opensFrom: 'bed' }))
-    fireEvent.click(cell(0, 0))
-    expect(open).not.toHaveBeenCalled()
-    fireEvent.click(cell(0, 1))
+    fireEvent.click(within(cell(0, 1) as HTMLElement).getByRole('button', { name: 'North' }))
     expect(open).toHaveBeenCalledTimes(1)
     cleanup()
     render(table({ onRowClick: open, cells: false }))
@@ -337,6 +443,7 @@ describe('the tab over the card', () => {
 
   it('a right-click by the control key keeps the block, and the little scroll of a two-finger tap keeps the menu', () => {
     vi.useFakeTimers({ toFake: ['performance'] })
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
     try {
       render(table())
       drag(cell(0, 1), cell(1, 3))
@@ -350,7 +457,7 @@ describe('the tab over the card', () => {
       vi.advanceTimersByTime(300)
       fireEvent.scroll(window)
       expect(screen.queryByText('Copy with headings')).toBeNull()
-    } finally { vi.useRealTimers() }
+    } finally { vi.useRealTimers(); vi.restoreAllMocks() }
   })
 })
 

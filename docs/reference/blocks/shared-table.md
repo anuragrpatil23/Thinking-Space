@@ -29,6 +29,15 @@ The aim is that 100,000 rows feel like 100. Three things carry that:
 
 A plain list of rows is never turned into a list of lines (`tableLinesBlock.ts`): a line is made when it is asked for.
 
+## What a press does
+
+One rule for each cell (Anurag, 2026-12-25): a cell that can be changed is selected, any other opens or folds its row, and one with a press of its own does that. The row says it on the cell (`data-opens`, `data-edit`, `data-own-press`), the hover styles and `useTableCellsBlock.ts` read it there.
+
+- **The press selects on its way down, the row opens on the click.** A drag, Cmd-click and Shift-click mark the press as `taken`, and the click after it is stopped at the box. A press beside a block of several cells is taken too: it only lets go. Beside a single cell it opens at once; there is nothing to lose, and it felt like a click that was not heard.
+- **The second click of a double-click is dropped** (`tableCellPressBlock.ts`), for half a second and only where the first was: by then the row's page is under the pointer.
+- **The row last opened is remembered while the app runs** (`useTableOpenedRowBlock.ts`), under the table's layout id, since most pages take the table away for the row's page. It is marked as `selectedKey` marks one, and goes with the next selection.
+- **A right-click takes the cell it is on only while the menu is open** (`isNew` in `useTableMenusBlock.ts`), unless Paste or Edit goes on with it.
+
 ## The bar over the card
 
 `DataTableToolsBlock.tsx`: three pieces over the card, for every table (Anurag, 2026-12-25). The left says which rows (the action, the views, Filter, Group, Find), the right how they are shown (the counts, Columns, the looks, the menu), and between them stands what a tab brings of its own (`extras`), which is no tool and was missed among them. A phone keeps Filter and Find at the right. What has to give way in a narrow table hangs on what the page put there, so it is measured, not guessed from a width: `useTableBarRoomBlock.ts` tries one step after another until the pieces fit, and marks it on the bar (`data-room`, `themes/table.css`). It never answers to a selection, and opening Find never makes one line into two: both would push the rows down under the pointer.

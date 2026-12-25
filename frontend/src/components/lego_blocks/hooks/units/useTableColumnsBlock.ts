@@ -25,7 +25,7 @@ export function useTableColumnsBlock<T>({ asked, refs, isPhone }: { asked: DataT
   const hasSpans = columns.some(column => column.span)
   // A phone shows cards, or the whole rows of a table: no selection, no layout of one's own.
   const isCards = isPhone && asked.phone === 'cards' && !asked.scrollsInParent && !hasSpans
-  const { layout, change } = useTableLayoutBlock(asked.layoutId, columns.map(column => column.key))
+  const { id, layout, change } = useTableLayoutBlock(asked.layoutId, columns.map(column => column.key))
   const sort = layout.sort === undefined ? asked.initialSort ?? null : layout.sort
   const setSort = useCallback((next: TableSortBlock | null) => change({ sort: next }), [change])
   const fixed = Math.max(1, asked.pinColumns)
@@ -37,6 +37,8 @@ export function useTableColumnsBlock<T>({ asked, refs, isPhone }: { asked: DataT
   const shown = useMemo(() => { const keys = new Set(shownKeys); return arranged.filter(column => keys.has(column.key)) }, [arranged, shownKeys])
   const size = isPhone || !asked.menu ? TABLE_SIZE_BLOCK.usual : layout.size ?? TABLE_SIZE_BLOCK.usual
   return {
+    /** What the table is known by on this device; null when nothing of it is remembered. */
+    id,
     layout,
     change,
     sort,

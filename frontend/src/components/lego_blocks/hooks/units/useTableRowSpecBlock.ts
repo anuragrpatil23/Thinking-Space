@@ -29,7 +29,9 @@ export function useTableRowSpecBlock<T>({ asked, columns, grouped, pinCount, rea
   const isSqueezed = isPhone && asked.headings && !asked.tableWidth && !asked.naturalWidth
   const padX = compact ? 'px-1.5 first:pl-2 last:pr-2' : isSqueezed ? 'px-2 first:pl-3.5 last:pr-3.5' : 'px-3.5'
   const pad = cn(padX, compact ? (!isPhone ? 'h-7' : onRowClick ? 'h-11' : 'h-8') : asked.dense ? 'py-1.5' : 'h-10 py-[9px]')
-  const opensAt = columns.hasCells ? Math.max(0, shown.findIndex(column => column.key === opensFrom)) : -1
+  // The cells that can be changed are for changing: a press on one selects it.
+  const canChange = columns.hasCells && Boolean(asked.onEdit)
+  const nameAt = columns.hasCells ? Math.max(0, shown.findIndex(column => column.key === opensFrom)) : -1
   const hasMenu = Boolean(asked.rowMenu)
   // Where cells are selected the box opens the menu, of the cell.
   const onMenu = useMemo(() => (hasMenu && !columns.hasCells ? (line: number, event: MouseEvent) => {
@@ -37,8 +39,8 @@ export function useTableRowSpecBlock<T>({ asked, columns, grouped, pinCount, rea
     showMenu({ x: event.clientX, y: event.clientY, line, column: -1, on: event.target as Element })
   } : undefined), [hasMenu, columns.hasCells, showMenu])
   const row = useMemo((): DataTableRowSpecBlock<T> => ({
-    columns: shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, onFold: foldRow, foldsBy, opensAt, pad, pins: pinCount, grouped, isCompact: compact, inText,
-  }), [shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, foldRow, foldsBy, opensAt, pad, pinCount, grouped, compact, inText])
+    columns: shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, onFold: foldRow, foldsBy, nameAt, canChange, pad, pins: pinCount, grouped, isCompact: compact, inText,
+  }), [shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, foldRow, foldsBy, nameAt, canChange, pad, pinCount, grouped, compact, inText])
   const card = useMemo((): DataTableCardSpecBlock<T> => ({
     places: tableCardPlacesBlock(shown, { opensFrom, kindOf: key => reads.find(read => read.key === key)?.kind ?? 'text', nameOf: tableColumnNameBlock }),
     grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onMenu, onLook, onFold: foldRow, foldsBy,

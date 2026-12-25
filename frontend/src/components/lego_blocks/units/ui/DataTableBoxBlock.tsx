@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import type { DataTableNowBlock } from '@/components/lego_blocks/hooks/units/useDataTableBlock'
 import { DataTableBodyBlock } from '@/components/lego_blocks/units/ui/DataTableBodyBlock'
 import { DataTableCellEditBlock } from '@/components/lego_blocks/units/ui/DataTableCellEditBlock'
@@ -59,6 +59,8 @@ export function DataTableBoxBlock<T>({ table, children }: { table: DataTableNowB
     role: 'group',
     'aria-label': `${name}. The arrow keys move between cells.`,
     ...selection.handlers,
+    // While a cell's menu is open the keys are the menu's: Esc closes it, and Enter does not open the row behind it.
+    onKeyDown: (event: KeyboardEvent) => { if (!menus.cell) selection.handlers.onKeyDown(event) },
     onContextMenu: (event: MouseEvent) => {
       // From the keyboard (Shift+F10) it comes on the box, which has the focus: it is meant for the cell one is on.
       const on = event.target === event.currentTarget ? store.get() : null
@@ -72,11 +74,11 @@ export function DataTableBoxBlock<T>({ table, children }: { table: DataTableNowB
       const at = selection.cellAt(event.target)
       // The words selected in a cell have the system's own menu.
       if (!at || (inText && window.getSelection()?.isCollapsed === false)) return
-      selection.pick(at.line, at.column)
+      const isNew = selection.pick(at.line, at.column)
       // Something in the cell opened a menu of its own.
       if (event.defaultPrevented) return
       event.preventDefault()
-      menus.showCell({ x: event.clientX, y: event.clientY, line: at.line, column: at.column, on: event.target as Element })
+      menus.showCell({ x: event.clientX, y: event.clientY, line: at.line, column: at.column, on: event.target as Element, isNew })
     },
   }
   return (
