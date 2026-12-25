@@ -115,6 +115,10 @@ export interface ScienceRelationBlock extends Common {
   x: ScienceAxisBlock
   y: ScienceAxisBlock
   dots: readonly ScienceDotBlock[]
+  /** The colour of each group by its name, as CSS writes it, where the page gives them. */
+  hues?: Readonly<Record<string, string>>
+  /** `false` where the page has its own list of the groups. */
+  legend?: boolean
   onPick?: (dot: ScienceDotBlock) => void
 }
 

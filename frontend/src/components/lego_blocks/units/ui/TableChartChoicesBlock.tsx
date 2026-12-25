@@ -17,6 +17,9 @@ const KINDS: Array<{ kind: TableChartKindBlock; label: string; drawing: ReactNod
   { kind: 'share', label: 'Share', drawing: <path d="M3 8h4v8H3zM3 1h4v6H3zM9 11h4v5H9zM9 1h4v9H9zM15 5h4v11h-4zM15 1h4v3h-4z" /> },
   { kind: 'line', label: 'Line', drawing: <path d="M2 13 8 6l5 4 7-8" fill="none" stroke="currentColor" strokeWidth="2" /> },
   { kind: 'area', label: 'Area', drawing: <path d="M2 16v-5l6-5 5 3 7-7v14z" /> },
+  { kind: 'many', label: 'Many small', drawing: <path d="m2 7 3-3 4 1M13 7l3-1 4-4M2 15l3-1 4-3M13 13l3 1 4 1" fill="none" stroke="currentColor" strokeWidth="1.8" /> },
+  { kind: 'dots', label: 'Dots', drawing: <path d="M4 13h.01M8 8h.01M13 10h.01M18 4h.01" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /> },
+  { kind: 'spread', label: 'Spread', drawing: <path d="M2 15c5 0 5-12 9-12s4 12 9 12" fill="none" stroke="currentColor" strokeWidth="2" /> },
 ]
 
 /** One choice at the side: a line, ticked when it is on, unless it has a drawing of its own. What makes no sense now is faint and says why. */
@@ -48,7 +51,7 @@ const Part = ({ title, isLine, children }: { title: string; isLine: boolean; chi
 )
 
 /** What the chart is made of: its axes, what splits it by colour, how it is drawn, and whether it adds up or averages. */
-export function TableChartChoicesBlock<T>({ fields, measures, choice, onChoice, isTime, hasNegative, hasSplit, isNarrow }: {
+export function TableChartChoicesBlock<T>({ fields, measures, choice, onChoice, isTime, hasNegative, hasSplit, rows, isNarrow }: {
   fields: Array<TableChartFieldBlock<T>>
   measures: Array<TableChartMeasureBlock<T>>
   choice: TableChartChoiceBlock
@@ -56,6 +59,8 @@ export function TableChartChoicesBlock<T>({ fields, measures, choice, onChoice, 
   isTime: boolean
   hasNegative: boolean
   hasSplit: boolean
+  /** How many there are to draw. */
+  rows: number
   /** Each group a line that scrolls sideways. */
   isNarrow: boolean
 }) {
@@ -91,7 +96,7 @@ export function TableChartChoicesBlock<T>({ fields, measures, choice, onChoice, 
       </Part>
       <Part isLine={isNarrow} title="Drawn as">
         {KINDS.map(({ kind, label, drawing }) => (
-          <Choice isLine={isNarrow} key={kind} on={choice.kind === kind} whyNot={whyNotTableChartBlock(kind, { choice, isTime, hasNegative })} onClick={() => change({ kind })} drawing={<svg aria-hidden viewBox="0 0 22 17" className="h-3.5 w-[18px] shrink-0" fill="currentColor">{drawing}</svg>}>
+          <Choice isLine={isNarrow} key={kind} on={choice.kind === kind} whyNot={whyNotTableChartBlock(kind, { choice, isTime, hasNegative, rows })} onClick={() => change({ kind })} drawing={<svg aria-hidden viewBox="0 0 22 17" className="h-3.5 w-[18px] shrink-0" fill="currentColor">{drawing}</svg>}>
             {kind === 'stack' && !hasSplit ? 'Bars' : label}
           </Choice>
         ))}

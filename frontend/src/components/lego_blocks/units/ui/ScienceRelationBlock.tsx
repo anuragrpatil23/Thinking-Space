@@ -56,8 +56,10 @@ export function ScienceRelationPictureBlock({ width, isNarrow, props, state, cha
   const { dots, x: xAxis, y: yAxis, onPick } = props
   const { fit, xLog } = state
   const groups = useMemo(() => scienceGroupsBlock(dots), [dots])
-  const hues = groups.map((_, at) => scienceHueBlock(at).color)
+  const { hues: given } = props
+  const hues = useMemo(() => groups.map((group, at) => given?.[group] ?? scienceHueBlock(at).color), [groups, given])
   const isGrouped = groups.length > 1
+  const hasNames = isGrouped && props.legend !== false
   const [focus, setFocus] = useState<string | null>(null)
   const [box, setBox] = useState<Box | null>(null)
   const [on, setOn] = useState<ScienceDotBlock | null>(null)
@@ -84,9 +86,9 @@ export function ScienceRelationPictureBlock({ width, isNarrow, props, state, cha
   const seen = useMemo(() => dots.filter(dot => isIn(dot, box) && (focus === null || (dot.group ?? '') === focus)), [dots, box, focus])
   const fits = useMemo(() => {
     if (fit === 'none') return []
-    const sets = fit === 'one' || !isGrouped ? [{ name: 'Fit', color: 'var(--science-ink)', dots: seen }] : groups.filter(group => focus === null || focus === group).map(group => ({ name: group, color: scienceHueBlock(groups.indexOf(group)).color, dots: seen.filter(dot => (dot.group ?? '') === group) }))
+    const sets = fit === 'one' || !isGrouped ? [{ name: 'Fit', color: 'var(--science-ink)', dots: seen }] : groups.filter(group => focus === null || focus === group).map(group => ({ name: group, color: hues[groups.indexOf(group)], dots: seen.filter(dot => (dot.group ?? '') === group) }))
     return sets.flatMap((set) => { const line = chartFitBlock(set.dots, xLog); return line ? [{ ...set, line }] : [] })
-  }, [fit, seen, groups, focus, isGrouped, xLog])
+  }, [fit, seen, groups, hues, focus, isGrouped, xLog])
   const decimals = useMemo(() => ({ x: decimalsFor(dots.map(dot => dot.x)), y: decimalsFor(dots.map(dot => dot.y)) }), [dots])
   const sayY = (value: number) => yAxis.format?.(value) ?? scienceNumberBlock(value, decimals.y)
   const sayX = (value: number) => xAxis.format?.(value) ?? value.toLocaleString('en-US', { maximumSignificantDigits: 3 })
@@ -101,7 +103,7 @@ export function ScienceRelationPictureBlock({ width, isNarrow, props, state, cha
       })}
       {fits.map(one => <Fit key={one.name} fit={one.line} x={x} y={y} color={one.color} />)}
     </g>
-  ), [dots, box, focus, x, y, fits, groups]) // eslint-disable-line react-hooks/exhaustive-deps -- `hues` follows the groups
+  ), [dots, box, focus, x, y, fits, groups, hues]) // eslint-disable-line react-hooks/exhaustive-deps -- what is left out follows these
   const way = useMemo(() => seen.map(dot => ({ x0: x(dot.x) - 4, x1: x(dot.x) + 4, y0: y(dot.y) - 4, y1: y(dot.y) + 4 })), [seen, x, y])
   const sets = groups.map(group => seen.filter(dot => (dot.group ?? '') === group))
 
@@ -145,7 +147,7 @@ export function ScienceRelationPictureBlock({ width, isNarrow, props, state, cha
         {beside > 0 && <Hills sets={sets.map(set => set.map(dot => y(dot.y)))} hues={hues} along="y" base={edge + 6} scale={y} />}
         {still}
         {box && <rect x={x(box[0])} y={y(box[3])} width={x(box[1]) - x(box[0])} height={y(box[2]) - y(box[3])} rx={3} style={{ fill: 'hsl(var(--info))', fillOpacity: 0.08, stroke: 'hsl(var(--info))', pointerEvents: 'none' }} />}
-        {isGrouped && groups.map((group, at) => {
+        {hasNames && groups.map((group, at) => {
           const [nx, ny] = isNarrow ? [at * (width / groups.length) + 2, bottom + 78] : [width - right + 22, top + 10 + at * 28]
           const own = dots.filter(dot => (dot.group ?? '') === group && isIn(dot, box))
           return (
@@ -158,7 +160,7 @@ export function ScienceRelationPictureBlock({ width, isNarrow, props, state, cha
           )
         })}
         {!isNarrow && fits.map((one, at) => {
-          const ny = top + (isGrouped ? groups.length * 28 + 28 : 10) + at * 58
+          const ny = top + (hasNames ? groups.length * 28 + 28 : 10) + at * 58
           return (
             <g key={one.name}>
               <text className="science-key" x={width - right + 22} y={ny} style={{ fontSize: 12.5 }}>{one.name}</text>
