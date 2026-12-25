@@ -16,7 +16,7 @@ export function splitCsvLineBlock(line: string): string[] {
       if (ch === '"' && line[i + 1] === '"') { cell += '"'; i += 1 }
       else if (ch === '"') quoted = false
       else cell += ch
-    } else if (ch === '"') quoted = true
+    } else if (ch === '"' && cell.trim() === '') quoted = true // inside a cell (5" wide) it is a letter
     else if (ch === ',') { out.push(cell); cell = '' }
     else cell += ch
   }

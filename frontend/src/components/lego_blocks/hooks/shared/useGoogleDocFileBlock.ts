@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useFilePlaceBlock } from '@/components/lego_blocks/hooks/shared/useFilePlaceBlock'
 import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
 import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
+import { useVersionedReadAgainBlock } from '@/components/lego_blocks/hooks/shared/useVersionedReadAgainBlock'
+import { useVersionedSaveBlock, type FileVersionBlock } from '@/components/lego_blocks/hooks/shared/useVersionedSaveBlock'
 import { normalizeDescriptorBlock } from '@/services/lego_blocks/integrations/googleDocDocumentCodecBlock'
 import type { GoogleDocDocumentModelBlock } from '@/services/lego_blocks/units/googleDocDocumentSchemaBlock'
+import { lastWordsAreInBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import {
   GoogleDocDocumentConflictError,
   readGoogleDocDocument,
@@ -24,40 +26,56 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
   onSaved?: (result: { output_path: string; revision_path: string | null }) => void
 }) {
   const [isEditing, setIsEditing] = useState(initialMode === 'edit')
+  /** As it is in the file. */
   const [document, setDocument] = useState<GoogleDocDocumentModelBlock | null>(null)
+  /** As it is on the page. */
   const [draft, setDraft] = useState<GoogleDocDocumentModelBlock | null>(null)
-  const place = useFilePlaceBlock(path)
   const draftRef = useRef(draft)
   draftRef.current = draft
-  const [baseMtime, setBaseMtime] = useState<number | null>(null)
-  const [baseHash, setBaseHash] = useState<string | null>(null)
+  const [base, setBase] = useState<FileVersionBlock | null>(null)
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [saveError, setSaveError] = useState<string | null>(null)
-  const [conflict, setConflict] = useState<GoogleDocDocumentConflictError | null>(null)
+  const { save, writtenRef, saving, saveError, conflict, clash, forgetOutcome } = useVersionedSaveBlock({
+    path, draftRef, base, clashes: GoogleDocDocumentConflictError,
+    write: (at, written: GoogleDocDocumentModelBlock, { mtime, hash }) => saveGoogleDocDocument({ path: at, document: written, baseMtime: mtime, baseHash: hash }),
+    onLanded: (result, written) => {
+      setDocument(result.document)
+      setBase({ mtime: result.mtime, hash: result.hash })
+      // Typed in during the save: still editing.
+      if (draftRef.current === written) {
+        setDraft(result.document)
+        setIsEditing(false)
+      }
+      onSaved?.(result)
+    },
+  })
 
+  const show = (read: { document: GoogleDocDocumentModelBlock } & FileVersionBlock) => {
+    setDocument(read.document)
+    setDraft(read.document)
+    setBase({ mtime: read.mtime, hash: read.hash })
+  }
+
+  const newestLoad = useRef(0)
   const loadDocument = useCallback(async () => {
+    const load = ++newestLoad.current
     setLoading(true)
     setError(null)
-    setSaveError(null)
-    setConflict(null)
+    forgetOutcome()
     try {
-      const result = await readGoogleDocDocument(path)
-      setDocument(result.document)
-      setDraft(result.document)
-      setBaseMtime(result.mtime)
-      setBaseHash(result.hash)
+      await lastWordsAreInBlock(path)
+      const read = await readGoogleDocDocument(path)
+      if (load === newestLoad.current) show(read)
     } catch (err) {
+      if (load !== newestLoad.current) return
       setError(err instanceof Error ? err.message : 'Failed to load Google document')
       setDocument(null)
       setDraft(null)
-      setBaseMtime(null)
-      setBaseHash(null)
+      setBase(null)
     } finally {
-      setLoading(false)
+      if (load === newestLoad.current) setLoading(false)
     }
-  }, [path])
+  }, [forgetOutcome, path])
 
   useEffect(() => {
     setIsEditing(initialMode === 'edit')
@@ -66,79 +84,40 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
 
   const hasChanges = useMemo(() => comparableBlock(draft) !== comparableBlock(document), [document, draft])
 
-  const forgetProblem = () => {
-    setSaveError(null)
-    setConflict(null)
-  }
-
   const describe = (patch: Partial<GoogleDocDescriptorBlock>) => {
-    setDraft((current) => current && { ...current, descriptor: normalizeDescriptorBlock({ ...current.descriptor, ...patch }) })
-    forgetProblem()
+    const current = draftRef.current
+    if (!current) return
+    // At once, for a page that is closed in the same moment
+    draftRef.current = { ...current, descriptor: normalizeDescriptorBlock({ ...current.descriptor, ...patch }) }
+    setDraft(draftRef.current)
+    forgetOutcome()
   }
 
-  /** The draft the last save wrote: known at once, before the page is drawn with it. */
-  const writtenRef = useRef<typeof draft>(null)
-  const save = useCallback(async (): Promise<boolean> => {
-    if (!draft || baseMtime === null) return false
-    if (draft.isBinaryDocx) {
-      setSaveError('This DOCX file is binary. Add Google Doc metadata in a .gdoc file to edit in-app.')
-      return false
-    }
+  const isUnsaved = () => isEditing && draftRef.current !== writtenRef.current && comparableBlock(draftRef.current) !== comparableBlock(document)
+  useSaveOnLeaveBlock(isUnsaved, save, () => (
+    `The settings of ${path.split('/').pop() || path}, as they were when they could not be saved:\n\n\`\`\`json\n${JSON.stringify(draftRef.current?.descriptor, null, 2)}\n\`\`\`\n`
+  ), path)
 
-    setSaving(true)
-    setSaveError(null)
-    setConflict(null)
-    try {
-      const result = await saveGoogleDocDocument({
-        path: place.current,
-        document: {
-          ...draft,
-          descriptor: normalizeDescriptorBlock(draft.descriptor),
-        },
-        baseMtime,
-        baseHash,
-      })
-      writtenRef.current = draft
-      const refreshed = await readGoogleDocDocument(place.current)
-      setDocument(refreshed.document)
-      setBaseMtime(refreshed.mtime)
-      setBaseHash(refreshed.hash)
-      onSaved?.(result)
-      // Typed in during the save: still editing.
-      if (draftRef.current === draft) {
-        setDraft(refreshed.document)
-        setIsEditing(false)
-      }
-      return true
-    } catch (err) {
-      if (err instanceof GoogleDocDocumentConflictError) {
-        setConflict(err)
-        setSaveError(err.message)
-      } else {
-        setSaveError(err instanceof Error ? err.message : 'Failed to save Google document metadata')
-      }
-      return false
-    } finally {
-      setSaving(false)
-    }
-  }, [baseHash, baseMtime, draft, onSaved, place])
+  useVersionedReadAgainBlock(path, {
+    read: readGoogleDocDocument,
+    base, unsaved: isEditing && hasChanges, busy: loading || saving || conflict !== null,
+    clash: read => clash(new GoogleDocDocumentConflictError('This file changed on disk while you were editing.', {
+      currentMtime: read.mtime, currentHash: read.hash, currentDocument: read.document,
+    })),
+    take: (read) => {
+      setError(null)
+      show(read)
+    },
+  })
 
-  const unsaved = isEditing && hasChanges
-  useSaveOnLeaveBlock(() => unsaved && writtenRef.current !== draft, save, () => (
-    `The settings of ${path.split('/').pop() || path}, as they were when they could not be saved:\n\n\`\`\`json\n${JSON.stringify(draft?.descriptor, null, 2)}\n\`\`\`\n`
-  ))
-
-  const saveFirst = async () => !unsaved || writtenRef.current === draft || save()
+  const saveFirst = async () => !isUnsaved() || save()
   useOpenFileToSaveBlock(path, saveFirst, isEditing)
 
   /** After a conflict: what the other one wrote. */
   const takeLatest = () => {
     if (!conflict) return
-    setDocument(conflict.currentDocument)
-    setDraft(conflict.currentDocument)
-    setBaseMtime(conflict.currentMtime)
-    setBaseHash(conflict.currentHash)
-    forgetProblem()
+    show({ document: conflict.currentDocument, mtime: conflict.currentMtime, hash: conflict.currentHash })
+    forgetOutcome()
   }
 
   return {
@@ -152,12 +131,12 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
     saveFirst,
     startEditing: () => {
       setIsEditing(true)
-      forgetProblem()
+      forgetOutcome()
     },
     cancelEditing: () => {
       setIsEditing(false)
       setDraft(document)
-      forgetProblem()
+      forgetOutcome()
     },
     takeLatest: conflict ? takeLatest : undefined,
   }

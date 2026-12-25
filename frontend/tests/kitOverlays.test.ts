@@ -22,7 +22,6 @@ const ALLOWED: Record<string, string> = {
   'src/components/lego_blocks/units/ReadingMarkSelectionBarBlock.tsx': 'sits beside the selected words at the page edge, and measures itself',
   'src/components/lego_blocks/units/TranscriptViewBlock.tsx': 'hangs left of its row in the transcript, or opens inline without room',
   'src/components/lego_blocks/integrations/UniversalSearchBlock.tsx': 'the list under a search field, inside its own surface',
-  'src/components/lego_blocks/integrations/RssDayListBlock.tsx': 'the Feed, being reworked by the feed worker (2026-12-22)',
   'src/components/lego_blocks/units/AiActivityTimeOfDayChartBlock.tsx': 'follows the pointer inside its chart',
   'src/components/lego_blocks/integrations/MarkdownMiniNavBlock.tsx': 'the outline beside its rail, never taller than the rail',
   'src/components/lego_blocks/integrations/AppMobileDrawerBlock.tsx': 'the navigation drawer, moved by the finger',

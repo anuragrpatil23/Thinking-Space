@@ -1,5 +1,7 @@
 import yaml from 'js-yaml'
 
+import { YAML_AS_WRITTEN_BLOCK } from '@/services/lego_blocks/units/frontmatterTextBlock'
+
 export interface MarkdownFrontmatterNoteBlock {
   frontmatter: Record<string, unknown>
   body: string
@@ -27,8 +29,8 @@ export function splitMarkdownFrontmatterBlock(content: string): { frontmatterBlo
   }
 }
 
-/** With `daysAsText`, a day written without quotes is read as text, not as a moment (which is written back with a time). */
-export function parseMarkdownFrontmatterBlock(content: string, { daysAsText = false } = {}): MarkdownFrontmatterNoteBlock {
+/** With `asWritten`, what would be written back in another way is read as text: a day (a moment, with a time), a number with a nought too many. */
+export function parseMarkdownFrontmatterBlock(content: string, { asWritten = false } = {}): MarkdownFrontmatterNoteBlock {
   const { frontmatterBlock, body } = splitMarkdownFrontmatterBlock(content)
   if (!frontmatterBlock) {
     return {
@@ -47,7 +49,7 @@ export function parseMarkdownFrontmatterBlock(content: string, { daysAsText = fa
     }
   }
 
-  const parsed = yaml.load(yamlText, daysAsText ? { schema: yaml.CORE_SCHEMA } : undefined)
+  const parsed = yaml.load(yamlText, asWritten ? { schema: YAML_AS_WRITTEN_BLOCK } : undefined)
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Frontmatter must be a YAML object.')
   }

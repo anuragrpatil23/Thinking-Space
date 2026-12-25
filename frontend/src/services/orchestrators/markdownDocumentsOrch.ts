@@ -6,6 +6,7 @@ import {
 import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { tellFileSavedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { contentHashBlock } from '@/services/lego_blocks/units/contentHashBlock'
+import { frontmatterBlockToYamlText, isPropertiesTextBlock } from '@/services/lego_blocks/units/frontmatterTextBlock'
 import { splitFrontmatterDocumentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 
@@ -14,7 +15,7 @@ import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/extern
  * consumers reflect the real last-edit time. This is the shared chokepoint every
  * in-app editor save flows through, so it's where "updated_at is automatic" lives.
  *
- * Only touches files that already have a frontmatter block — loose markdown is
+ * Only touches files that already have a frontmatter block — loose markdown, a text between two lines too, is
  * written untouched (its "updated" falls back to filesystem mtime in the tooltip).
  * Surgical text edit: replaces an existing `updated_at:` line, else inserts it after
  * `created_at:`, else before the closing fence — preserving the user's frontmatter
@@ -22,7 +23,7 @@ import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/extern
  */
 function stampUpdatedAtBlock(content: string, nowIso: string): string {
   const { frontmatter, body } = splitFrontmatterDocumentBlock(content)
-  if (!frontmatter) return content
+  if (!frontmatter || !isPropertiesTextBlock(frontmatterBlockToYamlText(frontmatter))) return content
   const line = `updated_at: "${nowIso}"`
   if (/^updated_at:.*$/m.test(frontmatter)) {
     return frontmatter.replace(/^updated_at:.*$/m, line) + body

@@ -43,3 +43,15 @@ it('a press selects a day, a second press none; a drag, a shift press and a mont
   press('2026-12-20')
   expect(seen).toHaveBeenLastCalledWith(null, null)
 })
+
+it('a day is picked by Enter, Space or VoiceOver too, which send a click and no mouse; it says its name and that it is picked', () => {
+  const seen = vi.fn()
+  const { getByRole } = render(<Panel seen={seen} />)
+  const day = (words: RegExp) => getByRole('button', { name: words })
+  fireEvent.click(day(/^Sunday, December 20: /))
+  expect(seen).toHaveBeenLastCalledWith('2026-12-20', null)
+  expect(day(/^Sunday, December 20: /).getAttribute('aria-pressed')).toBe('true')
+  expect(day(/^Monday, December 21: /).getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(day(/^Tuesday, December 15: /), { shiftKey: true })
+  expect(seen).toHaveBeenLastCalledWith(null, { startIso: '2026-12-15', endIso: '2026-12-20' })
+})

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chartBandBlock, chartCrowdsBlock, chartCurveBlock, chartNamesApartBlock } from '@/services/lego_blocks/units/chartCurveBlock'
-import { betweenChartScalesBlock, chartDecimalsBlock, chartRulerBlock, chartScaleBlock, chartStepBlock } from '@/services/lego_blocks/units/chartScaleBlock'
+import { betweenChartScalesBlock, chartDecimalsBlock, chartFineDecimalsBlock, chartLineEndsBlock, chartRulerBlock, chartScaleBlock, chartStepBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 import { chartDensityBlock, chartDifferenceBlock, chartFitBlock, chartHalfIntervalBlock, chartMeanIntervalBlock, chartQuantileBlock, chartShareIntervalBlock, chartSmoothBlock, chartTBlock } from '@/services/lego_blocks/units/chartStatsBlock'
 import { scienceCanDifferBlock, scienceComparedBlock, scienceDecimalsBlock, scienceDrawnLinesBlock, sciencePlacesBlock } from '@/services/lego_blocks/units/scienceReadBlock'
 
@@ -138,5 +138,19 @@ describe('what is drawn of what was given', () => {
     expect(scienceDecimalsBlock([{ value: 0.7025, low: 0.689, high: 0.716 }])).toBe(3)
     expect(scienceDecimalsBlock([{ value: 1200, low: 1100, high: 1300 }])).toBe(0)
     expect(scienceDecimalsBlock([])).toBe(0)
+  })
+})
+
+describe('small amounts', () => {
+  it('are never written as nothing', () => {
+    expect([0.0004, 0.25, 3, 0, -0.00031].map(value => chartFineDecimalsBlock(value, 2))).toEqual([5, 2, 2, 2, 5])
+    expect(chartDecimalsBlock([1e-7, 2e-7, 3e-7])).toBe(7)
+  })
+  it('get a line chart ends of their own; whole ones keep theirs', () => {
+    expect(chartLineEndsBlock([0.01, 0.03])).toEqual([0.01, 0.03])
+    expect(chartLineEndsBlock([0.0123, 0.0291])).toEqual([0.01, 0.03])
+    expect(chartLineEndsBlock([-0.02, 0.013])).toEqual([-0.02, 0.02])
+    expect(chartLineEndsBlock([70, 74])).toEqual([69, 75])
+    expect(chartLineEndsBlock([5, 5])).toEqual([4, 6])
   })
 })

@@ -108,11 +108,15 @@ describe('fileSystemOrch listFiles', () => {
 })
 
 describe('fileSystemOrch listFolderEntries', () => {
-  it('says the vault itself could not be read, and answers empty for a folder inside it', async () => {
+  it('says of the vault and of a folder in it that they could not be read; one that is not there is empty', async () => {
     const { listFolderEntries } = await import('@/services/orchestrators/fileSystemOrch')
-    const list = vi.spyOn(fakeFs, 'list').mockRejectedValue(new Error('ENOENT'))
+    const list = vi.spyOn(fakeFs, 'list').mockImplementation(async path => { if (path === 'Areas') throw new Error('Operation timed out'); if (path) throw new Error('ENOENT: no such file or directory'); return { files: [], folders: ['Areas'] } })
+    const stat = vi.spyOn(fakeFs, 'stat').mockImplementation(async (path) => { if (path === 'Areas') return { size: 0, mtime: 1 }; throw new Error('ENOENT: no such file or directory') })
+    await expect(listFolderEntries('Areas')).rejects.toThrow('timed out')
+    expect(await listFolderEntries('Gone')).toEqual({ folders: [], files: [] })
+    list.mockRejectedValue(new Error('ENOENT: no such file or directory'))
     await expect(listFolderEntries('')).rejects.toThrow('ENOENT')
-    expect(await listFolderEntries('Areas')).toEqual({ folders: [], files: [] })
     list.mockRestore()
+    stat.mockRestore()
   })
 })

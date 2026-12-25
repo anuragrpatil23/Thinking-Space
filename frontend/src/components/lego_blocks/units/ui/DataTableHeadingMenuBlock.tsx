@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ChartColumn, Columns3, EyeOff, Hash, ListRestart, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChartColumn, Columns3, EyeOff, Hash, ListRestart, Minus, Plus, type LucideIcon } from 'lucide-react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { CheckboxBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import { DataTableFilterPartBlock, TABLE_MENU_ROW_CLASS_BLOCK, type TableFilterPartBlock } from '@/components/lego_blocks/units/ui/DataTableFilterPartBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
@@ -24,15 +25,41 @@ const Item = ({ icon: Icon, onClick, children }: { icon: LucideIcon; onClick: ()
   <button type="button" onClick={onClick} className={ROW}><Icon aria-hidden className="h-4 w-4 text-muted-foreground" />{children}</button>
 )
 
+/** At its end the button stays, off: the keyboard keeps its place. */
+const Step = ({ name, icon: Icon, act }: TableColumnStepBlock) => (
+  <Button square size="sm" aria-label={name} title={name} aria-disabled={!act} onClick={act} className="aria-disabled:opacity-40"><Icon /></Button>
+)
+/** One step back or on; the menu stays open, and what came of it is said. */
+const Steps = ({ label, value, less, more }: { label: string; value: string; less: TableColumnStepBlock; more: TableColumnStepBlock }) => (
+  <div role="group" aria-label={label} className="flex items-center py-0.5 pl-2.5 pr-1 text-body">
+    <span className="mr-auto pr-4">{label}</span>
+    <Step {...less} />
+    <span role="status" className="min-w-[52px] text-center tabular-nums text-muted-foreground">{value}</span>
+    <Step {...more} />
+  </div>
+)
+interface TableColumnStepBlock { name: string; icon: LucideIcon; act?: () => void }
+
+/** Where a column stands and how wide it is, for whoever does not drag. */
+export interface TableColumnPlaceBlock {
+  at: number
+  of: number
+  toLeft?: () => void
+  toRight?: () => void
+  width: number
+  narrower?: () => void
+  wider: () => void
+}
+
 /**
- * What a heading's arrow opens: sort, filter, hide. A filter lists the
+ * What a heading's arrow opens: sort, filter, move, widen, hide. A filter lists the
  * column's values with how many rows each has; ticking some shows only those,
  * at once, and the menu stays open. Numbers get "More than" and "Less than".
  * Under the heading on a computer, a sheet from the bottom on a phone.
  * DataTableBlock opens it; nothing else should.
  */
 export default function DataTableHeadingMenuBlock({
-  title, kind, anchor, filter, direction, onSort, onChart, counts, onHide, onColumns, onClose, asSheet,
+  title, kind, anchor, filter, direction, onSort, onChart, counts, place, onHide, onColumns, onClose, asSheet,
 }: {
   title: string
   kind: TableColumnKindBlock
@@ -47,6 +74,8 @@ export default function DataTableHeadingMenuBlock({
   onChart?: () => void
   /** Its values stand over the table, each with how many rows it has. */
   counts?: { isOn: boolean; toggle: () => void }
+  /** Left out where the columns stay as the page has them. */
+  place?: TableColumnPlaceBlock
   onHide?: () => void
   /** Opens the list of columns in place of this menu. */
   onColumns?: () => void
@@ -78,6 +107,12 @@ export default function DataTableHeadingMenuBlock({
           <p className="px-2.5 pb-0.5 pt-1 text-caption font-semibold text-muted-foreground">Filter</p>
           <DataTableFilterPartBlock {...filter} asSheet={asSheet} onDone={onClose} />
         </div>
+      )}
+      {place && (
+        <Part>
+          {(place.toLeft || place.toRight) && <Steps label="Move column" value={`${place.at} of ${place.of}`} less={{ name: 'Move left', icon: ArrowLeft, act: place.toLeft }} more={{ name: 'Move right', icon: ArrowRight, act: place.toRight }} />}
+          <Steps label="Width" value={String(place.width)} less={{ name: 'Narrower', icon: Minus, act: place.narrower }} more={{ name: 'Wider', icon: Plus, act: place.wider }} />
+        </Part>
       )}
       {(onHide || onColumns || onChart || counts) && (
         <Part>

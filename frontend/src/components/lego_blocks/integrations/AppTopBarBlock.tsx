@@ -73,7 +73,7 @@ const TopBarToolsBlock = memo(function TopBarToolsBlock({
         {aiEngineNeedsAttention && (
           <span
             className={`absolute -left-0.5 -top-0.5 h-2 w-2 rounded-full ${ENGINE_DOT_CLASS[aiEngineTone]}`}
-            title={`AI engine: ${describeEngineStateBlock(aiEngineStatus.engine).label}`}
+            role="img" aria-label={`AI engine: ${describeEngineStateBlock(aiEngineStatus.engine).label}`} title={`AI engine: ${describeEngineStateBlock(aiEngineStatus.engine).label}`}
           />
         )}
       </Button>

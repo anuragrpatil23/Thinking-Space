@@ -28,7 +28,7 @@ export function ScienceSpreadPictureBlock({ width, isNarrow, props, state, chang
   const ends: [number, number] = measure.range ? [measure.range[0], measure.range[1]] : isLog ? [low / 1.15, high * 1.15] : [low >= 0 && low < high * 0.25 ? 0 : low - (high - low) * 0.05, high + (high - low) * 0.04]
   const { x } = useSlidingScalesBlock({ x: chartScaleBlock(ends, [left + 12, width - right - 12], isLog) }, `${isLog}`)
   const count = isNarrow ? 3 : Math.max(3, Math.min(8, Math.round((width - left - right) / 90)))
-  const decimals = Math.max(0, Math.min(4, 2 - Math.floor(Math.log10(high - low || 1))))
+  const decimals = Math.max(0, Math.min(12, 2 - Math.floor(Math.log10(high - low || 1))))
   const plain = (value: number) => measure.format?.(value) ?? scienceNumberBlock(value, decimals)
   const unit = measure.unit && measure.unit.length <= 4 ? ` ${measure.unit}` : ''
   const into = isLog ? Math.log10 : (value: number) => value

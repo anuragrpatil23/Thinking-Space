@@ -39,12 +39,16 @@ export async function printWebPagePdfBlock(rawUrl: unknown, rawUserAgent: unknow
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
+  // A site's "not found" or "too many requests" is a page too, and loads as well as any other.
+  let refused: string | null = null;
+  win.webContents.on('did-navigate', (_event, _url, code, words) => { refused = code >= 400 ? `The site answered ${code}${words ? ` (${words})` : ''}` : null; });
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
       win.loadURL(url.toString(), { userAgent }),
       new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('The page took too long to load')), LOAD_TIMEOUT_MS); }),
     ]);
+    if (refused) throw new Error(refused);
     const pdf = await win.webContents.printToPDF({ printBackground: true, pageSize: 'Letter', margins: { marginType: 'default' } });
     return { bytesBase64: pdf.toString('base64') };
   } finally {

@@ -151,6 +151,8 @@ export function useNoteMoveBlock({ note, text, file, journals, saving, destinati
 
   const followRef = useRef((_from: string, _to: string) => {})
   followRef.current = (from, to) => {
+    const aside = file.followAside(path => remapPathAfterMoveBlock(path, from, to))
+    if (aside) setFilename(normalizeSegmentsBlock(aside).pop() ?? note.filename)
     const path = file.knownRef.current?.path
     const next = path && remapPathAfterMoveBlock(path, from, to)
     if (!next || next === path) return

@@ -1,6 +1,7 @@
 import { foldWorkMixDayBlock, type WorkMixCellBlock } from '@/services/lego_blocks/units/aiActivityWorkMixBlock'
 import { isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 import type { ProjectKindBlock } from '@/services/lego_blocks/units/projectKindBlock'
+import type { WorkedSpanBlock } from '@/services/lego_blocks/units/workedSpansBlock'
 
 // The AI activity heatmap without its drawing: which days stand in which
 // column, how strong each one is, where a month begins, and how large a day is.
@@ -14,6 +15,7 @@ export interface HeatmapDayBlock {
   byProject: Record<string, number>
   byChainProject?: Record<string, number>
   byChainProjectDurationMs: Record<string, number>
+  spansByProject?: Record<string, readonly WorkedSpanBlock[]>
 }
 
 export interface HeatmapCellBlock {
@@ -161,7 +163,7 @@ export function heatmapColumnsBlock({ dayMap, startIso, endIso, todayIso, strip,
       intensity: 0,
       topProject: !day ? null : filterProject ?? topProjectOf(day, messages),
       // Against the person's own pool of hours, not the range, so a day's marks stay the same in every range.
-      workMix: workMix && foldWorkMixDayBlock(narrowDurations(day?.byChainProjectDurationMs, filterProject), workMix.kindByProject, workMix.poolHours),
+      workMix: workMix && foldWorkMixDayBlock(narrowDurations(day?.byChainProjectDurationMs, filterProject), workMix.kindByProject, workMix.poolHours, day?.spansByProject),
     })
     cursor.setDate(cursor.getDate() + 1)
     if (cells.length > 530 * 7) break // ten years: a stop for a range that makes no sense

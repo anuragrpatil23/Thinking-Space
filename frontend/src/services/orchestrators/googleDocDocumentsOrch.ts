@@ -9,6 +9,8 @@ import {
   encodeGoogleDocDocumentBlock,
 } from '@/services/lego_blocks/integrations/googleDocDocumentCodecBlock'
 import type { GoogleDocDocumentModelBlock } from '@/services/lego_blocks/units/googleDocDocumentSchemaBlock'
+import { tellFileSavedBlock } from '@/services/lego_blocks/units/openFilesBlock'
+import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { bytesToUtf8Block } from '@/services/lego_blocks/units/byteEncodingBlock'
 
 function isLikelyBinaryDocxBlock(path: string, bytes: Uint8Array): boolean {
@@ -60,12 +62,21 @@ export async function readGoogleDocDocument(path: string): Promise<{
   }
 }
 
+function conflictBlock(path: string, mtime: number, bytes: Uint8Array): GoogleDocDocumentConflictError {
+  const isBinaryDocx = isLikelyBinaryDocxBlock(path, bytes)
+  return new GoogleDocDocumentConflictError('This file changed since you opened it. Reload latest content before saving.', {
+    currentMtime: mtime,
+    currentHash: contentHashBlock(bytes),
+    currentDocument: decodeGoogleDocDocumentBlock(path, { text: isBinaryDocx ? null : bytesToUtf8Block(bytes), isBinaryDocx }),
+  })
+}
+
 export async function saveGoogleDocDocument(params: {
   path: string
   document: GoogleDocDocumentModelBlock
   baseMtime: number
   baseHash?: string | null
-}): Promise<{ output_path: string; revision_path: string | null; mtime: number; ctime: number; size: number; hash: string }> {
+}): Promise<{ output_path: string; revision_path: string | null; mtime: number; ctime: number; size: number; hash: string; document: GoogleDocDocumentModelBlock }> {
   if (params.document.isBinaryDocx) {
     throw new Error('Cannot overwrite a binary DOCX file with Google Doc metadata.')
   }
@@ -74,26 +85,12 @@ export async function saveGoogleDocDocument(params: {
   const currentStat = await fs.stat(params.path)
   const currentBytes = await fs.readBytes(params.path)
   const currentHash = contentHashBlock(currentBytes)
-  const mtimeChanged = currentStat.mtime !== params.baseMtime
-  const hashProvided = typeof params.baseHash === 'string' && params.baseHash.length > 0
-  const hashChanged = hashProvided ? currentHash !== params.baseHash : false
-
-  if (mtimeChanged || hashChanged) {
-    const isBinaryDocx = isLikelyBinaryDocxBlock(params.path, currentBytes)
-    throw new GoogleDocDocumentConflictError(
-      'This file changed since you opened it. Reload latest content before saving.',
-      {
-        currentMtime: currentStat.mtime,
-        currentHash,
-        currentDocument: decodeGoogleDocDocumentBlock(params.path, {
-          text: isBinaryDocx ? null : bytesToUtf8Block(currentBytes),
-          isBinaryDocx,
-        }),
-      },
-    )
+  // The same bytes under a newer date (iCloud) are not another version.
+  if (params.baseHash ? currentHash !== params.baseHash : currentStat.mtime !== params.baseMtime) {
+    throw conflictBlock(params.path, currentStat.mtime, currentBytes)
   }
 
-  const encoded = encodeGoogleDocDocumentBlock(params.document)
+  const encoded = encodeGoogleDocDocumentBlock(params.document, isLikelyBinaryDocxBlock(params.path, currentBytes) ? '' : bytesToUtf8Block(currentBytes))
   const nextBytes = encoded.bytes
   const nextHash = contentHashBlock(nextBytes)
   let revisionPath: string | null = null
@@ -102,13 +99,18 @@ export async function saveGoogleDocDocument(params: {
     revisionPath = await writeRevisionSnapshotBlock(params.path, currentBytes)
   }
 
-  await fs.writeBytes(params.path, nextBytes, { expected: currentBytes })
+  await fs.writeBytes(params.path, nextBytes, { expected: currentBytes }).catch(async (error: unknown) => {
+    if (!(error instanceof VaultFileChangedError) || error.isGone) throw error
+    // Something else wrote it since the look above.
+    throw conflictBlock(params.path, (await fs.stat(params.path)).mtime, await fs.readBytes(params.path))
+  })
   if (revisionPath) {
     await pruneRevisionHistoryBlock(revisionPath).catch((error) => {
       console.warn('[googleDocDocumentsOrch] Failed to prune revision history:', error)
     })
   }
   const savedStat = await fs.stat(params.path)
+  tellFileSavedBlock(params.path)
   return {
     output_path: params.path,
     revision_path: revisionPath,
@@ -116,5 +118,6 @@ export async function saveGoogleDocDocument(params: {
     ctime: savedStat.ctime ?? savedStat.mtime,
     size: savedStat.size,
     hash: nextHash,
+    document: decodeGoogleDocDocumentBlock(params.path, { text: encoded.text }),
   }
 }

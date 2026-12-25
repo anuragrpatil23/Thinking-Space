@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // A Google Doc file whose settings are changed and not saved yet. docs/contracts/DURABILITY.md.
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
@@ -15,6 +15,7 @@ vi.mock('@/components/lego_blocks/units/ui/InlineEditorBlock', async (original) 
 }))
 
 const { default: GoogleDocDocumentBlock } = await import('@/components/lego_blocks/integrations/GoogleDocDocumentBlock')
+const { useGoogleDocFileBlock } = await import('@/components/lego_blocks/hooks/shared/useGoogleDocFileBlock')
 const PATH = 'docs/a.gdoc'
 let vault: ReturnType<typeof createMemoryVaultFsBlock>
 const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 50)) })
@@ -93,4 +94,38 @@ it('keeps what is typed during a save', async () => {
   land()
   await settle()
   expect(screen.getByDisplayValue('typed later')).toBeTruthy()
+})
+
+it('closed while a save runs, the later words are saved after it, and nothing says they were not', async () => {
+  const view = await open()
+  const write = vault.fs.writeBytes!
+  let land = () => {}
+  vault.fs.writeBytes = async (path, bytes, options) => { await new Promise<void>(resolve => { land = resolve }); await write(path, bytes, options) }
+  press('Save')
+  await settle()
+  type('typed later')
+  view.unmount()
+  vault.fs.writeBytes = write
+  land()
+  await waitFor(async () => expect(await inFile()).toContain('typed later'))
+  await settle()
+  expect(Object.values({ ...localStorage }).join('')).not.toContain('typed')
+})
+
+it('a page that comes to it at once shows the last words of the one that went', async () => {
+  const view = await open()
+  const write = vault.fs.writeBytes!
+  vault.fs.writeBytes = async (path, bytes, options) => { await new Promise(resolve => setTimeout(resolve, 30)); await write(path, bytes, options) }
+  view.unmount()
+  render(<GoogleDocDocumentBlock path={PATH} initialMode="edit" />)
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 150)) })
+  press('Settings')
+  expect(screen.getByDisplayValue('typed')).toBeTruthy()
+})
+
+it('shows what another page saved in it', async () => {
+  const other = renderHook(() => useGoogleDocFileBlock({ path: PATH, initialMode: 'view' }))
+  await open()
+  press('Save')
+  await waitFor(() => expect(other.result.current.shown?.descriptor.fileId).toBe('typed'), { timeout: 2000 })
 })

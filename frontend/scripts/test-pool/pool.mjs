@@ -14,6 +14,12 @@ import { createMethodsRPC } from 'vitest/node'
 
 const WORKER = join(process.cwd(), 'scripts/test-pool/worker.mjs')
 
+/** Says something to a program that may be ending at this moment, on a busy Mac also a while after it was told to:
+ *  without a callback Node throws that at the whole run. One that ends in the middle of its file is told by `exit`. */
+export function tell(child, words) {
+  if (child.connected) child.send(words, () => {})
+}
+
 async function environmentOf(file, config) {
   const code = await readFile(file, 'utf-8')
   const name = code.match(/@(?:vitest|jest)-environment\s+([\w-]+)\b/)?.[1] ?? config.environment ?? 'node'
@@ -36,6 +42,8 @@ export default (ctx, { execArgv, env }) => {
     const worker = { child, kind, hear: null, ended: new Promise((done) => child.once('exit', done)) }
     living.add(worker)
     child.once('exit', () => living.delete(worker))
+    // It could not be started, or not be ended: the first ends it too, and `end` tries the second again
+    child.on('error', (error) => console.error(`A program that runs tests: ${error.message}`))
     return worker
   }
   function end(worker) {
@@ -48,7 +56,7 @@ export default (ctx, { execArgv, env }) => {
     const { child } = worker
     // What the program asks of vitest here, in the words vitest's own worker speaks (birpc: q asks, s answers).
     const answers = createMethodsRPC(project, { cacheFs: true })
-    const say = (words) => { if (child.connected) child.send(v8.serialize(words)) }
+    const say = (words) => tell(child, v8.serialize(words))
     const answer = async (bytes) => {
       const { t, i, m, a } = v8.deserialize(Buffer.from(bytes))
       if (t !== 'q') return
@@ -74,7 +82,7 @@ export default (ctx, { execArgv, env }) => {
       const stop = () => { child.off('message', onMessage); child.off('exit', onExit) }
       child.on('message', onMessage)
       child.on('exit', onExit)
-      child.send({ __tinypool_worker_message__: true, method, data: { pool: 'forks', worker: WORKER, config, files: [file], invalidates, environment, workerId: ++turn, projectName: project.getName(), providedContext: project.getProvidedContext() } })
+      tell(child, { __tinypool_worker_message__: true, method, data: { pool: 'forks', worker: WORKER, config, files: [file], invalidates, environment, workerId: ++turn, projectName: project.getName(), providedContext: project.getProvidedContext() } })
     })
   }
 

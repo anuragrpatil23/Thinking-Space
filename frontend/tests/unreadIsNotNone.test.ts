@@ -6,6 +6,8 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 import { setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { readClaudeUsageLogTextBlock } from '@/services/lego_blocks/integrations/aiUsageLogBlock'
+import { loadProjectRegistryBlock } from '@/services/lego_blocks/integrations/projectRegistryLoaderBlock'
+import { readProjectsBlock } from '@/services/lego_blocks/integrations/projectsStorageBlock'
 import { appendManualSession, loadManualSessions } from '@/services/lego_blocks/integrations/manualSessionBlock'
 import { addFeedNoteOrch, loadFeedNotesOrch, readFeedNotesOrch } from '@/services/orchestrators/feedNotesOrch'
 import { loadPersonalTabNamesOrch, savePersonalTabNameOrch } from '@/services/orchestrators/personalTabNamesOrch'
@@ -66,4 +68,15 @@ it('the list of highlights says that some could not be read, and "no highlights"
   vault.files.clear()
   away = null
   expect(await loadReadingLibraryOrch()).toMatchObject({ total: 0, unread: 0 })
+})
+
+it('the projects keep their names, colours and other folders', async () => {
+  vault.files.set('.thinking-space/projects.json', JSON.stringify({ version: 1, projects: [{ uuid: 'p-1', key: 'garden', name: 'Garden', group: 'work', roots: ['work/garden'], mission: '', description: '', aliases: ['yard'], color: '' }] }))
+  expect(await readProjectsBlock()).toHaveLength(1)
+  away = 'projects.json'
+  await loadProjectRegistryBlock()
+  expect(await readProjectsBlock()).toMatchObject([{ key: 'garden', aliases: ['yard'] }])
+  away = null
+  vault.files.delete('.thinking-space/projects.json')
+  expect(await readProjectsBlock()).toEqual([])
 })

@@ -268,6 +268,7 @@ function FolderPickerViewBlock({
                 <button
                   key={path}
                   type="button"
+                  aria-current={current || undefined}
                   onClick={() => onPick(path)}
                   title={path}
                   // Explorer row classes + `data-path`: folder colours and the

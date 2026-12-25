@@ -68,6 +68,7 @@ export default function DocumentOutlinePanelBlock({
             key={row.key}
             type="button"
             onClick={row.onSelect}
+            aria-current={row.active ? 'location' : undefined}
             data-outline-active={row.active ? 'true' : undefined}
             className={cn(
               'flex w-full items-center whitespace-nowrap text-left leading-tight transition-colors',

@@ -1,7 +1,7 @@
 // The `/` menu of the note editor: when it is open, what it lists, and the keys
 // that are its own while it is. How it looks is `EditorSlashCommandMenuBlock`.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react'
 import { Prec } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 
@@ -12,7 +12,7 @@ import {
   type EditorPatchFactoryBlock,
 } from '@/components/lego_blocks/units/editorCommandsBlock'
 import { openSlashQueryBlock, slashCommandQueryBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
-import type { EditorSlashMenuPositionBlock } from '@/components/lego_blocks/units/EditorSlashCommandMenuBlock'
+import { editorSlashRowIdBlock, type EditorSlashMenuPositionBlock } from '@/components/lego_blocks/units/EditorSlashCommandMenuBlock'
 
 interface MenuKeys {
   isOpen: () => boolean
@@ -86,6 +86,17 @@ function menuPosition(view: EditorView, root: HTMLElement, from: number): Editor
     return { left, bottom: rootRect.bottom - coords.top + GAP }
   }
   return { left, top: coords.bottom - rootRect.top + GAP }
+}
+
+/** The caret stays in the note, so VoiceOver hears the marked row only if the note points at it. */
+function usePointAtRowBlock(editorViewRef: RefObject<EditorView | null>, isShown: boolean, id: string, activeId: string | null) {
+  useEffect(() => {
+    const note = editorViewRef.current?.contentDOM
+    if (!isShown || !note) return
+    note.setAttribute('aria-controls', id)
+    if (activeId) note.setAttribute('aria-activedescendant', editorSlashRowIdBlock(id, activeId))
+    return () => { for (const name of ['aria-controls', 'aria-activedescendant']) note.removeAttribute(name) }
+  }, [activeId, editorViewRef, id, isShown])
 }
 
 export function useEditorSlashMenuBlock({ enabled, editorViewRef, editorRootRef, applyPatch }: {
@@ -173,12 +184,16 @@ export function useEditorSlashMenuBlock({ enabled, editorViewRef, editorRootRef,
 
   const keys = useMemo(() => menuKeys(nav), [])
 
+  const id = useId()
+  const isShown = query != null && position != null && commands.length > 0
+  usePointAtRowBlock(editorViewRef, isShown, id, activeId)
+
   return {
     listener,
     keys,
     /** What the menu shows; null when there is nothing to show. */
-    menu: query != null && position && commands.length > 0
-      ? { sections, activeId, position, onSelect: applyCommand, onHover: setActiveId }
+    menu: isShown
+      ? { id, sections, activeId, position, onSelect: applyCommand, onHover: setActiveId }
       : null,
   }
 }

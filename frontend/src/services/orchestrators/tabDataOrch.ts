@@ -1,5 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { isCertainlyMissingBlock, listIfThereBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { contentHashBlock } from '@/services/lego_blocks/units/contentHashBlock'
 import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { decodeDelimitedTableBlock } from '@/services/lego_blocks/units/csvTableCodecBlock'
@@ -172,19 +172,19 @@ const recordFileCache = new Map<string, CachedRecordFile>()
 /** Every item in the collection, newest change first, and the files that could not be read. */
 export async function loadTabRecordsOrch<F extends TabFieldsBlock>(collection: TabCollectionBlock<F>): Promise<TabRecordsLoadBlock<F>> {
   const fs = getVaultFS()
-  if (!(await fs.exists(collection.folder).catch(() => false))) return { records: [], unreadable: [] }
+  // Throws when the folder is there and cannot be reached: an empty list would say that nothing was ever put in.
+  const listed = await listIfThereBlock(fs, collection.folder)
 
   const records: TabRecordBlock<F>[] = []
   const unreadable: TabUnreadableFileBlock[] = []
 
   if (collection.layout === 'folder') {
     // Each thing is a folder holding its own note. A folder without that note is not a thing (yet): skipped, not an error.
-    const { folders } = await fs.list(collection.folder)
-    await Promise.all(folders.filter(isTabRecordIdBlock).map(async (id) => {
+    await Promise.all(listed.folders.filter(isTabRecordIdBlock).map(async (id) => {
       const path = recordPath(collection, id)
-      if (!(await fs.exists(path).catch(() => false))) return
       try {
-        records.push(decodeTabRecordBlock(collection.fields, await fs.read(path), { path, id }).record)
+        const text = await readIfThereBlock(fs, path)
+        if (text !== null) records.push(decodeTabRecordBlock(collection.fields, text, { path, id }).record)
       } catch (error) {
         unreadable.push({ path, reason: reasonOf(error) })
       }
@@ -197,7 +197,7 @@ export async function loadTabRecordsOrch<F extends TabFieldsBlock>(collection: T
   // With modification times, a file that has not changed is not read again.
   let stats: Array<{ name: string; mtimeMs: number; size: number }> | null = null
   if (fs.listFileStats) stats = await fs.listFileStats(collection.folder).catch(() => null)
-  const names = stats ? stats.map(stat => stat.name) : (await fs.list(collection.folder)).files
+  const names = stats ? stats.map(stat => stat.name) : listed.files
   const statByName = new Map((stats ?? []).map(stat => [stat.name, stat]))
 
   await Promise.all(names.filter(name => name.endsWith('.md')).map(async (name) => {
@@ -209,8 +209,16 @@ export async function loadTabRecordsOrch<F extends TabFieldsBlock>(collection: T
       else unreadable.push({ path, reason: cached.reason ?? 'unreadable' })
       return
     }
+    let text: string
     try {
-      const { record } = decodeTabRecordBlock(collection.fields, await fs.read(path), { path, id: name.slice(0, -3) })
+      text = await fs.read(path)
+    } catch (error) {
+      // Nothing about the file itself, so not remembered: the next look reads it again.
+      unreadable.push({ path, reason: reasonOf(error) })
+      return
+    }
+    try {
+      const { record } = decodeTabRecordBlock(collection.fields, text, { path, id: name.slice(0, -3) })
       records.push(record)
       if (stat) recordFileCache.set(path, { mtimeMs: stat.mtimeMs, size: stat.size, record: record as TabRecordBlock<TabFieldsBlock> })
     } catch (error) {
@@ -262,7 +270,7 @@ export async function updateTabRecordOrch<F extends TabFieldsBlock>(
   const path = recordPath(collection, id)
   const next = await inTurnBlock(path, async () => {
     const fs = getVaultFS()
-    if (!(await fs.exists(path).catch(() => false))) throw new Error('This item no longer exists. It may have been removed on another device.')
+    if (await isCertainlyMissingBlock(fs, path)) throw new Error('This item no longer exists. It may have been removed on another device.')
     let decoded
     try {
       decoded = decodeTabRecordBlock(collection.fields, await fs.read(path), { path, id })
@@ -682,8 +690,8 @@ function parseJournal(text: string): TabJournalEntryBlock[] {
 export async function loadTabJournalOrch(journal: TabJournalBlock): Promise<{ entries: TabJournalEntryBlock[]; unreadable: TabUnreadableFileBlock[] }> {
   const fs = getVaultFS()
   try {
-    if (!(await fs.exists(journal.path).catch(() => false))) return { entries: [], unreadable: [] }
-    return { entries: parseJournal(await fs.read(journal.path)), unreadable: [] }
+    const text = await readIfThereBlock(fs, journal.path)
+    return { entries: text === null ? [] : parseJournal(text), unreadable: [] }
   } catch (error) {
     return { entries: [], unreadable: [{ path: journal.path, reason: reasonOf(error) }] }
   }

@@ -1,5 +1,5 @@
 import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
-import { formatTabHourBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { formatTabDaySpokenBlock, formatTabHourBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
@@ -363,7 +363,7 @@ export default function AiActivityTimeOfDayChartBlock({
             <button
               key={day}
               type="button"
-              onClick={() => onSelectDate?.(selected ? null : day)}
+              aria-pressed={selected} aria-label={`${formatTabDaySpokenBlock(day)}: ${dayMin >= 1 ? fmtMin(dayMin) : 'nothing'}`} onClick={() => onSelectDate?.(selected ? null : day)}
               onMouseMove={e => {
                 const at = hoverAt(e)
                 if (at && dayMin >= 1) setHover({ ...at, day, seg: null })

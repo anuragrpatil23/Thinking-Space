@@ -11,6 +11,7 @@ import { runContract } from '@/services/orchestrators/intelligenceOrch'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { listIfThereBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import type { ProviderId } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
 import { rssItemReadableBlock, rssReaderFeedsBlock, type RssFeedItemBlock, type RssFeedPreferencesBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { plainArticleTextBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
@@ -48,18 +49,55 @@ const CARDS_PER_PASS = 12
 /** Each day's topics in memory; one object per day until they change, so React can compare. */
 const states = new Map<string, RssTopicsDayBlock>()
 const loading = new Map<string, Promise<void>>()
+/** The text the last days in memory were read from or written as: only those are read again. */
+const DAYS_READ_AGAIN = 3
+const texts = new Map<string, string>()
+function rememberTextBlock(day: string, text: string): void {
+  texts.set(day, text)
+  for (const old of [...texts.keys()].sort().slice(0, -DAYS_READ_AGAIN)) texts.delete(old)
+}
 /** A past day someone has opened: its topics are sorted after today's. */
 let askedDay: string | null = null
 const listeners = new Set<() => void>()
+const topicsPathBlock = (day: string) => `${TOPICS_DIR}/${day}.json`
 const todayBlock = () => localDayBlock(new Date())
 
 function notifyBlock(): void {
   for (const listener of listeners) listener()
 }
 
+/** While someone looks, a day also shows what another window or device sorted: read again now, and when the app comes back. */
 export function subscribeRssTopicsOrch(listener: () => void): () => void {
+  if (listeners.size === 0) {
+    void rereadRssTopicsBlock()
+    document.addEventListener('visibilitychange', rereadWhenShownBlock)
+  }
   listeners.add(listener)
-  return () => { listeners.delete(listener) }
+  return () => {
+    listeners.delete(listener)
+    if (listeners.size === 0) document.removeEventListener('visibilitychange', rereadWhenShownBlock)
+  }
+}
+
+const rereadWhenShownBlock = () => { if (document.visibilityState === 'visible') void rereadRssTopicsBlock() }
+
+async function rereadRssTopicsBlock(): Promise<void> {
+  const days = [...loading.keys()].sort().slice(-DAYS_READ_AGAIN)
+  await Promise.all(days.map(async (day) => {
+    try {
+      await loading.get(day)
+      // In turn with the changes made here, so none is put back
+      await inTurnBlock(topicsPathBlock(day), async () => {
+        const text = await readIfThereBlock(getVaultFS(), topicsPathBlock(day))
+        if (text === null || text === texts.get(day)) return
+        const found = parseTopicsBlock(text, day)
+        if (!found) return
+        rememberTextBlock(day, text)
+        setTopicsBlock(found)
+        notifyBlock()
+      })
+    } catch { /* cannot be read, or not whole yet: what is shown stays */ }
+  }))
 }
 
 /** A day's topics in memory (a new object whenever they change); today by default. */
@@ -95,13 +133,14 @@ export function loadRssTopicsOrch(day: string = todayBlock()): Promise<void> {
     pending = (async () => {
       const fs = getVaultFS()
       // One that is there and cannot be read throws, and is asked for again: sorting from nothing would replace it
-      const text = await readIfThereBlock(fs, `${TOPICS_DIR}/${day}.json`)
+      const text = await readIfThereBlock(fs, topicsPathBlock(day))
       let found: RssTopicsDayBlock | null = null
       try { found = text === null ? null : parseTopicsBlock(text, day) } catch { /* damaged: sorted again */ }
       if (!found && day === todayBlock()) {
         try { found = parseTopicsBlock(await fs.read(LEGACY_TOPICS_PATH), day) } catch { /* none */ }
       }
       if (found) {
+        if (text !== null) rememberTextBlock(day, text)
         setTopicsBlock(found)
         notifyBlock()
       }
@@ -112,10 +151,22 @@ export function loadRssTopicsOrch(day: string = todayBlock()): Promise<void> {
   return pending
 }
 
-async function saveRssTopicsBlock(day: string): Promise<void> {
-  const fs = getVaultFS()
-  try { await fs.mkdir(TOPICS_DIR) } catch { /* there already */ }
-  await fs.write(`${TOPICS_DIR}/${day}.json`, `${JSON.stringify({ version: 1, ...readRssTopicsOrch(day) }, null, 1)}\n`)
+/**
+ * Change a day's topics as its file has them now: another window, or the Mac beside the phone, sorts the same
+ * day, and each pass takes minutes. From what is in memory while there is no file, or it is damaged.
+ */
+async function changeRssTopicsBlock(day: string, change: (state: RssTopicsDayBlock) => RssTopicsDayBlock): Promise<void> {
+  let next = readRssTopicsOrch(day)
+  let written = ''
+  await changeFileBlock(topicsPathBlock(day), (text) => {
+    let filed: RssTopicsDayBlock | null = null
+    try { filed = text === null ? null : parseTopicsBlock(text, day) } catch { /* damaged */ }
+    next = change(filed ?? readRssTopicsOrch(day))
+    written = `${JSON.stringify({ version: 1, ...next }, null, 1)}\n`
+    return written
+  })
+  rememberTextBlock(day, written)
+  setTopicsBlock(next)
 }
 
 /** Sort a past day's news into topics, after today's: called when that day is opened. */
@@ -264,13 +315,11 @@ export async function runRssTopicThemePassOrch(
     if (result.ok && result.value) {
       // runContract types the value from the schema (a string); finalize made it this
       const answers = result.value as unknown as FeedTopicThemesOutputBlock
-      const placed = mergeRssThemesBlock(readRssTopicsOrch(day), batch, answers, feedTopicThemesContract.promptVersion, earlier)
-      setTopicsBlock(placed)
-      await saveRssTopicsBlock(day)
+      await changeRssTopicsBlock(day, state => mergeRssThemesBlock(state, batch, answers, feedTopicThemesContract.promptVersion, earlier))
       // The list learns this batch's themes, counted once per topic placed
       if (themeList && themeListPath) {
         const ids = new Set(batch.map(t => t.id))
-        await changeThemeListBlock(list => addToRssThemeListBlock(list, day, placed.topics.filter(t => ids.has(t.id))))
+        await changeThemeListBlock(list => addToRssThemeListBlock(list, day, readRssTopicsOrch(day).topics.filter(t => ids.has(t.id))))
       }
       notifyBlock()
       pass.done += 1
@@ -282,8 +331,7 @@ export async function runRssTopicThemePassOrch(
       mark(i, 'failed', pass.error ?? undefined)
       if (!result.ok && providerDownBlock(result.error.message)) { pass.providerDown = true; break }
       // A batch the model cannot place goes under Other news, so it is not asked again and again
-      setTopicsBlock(mergeRssThemesBlock(readRssTopicsOrch(day), batch, [], feedTopicThemesContract.promptVersion, earlier))
-      await saveRssTopicsBlock(day)
+      await changeRssTopicsBlock(day, state => mergeRssThemesBlock(state, batch, [], feedTopicThemesContract.promptVersion, earlier))
       notifyBlock()
     }
   }
@@ -323,8 +371,7 @@ export async function runRssTopicSortPassOrch(
     if (result.ok && result.value) {
       // runContract types the value from the schema (a string); finalize made it this
       const answers = result.value as unknown as FeedTopicsOutputBlock
-      setTopicsBlock(mergeRssTopicsBlock(readRssTopicsOrch(day), batch, answers))
-      await saveRssTopicsBlock(day)
+      await changeRssTopicsBlock(day, state => mergeRssTopicsBlock(state, batch, answers))
       notifyBlock()
       pass.done += 1
       pass.model = result.model
@@ -335,8 +382,7 @@ export async function runRssTopicSortPassOrch(
       mark(i, 'failed', pass.error ?? undefined)
       if (!result.ok && providerDownBlock(result.error.message)) { pass.providerDown = true; break }
       // A batch the model cannot sort is set aside for the day, so it is not asked again and again
-      setTopicsBlock({ ...readRssTopicsOrch(day), skipped: [...readRssTopicsOrch(day).skipped, ...batch.map(item => item.id)] })
-      await saveRssTopicsBlock(day)
+      await changeRssTopicsBlock(day, state => ({ ...state, skipped: [...state.skipped, ...batch.map(item => item.id)] }))
     }
   }
   return pass
@@ -373,13 +419,12 @@ export async function runRssTopicCardPassOrch(
     }, { provider, scope: 'feed' })
     // Written or not, the topic is settled for these members: a failure is not asked again until one joins
     const detail = result.ok && result.value ? (result.value as unknown as string) : null
-    setTopicsBlock({
-      ...readRssTopicsOrch(day),
-      topics: readRssTopicsOrch(day).topics.map(t => (t.id === topic.id
+    await changeRssTopicsBlock(day, state => ({
+      ...state,
+      topics: state.topics.map(t => (t.id === topic.id
         ? { ...t, detail: detail ?? t.detail, detailMembers: [...topic.members], detailVersion: feedTopicCardContract.promptVersion }
         : t)),
-    })
-    await saveRssTopicsBlock(day)
+    }))
     notifyBlock()
     if (detail && result.ok) {
       pass.done += 1
@@ -432,7 +477,7 @@ export async function runRssOutsidePassOrch(
     if (result.ok && result.value) {
       // runContract types the value from the schema (a string); finalize made it this
       const answers = result.value as unknown as FeedOutsideMatchOutputBlock
-      setTopicsBlock(mergeRssOutsideBlock(readRssTopicsOrch(day), batch, answers))
+      await changeRssTopicsBlock(day, now => mergeRssOutsideBlock(now, batch, answers))
       pass.done += 1
       pass.model = result.model
       mark(i, 'fetched', `${answers.length} of ${batch.length} placed`)
@@ -442,9 +487,8 @@ export async function runRssOutsidePassOrch(
       mark(i, 'failed', pass.error ?? undefined)
       if (!result.ok && providerDownBlock(result.error.message)) { pass.providerDown = true; break }
       // A batch the model cannot place is skipped, so it is not asked again and again
-      setTopicsBlock(mergeRssOutsideBlock(readRssTopicsOrch(day), batch, []))
+      await changeRssTopicsBlock(day, now => mergeRssOutsideBlock(now, batch, []))
     }
-    await saveRssTopicsBlock(day)
     notifyBlock()
   }
   return pass
@@ -496,8 +540,7 @@ export async function runRssThemeNotePassOrch(
     }
     // Written or not, the theme is settled for this slot: a failure is not asked again until the next
     const text = result.ok && typeof result.value === 'string' && result.value ? (result.value as string) : null
-    setTopicsBlock(setRssThemeNoteBlock(readRssTopicsOrch(day), { theme: w.theme, elsewhere: w.elsewhere, text, members: w.members, slot, version: feedThemeNoteContract.promptVersion }))
-    await saveRssTopicsBlock(day)
+    await changeRssTopicsBlock(day, now => setRssThemeNoteBlock(now, { theme: w.theme, elsewhere: w.elsewhere, text, members: w.members, slot, version: feedThemeNoteContract.promptVersion }))
     notifyBlock()
     if (result.ok) {
       pass.done += 1

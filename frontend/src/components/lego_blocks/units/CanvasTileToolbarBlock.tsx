@@ -232,6 +232,7 @@ function ToolbarColors({ tile, theme, onSetColor, onSetTextColor }: PartProps & 
                   <button
                     key={c}
                     aria-label={`Card color ${c}`}
+                    aria-pressed={tile.color === c}
                     onClick={() => onSetColor(tile.id, c)}
                     style={{ ...swatchStyle(theme, tile.color === c), background: POST_IT_PALETTE[c].background }}
                   />
@@ -320,6 +321,7 @@ function ToolbarFontSize({ tile, theme, onSetFontSize }: PartProps & Pick<Props,
           <button
             key={key}
             onClick={() => onSetFontSize(tile.id, key)}
+            aria-pressed={active}
             title={`Text ${key.toUpperCase()}`}
             style={{
               ...buttonStyle(theme),
@@ -433,6 +435,7 @@ function ToolbarRefreshInterval({ tile, theme, onSetWidgetRefreshSec }: PartProp
             return (
               <button
                 key={opt.label}
+                aria-pressed={active}
                 onClick={() => {
                   onSetWidgetRefreshSec(tile.id, opt.value)
                   setRefreshIntervalOpen(false)

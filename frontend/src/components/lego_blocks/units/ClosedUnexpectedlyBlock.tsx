@@ -30,7 +30,7 @@ export default function ClosedUnexpectedlyBlock() {
   }, [])
   if (!closed) return null
   return (
-    <div className={NOTICE_PLACE_CLASS_BLOCK}>
+    <div role="status" className={NOTICE_PLACE_CLASS_BLOCK}>
       <NoticeLineBlock
         text={closed === 'app' ? `${APP_NAME_BLOCK} closed unexpectedly.` : `${APP_NAME_BLOCK}’s window stopped unexpectedly.`}
         action={{ label: 'Show report', run: () => navigate('/settings?tab=about') }}

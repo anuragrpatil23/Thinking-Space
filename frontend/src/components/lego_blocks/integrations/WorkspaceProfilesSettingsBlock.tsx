@@ -1,3 +1,4 @@
+import { spokenColourBlock } from '@/services/lego_blocks/units/spokenColourBlock'
 import { useCallback, useEffect, useState } from 'react'
 import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
@@ -47,6 +48,7 @@ function IconSwatchPickerBlock({
             key={`${idPrefix}-${icon || 'initial'}`}
             type="button"
             aria-label={icon ? `Avatar ${icon}` : 'Use name initial'}
+            aria-pressed={selected}
             onClick={() => onChange(icon || null)}
             className={`inline-flex h-7 w-7 items-center justify-center rounded-full border text-reading leading-5 transition-transform ${selected ? 'scale-110 border-foreground bg-accent' : 'border-border hover:scale-105'}`}
           >
@@ -78,7 +80,8 @@ function AccentSwatchPickerBlock({
           <button
             key={`${idPrefix}-${color || 'none'}`}
             type="button"
-            aria-label={color ? `Accent ${color}` : 'No accent'}
+            aria-label={color ? `Accent ${spokenColourBlock(color)}` : 'No accent'}
+            aria-pressed={selected}
             onClick={() => onChange(color || null)}
             className={`h-5 w-5 rounded-full border transition-transform ${selected ? 'scale-125 border-foreground' : 'border-border hover:scale-110'}`}
             style={color ? { backgroundColor: color } : { backgroundImage: 'linear-gradient(135deg, transparent 45%, currentColor 45%, currentColor 55%, transparent 55%)' }}

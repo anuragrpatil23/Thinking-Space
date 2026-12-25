@@ -99,13 +99,14 @@ export function sittingsChainOrch(ids: readonly string[], topic?: string): Activ
     .sort((a, b) => a.startedIso.localeCompare(b.startedIso))
   const [first] = sessions
   if (!first) return null
-  const last = sessions[sessions.length - 1]
+  // Two sessions work at once: the one that began last need not be the one that ended last
+  const endedIso = sessions.reduce((latest, session) => { const end = session.endedIso || session.startedIso; return end > latest ? end : latest }, first.startedIso)
   return {
     key: `${first.project}::${sessions.map(({ path }) => path).join(' ')}`,
     project: first.project,
     source: first.source,
     startedIso: first.startedIso,
-    endedIso: last.endedIso || last.startedIso,
+    endedIso,
     msgCount: sessions.reduce((sum, { userMsgCount }) => sum + userMsgCount, 0),
     topic: topic ?? first.topic,
     sessions,

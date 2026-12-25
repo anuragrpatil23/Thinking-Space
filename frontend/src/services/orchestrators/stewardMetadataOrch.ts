@@ -1,3 +1,4 @@
+import { rewriteNoteBlock } from '@/services/lego_blocks/units/noteRewriteBlock'
 import { createNote, parseNote, stringifyNote } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { getVaultFS } from '../lego_blocks/integrations/fsBlock'
 import { syncSingleFile } from './vaultSyncOrch'
@@ -363,6 +364,6 @@ export async function applyStewardMetadataToFileOrch(params: {
     suggested_move: suggestionParent ? { parent: suggestionParent } : undefined,
   }
 
-  await fs.write(params.filePath, stringifyNote(note), { expected: content })
+  await fs.write(params.filePath, parsed ? rewriteNoteBlock(content, note) : stringifyNote(note), { expected: content })
   await syncSingleFile(params.filePath, fs)
 }

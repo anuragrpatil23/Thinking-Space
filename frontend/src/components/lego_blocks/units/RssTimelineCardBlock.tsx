@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import { Bookmark, Check, Circle } from 'lucide-react'
 import { useRssCardReadBlock } from '@/components/lego_blocks/hooks/shared/useRssCardReadBlock'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
@@ -38,11 +38,14 @@ export default function RssTimelineCardBlock({
   }, [registerNode, item.id])
   const [expanded, setExpanded] = useState(false)
   const { wasViewed, isMarkedRead, toggleMarkRead } = useRssCardReadBlock({ cardRef: ref, item, autoViewSuppressed, onViewed, onMarkRead, onUnmarkRead })
+  // Heard as its title, then what is written under it; every button of the card says of which article.
+  const id = useId()
+  const title = item.title || '(Untitled)'
   const hasMore = item.title.length > 150 || item.description.length > 280
 
   return (
     <article
-      ref={setCardRef}
+      ref={setCardRef} aria-labelledby={`${id}title`}
       className={cn(
         'relative flex gap-3 border-b border-border/60 px-4 py-3.5',
         // Opacity has to be named explicitly — `transition-colors` does not
@@ -61,7 +64,7 @@ export default function RssTimelineCardBlock({
             onClick={onSelect}
             role="checkbox"
             aria-checked={selected}
-            aria-label="Select article"
+            aria-label={`Select: ${title}`}
             className={cn(
               'ltm-touch-target grid h-8 w-8 place-items-center rounded-full border transition-colors',
               selected ? 'border-control-on bg-control-on text-white' : 'border-border text-transparent',
@@ -73,16 +76,16 @@ export default function RssTimelineCardBlock({
       </div>
 
       <div className="min-w-0 flex-1">
-        <button type="button" onClick={selectionMode ? onSelect : onOpen} className="block w-full text-left">
-          <CardSourceLineBlock item={item} feedTitle={feedTitle} alsoInLabel={alsoInLabel} wasViewed={wasViewed} />
+        <button type="button" aria-labelledby={`${id}title`} aria-describedby={`${id}from ${id}text`} onClick={selectionMode ? onSelect : onOpen} className="block w-full text-left">
+          <CardSourceLineBlock id={`${id}from`} item={item} feedTitle={feedTitle} alsoInLabel={alsoInLabel} wasViewed={wasViewed} />
 
           <div className="mt-1 flex gap-3">
             <div className="min-w-0 flex-1">
-              <h3 className={cn(
+              <h3 id={`${id}title`} className={cn(
                 'text-lead font-semibold leading-[1.35] tracking-[-0.01em]',
                 !expanded && 'line-clamp-3',
               )}>
-                {item.title || '(Untitled)'}
+                {title}
               </h3>
               <RssItemAnnotationMarksBlock itemId={item.id} className="mt-1" />
               {/* Collapsed, the teaser sits beside the thumbnail. Expanded, it
@@ -95,7 +98,7 @@ export default function RssTimelineCardBlock({
                 // descriptions run to full length and made cards enormous.
                 // Normal whitespace handling also collapses the ragged newlines
                 // that come out of stripped feed HTML.
-                <p className="mt-1 line-clamp-2 text-reading leading-[1.45] text-muted-foreground">
+                <p id={`${id}text`} className="mt-1 line-clamp-2 text-reading leading-[1.45] text-muted-foreground">
                   {item.description}
                 </p>
               )}
@@ -104,7 +107,7 @@ export default function RssTimelineCardBlock({
           </div>
 
           {item.description && expanded && (
-            <p className="mt-2 text-reading leading-[1.5] text-muted-foreground">
+            <p id={`${id}text`} className="mt-2 text-reading leading-[1.5] text-muted-foreground">
               {item.description}
             </p>
           )}
@@ -114,21 +117,21 @@ export default function RssTimelineCardBlock({
           <Button
             type="button"
             onClick={() => setExpanded(current => !current)}
-            variant="link"
+            variant="link" aria-expanded={expanded} aria-label={`${expanded ? 'Show less' : 'Show more'}: ${title}`}
             className="mt-1 text-reading"
           >
             {expanded ? 'Show less' : 'Show more'}
           </Button>
         )}
 
-        {!selectionMode && <CardActionsBlock isMarkedRead={isMarkedRead} keep={Boolean(item.keep)} onToggleRead={toggleMarkRead} onToggleSaved={onToggleSaved} />}
+        {!selectionMode && <CardActionsBlock title={title} isMarkedRead={isMarkedRead} keep={Boolean(item.keep)} onToggleRead={toggleMarkRead} onToggleSaved={onToggleSaved} />}
       </div>
     </article>
   )
 }
 
 /** The source, when, where else it stands, and the dot of one not seen yet. */
-function CardSourceLineBlock({ item, feedTitle, alsoInLabel, wasViewed }: { item: RssFeedItemBlock; feedTitle: string; alsoInLabel?: string | null; wasViewed: boolean }) {
+function CardSourceLineBlock({ id, item, feedTitle, alsoInLabel, wasViewed }: { id: string; item: RssFeedItemBlock; feedTitle: string; alsoInLabel?: string | null; wasViewed: boolean }) {
   const date = item.pubDate ? new Date(item.pubDate) : null
   const dateLabel = date && !Number.isNaN(date.getTime())
     ? date.toLocaleString(appLocaleBlock(), {
@@ -138,7 +141,7 @@ function CardSourceLineBlock({ item, feedTitle, alsoInLabel, wasViewed }: { item
     })
     : ''
   return (
-    <div className="flex items-center gap-1.5 largest-text:flex-wrap text-body leading-5">
+    <div id={id} className="flex items-center gap-1.5 largest-text:flex-wrap text-body leading-5">
       <span className="min-w-0 truncate font-semibold">{feedTitle}</span>
       {dateLabel && (
         <>
@@ -157,7 +160,7 @@ function CardSourceLineBlock({ item, feedTitle, alsoInLabel, wasViewed }: { item
           article was viewed. Now only opacity changes. */}
       <span className="ml-auto grid h-2 w-2 shrink-0 place-items-center">
         <span
-          aria-label={wasViewed ? undefined : 'Unread'}
+          {...(wasViewed ? {} : { role: 'img', 'aria-label': 'Unread' })}
           className={cn(
             'h-2 w-2 rounded-full bg-primary transition-opacity duration-500 ease-out',
             wasViewed && 'opacity-0',
@@ -168,13 +171,13 @@ function CardSourceLineBlock({ item, feedTitle, alsoInLabel, wasViewed }: { item
   )
 }
 
-function CardActionsBlock({ isMarkedRead, keep, onToggleRead, onToggleSaved }: { isMarkedRead: boolean; keep: boolean; onToggleRead: () => void; onToggleSaved: () => void }) {
+function CardActionsBlock({ title, isMarkedRead, keep, onToggleRead, onToggleSaved }: { title: string; isMarkedRead: boolean; keep: boolean; onToggleRead: () => void; onToggleSaved: () => void }) {
   return (
     <div className="mt-2 flex items-center gap-1 text-muted-foreground">
       <Button
         type="button"
         onClick={onToggleRead}
-          on={isMarkedRead}
+        on={isMarkedRead} aria-label={`${isMarkedRead ? 'Read' : 'Mark read'}: ${title}`}
         title={isMarkedRead ? 'Marked read — tap to put back to unread' : 'Mark read'}
         variant="outline" size="sm"
       >
@@ -187,7 +190,7 @@ function CardActionsBlock({ isMarkedRead, keep, onToggleRead, onToggleSaved }: {
         type="button"
         onClick={onToggleSaved}
         title={keep ? 'Remove from saved' : 'Save article'}
-        square on={keep}
+        square on={keep} aria-label={`${keep ? 'Remove from saved' : 'Save article'}: ${title}`}
         className="ml-auto"
       ><Bookmark className={cn(keep && 'fill-current')} /></Button>
     </div>

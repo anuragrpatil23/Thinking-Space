@@ -53,7 +53,7 @@ export default function NotebookViewOrch({
     activePagePath, displayPath, showSinglePage, tocViewMode, scrollAreaRef, pageRefsMap,
     scrollToPage, handleSelectPage, handleViewModeChange, handleDocumentOpenPath,
   } = useNotebookPagesBlock({ folderPath, entries, fileEntries, onOpenFile })
-  const { width: tocWidth, startResize } = useNotebookTocWidthBlock()
+  const { width: tocWidth, divider } = useNotebookTocWidthBlock()
 
   const handleReorderFiles = useCallback(async (folderPath: string, orderedPaths: string[]) => {
     try {
@@ -115,8 +115,8 @@ export default function NotebookViewOrch({
 
             {/* Resizable divider */}
             <div
-              className="group relative w-1 shrink-0 cursor-col-resize bg-border/50 transition-colors hover:bg-primary/40 active:bg-primary/60"
-              onMouseDown={startResize}
+              role="separator" aria-orientation="vertical" aria-label="Resize the list of pages" tabIndex={0} {...divider}
+              className="group relative w-1 shrink-0 cursor-col-resize bg-border/50 outline-none transition-colors hover:bg-primary/40 focus-visible:bg-[hsl(var(--ring))] active:bg-primary/60"
             >
               <div className="absolute inset-y-0 -left-1 -right-1" />
             </div>

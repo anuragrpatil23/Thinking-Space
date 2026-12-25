@@ -188,7 +188,7 @@ export default function RssFeedPanelBlock({
             onToggleUnreadOnly={toggleUnreadOnly}
             byTheme={viewMode === 'compact' ? byTheme : null}
             onToggleByTheme={toggleGroupBy}
-            sourcePicker={<RssSourceFilterBlock chip options={columnSources.map(source => ({ feedId: source.feedId, title: source.name }))} chosen={chosenSources} onChange={chooseSourceFilter} />}
+            sourcePicker={<RssSourceFilterBlock options={columnSources.map(source => ({ feedId: source.feedId, title: source.name }))} chosen={chosenSources} onChange={chooseSourceFilter} />}
             anythingOpen={anythingExpanded}
             onToggleAll={viewMode === 'compact' ? toggleExpandAll : undefined}
             viewMode={viewMode}

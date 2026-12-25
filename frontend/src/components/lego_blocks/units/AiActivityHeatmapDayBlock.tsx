@@ -6,7 +6,7 @@ import { workMixHoursBlock, type HeatmapCellBlock } from '@/services/lego_blocks
 import type { WorkMixCellBlock } from '@/services/lego_blocks/units/aiActivityWorkMixBlock'
 import { chartPartsBlock, colourChannelsBlock, darkInkReadsBetterBlock, HEATMAP_SCALE_BLOCK, rgbaBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import { humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
-import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { formatTabCountBlock, formatTabDaySpokenBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 
 /** How the days of one grid are drawn: the same object for all of them. */
 export interface HeatmapLookBlock {
@@ -69,6 +69,8 @@ export default memo(function AiActivityHeatmapDayBlock({ cell, look, inRange, is
       type="button" data-date={cell.date}
       onMouseDown={event => onPress(cell.date, event)}
       onMouseUp={() => onRelease(cell.date)}
+      onClick={event => { if (event.detail === 0) onPress(cell.date, event) }}
+      aria-pressed={isSelected}
       onMouseEnter={() => onHover(cell.date, true)}
       onMouseLeave={() => onHover(cell.date, false)}
       className={cn(
@@ -101,8 +103,8 @@ export default memo(function AiActivityHeatmapDayBlock({ cell, look, inRange, is
       }}
       aria-label={
         cell.workMix
-          ? `${cell.date}: ${spokenMix(cell.workMix)}${isRest ? ' (rest day)' : ''}`
-          : `${cell.date}: ${formatTabCountBlock(cell.msgs, 'message')}${isRest ? ' (Claude Code reset day)' : ''}`
+          ? `${formatTabDaySpokenBlock(cell.date)}: ${spokenMix(cell.workMix)}${isRest ? ' (rest day)' : ''}`
+          : `${formatTabDaySpokenBlock(cell.date)}: ${formatTabCountBlock(cell.msgs, 'message')}${isRest ? ' (Claude Code reset day)' : ''}`
       }
     >
       {strip && isSelected && (

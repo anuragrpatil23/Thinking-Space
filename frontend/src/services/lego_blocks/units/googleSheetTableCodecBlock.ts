@@ -7,6 +7,7 @@ import {
 } from '@/services/lego_blocks/units/tableDocumentSchemaBlock'
 import {
   extractGoogleSpreadsheetIdFromUrlBlock,
+  googleFileFieldsBlock,
   parseGoogleDriveShortcutBlock,
 } from '@/services/lego_blocks/units/googleDriveShortcutBlock'
 
@@ -98,7 +99,8 @@ export function decodeGoogleSheetFileBlock(text: string): TableDocumentBlock {
   }, 'gsheet')
 }
 
-export function encodeGoogleSheetFileBlock(document: TableDocumentBlock): string {
+/** `before`: the file's text until now. What Google Drive wrote there stays in it, but not beside another sheet's id. */
+export function encodeGoogleSheetFileBlock(document: TableDocumentBlock, before = ''): string {
   const google = document.google ?? { kind: 'google_sheet' }
   const payload: GoogleSheetFilePayloadBlock = {
     kind: 'google_sheet',
@@ -118,7 +120,9 @@ export function encodeGoogleSheetFileBlock(document: TableDocumentBlock): string
       })),
     },
   }
-  return `${JSON.stringify(payload, null, 2)}\n`
+  const known = decodeGoogleSheetFileBlock(before).google
+  const kept = known?.spreadsheetId === google.spreadsheetId ? googleFileFieldsBlock(before, known?.openUrl === google.openUrl) : {}
+  return `${JSON.stringify({ ...kept, ...payload }, null, 2)}\n`
 }
 
 function sanitizeBlock(value: string | undefined): string | undefined {

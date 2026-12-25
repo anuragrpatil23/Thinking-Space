@@ -1,4 +1,7 @@
-import { parseNote, stringifyNote } from '@/services/lego_blocks/units/yamlNoteBlock'
+import { isPropertiesTextBlock } from '@/services/lego_blocks/units/frontmatterTextBlock'
+import { restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
+import { rewriteNoteBlock } from '@/services/lego_blocks/units/noteRewriteBlock'
+import { parseNote } from '@/services/lego_blocks/units/yamlNoteBlock'
 
 export function todayIsoDate(now: Date = new Date()): string {
   const y = now.getFullYear()
@@ -23,14 +26,16 @@ export interface MemorizedSession {
 export function normalizeMemorizedSessions(raw: unknown): MemorizedSession[] {
   if (!Array.isArray(raw)) return []
   const out: MemorizedSession[] = []
-  for (const entry of raw) {
+  for (const written of raw) {
+    // A note indexed before its dates were read as text has moments here
+    const entry = JSON.parse(JSON.stringify(written) ?? 'null') as unknown
     if (typeof entry === 'string') {
-      out.push({ date: entry })
+      out.push({ date: entry.slice(0, 10) })
     } else if (entry && typeof entry === 'object') {
       const rec = entry as Record<string, unknown>
       if (typeof rec.date !== 'string') continue
       out.push({
-        date: rec.date,
+        date: rec.date.slice(0, 10),
         startedAt: typeof rec.started_at === 'string' ? rec.started_at : undefined,
         endedAt: typeof rec.ended_at === 'string' ? rec.ended_at : undefined,
       })
@@ -72,7 +77,7 @@ export function appendMemorizedSession(
       ended_at: endedAt.toISOString(),
     },
   ]
-  return stringifyNote(note)
+  return rewriteNoteBlock(content, note)
 }
 
 /**
@@ -91,7 +96,6 @@ export function appendMemorizedSessionInPlace(
   startedAt: Date,
   endedAt: Date = new Date(),
 ): string | null {
-  const eol = content.includes('\r\n') ? '\r\n' : '\n'
   const lines = content.split(/\r?\n/)
 
   // Locate the leading frontmatter fences.
@@ -106,7 +110,7 @@ export function appendMemorizedSessionInPlace(
   for (let i = open + 1; i < lines.length; i += 1) {
     if (lines[i].trim() === '---') { close = i; break }
   }
-  if (close === -1) return null
+  if (close === -1 || !isPropertiesTextBlock(lines.slice(open + 1, close).join('\n'))) return null
 
   const date = todayIsoDate(startedAt)
   const startedIso = startedAt.toISOString()
@@ -130,7 +134,7 @@ export function appendMemorizedSessionInPlace(
   if (keyIdx === -1) {
     // Key absent — insert a fresh block right before the closing fence.
     lines.splice(close, 0, 'memorized_sessions:', ...buildItem(2))
-    return lines.join(eol)
+    return restoreLineEndingsBlock(content, lines.join('\n'))
   }
 
   const keyLine = lines[keyIdx]
@@ -166,5 +170,5 @@ export function appendMemorizedSessionInPlace(
   while (insertAt > keyIdx + 1 && lines[insertAt - 1].trim() === '') insertAt -= 1
 
   lines.splice(insertAt, 0, ...buildItem(itemIndent))
-  return lines.join(eol)
+  return restoreLineEndingsBlock(content, lines.join('\n'))
 }

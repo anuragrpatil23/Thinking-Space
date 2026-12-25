@@ -1,10 +1,11 @@
-import { useCallback, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { useCallback, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react'
 
 const TOC_MIN_WIDTH = 160
 const TOC_MAX_WIDTH = 480
 const TOC_DEFAULT_WIDTH = 224
+const fit = (width: number) => Math.max(TOC_MIN_WIDTH, Math.min(TOC_MAX_WIDTH, width))
 
-/** The width of a notebook's contents, dragged by the divider beside them. */
+/** The width of a notebook's contents, dragged by the divider beside them, or stepped with its arrow keys. */
 export function useNotebookTocWidthBlock() {
   const [width, setWidth] = useState(TOC_DEFAULT_WIDTH)
   const isDraggingDivider = useRef(false)
@@ -20,8 +21,7 @@ export function useNotebookTocWidthBlock() {
     function onMouseMove(ev: MouseEvent) {
       if (!isDraggingDivider.current) return
       const delta = ev.clientX - dividerStartX.current
-      const next = Math.max(TOC_MIN_WIDTH, Math.min(TOC_MAX_WIDTH, dividerStartWidth.current + delta))
-      setWidth(next)
+      setWidth(fit(dividerStartWidth.current + delta))
     }
 
     function onMouseUp() {
@@ -38,5 +38,12 @@ export function useNotebookTocWidthBlock() {
     document.addEventListener('mouseup', onMouseUp)
   }, [width])
 
-  return { width, startResize }
+  const onKeyDown = useCallback((event: ReactKeyboardEvent) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    const step = event.shiftKey ? 32 : 16
+    setWidth(now => fit(now + (event.key === 'ArrowLeft' ? -step : step)))
+  }, [])
+
+  return { width, divider: { onMouseDown: startResize, onKeyDown, 'aria-valuenow': width, 'aria-valuemin': TOC_MIN_WIDTH, 'aria-valuemax': TOC_MAX_WIDTH } }
 }

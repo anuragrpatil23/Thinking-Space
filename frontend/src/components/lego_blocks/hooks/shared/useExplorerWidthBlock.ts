@@ -81,5 +81,5 @@ export function useExplorerWidthBlock(layout: UILayoutState) {
   const onDoubleClick = useCallback(() => setWidthPx(widthRange(layout).standard), [layout])
 
   /** `edge`: the handlers for the edge that is dragged (ExplorerResizeEdgeBlock). */
-  return { widthPx, resizing, edge: { onPointerDown, onKeyDown, onDoubleClick } }
+  return { widthPx, resizing, edge: { onPointerDown, onKeyDown, onDoubleClick, 'aria-valuenow': Math.round(widthPx) } }
 }

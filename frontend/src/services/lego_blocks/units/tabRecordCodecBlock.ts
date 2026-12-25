@@ -208,7 +208,7 @@ export function decodeTabRecordBlock<F extends TabFieldsBlock>(
   text: string,
   at: { path: string; id: string },
 ): DecodedTabRecordBlock<F> {
-  const { frontmatter, body } = parseMarkdownFrontmatterBlock(text, { daysAsText: true })
+  const { frontmatter, body } = parseMarkdownFrontmatterBlock(text, { asWritten: true })
   const values: Record<string, unknown> = {}
   for (const [name, field] of Object.entries(fields)) values[name] = coerceTabFieldBlock(field, frontmatter[name])
   // YAML reads a title written by hand as `1984` or `2026-12-25` as a number or a day.
