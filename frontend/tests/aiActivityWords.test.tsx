@@ -30,4 +30,7 @@ it('says pieces of work, new and reused, and who wrote a title', () => {
   expect(shown).toContain('across 1 of 3 pieces of work')
   expect(shown).toContain('Not written by AI')
   expect(shown).not.toMatch(BUILDERS)
+  // What is counted here is a sitting: a session is cut into several of them
+  expect(shown).toContain('Sittings')
+  expect(shown).not.toMatch(/\bsessions?\b/i)
 })

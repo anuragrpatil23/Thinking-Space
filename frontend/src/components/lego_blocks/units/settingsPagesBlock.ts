@@ -225,6 +225,7 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'folder', label: 'Folder', words: 'thinking space folder vault switch select change choose' },
   { page: 'folder', label: 'Folders left out of search', words: 'exclude ignore skip index folder code backup venv node_modules slow large' },
   { page: 'folder', label: 'Read the folder again', words: 'sync vault now refresh index' },
+  { page: 'folder', label: 'Auto-commit and push', words: 'git github commit push backup snapshot automatic' },
   { page: 'advanced', label: 'Rebuild the search index', words: 'clear cache index reset rebuild indexeddb resync missing results' },
   { page: 'advanced', label: 'Fix drawing glitches', words: 'clear gpu cache render graphics shader blank' },
   { page: 'advanced', label: 'Add missing note IDs', words: 'index uuid faster indexing' },

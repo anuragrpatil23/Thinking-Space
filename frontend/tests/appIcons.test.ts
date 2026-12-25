@@ -3,8 +3,9 @@
 // another icon, or when two meanings share one icon with no note saying why. It never fails for an icon the store has no meaning for:
 // anyone may still import any lucide icon, or draw their own, for something the store does not name.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { slashPathBlock } from './helpers/slashPathBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { APP_ICON_NOTES, APP_ICON_PLACES, type AppIconMeaningBlock } from '@/components/lego_blocks/units/ui/appIconNotesBlock'
 import { PRIMARY_NAV_ITEMS, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
@@ -65,11 +66,11 @@ describe('the icon store', () => {
     for (const file of sourceFiles(SRC)) {
       if (/appIcon(s|Notes)Block\.ts$/.test(file)) continue
       const text = readFileSync(file, 'utf-8')
-      const isSettings = /settings/i.test(file.split('/').pop()!)
+      const isSettings = /settings/i.test(slashPathBlock(SRC, file).split('/').pop()!)
       for (const match of text.matchAll(/\b(to|id):\s*'([^']+)'[^{}\n]*?\bicon:\s*([\w.]+)/g)) {
         const [, key, address, icon] = match
         const meaning = key === 'to' ? placeOfRoute.get(address) : isSettings ? placeOfSettingsPage.get(address) : undefined
-        if (meaning && icon !== `APP_ICONS.${meaning}`) wrong.push(`${relative(SRC, file)}: ${address} draws ${icon}, not APP_ICONS.${meaning}`)
+        if (meaning && icon !== `APP_ICONS.${meaning}`) wrong.push(`${slashPathBlock(SRC, file)}: ${address} draws ${icon}, not APP_ICONS.${meaning}`)
       }
     }
     expect(wrong).toEqual([])

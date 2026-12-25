@@ -5,6 +5,7 @@ import AiActivityDayTableBlock from '@/components/lego_blocks/integrations/AiAct
 import AiActivityDayTimelineBlock from '@/components/lego_blocks/units/AiActivityDayTimelineBlock'
 import AiActivityDrillProjectTotalsBlock from '@/components/lego_blocks/units/AiActivityDrillProjectTotalsBlock'
 import { cn } from '@/lib/utils'
+import { sittingWordsBlock } from '@/services/lego_blocks/units/aiActivitySittingCountBlock'
 import { fmtDurationMsBlock, mergedDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
@@ -30,7 +31,6 @@ export default function AiActivityDrillDetailBlock({ activity, drill, withTimeli
   const summary = useMemo(() => {
     if (chains.length === 0) return undefined
     const msgs = chains.reduce((n, c) => n + c.msgCount, 0)
-    const sessions = chains.reduce((n, c) => n + c.sessions.length, 0)
     // Your time and the agents' are reported side by side, never as one
     // figure: they measure different things.
     const durLabel =
@@ -38,7 +38,7 @@ export default function AiActivityDrillDetailBlock({ activity, drill, withTimeli
         ? `you ${fmtDurationMsBlock(mergedDurationMsBlock(chains.filter(c => c.actor !== 'agent')))} · agents ${fmtDurationMsBlock(mergedDurationMsBlock(chains.filter(c => c.actor === 'agent')))}`
         : fmtDurationMsBlock(mergedDurationMsBlock(chains))
     const touches = activity.touchIsos.filter(t => holds(t)).length
-    const base = `${formatTabCountBlock(chains.length, 'piece of work', 'pieces of work')} · ${formatTabCountBlock(sessions, 'session')} · ${formatTabCountBlock(msgs, 'message')} · ${durLabel}${touches > 0 ? ` · ${touches} touch${touches === 1 ? '' : 'es'}` : ''}`
+    const base = `${formatTabCountBlock(chains.length, 'piece of work', 'pieces of work')} · ${sittingWordsBlock(chains.flatMap(c => c.sessions))} · ${formatTabCountBlock(msgs, 'message')} · ${durLabel}${touches > 0 ? ` · ${touches} touch${touches === 1 ? '' : 'es'}` : ''}`
     // With a project filter active, append how much of the selection's
     // wall-clock time belongs to that project.
     if (activeProject) {

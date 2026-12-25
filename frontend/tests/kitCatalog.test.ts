@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { slashPathBlock } from './helpers/slashPathBlock'
 // @ts-expect-error plain ES module script, no type declarations
 import { KITS, kitOfNames } from '../scripts/kit-names.mjs'
 // @ts-expect-error plain ES module script, no type declarations
@@ -49,7 +50,7 @@ const valuesOf = (kit: string) => [...kit.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, 
 function takenIn(folders: string[], leftOut = /^$/): Set<string> {
   const names = new Set<string>()
   const read = (file: string) => {
-    if (!/\.tsx?$/.test(file) || /(?:^|\/)tests\/|\.test\./.test(file) || leftOut.test(relative(SRC, file))) return
+    if (!/\.tsx?$/.test(file) || /(?:^|\/)tests\/|\.test\./.test(slashPathBlock(SRC, file)) || leftOut.test(slashPathBlock(SRC, file))) return
     for (const [, single, list] of textIn(file).matchAll(/^import\s+(?:(\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*from/gm)) {
       if (single) names.add(single)
       for (const part of (list ?? '').split(',')) names.add(part.trim().split(/\s+as\s+/)[0])
@@ -159,10 +160,10 @@ describe('kit catalogue', () => {
 
   it('has pieces that import no kit, so that taking one kit does not load another', () => {
     const files = readdirSync(SRC, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile() && /\.tsx?$/.test(entry.name)).map(entry => join(entry.parentPath, entry.name))
-    const app = files.filter(file => !/^(?:personal_extension|kit|components\/kit)\//.test(relative(SRC, file)))
+    const app = files.filter(file => !/^(?:personal_extension|kit|components\/kit)\//.test(slashPathBlock(SRC, file)))
     expect(app.length).toBeGreaterThan(500)
     const importing = app.filter(file => /^(?!\s*(?:\/\/|\*)).*(?:from|import\()\s*['"](?:@|[^'"]*\/components|\.[^'"]*)\/kit(?:['"/])/m.test(textIn(file)))
-    expect(importing.map(file => relative(SRC, file))).toEqual([])
+    expect(importing.map(file => slashPathBlock(SRC, file))).toEqual([])
     expect((KITS as string[]).filter(kit => /^export .*from '(?:\.|@\/(?:components\/)?kit)/m.test(kitText(kit)))).toEqual([])
   })
 

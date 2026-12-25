@@ -31,6 +31,7 @@ export const HELD_SETTINGS_BLOCK: HeldSettingBlock[] = [
   secret('mail', 'Mail logins of your tabs', accounts, 'secure-storage/tab-mail-logins.v1.json'),
   secret('documents', 'Passwords of protected documents', 'the tab that reads them', 'secure-storage/tab-document-passwords.v1.json'),
   { name: 'tabs.engines', label: 'Tabs that may run their own code on this Mac', place: 'the tab, which asks when it first needs it', isSecret: false, why: 'It lets a tab\'s code do anything on this computer, so the yes is the person\'s own.' },
+  { name: 'folder.autoCommit', label: 'Auto-commit and push', place: 'Settings, Folder and sync', isSecret: false, why: 'It sends every change in the folder off this computer by itself, so the yes is the person\'s to give.' },
   { name: 'profiles.remove', label: 'Deleting a profile', place: 'Settings, Thinking Space profiles', isSecret: false, why: 'It also deletes the profile\'s keys, sign-ins and browser data.' },
 ]
 

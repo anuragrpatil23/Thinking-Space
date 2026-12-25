@@ -1,6 +1,7 @@
 import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { useMemo } from 'react'
 import { cn } from '@/lib/utils'
+import { sittingWordsBlock } from '@/services/lego_blocks/units/aiActivitySittingCountBlock'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
@@ -40,7 +41,7 @@ export default function AiActivityDrillProjectTotalsBlock({
       .map(([project, projectChains]) => ({
         project,
         ms: mergedDurationMsBlock(projectChains),
-        sessions: projectChains.reduce((n, c) => n + c.sessions.length, 0),
+        sittings: sittingWordsBlock(projectChains.flatMap(c => c.sessions)),
       }))
       .sort((a, b) => b.ms - a.ms)
   }, [chains])
@@ -56,7 +57,7 @@ export default function AiActivityDrillProjectTotalsBlock({
     // gap-x-2.5, not 4: at the wider gap a typical seven-project day ran a few
     // pixels over one line and left the last project orphaned on a second.
     <div ref={hostRef} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 [@media(pointer:coarse)]:gap-y-0">
-      {totals.map(({ project, ms, sessions }) => {
+      {totals.map(({ project, ms, sittings }) => {
         const color = getProjectColor(project, isDark)
         const label = projectLabelBlock(project)
         const active = activeProject === project
@@ -72,7 +73,7 @@ export default function AiActivityDrillProjectTotalsBlock({
               onSelectProject && '[@media(pointer:coarse)]:min-h-11',
               dimmed && 'opacity-45',
             )}
-            title={`${label} · ${sessions} session${sessions === 1 ? '' : 's'} · ${fmtDurationMsBlock(ms)}`}
+            title={`${label} · ${sittings} · ${fmtDurationMsBlock(ms)}`}
           >
             <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: color.stroke }} />
             <ProjectColorNameBlock project={project} className={cn('max-w-[12rem] truncate', active && 'font-semibold')}>{label}</ProjectColorNameBlock>

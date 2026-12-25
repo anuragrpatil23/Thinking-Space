@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { slashPathBlock } from './helpers/slashPathBlock'
 
 // The instructions an agent reads are only useful while they are true. These
 // checks fail when they drift, so drift is caught by the test run and not by
@@ -85,7 +86,7 @@ describe('docs integrity', () => {
     const index = read('docs/README.md')
     const unlisted = DOCS
       .filter(path => path !== 'docs/README.md')
-      .map(path => relative('docs', path))
+      .map(path => slashPathBlock('docs', path))
       // Listed by its own link, or by a link to a folder it is in (a folder of samples is one entry).
       .filter(path => !index.includes(`(${path})`) && !path.split('/').slice(0, -1).some((_, depth, parts) => index.includes(`(${parts.slice(0, depth + 1).join('/')}/)`)))
     expect(unlisted).toEqual([])
@@ -164,7 +165,7 @@ describe('docs integrity', () => {
     const areas = contracts.filter(path => path.startsWith('docs/contracts/security/'))
     const security = read('docs/contracts/SECURITY.md')
     expect(areas.length).toBeGreaterThan(5)
-    expect(areas.filter(path => !security.includes(`(${relative('docs/contracts', path)})`))).toEqual([])
+    expect(areas.filter(path => !security.includes(`(${slashPathBlock('docs/contracts', path)})`))).toEqual([])
     expect(contracts.filter(path => !areas.includes(path) && !claude.includes(`(${path})`))).toEqual([])
   })
 

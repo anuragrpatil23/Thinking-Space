@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { HardDrive } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import AutoCommitSettingsBlock from '@/components/lego_blocks/integrations/AutoCommitSettingsBlock'
 import FoldersLeftOutSettingsBlock from '@/components/lego_blocks/integrations/FoldersLeftOutSettingsBlock'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import UnreadFilesBlock from '@/components/lego_blocks/units/UnreadFilesBlock'
@@ -17,6 +18,7 @@ import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { withAppSlashesBlock } from '@/services/lego_blocks/units/windowsPathBlock'
+import { isGitSyncToolsSupportedOrch } from '@/services/orchestrators/gitSyncToolsOrch'
 import { getLastSyncTimestamp } from '@/services/orchestrators/vaultSyncOrch'
 
 /** When the folder was last read, in ms (the store keeps seconds); 0 for never. */
@@ -76,6 +78,7 @@ export default function SettingsVaultSectionBlock({ onRequestVaultSwitch }: { on
           </Button>
         )}
       />
+      {isGitSyncToolsSupportedOrch() && root && <AutoCommitSettingsBlock vaultRoot={at} />}
     </SettingsGroupBlock>
     <FoldersLeftOutSettingsBlock />
     </>

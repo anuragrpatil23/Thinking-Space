@@ -522,6 +522,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   /** The size of the app's own page, for the zoom row in its menu; only this window's, and only within limits. */
   appZoomGet: () => webFrame.getZoomLevel(),
   appZoomSet: (level: number) => { if (typeof level === 'number' && Number.isFinite(level)) webFrame.setZoomLevel(Math.min(4, Math.max(-4, level))); },
+  /** Whether two fingers may magnify this window, up to three times; off brings it back to its normal size. */
+  appPinchZoomSet: (on: boolean) => { webFrame.setVisualZoomLevelLimits(1, on === true ? 3 : 1); },
   /** Runs ~/.thinking-space/hooks/after-daily-pass.sh when it exists. */
   runAfterDailyPassHook: () => ipcRenderer.invoke('hooks:afterDailyPass') as Promise<{ ran: boolean; code: number | null; output: string }>,
   fetchText: (url: string, options?: { userAgent?: string }) => ipcRenderer.invoke('net:fetchText', url, options) as Promise<{ status: number; body: string }>,

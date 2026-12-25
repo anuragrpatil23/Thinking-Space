@@ -1,3 +1,4 @@
+import { countSittingsBlock } from '@/services/lego_blocks/units/aiActivitySittingCountBlock'
 import type { ActivityChain, ActivitySource } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { fmtDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import { COST_BASIS_LABEL, estimateSessionCostUsd, formatTokens, formatUsd, sumTokens } from '@/services/lego_blocks/units/aiPriceTableBlock'
@@ -95,7 +96,7 @@ export function chainsMarkdownBlock(
   if (summary) lines.push('', summary)
   lines.push('')
   lines.push(
-    '| Start | End | Duration | Project | Source | Model | Messages | Sessions | New tokens | Reused tokens | Est. cost | Topic |',
+    '| Start | End | Duration | Project | Source | Model | Messages | Sittings | New tokens | Reused tokens | Est. cost | Topic |',
   )
   lines.push(
     '| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |',
@@ -122,7 +123,7 @@ export function chainsMarkdownBlock(
         chainDurationBlock(c.startedIso, c.endedIso, c.activeDurationMs ?? 0),
       )} | ${mdCell(c.project)} | ${mdCell(c.source)} | ${mdCell(
         chainModelBlock(c) ?? '—',
-      )} | ${c.msgCount} | ${c.sessions.length} | ${
+      )} | ${c.msgCount} | ${countSittingsBlock(c.sessions)} | ${
         hasTokens ? formatTokens(fresh) : '—'
       } | ${hasTokens ? formatTokens(cached) : '—'} | ${
         hasTokens ? formatUsd(cost) : '—'

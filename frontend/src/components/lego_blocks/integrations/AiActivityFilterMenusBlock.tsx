@@ -84,7 +84,7 @@ export function AiActivityActorMenuBlock({
                     setOpen(false)
                   }}
                   className={cn(FILTER_ITEM_CLASS, active ? FILTER_ITEM_ACTIVE_CLASS : FILTER_ITEM_IDLE_CLASS)}
-                  title={`${formatTabCountBlock(countOf(o.id), 'session')} in range`}
+                  title={`${formatTabCountBlock(countOf(o.id), 'sitting')} in range`}
                 >
                   {o.label}
                 </button>
@@ -177,7 +177,7 @@ export function AiActivitySourceMenuBlock({
                         ? FILTER_ITEM_ACTIVE_CLASS
                         : FILTER_ITEM_IDLE_CLASS,
                   )}
-                  title={`${formatTabCountBlock(o.count, 'session')} in range`}
+                  title={`${formatTabCountBlock(o.count, 'sitting')} in range`}
                 >
                   {SOURCE_LABELS[o.id]}
                 </button>
@@ -208,7 +208,7 @@ export function AiActivitySourceMenuBlock({
                             ? FILTER_ITEM_ACTIVE_CLASS
                             : FILTER_ITEM_IDLE_CLASS,
                       )}
-                      title={`${formatTabCountBlock(o.count, 'session')} in range`}
+                      title={`${formatTabCountBlock(o.count, 'sitting')} in range`}
                     >
                       {o.label}
                     </button>

@@ -13,6 +13,7 @@ import LightMarkdownTextBlock from '@/components/lego_blocks/units/LightMarkdown
 import ThinkingOrbBlock from '@/components/lego_blocks/units/ThinkingOrbBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
+import { sittingsTitleBlock, sittingWordsBlock } from '@/services/lego_blocks/units/aiActivitySittingCountBlock'
 import { heavyWorkBlockedLabelBlock } from '@/services/lego_blocks/integrations/powerStateBlock'
 import { isManualSource, isReadingSource, isTalkBlock, type ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { formatLimitShareBlock, sumLimitSharesBlock, type SessionLimitShareBlock } from '@/services/lego_blocks/units/aiLimitShareBlock'
@@ -198,7 +199,7 @@ function Usage({ chain, limitShares, isReconstructed }: {
         <ChipBadgeBlock tone="neutral" size="sm">{modelLabel}</ChipBadgeBlock>
       )}
       <span className="text-muted-foreground">
-        · {chain.sessions.length} session{chain.sessions.length === 1 ? '' : 's'}
+        · <span title={sittingsTitleBlock(chain.sessions)}>{sittingWordsBlock(chain.sessions)}</span>
       </span>
       {/* The session's own name, for anyone's rows; the
           table itself shows it only on agent rows. */}

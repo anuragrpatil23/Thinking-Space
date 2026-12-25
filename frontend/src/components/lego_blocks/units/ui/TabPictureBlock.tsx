@@ -31,7 +31,7 @@ async function smallCopy(picture: Blob, size: number): Promise<Blob> {
  * `maxHeight`, which a click opens over the window. The file is read once for each `path`: a new
  * picture gets a new name, as FileDropBlock gives it.
  */
-export function TabPictureBlock({ tab, path, title, size, maxHeight }: {
+export function TabPictureBlock({ tab, path, title, size, maxHeight, isStill = false }: {
   tab: string
   /** Vault-relative, inside the tab's folders. */
   path: string
@@ -39,6 +39,8 @@ export function TabPictureBlock({ tab, path, title, size, maxHeight }: {
   title: string
   size?: number
   maxHeight?: number
+  /** The whole picture as wide as its place, and nothing to press: for inside a card that is pressed itself. */
+  isStill?: boolean
 }) {
   const addresses = useRef<string[]>([])
   const isHere = useRef(false)
@@ -57,6 +59,7 @@ export function TabPictureBlock({ tab, path, title, size, maxHeight }: {
     else URL.revokeObjectURL(address)
     return address
   }
+  if (isStill) return <LoadedPictureBlock pictureKey={path} alt={title} read={read} />
   if (!size) return <OpeningPictureBlock pictureKey={path} title={title} alt={title} read={read} maxHeight={maxHeight} />
   return (
     // Not `block`: a phone's table card sets those in a line, and the picture would stand there at its full size

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { slashPathBlock } from './helpers/slashPathBlock'
 
 // The owner's private folder (personal_extension/thinkingspace-personal) and a
 // person's own tabs (personal_extension/my-tabs) are separate repositories
@@ -15,7 +16,7 @@ function sourceFiles(dir: string): string[] {
   const out: string[] = []
   for (const name of readdirSync(dir)) {
     const full = join(dir, name)
-    const rel = relative(SRC, full)
+    const rel = slashPathBlock(SRC, full)
     if (ABSENT.some(folder => rel === folder || rel.startsWith(`${folder}/`))) continue
     if (statSync(full).isDirectory()) out.push(...sourceFiles(full))
     else if (/\.(ts|tsx)$/.test(name)) out.push(full)
@@ -31,7 +32,7 @@ describe('folders that may be absent', () => {
       lines.forEach((line, index) => {
         if (/^\s*\/\//.test(line)) return
         if (/(from|import)\s*\(?\s*['"][^'"]*(thinkingspace-personal|my-tabs)\//.test(line)) {
-          offenders.push(`${relative(SRC, file)}:${index + 1}`)
+          offenders.push(`${slashPathBlock(SRC, file)}:${index + 1}`)
         }
       })
     }

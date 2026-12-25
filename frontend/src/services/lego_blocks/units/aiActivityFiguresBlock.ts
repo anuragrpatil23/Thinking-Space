@@ -1,6 +1,7 @@
 // The AI activity card's figures, from the sittings on screen: counts by source and by whose time,
 // the days and the projects. Pure; useAiActivityBlock chooses the sittings and keeps them current.
 
+import { countSittingsBlock } from '@/services/lego_blocks/units/aiActivitySittingCountBlock'
 import { type ActivityChain, type ActivitySource, type ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { mergedDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
@@ -29,7 +30,7 @@ export interface ActivityProject {
   /** Merged active wall-clock time across the range (overlaps collapsed). */
   totalMs: number
   totalChains: number
-  totalSessions: number
+  totalSittings: number
   /** Msgs per day across the visible range, in chronological order. */
   sparkline: number[]
   /** Whether this is a noise bucket like [auto-commit] / [telegram]. */
@@ -79,8 +80,8 @@ export function countActorsBlock(sessions: ParsedSession[], range: DayRange): { 
   const touches: string[] = []
   for (const s of sessions) {
     if (inRange(s.startedIso)) {
-      if (s.actor === 'agent') agents++
-      else me++
+      if (s.actor === 'agent') agents += countSittingsBlock([s])
+      else me += countSittingsBlock([s])
     }
     for (const t of s.touchIsos ?? []) {
       if (inRange(t)) touches.push(t)
@@ -106,7 +107,7 @@ export function countSourcesBlock(sessions: ParsedSession[], range: DayRange): {
   let readingEpub = 0
   let workingApp = 0
   for (const s of sessions) {
-    if (!inRange(s.startedIso)) continue
+    if (!inRange(s.startedIso) || countSittingsBlock([s]) === 0) continue
     const src: ActivitySource = s.source
     if (src === 'codex') codex += 1
     else if (src === 'chatgpt') chatgpt += 1
@@ -180,7 +181,7 @@ export function activityProjectsBlock({ sessions, chains, startIso, endIso }: Da
       totalMsgs: 0,
       totalMs: 0,
       totalChains: 0,
-      totalSessions: 0,
+      totalSittings: 0,
       sparkline: new Array(dayList.length).fill(0),
       isNoise: isNoiseProject(key),
       isUnknown: key === '<unknown>',
@@ -189,11 +190,11 @@ export function activityProjectsBlock({ sessions, chains, startIso, endIso }: Da
     return next
   }
 
-  // Session count remains session-based, but visible project ranking/counts
+  // The count of sittings is by sitting, but visible project ranking/counts
   // are chain-based so chips, heatmap tint, and drilldown table agree.
   for (const s of sessions) {
     const p = ensureProject(s.project)
-    p.totalSessions += 1
+    p.totalSittings += countSittingsBlock([s])
   }
   const chainsByProject = new Map<string, ActivityChain[]>()
   for (const c of chains) {
