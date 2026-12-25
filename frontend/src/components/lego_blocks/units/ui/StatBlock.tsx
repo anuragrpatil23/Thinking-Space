@@ -1,6 +1,6 @@
-import { useRef, type ComponentType, type ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
-import { useEvenColumnsBlock } from '@/components/lego_blocks/hooks/units/useEvenColumnsBlock'
+import SummaryAcrossBlock, { type SummaryAcrossFigureBlock, type SummaryLookBlock, type SummaryRowBlock } from '@/components/lego_blocks/units/ui/SummaryAcrossBlock'
 import { panelClassBlock, WorkspaceFactRowBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
@@ -82,51 +82,6 @@ export function StatRowBlock({ children }: { children: ReactNode }) {
 }
 
 /**
- * One figure in a strip of them: a small name, the number with a few words
- * beside it, a line under. Quieter than a StatBlock and with no panel of its
- * own: several sit in a StatStripBlock, or in a grid beside the thing they are
- * about. `tone` colours the number only where good and bad are meant.
- */
-export function StatCellBlock({ label, value, beside, sub, tone, size = 'lg', children, className }: {
-  label: ReactNode
-  value?: ReactNode
-  /** A few words after the number: "below its high". */
-  beside?: ReactNode
-  sub?: ReactNode
-  tone?: 'up' | 'down' | 'warn' | 'none' | null
-  /** `md`: a smaller number, where more than four stand together (a SummaryPanelBlock `across` does it by itself). */
-  size?: 'lg' | 'md'
-  /** In place of the number, when the cell says something else (a status, a control). */
-  children?: ReactNode
-  className?: string
-}) {
-  return (
-    <div className={cn('min-w-0', className)}>
-      <p className="text-label font-medium text-muted-foreground">{label}</p>
-      <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
-        {children ?? (
-          <span
-            data-figure=""
-            className={cn(
-              'font-semibold leading-none tracking-tight tabular-nums text-foreground',
-              size === 'lg' ? 'text-2xl' : 'text-title',
-              tone === 'up' && 'text-success',
-              tone === 'down' && 'text-destructive',
-              tone === 'warn' && 'text-warning',
-              tone === 'none' && 'text-muted-foreground/50',
-            )}
-          >
-            {value}
-          </span>
-        )}
-        {beside && <span className="text-body text-muted-foreground">{beside}</span>}
-      </div>
-      {sub && <div className="mt-1.5 text-label leading-snug text-muted-foreground">{sub}</div>}
-    </div>
-  )
-}
-
-/**
  * Where things stand, across the top of a page: one panel with a StatCellBlock
  * in each part, a hairline between them, stacked where it is narrow. Two to
  * four. Anything it is given is a part, so a status with a button can be one.
@@ -136,36 +91,6 @@ export function StatStripBlock({ children, footer }: { children: ReactNode; /** 
     <WorkspacePanelBlock className="overflow-hidden">
       <div className="flex flex-col divide-y divide-border md:flex-row md:divide-x md:divide-y-0 [&>*]:flex-1 [&>*]:px-4 [&>*]:py-3">{children}</div>
       {footer && <div className="border-t border-border px-4 py-2 text-label">{footer}</div>}
-    </WorkspacePanelBlock>
-  )
-}
-
-export interface SummaryRowBlock {
-  label: ReactNode
-  value: ReactNode
-  /** A second, quieter line under the value. */
-  sub?: ReactNode
-  /** Colours the value: `up` green, `down` red. Use only where up and down mean good and bad. */
-  tone?: 'up' | 'down' | null
-  /** Starts a new group: a hairline above it. */
-  divided?: boolean
-}
-
-/** SummaryPanelBlock `across`: a cell for each figure, a hairline between them. */
-function SummaryAcross({ label, value, note, rows, children, className }: { label: string; value?: ReactNode; note?: ReactNode; rows: SummaryRowBlock[]; children?: ReactNode; className?: string }) {
-  const grid = useRef<HTMLDivElement>(null)
-  const hasFirst = value !== undefined
-  useEvenColumnsBlock(grid, rows.length + (hasFirst ? 1 : 0))
-  return (
-    <WorkspacePanelBlock className={cn('overflow-hidden text-body', className)}>
-      {!hasFirst && <p className="px-4 pb-1 pt-3 font-semibold text-foreground">{label}</p>}
-      {/* Each cell has a line at its left and its top; the outer ones lie under the panel's edge. */}
-      <div ref={grid} className={cn('-ml-px grid [&>*]:border-l [&>*]:border-t [&>*]:border-border [&>*]:px-4 [&>*]:py-3 [&[data-first-wide]>:first-child]:col-span-2 [&:not([data-stacked])_[data-figure]]:whitespace-nowrap', hasFirst && '-mt-px')}>
-        {hasFirst && <StatCellBlock label={label} value={value} />}
-        {rows.map((row, index) => <StatCellBlock key={index} size="md" label={row.label} value={row.value} sub={row.sub} tone={row.tone} />)}
-      </div>
-      {note && <p className="border-t border-border px-4 py-2 text-label text-muted-foreground">{note}</p>}
-      {children && <div className="border-t border-border px-4 py-2">{children}</div>}
     </WorkspacePanelBlock>
   )
 }
@@ -184,9 +109,13 @@ export function SummaryPanelBlock({
   note,
   rows = [],
   across = false,
+  look = 'plain',
+  history,
+  amount,
+  whole,
   children,
   className,
-}: {
+}: SummaryAcrossFigureBlock & {
   label: string
   /** The headline figure, already formatted: "23 businesses". */
   value?: ReactNode
@@ -198,12 +127,20 @@ export function SummaryPanelBlock({
    * larger, up to seven on a line, more in even lines, `note` and `children` at the foot. `divided` says nothing here.
    */
   across?: boolean
+  /**
+   * How the figures `across` look. `plain`; `lines`, a small line of its `history` under each; `parts`, one bar of
+   * parts that together are the `whole`. A look that would not be true of the figures is drawn plain, and in
+   * development the console says why.
+   */
+  look?: SummaryLookBlock
+  /** With `parts`: what they add up to, and how that is said beside the large figure ("of $48,200.00 that came in"). */
+  whole?: { amount: number; words: string }
   /** Anything else that belongs in the panel, under the rows. */
   children?: ReactNode
   className?: string
 }) {
   const filled = rows.filter(row => row.value !== null && row.value !== undefined && row.value !== '' && row.value !== false)
-  if (across) return <SummaryAcross label={label} value={value} note={note} rows={filled} className={className}>{children}</SummaryAcross>
+  if (across) return <SummaryAcrossBlock {...{ label, value, note, look, history, amount, whole, className }} rows={filled}>{children}</SummaryAcrossBlock>
   return (
     <WorkspacePanelBlock className={cn('px-4 pb-2 pt-3.5 text-body', className)}>
       <p className="font-semibold text-foreground">{label}</p>

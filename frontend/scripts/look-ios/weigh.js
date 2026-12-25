@@ -1,6 +1,34 @@
 // Runs before the app in a build made to be looked at (look-ios.mjs puts it into the built page, and no ship has it).
 // It counts what is the same on a phone and in the Simulator: what the page asks of the shell and of its own
 // database, and how long it could not answer a finger. The step `weigh` reads it, and begins the count anew.
+/** What the page does with the news that it is seen again, by who listens. */
+function lookHearsReturns(list, whose) {
+  for (const target of [window, document]) {
+    const real = target.addEventListener
+    const realRemove = target.removeEventListener
+    // What was handed on for each listener, so that taking it away does: a page that was closed kept answering here.
+    const handedOn = new Map()
+    target.addEventListener = function (name, act, ...given) {
+      if (!['visibilitychange', 'focus', 'pageshow', 'resume'].includes(name) || typeof act !== 'function') return real.call(this, name, act, ...given)
+      const from = whose()
+      const byAct = handedOn.get(name) ?? new Map()
+      handedOn.set(name, byAct)
+      const heard = byAct.get(act) ?? function (event) {
+        const at = performance.now()
+        const answer = act.call(this, event)
+        const ms = Math.round(performance.now() - at)
+        if (document.visibilityState === 'visible') list.push([Math.round(at), `${name} heard`, `${ms} ms ${from}`])
+        return answer
+      }
+      byAct.set(act, heard)
+      return real.call(this, name, heard, ...given)
+    }
+    target.removeEventListener = function (name, act, ...given) {
+      return realRemove.call(this, name, handedOn.get(name)?.get(act) ?? act, ...given)
+    }
+  }
+}
+
 (() => {
   let since = 0
   let asked = {}
@@ -56,21 +84,11 @@
 
   const whose = () => (new Error().stack ?? '').split('\n').slice(2, 6).map((line) => line.replace(/capacitor:\/\/localhost\//, '')).join(' < ')
 
-  // What the page does with the news that it is seen again, by who listens.
-  for (const target of [window, document]) {
-    const real = target.addEventListener
-    target.addEventListener = function (name, act, ...given) {
-      if (!['visibilitychange', 'focus', 'pageshow', 'resume'].includes(name) || typeof act !== 'function') return real.call(this, name, act, ...given)
-      const from = whose()
-      return real.call(this, name, function (event) {
-        const at = performance.now()
-        const answer = act.call(this, event)
-        const ms = Math.round(performance.now() - at)
-        if (document.visibilityState === 'visible') list.push([Math.round(at), `${name} heard`, `${ms} ms ${from}`])
-        return answer
-      }, ...given)
-    }
-  }
+  lookHearsReturns(list, whose)
+
+  // From a press to the page it opens to the place that takes typing.
+  addEventListener('hashchange', () => list.push([Math.round(performance.now()), 'address', location.hash]))
+  document.addEventListener('focusin', ({ target }) => list.push([Math.round(performance.now()), 'focus', target.getAttribute?.('aria-label') ?? target.tagName]))
 
   // Who set a timer that fires while nothing is touched.
   for (const kind of ['setTimeout', 'setInterval']) {

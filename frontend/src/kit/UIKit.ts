@@ -199,7 +199,9 @@ export { TimelineBlock, type TimelineItemBlock } from '@/components/lego_blocks/
 export { default as MonthStripBlock, type MonthStripItemBlock } from '@/components/lego_blocks/units/ui/MonthStripBlock'
 
 // ── Numbers and charts ──
-export { SummaryPanelBlock, StatBlock, StatRowBlock, StatStripBlock, StatCellBlock, type SummaryRowBlock, type StatTrendBlock } from '@/components/lego_blocks/units/ui/StatBlock'
+export { SummaryPanelBlock, StatBlock, StatRowBlock, StatStripBlock, type StatTrendBlock } from '@/components/lego_blocks/units/ui/StatBlock'
+export { StatCellBlock } from '@/components/lego_blocks/units/ui/StatCellBlock'
+export type { SummaryLookBlock, SummaryRowBlock } from '@/components/lego_blocks/units/ui/SummaryAcrossBlock'
 export {
   ChartBlock,
   ChartLegendBlock,

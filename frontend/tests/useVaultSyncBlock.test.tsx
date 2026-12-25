@@ -13,6 +13,9 @@ vi.mock('@/services/orchestrators/vaultLiveRefreshOrch', () => ({
     return () => { calls.order.push('stopped') }
   },
 }))
+// What follows the first sync has tests of its own (readNotesOnce, movedPathReferences).
+vi.mock('@/services/orchestrators/readNotesOnceOrch', () => ({ startReadingNotesOnceOrch: () => () => {} }))
+vi.mock('@/services/orchestrators/movedPathReferencesOrch', () => ({ finishMovedLinksOrch: async () => {} }))
 vi.mock('@/services/orchestrators/vaultSyncOrch', () => ({
   smartSync: vi.fn(async () => { calls.order.push('sync'); return ok }),
   fullSync: vi.fn(async () => { calls.order.push('rebuild'); return ok }),

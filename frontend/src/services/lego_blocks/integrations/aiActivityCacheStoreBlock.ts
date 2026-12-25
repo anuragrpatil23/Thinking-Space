@@ -174,7 +174,8 @@ export async function readAiActivityCacheStoreBlock(
         updatedAt = Math.max(updatedAt, row?.updatedAt ?? 0)
         continue
       }
-      const raw = await fs.read(`${SHARD_DIR}/${fileName(version, month)}`)
+      const path = `${SHARD_DIR}/${fileName(version, month)}`
+      const raw = await (fs.readAside ? fs.readAside(path) : fs.read(path)) // never in the way of a note that is opened
       const parsed = JSON.parse(raw) as AiActivityCacheFile
       if (parsed.version !== version || !parsed.sessions || typeof parsed.sessions !== 'object') {
         throw new Error(`bad month file ${month}`)

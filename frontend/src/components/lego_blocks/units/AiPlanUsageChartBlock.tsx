@@ -18,6 +18,7 @@ import {
   type PlanUsageDayBlock,
   type PlanUsageWeekBlock,
 } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
+import ChartAsTableBlock from '@/components/lego_blocks/units/ChartAsTableBlock'
 import { CHART_GUTTER_PX, LEGEND_TOP_PROJECTS, getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
@@ -132,23 +133,14 @@ function UsageLegendBlock({ rows, more, isDark }: { rows: Array<[string, number]
 }
 
 /** The same days in words, for who hears the page: the arrow keys show a day's card, which nothing reads out. */
-function UsageTableBlock({ rows }: { rows: UsageDayRowBlock[] }) {
-  return (
-    <table className="sr-only">
-      <caption>Weekly limit used each day</caption>
-      <thead><tr><th scope="col">Day</th><th scope="col">Used</th><th scope="col">By</th></tr></thead>
-      <tbody>
-        {rows.map(({ date, total, parts }) => (
-          <tr key={date}>
-            <th scope="row">{formatTooltipDate(date)}</th>
-            <td>{formatPlanUsagePctBlock(total)}</td>
-            <td>{[...parts].reverse().map(part => `${part.project === null ? 'Not from a session here' : projectLabelBlock(part.project)}${part.agent ? ', agents' : ''} ${formatPlanUsagePctBlock(part.pct)}`).join('; ')}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}
+const usageRows = (rows: UsageDayRowBlock[]) => rows.map(({ date, total, parts }) => ({
+  key: date,
+  cells: [
+    formatTooltipDate(date),
+    formatPlanUsagePctBlock(total),
+    [...parts].reverse().map(part => `${part.project === null ? 'Not from a session here' : projectLabelBlock(part.project)}${part.agent ? ', agents' : ''} ${formatPlanUsagePctBlock(part.pct)}`).join('; '),
+  ],
+}))
 
 /**
  * How much of the weekly plan limit each day used, stacked by project.
@@ -260,7 +252,7 @@ function AiPlanUsageChartBlock({
 
   return (
     <div className="relative min-w-0">
-    <UsageTableBlock rows={data} />
+    <ChartAsTableBlock caption="Weekly limit used each day" head={['Day', 'Used', 'By']} rows={usageRows(data)} />
     <div ref={hostRef} className="h-44 min-w-0">
       {width > 0 && (
         <ResponsiveContainer

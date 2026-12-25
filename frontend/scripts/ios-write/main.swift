@@ -98,6 +98,12 @@ check(rooted("My Vault", nil) == outside.path + "/My Vault" && rooted("../x", ni
 let goneFolder = root.deletingLastPathComponent().appendingPathComponent("gone", isDirectory: true)
 check(refusal { _ = try VaultFolder.root(goneFolder.path, chosen: goneFolder) }.contains("NO_FOLDER") && !fm.fileExists(atPath: goneFolder.path), "a chosen folder that is gone is said, and not made again")
 check(refusal { _ = try VaultFolder.root(goneFolder.path, chosen: nil) }.contains("NO_FOLDER"), "the same when it was gone before the app was started")
+let lockedFolder = goneFolder.deletingLastPathComponent().appendingPathComponent("locked")
+try fm.createDirectory(at: lockedFolder, withIntermediateDirectories: true)
+check((try? VaultFolder.root(lockedFolder.path, chosen: lockedFolder, chosenAs: lockedFolder.path)) != nil, "a chosen folder with nothing in it is there")
+chmod(lockedFolder.path, 0)
+check(refusal { _ = try VaultFolder.root(lockedFolder.path, chosen: lockedFolder, chosenAs: lockedFolder.path) }.contains("NO_FOLDER"), "one that may not be read any more is said to be gone")
+chmod(lockedFolder.path, 0o755)
 let here = root.appendingPathComponent("here", isDirectory: true), moved = root.appendingPathComponent("moved", isDirectory: true)
 try! fm.createDirectory(at: here, withIntermediateDirectories: true)
 VaultFolder.settings.set(try! here.bookmarkData(options: .minimalBookmark), forKey: VaultFolder.bookmarkKey)
@@ -132,6 +138,18 @@ let second = VaultFolder.choose(here)
 func now(_ given: String) -> String? { try? VaultFolder.root(given).lastPathComponent }
 check(second != first && now(second) == "here" && now(first) == nil, "another folder where it was has a name of its own, and the old name does not lead there")
 check((try? VaultFolder.reopen())?.lastPathComponent == "here" && VaultFolder.choose(here) == second, "and keeps it")
+// The system takes its time to say where the folder is (iCloud): nobody else waits, and a choice made meanwhile stands.
+let atOnce = VaultFolder.resolve, asked = DispatchSemaphore(value: 0), answered = DispatchSemaphore(value: 0)
+VaultFolder.resolve = { data, isStale in asked.signal(); Thread.sleep(forTimeInterval: 1); return try atOnce(data, &isStale) }
+DispatchQueue.global().async { _ = try? VaultFolder.reopen(); answered.signal() }
+asked.wait()
+let before = Date(), meanwhile = now(second), waited = -before.timeIntervalSinceNow
+check(meanwhile == "here" && waited < 0.2, "asked anew where the folder is, the files in it are there all the while (\(Int(waited * 1000)) ms)")
+let third = VaultFolder.choose(moved)
+answered.wait()
+check(VaultFolder.chosen()?.lastPathComponent == "moved" && now(third) == "moved", "another one chosen while it is asked stays chosen")
+VaultFolder.resolve = atOnce
+_ = VaultFolder.choose(here)
 check(VaultFolder.choose(moved) == first && now(first) == "moved" && now(second) == nil, "back to the first: its own name again")
 try! fm.removeItem(at: here); try! fm.removeItem(at: moved)
 for key in [VaultFolder.bookmarkKey, VaultFolder.nameKey, VaultFolder.namesKey] { VaultFolder.settings.set(nil, forKey: key) }

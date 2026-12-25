@@ -9,7 +9,7 @@
   "made": 20,
   "grows": 2,
   "keeps": 10,
-  "graphics": 103
+  "graphics": 80
  },
  "/thinking-space": {
   "made": 6,
@@ -72,12 +72,12 @@
   "made": 6,
   "grows": 2,
   "keeps": 5,
-  "graphics": 95
+  "graphics": 68
  },
  "/board": {
   "made": 9,
   "grows": 2,
   "keeps": 8,
-  "graphics": 94
+  "graphics": 71
  }
 }

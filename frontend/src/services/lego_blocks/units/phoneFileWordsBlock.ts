@@ -27,13 +27,28 @@ export interface PhoneFileLineBlock {
   words: string
 }
 
-export interface PhoneFileGroupBlock { heading: string | null; paths: string[] }
+export interface PhoneFileGroupBlock {
+  heading: string | null
+  paths: string[]
+  /** What Claude and other agents are told about the folder: no notes of the person's, so one short line each. */
+  isForAi?: true
+}
+
+const FOR_AI = /(?:^|\/)(?:CLAUDE|AGENTS|GEMINI)(?:\.local)?\.md$/
 
 /**
  * A folder's files as groups, the newest first. One the index does not have yet was made a moment ago and
- * stands on top. A folder with a reading map keeps the order and the headings of its map.
+ * stands on top. A folder with a reading map keeps the order and the headings of its map. What is written for
+ * AI stands together at the end, unless the map has a place for it.
  */
 export function phoneFileGroupsBlock(paths: string[], lines: ReadonlyMap<string, PhoneFileLineBlock>, sections: { heading: string; paths: string[] }[] | null, now: Date = new Date()): PhoneFileGroupBlock[] {
+  const isPlaced = (path: string) => sections?.some(section => section.paths.includes(path))
+  const forAi = paths.filter(path => FOR_AI.test(path) && !isPlaced(path)).sort((a, b) => a.localeCompare(b))
+  const groups = groupsOfNotes(paths.filter(path => !forAi.includes(path)), lines, sections, now)
+  return forAi.length > 0 ? [...groups, { heading: 'For AI', paths: forAi, isForAi: true }] : groups
+}
+
+function groupsOfNotes(paths: string[], lines: ReadonlyMap<string, PhoneFileLineBlock>, sections: { heading: string; paths: string[] }[] | null, now: Date): PhoneFileGroupBlock[] {
   if (sections) {
     const placed = new Set(sections.flatMap(section => section.paths))
     return [{ heading: null, paths: paths.filter(path => !placed.has(path)) }, ...sections].filter(group => group.paths.length > 0)

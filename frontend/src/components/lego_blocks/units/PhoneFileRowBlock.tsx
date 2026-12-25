@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-react'
 import { explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
 import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFolderIconBlock'
 import HighlightedNameBlock from '@/components/lego_blocks/units/HighlightedNameBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { SwipeRowBlock, type SwipeActionBlock } from '@/components/lego_blocks/units/ui/SwipeRowBlock'
 import { getFileIcon } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { cn } from '@/lib/utils'
@@ -58,6 +59,22 @@ export function PhoneFileRowBlock({ path, line, where, tokens, onOpen, actions, 
   )
 }
 
+/** A file written for AI (CLAUDE.md): one short line, its day at the end. */
+export function PhoneAiFileRowBlock({ path, changedAt, onOpen, actions, onHold, rowRef, rename }: RowPropsBlock & { changedAt: number | undefined; onOpen: () => void }) {
+  const name = shownFileNameBlock(path.slice(path.lastIndexOf('/') + 1))
+  return (
+    <SwipeRowBlock onCard trailing={rename ? [] : actions} onLongPress={rename ? undefined : onHold} moreLabel={`More for ${name}`} className={cn(LINE, 'after:left-[3.25rem]')}>
+      {rename ? <div className="flex min-h-[46px] items-center px-4">{rename}</div> : (
+        <button ref={rowRef} type="button" data-path={path} onClick={onOpen} className={cn('flex min-h-[46px] w-full items-center gap-3 px-4 py-2 text-left', PRESSED)}>
+          <APP_ICONS.ai aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate text-section text-foreground">{name}</span>
+          {changedAt !== undefined && <span className="shrink-0 text-title font-normal text-muted-foreground">{' '}{phoneFileWhenBlock(changedAt)}</span>}
+        </button>
+      )}
+    </SwipeRowBlock>
+  )
+}
+
 export function PhoneFolderRowBlock({ path, depth, count, isOpen, onEnter, onFold, where, tokens, actions, onHold, rowRef, rename }: RowPropsBlock & {
   depth: number
   /** How many files are in it, at any depth; null while that is not known. */
@@ -78,7 +95,7 @@ export function PhoneFolderRowBlock({ path, depth, count, isOpen, onEnter, onFol
           <button
             ref={rowRef} type="button" data-path={path} onClick={onEnter}
             aria-label={`${name}${count === null ? '' : `, ${count} ${count === 1 ? 'file' : 'files'}`}`}
-            className={cn('flex min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 text-left', PRESSED)}
+            className={cn('ltm-explorer-folder-row flex min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 text-left', PRESSED)} // the name a folder's colour goes by (App.tsx)
             style={depth > 0 ? { paddingLeft: 16 + depth * INDENT_PX } : undefined}
           >
             <ExplorerFolderIconBlock open={isOpen} className="h-5 w-5 text-tone-blue-vivid" />

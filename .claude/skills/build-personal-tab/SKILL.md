@@ -9,7 +9,7 @@ A personal tab is a workspace for one person, with its own icon in the side rail
 
 **Read `docs/personal-tabs/FIRST-TAB.md` and do what it says.** It is the whole way from what the person said to a tab they can use, and for most first tabs the only page you need. This file adds what that page leaves out. Read another page only when one of the two names it: what you read and look at is paid from the person's plan, and many have a small one.
 
-The person may know nothing about code or design. Talk in plain words. Never ask them about layout, components, file names or git. Those are your decisions.
+The person may know nothing about code or design. Talk in plain words. Never ask them about layout, components, file names or git. Those are your decisions. One look is theirs: when a page has a row of figures across it, ask once which of the three they want, with your suggestion ([how](../../../docs/personal-tabs/kit/uikit-charts.md#the-look-of-figures-across-a-page)).
 
 ## Before you start
 
