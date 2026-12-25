@@ -53,7 +53,7 @@
  "src/components/lego_blocks/units/ui/WorkspaceSidebarBlock.tsx › WorkspaceSidebarBlock": 151,
  "src/components/orchestrators/CanvasSurfaceOrch.tsx › CanvasSurfaceOrch": 233,
  "src/components/orchestrators/NewNoteOrch.tsx › NewNoteOrch": 184,
- "src/components/orchestrators/ReadingOrch.tsx › ReadingViewsOrch": 209,
+ "src/components/orchestrators/ReadingOrch.tsx › ReadingViewsOrch": 174,
  "src/components/orchestrators/SettingsOrch.tsx › SettingsOrch": 185,
  "src/components/orchestrators/ThinkingSpaceOrch.tsx › ThinkingSpaceOrch": 170,
  "src/components/orchestrators/VaultGraphOrch.tsx › VaultGraphOrch": 223,
