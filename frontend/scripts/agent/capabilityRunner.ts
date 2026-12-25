@@ -16,6 +16,7 @@ import { ORGANIZER_CAPABILITIES } from '../../src/services/orchestrators/organiz
 import { TASK_CAPABILITIES } from '../../src/services/orchestrators/taskCapabilitiesOrch'
 import { fullSync, incrementalSync } from '../../src/services/orchestrators/vaultSyncOrch'
 import { asRecord, resolveOutputFormat, writeJson, writeOutput, writeText } from './answerText'
+import { outputFlagFirst } from './checkedFlags'
 import { buildCLIInvokePayload, materializeFileBackedInputs, resolveCommandShortcut, type InvokePayload } from './commandLineArgs'
 import { renderCapabilityHelp, renderRunnerHelp } from './commandHelp'
 import { leanAnswer } from './leanAnswer'
@@ -32,7 +33,7 @@ function writeCLIWarnings(warnings: string[]): void {
 }
 
 async function main(): Promise<void> {
-  const { format: outputFormat, verbosity: outputVerbosity, isWhole, args } = resolveOutputFormat(process.argv.slice(2))
+  const { format: outputFormat, verbosity: outputVerbosity, isWhole, args } = resolveOutputFormat(outputFlagFirst(process.argv.slice(2)))
   const command = args[0]
 
   if (!command || command === 'help' || command === '--help' || command === '-h') {

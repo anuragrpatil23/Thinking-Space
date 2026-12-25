@@ -117,11 +117,18 @@ const child = (error, done) => {
   setTimeout(() => { made.emit('error', error); made.emit('close', -2, null); done?.(error, '', '') }, programMs)
   return made
 }
+/** A question to Claude Code that is still being answered: it goes on until main ends it, which it says on stderr, for main may be gone by then. */
+const openQuestion = (file, args) => {
+  note('ask Claude', [file, ...args].join(' '))
+  const made = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), pid: undefined, killed: false, kill(signal) { process.stderr.write(`look-app: Claude ended ${signal}\n`); return true }, unref() {} })
+  return made
+}
+const isQuestion = (file, args) => global.__lookApp.keepsAnswering === true && /claude$/.test(file) && Array.isArray(args) && args[0] === '-p' && !args.includes('/usage')
 const last = (args) => (typeof args[args.length - 1] === 'function' ? args[args.length - 1] : undefined)
 const real = require('node:child_process')
 const programs = {
   ...real,
-  spawn: (file, ...args) => child(refuse(file, args[0])),
+  spawn: (file, ...args) => (isQuestion(file, args[0]) ? openQuestion(file, args[0]) : child(refuse(file, args[0]))),
   execFile: (file, ...args) => child(refuse(file, args[0]), last(args)),
   exec: (line, ...args) => child(refuse(line), last(args)),
   fork: (file, ...args) => child(refuse(file, args[0])),
