@@ -244,6 +244,17 @@ describe('fields the tab did not declare', () => {
   })
 })
 
+describe('a note as another program wrote it', () => {
+  it('keeps its fields where Windows put its mark before them', async () => {
+    vault.files.set('personal-tabs/reading-list/books/dune.md', '\uFEFF---\r\ntitle: "Dune: one"\r\npages: 612\r\n---\r\nLent to Ida.\r\n')
+    expect((await loadTabRecordsOrch(books)).records[0]).toMatchObject({ title: 'Dune: one', pages: 612, body: 'Lent to Ida.\n' })
+    await updateTabRecordOrch(books, 'dune', { pages: 613 })
+    const text = vault.files.get('personal-tabs/reading-list/books/dune.md')!
+    expect(text.match(/^---$/gm)).toHaveLength(2)
+    expect(text).toContain('title: "Dune: one"')
+  })
+})
+
 describe('things: a folder per item', () => {
   const plants = defineTabThingsOrch({ tab: 'garden', name: 'plants', fields: { room: tabField.text() } })
 
