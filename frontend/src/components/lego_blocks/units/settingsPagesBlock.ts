@@ -58,7 +58,7 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
       { id: 'writing', label: 'Reading and writing', icon: BookOpen, tone: 'fuchsia', device: true },
       { id: 'home', label: 'Home', icon: APP_ICONS.home, tone: 'orange' },
       { id: 'navigation', label: 'Side rail', icon: PanelLeft, tone: 'slate', device: true },
-      { id: 'explorer', label: 'Files', icon: APP_ICONS.explorer, tone: 'lime' },
+      { id: 'explorer', label: 'Explorer', icon: APP_ICONS.explorer, tone: 'lime' },
     ],
   },
   {

@@ -188,7 +188,8 @@ export const ownTabNameBlock = (label: string): string => label.replace(/^Space 
 
 export function resolvePreferredSameRouteTabLabel(cachedLabel: string | undefined, derivedLabel: string): string {
   // A tab saved before 2026-12-23 can still carry the word every page without a name had.
-  return cachedLabel === 'Workspace' ? derivedLabel : ownTabNameBlock(cachedLabel?.trim() ?? '') || derivedLabel
+  // So can the Explorer's, before 2026-12-26, the app's own name.
+  return cachedLabel === 'Workspace' || cachedLabel === 'Thinking Space' ? derivedLabel : ownTabNameBlock(cachedLabel?.trim() ?? '') || derivedLabel
 }
 
 /**

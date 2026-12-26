@@ -1,3 +1,4 @@
+import { FILES_PLACE_NAME_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 import { FilePlus2, LayoutGrid, StickyNote } from 'lucide-react'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
@@ -22,7 +23,7 @@ export default function CanvasContextMenuBlock({
   // The post-it first: on a touch screen this menu is the sure way to one, a double tap being easy to miss.
   const rows = [
     { label: 'Add post-it', icon: StickyNote, onClick: onAddPostIt },
-    { label: 'Add from Thinking Space', icon: FilePlus2, onClick: onAddNote },
+    { label: `Add from ${FILES_PLACE_NAME_BLOCK}`, icon: FilePlus2, onClick: onAddNote },
     { label: 'Add widget…', icon: LayoutGrid, onClick: onAddWidget },
   ]
   return (

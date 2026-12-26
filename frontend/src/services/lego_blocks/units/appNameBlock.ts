@@ -1,8 +1,8 @@
 /** What the app is built on, whatever this copy is called. */
 export const PLATFORM_NAME_BLOCK = 'Thinking Space'
 
-/** The files' place, in the rail, the drawer and over the page itself. */
-export const FILES_PLACE_NAME_BLOCK = PLATFORM_NAME_BLOCK
+/** The files' place, in the rail, its tab, the drawer and over the page itself. Not the app's own name: that said two things. */
+export const FILES_PLACE_NAME_BLOCK = 'Explorer'
 
 /** What a button that leads from an open file to its place in the list says. */
 export const OPEN_IN_FILES_BLOCK = `Open in ${FILES_PLACE_NAME_BLOCK}`

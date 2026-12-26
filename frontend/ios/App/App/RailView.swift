@@ -134,14 +134,14 @@ final class RailState: ObservableObject {
     /// vector assets (see Assets.xcassets/Rail*Icon.imageset) so the two shells
     /// render identical marks. Source of truth: PRIMARY_NAV_ITEMS in App.tsx.
     ///   Home             RailHomeIcon      (tree-of-life, full color)
-    ///   Thinking Space   RailExplorerIcon  ↔ lucide Compass
+    ///   Explorer         RailExplorerIcon  ↔ lucide Compass
     ///   New Note         RailNewNoteIcon   ↔ NewNoteNavIcon (rounded SquarePen)
     ///   personal tabs    their own text or drawn icon (order below 0 here,
     ///                    the others before the graph)
     ///   Reading          RailTextbooksIcon ↔ lucide LibraryBig   (optional; AI Textbooks is a view inside it, at /textbooks)
     static let defaultTabs: [RailTab] = [
         RailTab(id: "/",                   title: "Home",               icon: .asset("RailHomeIcon"),                  activePaths: []),
-        RailTab(id: "/thinking-space",     title: "Thinking Space",      icon: .template("RailExplorerIcon"),      activePaths: []),
+        RailTab(id: "/thinking-space",     title: "Explorer",            icon: .template("RailExplorerIcon"),      activePaths: []),
         RailTab(id: "/new-thought",        title: "New note",           icon: .template("RailNewNoteIcon"),            activePaths: []),
         RailTab(id: "/reading",            title: "Reading",            icon: .template("RailTextbooksIcon"),          activePaths: ["/textbooks"]),
         // Vault Graph is a primary rail destination on Electron

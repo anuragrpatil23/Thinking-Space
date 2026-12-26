@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import ts from 'typescript'
 import { expect, it } from 'vitest'
 
-const CODE_WORDS = /\b(vault|explorer)\b/i
+const CODE_WORDS = /\b([Vv]ault|explorer)\b/ // "Explorer" with a capital is the place's own name
 /** Where a component keeps words that are shown or spoken. */
 const SAID = new Set(['title', 'label', 'description', 'aria-label', 'placeholder', 'show', 'hide'])
 
@@ -34,6 +34,6 @@ function wordsShown(file: string): string[] {
   return found
 }
 
-it('no page says "vault" or "explorer"', () => {
+it('no page says "vault", nor "explorer" for anything but the place of that name', () => {
   expect(['src/components', 'src/pages'].flatMap(filesIn).flatMap(wordsShown)).toEqual([])
 })

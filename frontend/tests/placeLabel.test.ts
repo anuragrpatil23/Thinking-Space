@@ -22,6 +22,7 @@ describe('getPlaceLabelBlock names what is on screen', () => {
   it('names the full-screen sections of Home in the tab strip too, and drops the old word a saved tab has', () => {
     expect(getTabLabel('/ai-activity', labels)).toBe('AI activity')
     expect(resolvePreferredSameRouteTabLabel('Workspace', 'Reading')).toBe('Reading')
+    expect(resolvePreferredSameRouteTabLabel('Thinking Space', 'Explorer')).toBe('Explorer')
     expect(resolvePreferredSameRouteTabLabel('My tab', 'Reading')).toBe('My tab')
   })
 })

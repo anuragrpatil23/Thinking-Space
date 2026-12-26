@@ -8,5 +8,5 @@ it('one name for one place, in the drawer and the rail', () => {
   const native = new Map([...swift.matchAll(/RailTab\(id: "([^"]+)",\s+title: "([^"]+)"/g)].map(([, to, title]) => [to, title]))
   expect(native.size).toBeGreaterThan(4)
   for (const { to, label } of [...PRIMARY_NAV_ITEMS, VAULT_GRAPH_NAV_ITEM]) if (native.has(to)) expect(native.get(to)).toBe(label)
-  expect(native.get('/thinking-space')).toBe('Thinking Space')
+  expect(native.get('/thinking-space')).toBe('Explorer')
 })

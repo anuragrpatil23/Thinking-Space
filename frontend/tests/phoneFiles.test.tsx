@@ -55,8 +55,8 @@ describe('a folder', () => {
     expect(await screen.findByRole('heading', { name: 'Projects' })).toBeTruthy()
     fireEvent.click(await screen.findByText('plan'))
     expect(opened).toHaveBeenCalledWith('Projects/plan.md')
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Thinking Space' }))
-    expect(await screen.findByRole('heading', { name: 'Thinking Space' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Explorer' }))
+    expect(await screen.findByRole('heading', { name: 'Explorer' })).toBeTruthy()
   })
 
   it('wears its project\'s colour, as on the Mac', async () => {
@@ -72,7 +72,7 @@ describe('a folder', () => {
     fireEvent.click(await folderRow(/^Show the folders in Projects$/))
     fireEvent.click(await folderRow(/^Show the folders in Garden$/))
     expect(await folderRow(/^Seeds, 1 file$/)).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Thinking Space' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Explorer' })).toBeTruthy()
     unmount()
     render(<><Page /><At /></>, inRouter)
     expect(await folderRow(/^Seeds, 1 file$/)).toBeTruthy()
@@ -285,7 +285,7 @@ describe('by keys', () => {
     await screen.findByRole('heading', { name: 'Projects' })
     await waitFor(() => expect(at().dataset.path).toBe('Projects/Garden'))
     press('ArrowLeft')
-    await screen.findByRole('heading', { name: 'Thinking Space' })
+    await screen.findByRole('heading', { name: 'Explorer' })
     await waitFor(() => expect(at().dataset.path).toBe('Projects'))
   })
 

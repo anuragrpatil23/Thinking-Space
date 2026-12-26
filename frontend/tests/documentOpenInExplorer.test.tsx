@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// "Open in Thinking Space" in the sheet a document is opened in over another page. docs/contracts/DURABILITY.md.
+// "Open in Explorer" in the sheet a document is opened in over another page. docs/contracts/DURABILITY.md.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -16,7 +16,7 @@ const show = (path: string, { inSheet = true, saveFirst, onClose = () => {} }: {
     <Where />
   </MemoryRouter>,
 )
-const button = () => screen.queryByRole('button', { name: 'Open in Thinking Space' })
+const button = () => screen.queryByRole('button', { name: 'Open in Explorer' })
 
 it('saves, closes the sheet, and only then goes to the file', async () => {
   const steps: string[] = []

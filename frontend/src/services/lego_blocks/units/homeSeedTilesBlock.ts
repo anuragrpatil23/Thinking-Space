@@ -23,7 +23,7 @@ export const HOME_SEED_TILES_BLOCK: CanvasTile[] = [
     y: 1070,
     w: 280,
     h: 320,
-    text: `${byFinger ? 'press and hold' : 'right-click'} and "Add from Thinking Space" to pull a note onto the board`,
+    text: `${byFinger ? 'press and hold' : 'right-click'} and "Add from Explorer" to pull a note onto the board`,
     color: 'pink',
     locked: true,
   },
