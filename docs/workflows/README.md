@@ -20,6 +20,7 @@ Most people who use Thinking Space have never seen a terminal. When that is who 
 | "I want a tracker / log / list / planner / dashboard for my …", "I keep this in a spreadsheet", "I want this artifact in here" | [build-a-personal-tab.md](build-a-personal-tab.md) |
 | the same, and they have no tabs yet | [set-up-personal-tabs-repo.md](set-up-personal-tabs-repo.md) first (two minutes), then the line above |
 | (a tab needed something the kit does not have) | [request-a-kit-piece.md](request-a-kit-piece.md) |
+| (what came up would help everyone who uses the app: an idea, a wish, a bug) | [share-an-idea.md](share-an-idea.md): offer once, at the end |
 | "change how the app does X", "can it also do Y" (a change for them, to the app itself) | [set-up-a-persons-copy.md](set-up-a-persons-copy.md) if they have no copy of the source, then the table below |
 | "am I missing updates?", "update my app" | [set-up-a-persons-copy.md](set-up-a-persons-copy.md), step 5 |
 | "put it in my real app", "ship it" | [ship-a-checkpoint.md](ship-a-checkpoint.md) |
@@ -39,7 +40,7 @@ Most people who use Thinking Space have never seen a terminal. When that is who 
 | `thinkspc` (any agent) needs to do a new thing in the app | [add-agent-capability.md](add-agent-capability.md) |
 | the build that runs as a plain website | [static-web-build.md](static-web-build.md) |
 | a piece should join the kit that tabs are built from | [add-a-kit-piece.md](add-a-kit-piece.md) |
-| answer a "Kit:" issue, or use the code in one | [request-a-kit-piece.md](request-a-kit-piece.md#answering-a-request) |
+| answer what somebody shared (an idea, a bug, a "Kit:" issue), or use the code in one | [request-a-kit-piece.md](request-a-kit-piece.md#answering-a-request) |
 
 ## Checking, building, shipping
 

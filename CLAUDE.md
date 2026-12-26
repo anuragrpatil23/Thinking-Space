@@ -17,6 +17,7 @@ Read the one thing for your task, then start. A small change to code that is the
 | touch saving, deleting or the editor | the Durability and Editor contracts |
 | help someone set up their own copy of the app | [docs/workflows/set-up-a-persons-copy.md](docs/workflows/set-up-a-persons-copy.md) |
 | check a change before saying it is done | the table below; more in [docs/workflows/verify-a-change.md](docs/workflows/verify-a-change.md) |
+| finish work on **a person's own copy**, and something in it would help everyone (an idea, a wish, a bug) | [docs/workflows/share-an-idea.md](docs/workflows/share-an-idea.md): offer once to share it |
 | ship, and only when told to | [docs/reference/CHECKPOINT-RITUAL.md](docs/reference/CHECKPOINT-RITUAL.md) |
 
 Before writing any UI: `cd frontend && npm run -s kit -- <what it should do>` names the piece that does it. Extend or generalise what exists; do not write a second one.

@@ -2,6 +2,7 @@
 name: Kit request
 about: A personal tab needed something the kit does not have, and other people's tabs could use it too
 title: 'Kit: <the need, in a few words>'
+labels: kit
 ---
 
 <!-- This page is public. No names of people, companies, accounts, files or folders, and nothing from

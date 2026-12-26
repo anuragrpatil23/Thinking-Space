@@ -156,7 +156,8 @@ git pull --ff-only          # the app's code; their tabs are in my-tabs/, which 
 ```
 
 A copy made as a fork before this guide changed updates with `git fetch upstream && git merge
-upstream/main`. If a conflict is beyond clean resolution, explain the tradeoff in plain terms
+upstream/main`. Then tell them which of the ideas they shared are in it
+([share-an-idea.md](share-an-idea.md#5-tell-them-what-became-of-it)). If a conflict is beyond clean resolution, explain the tradeoff in plain terms
 (keep their change vs. take the official one) rather than silently choosing.
 
 **Step 6 — changing the app for everyone.** Only when the person asks for a change to the app

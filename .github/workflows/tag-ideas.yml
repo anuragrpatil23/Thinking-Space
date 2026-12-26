@@ -1,0 +1,36 @@
+# Tags what people share by the first word of its title: "Idea:", "Request:", "Bug:", "Kit:".
+#
+# GitHub drops the labels of somebody who is not on the project, and nearly everything here is
+# shared by people's own AI. How they do it: docs/workflows/share-an-idea.md.
+#
+# The title is a stranger's text: it is only compared, and reaches the shell as a variable, never
+# as part of the script. Nothing is checked out and nobody else's action runs.
+name: Tag what is shared
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+        run: |
+          case "$(printf '%s' "$TITLE" | tr '[:upper:]' '[:lower:]')" in
+            idea:*) label=idea; color=a2eeef; says='Something new the app could do' ;;
+            request:*) label=request; color=bfd4f2; says='Something the app does, done more or differently' ;;
+            bug:*) label=bug; color=d73a4a; says="Something isn't working" ;;
+            kit:*|kit\ *:*) label=kit; color=d4c5f9; says='A building block for tabs' ;;
+            *) exit 0 ;;
+          esac
+          gh label create "$label" --color "$color" --description "$says" 2>/dev/null || true
+          gh issue edit "$NUMBER" --add-label "$label"

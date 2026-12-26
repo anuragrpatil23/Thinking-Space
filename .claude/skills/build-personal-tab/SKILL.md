@@ -57,6 +57,7 @@ Before finishing, if any of these happened, fix the cause now, in the same sessi
 |---|---|
 | You looked for a piece in KIT.md under a word that was not there, and it existed under another | Add your word to the "Find a piece by what you need" table |
 | You built something marked `kit-candidate`, or left something out because the kit cannot do it | Follow `docs/workflows/request-a-kit-piece.md`: is it general, has someone asked, and does the person want it suggested for the main app, with its code |
+| Something about the app itself came up that would help everyone: an idea, a wish, a bug | Follow `docs/workflows/share-an-idea.md`: offer once, now, in its friendly words, to share it with Thinking Space |
 | `tabs:check` listed an older `kit-candidate` with an issue number | Step 7 of the same guide: if the kit has it now, use the kit's and delete the copy |
 | You needed a piece that F9 or another tab already has under its own name | In the app's repository: move it into the kit under a general name. Elsewhere: say so in the hand-over |
 | A step here was wrong, unclear, or sent you to the wrong file | Correct the step |
