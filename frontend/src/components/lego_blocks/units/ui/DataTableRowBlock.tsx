@@ -2,6 +2,7 @@ import { drawnTableCellBlock } from '@/services/lego_blocks/units/tableCellDrawn
 import { heldRowNameBlock, HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import { memo, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
+import type { DayStyleBlock } from '@/services/lego_blocks/units/dayStyleBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import type { DataTableColumnBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
@@ -31,6 +32,8 @@ export const tablePinStyleBlock = (index: number, pins: number): CSSProperties |
  * widening and opening a menu keep it, and so draw no row again.
  */
 export interface DataTableRowSpecBlock<T> {
+  /** How days are written. No cell reads it from here: a new one makes a new spec, which draws the rows again. */
+  dayStyle: DayStyleBlock
   columns: Array<DataTableColumnBlock<T>>
   rowTitle?: (row: T) => string | undefined
   rowTone?: (row: T) => DataTableRowToneBlock | null | undefined

@@ -1,6 +1,7 @@
 import { drawnTableCellBlock } from '@/services/lego_blocks/units/tableCellDrawnBlock'
 import { heldRowNameBlock, HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import { memo, type MouseEvent, type ReactNode } from 'react'
+import type { DayStyleBlock } from '@/services/lego_blocks/units/dayStyleBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { TABLE_ROW_TONE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
 import { MadeOfNumberBlock } from '@/components/lego_blocks/units/ui/MadeOfStepsBlock'
@@ -49,6 +50,8 @@ const isBare = (drawn: ReactNode): boolean => typeof drawn === 'string' || typeo
 
 /** As DataTableRowSpecBlock: one object for the whole table, so that scrolling draws no card again. */
 export interface DataTableCardSpecBlock<T> {
+  /** How days are written. No cell reads it from here: a new one makes a new spec, which draws the rows again. */
+  dayStyle: DayStyleBlock
   places: TableCardPlacesBlock<T>
   grouped: boolean
   rowTone?: (row: T) => DataTableRowToneBlock | null | undefined
