@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /** The line that joins something set in to what it sits under, drawn from the row above. */
@@ -7,6 +8,11 @@ export const TreeElbowBlock = () => <span aria-hidden className="-ml-4 -mt-2 h-6
 /** A number in a dark pill, the same wherever the thing it stands for is named. */
 export const NumberMarkBlock = ({ number, isFaded = false }: { number: string; isFaded?: boolean }) => (
   <span aria-hidden className={cn('flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-micro font-semibold tabular-nums text-background', isFaded ? 'bg-muted-foreground' : 'bg-foreground')}>{number}</span>
+)
+
+/** In a number's place, and as wide: this one is done, and has none. */
+const DoneMarkBlock = () => (
+  <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><Check strokeWidth={2.75} className="h-3 w-3" /></span>
 )
 
 /**
@@ -40,7 +46,7 @@ export function NumberedNameBlock({ number, over, name, indent = 0 }: {
 export const NUMBERED_STEP_PX = 20
 
 /** The same in the narrow list of a ReadingListRowBlock: the pill, the end of the elbow and the title's first line at one height. The dot is at that height too, at the right end, in one column for all rows; without one the title is no wider. */
-export function NumberedRowNameBlock({ number, depth, over, title, meta, dot, isFaded }: {
+export function NumberedRowNameBlock({ number, depth, over, title, meta, dot, isFaded, isDone }: {
   number: string | null
   depth: number
   over: ReactNode
@@ -48,6 +54,8 @@ export function NumberedRowNameBlock({ number, depth, over, title, meta, dot, is
   meta?: ReactNode
   dot: { look: string; label: string } | null
   isFaded?: boolean
+  /** A check stands where its number was. */
+  isDone?: boolean
 }) {
   return (
     <span className="block" style={{ paddingLeft: depth * NUMBERED_STEP_PX }}>
@@ -55,9 +63,9 @@ export function NumberedRowNameBlock({ number, depth, over, title, meta, dot, is
         {/* As high as the title's first line, however large the text. */}
         <span className="relative col-start-1 row-start-2 flex h-[1lh] items-center">
           {depth > 0 && <span aria-hidden className="absolute -top-7 bottom-1/2 right-full mr-0.5 w-2 rounded-bl border-b-2 border-l-2 border-border" />}
-          {number && <NumberMarkBlock number={number} isFaded={isFaded} />}
+          {number ? <NumberMarkBlock number={number} isFaded={isFaded} /> : isDone && <DoneMarkBlock />}
         </span>
-        <span className="col-span-2 col-start-2 row-start-1 flex items-baseline justify-between gap-2 text-label font-normal text-muted-foreground">
+        <span className="col-span-2 col-start-2 row-start-1 flex items-baseline justify-between gap-2 text-label font-normal leading-5 text-muted-foreground">
           <span className="min-w-0 flex-1">{over}</span>
           {meta && <span className="shrink-0">{meta}</span>}
         </span>

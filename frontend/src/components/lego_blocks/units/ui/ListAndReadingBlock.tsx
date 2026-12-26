@@ -176,6 +176,9 @@ export function ReadingListGroupBlock({ heading, trailing, children }: { heading
   )
 }
 
+/** A thin line between two rows, in the middle of the room between them. Not beside the picked one, which has an edge of its own. */
+const LINE_CLASS = "[[data-list-row]+&]:mt-2 [[data-list-row]+&]:before:absolute before:inset-x-2.5 before:-top-1 before:h-px before:bg-border/70 before:content-[''] [[data-list-row=picked]+&]:before:hidden"
+
 const DOTS = { waiting: 'bg-warning-vivid', new: 'bg-info-vivid', done: 'bg-muted-foreground/35', busy: 'bg-success-vivid', quiet: 'border-2 border-muted-foreground/70', none: '' }
 const DOT_SAYS = { waiting: 'Waiting for you', new: 'New', done: 'Done', busy: 'Being worked on', quiet: 'At rest' }
 
@@ -191,8 +194,8 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, numbere
   detail?: ReactNode
   /** Shown when the pointer rests on it. */
   hint?: string
-  /** One of a numbered tree: its number, how deep it sits, and the quiet line that then stands over the title. Grey when it is dealt with. The dot then stands at the right end. */
-  numbered?: { number: string | null; depth: number; over: ReactNode; isFaded?: boolean }
+  /** One of a numbered tree: its number, how deep it sits, and the quiet line that then stands over the title. Grey when it is dealt with; `isDone` with no number has a check there. The dot then stands at the right end. */
+  numbered?: { number: string | null; depth: number; over: ReactNode; isFaded?: boolean; isDone?: boolean }
   /** At the right of the title: when. */
   meta?: ReactNode
   /** A control beside the row; clicking it does not pick the row. */
@@ -207,8 +210,10 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, numbere
   onClick: (isPassing: boolean) => void
 }) {
   const passing = useContext(PassingContext)
+  // What sits inside another stays close to it.
+  const isInside = inset || (numbered?.depth ?? depth) > 0
   return (
-    <div className={cn('flex items-start rounded-control', isPicked ? SELECTED_ITEM_CLASS_BLOCK : 'hover:bg-muted/60 [[data-by-keys]_&]:hover:bg-transparent')}>
+    <div data-list-row={isPicked ? 'picked' : ''} className={cn('relative flex items-start rounded-control', !isInside && LINE_CLASS, isPicked && 'before:hidden', isPicked ? SELECTED_ITEM_CLASS_BLOCK : 'hover:bg-muted/60 [[data-by-keys]_&]:hover:bg-transparent')}>
       <button
         type="button"
         tabIndex={-1}
@@ -218,7 +223,7 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, numbere
         title={hint}
         onClick={() => onClick(passing.current)}
         style={depth > 0 ? { paddingLeft: depth * NUMBERED_STEP_PX + 13 } : undefined}
-        className={cn('flex min-w-0 flex-1 rounded-control text-left', FOCUS_RING_CLASS_BLOCK, 'focus-visible:ring-inset', inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5 [@media(pointer:coarse)]:py-3' : expanded === undefined ? 'gap-2.5 p-2.5' : 'gap-1.5 py-2 pl-1.5 [@media(pointer:coarse)]:py-3')}
+        className={cn('flex min-w-0 flex-1 rounded-control text-left', FOCUS_RING_CLASS_BLOCK, 'focus-visible:ring-inset', inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5 [@media(pointer:coarse)]:py-3' : expanded === undefined ? 'gap-2.5 px-2.5 py-3' : 'gap-1.5 py-2 pl-1.5 [@media(pointer:coarse)]:py-3')}
       >
         {expanded === undefined
           ? !numbered && (dot === 'done' ? <Check aria-hidden strokeWidth={2.5} className="-mx-0.5 mt-1 h-3 w-3 shrink-0 text-muted-foreground/70" /> : <span className={cn('mt-1.5 shrink-0 rounded-full', inset ? 'h-1.5 w-1.5' : 'h-2 w-2', DOTS[dot])} />)
