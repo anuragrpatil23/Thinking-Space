@@ -6,10 +6,10 @@ import type { ScheduleSpecBlock } from '@/services/lego_blocks/integrations/sche
 
 // One schedule's controls: on and off, fire now, what it says as it runs, and the runs before.
 
-const api = vi.hoisted(() => ({ fire: vi.fn(), save: vi.fn(), list: vi.fn(), read: vi.fn(), status: vi.fn(), conv: vi.fn() }))
+const api = vi.hoisted(() => ({ fire: vi.fn(), save: vi.fn(), list: vi.fn(), read: vi.fn(), status: vi.fn(),}))
 vi.mock('@/services/orchestrators/schedulesOrch', () => ({ fireScheduleNowOrch: api.fire }))
 vi.mock('@/services/lego_blocks/integrations/schedulesBlock', () => ({
-  getLaunchctlStatusBlock: api.status, getTelegramConvStatusBlock: api.conv, listTranscriptsBlock: api.list, readTranscriptBlock: api.read, saveScheduleBlock: api.save, deleteScheduleBlock: vi.fn(),
+  getLaunchctlStatusBlock: api.status, listTranscriptsBlock: api.list, readTranscriptBlock: api.read, saveScheduleBlock: api.save, deleteScheduleBlock: vi.fn(),
 }))
 const { default: ScheduleRunControlsBlock } = await import('@/components/lego_blocks/integrations/ScheduleRunControlsBlock')
 
@@ -103,13 +103,6 @@ it('a switch that could not be saved goes back', async () => {
   await screen.findByText('Disk full')
   expect(api.save.mock.calls[0][0].enabled).toBe(false)
   expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true')
-})
-
-it('an open conversation reads as awaiting a reply', async () => {
-  api.conv.mockResolvedValue({ hasConversation: true, conv: { convId: 'c1', status: 'open' }, isActive: true, lastInboundAt: null, inboundCount: 1 })
-  render(show(spec({ execution: { kind: 'claude-code', telegramConversation: true } })))
-  await screen.findByText('Awaiting reply')
-  expect(screen.getByText('c1').parentElement!.textContent).toBe('c1 · 1 reply')
 })
 
 it('the time beside a line is the clock\u2019s, not UTC', async () => {

@@ -46,31 +46,15 @@ function formatTimestamp(iso: string): string {
   }
 }
 
-// Telegram-conversation schedules have a second axis of "doneness" that
-// overrides the launchd loaded/not-loaded pill: even when the launchd job
-// is loaded and the runner has long since exited 0, the conversation may
-// still be open and awaiting a user reply. Surface that explicitly so
-// exit-0 doesn't read as "done."
-function pillOf({ enabled, status, isTelegramConvSpec, convStatus }: ScheduleRunBlock) {
-  return !enabled
-    ? { text: 'Disabled', tone: 'neutral' as const }
-    : convStatus.isActive
-      ? { text: 'Awaiting reply', tone: 'info' as const }
-      : isTelegramConvSpec && convStatus.hasConversation && convStatus.conv?.status === 'closed'
-        ? {
-            text: convStatus.conv?.closeReason
-              ? `Closed (${convStatus.conv.closeReason})`
-              : 'Closed',
-            tone: 'good' as const,
-          }
-        : status.loaded
-          ? { text: 'Loaded', tone: 'good' as const }
-          : { text: 'Not loaded', tone: 'warning' as const }
-}
+const pillOf = ({ enabled, status }: ScheduleRunBlock) => (!enabled
+  ? { text: 'Disabled', tone: 'neutral' as const }
+  : status.loaded
+    ? { text: 'Loaded', tone: 'good' as const }
+    : { text: 'Not loaded', tone: 'warning' as const })
 
 /** Status and actions. */
 function RunStatusBar({ run }: { run: ScheduleRunBlock }) {
-  const { enabled, status, isTelegramConvSpec, convStatus, feedback, handleFire, handleToggle, handleDelete } = run
+  const { enabled, status, feedback, handleFire, handleToggle, handleDelete } = run
   const pill = pillOf(run)
   return (
     <section className={cn(panelClassBlock(), 'p-4')}>
@@ -99,16 +83,6 @@ function RunStatusBar({ run }: { run: ScheduleRunBlock }) {
         </div>
       </div>
       {feedback.message && <StateLineBlock inline kind={feedback.state === 'error' ? 'failed' : 'done'} className="mt-2">{feedback.message}</StateLineBlock>}
-      {isTelegramConvSpec && convStatus.hasConversation && (
-        <div className="mt-2 text-label leading-4 text-muted-foreground">
-          <span className="font-mono">{convStatus.conv?.convId}</span>
-          {' · '}
-          {convStatus.inboundCount} repl{convStatus.inboundCount === 1 ? 'y' : 'ies'}
-          {convStatus.lastInboundAt && (
-            <> · last {formatTimestamp(convStatus.lastInboundAt)}</>
-          )}
-        </div>
-      )}
     </section>
   )
 }

@@ -162,16 +162,18 @@ complain() {  # <bundle> <udid> <message>
 }
 
 deliver() {  # sets HAS on success
-  local out
+  local out told
   is_reachable "$U" || { say "$NAME: ready, waiting — not on this network"; return 0; }
   # Still works there? Then wait until nobody is holding it.
   [ "$HAS" -le "$NOW" ] || device_locked "$U" || { say "$NAME: ready, waiting — in use"; return 0; }
   [ "$MODE" = status ] && { say "$NAME: WOULD INSTALL"; return 0; }
   if out="$(xcrun devicectl -t 180 device install app --device "$U" "$READY" 2>&1)"; then
     HAS="$READY_EXP"
+    told="$(state_get "$BUNDLE" "said:$U")"  # read first: recording the install clears it
     record_installed "$BUNDLE" "$U" "$READY"  # and the copy goes: it must never land on top of a newer ship
     say "$NAME: ✓ installed — good until $(fmt_day "$HAS")"
-    REPORT+=("✅ *$NAME* $([ $NEWER = 1 ] && echo "has the new version" || echo renewed) — good until $(fmt_day "$HAS")")
+    # No message when all is well; one when something that was complained of works again.
+    [ "${told:-0}" -eq 0 ] || REPORT+=("✅ *$NAME* works again — good until $(fmt_day "$HAS")")
     return 0
   fi
   case "$out" in

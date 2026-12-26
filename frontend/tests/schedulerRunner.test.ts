@@ -60,7 +60,6 @@ const stateOf = (key: string) => {
 const lines = <T>(file: string): T[] =>
   existsSync(file) ? readFileSync(file, 'utf-8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
 const sent = () => lines<Sent>(path('sent.jsonl'))
-const events = () => lines<{ kind: string; key?: string; reason?: string }>(path('.thinking-space/scheduler/runner.log'))
 const timesRun = (name: string) => (existsSync(path(name)) ? readFileSync(path(name), 'utf-8').trim().split('\n').length : 0)
 
 // A time that is well past at any hour these tests run. Catch-up leaves the first two minutes
@@ -362,7 +361,7 @@ describe('what is left behind', () => {
     await until(() => existsSync(path('on')) && !!stateOf('job').runningPid)
     await run(['stop', 'job'], clockAt('2026-12-18T06:00:00+05:30'))
     await r.done
-    expect(sent()[0].body.text).toContain('window end')
+    expect(sent()).toEqual([]) // nothing went wrong
     expect(stateOf('job').consecutiveFailures).toBe(0)
   })
 
@@ -423,13 +422,13 @@ describe('what it tells you', () => {
     expect(push).toHaveLength(1)
   })
 
-  it('answers a Telegram message once, though the answer is cut off', async () => {
-    const dir = path('.thinking-space/state/telegram')
-    mkdirSync(dir, { recursive: true })
-    writeFileSync(path('net.json'), JSON.stringify([{ ok: true, result: [{ update_id: 7, message: { text: 'hi', chat: { id: 1 } } }] }]))
-    // Where the message's place is written cannot be written: nothing may be done with it.
-    mkdirSync(join(dir, 'poll-state.json'))
-    await run(['telegram-poll'])
-    expect(events().filter((e) => e.kind === 'telegram_unhandled')).toEqual([])
+  it('is nothing when all went well, and one word when what failed works again', async () => {
+    schedule('job', '[ -e mended ]')
+    schedule('other', 'exit 0')
+    for (const key of ['other', 'job', 'job', 'other']) await run(['run', key, '--origin', 'fire-now'])
+    expect(sent().map((m) => m.body.text)).toEqual([expect.stringContaining('Failed'), expect.stringContaining('Failed')])
+    writeFileSync(path('mended'), '')
+    for (let i = 0; i < 2; i++) await run(['run', 'job', '--origin', 'fire-now'])
+    expect(sent().slice(2).map((m) => m.body.text)).toEqual(['✅ *job*\nIt works again.'])
   })
 })

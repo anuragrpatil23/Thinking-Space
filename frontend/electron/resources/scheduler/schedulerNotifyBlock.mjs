@@ -16,7 +16,7 @@ const NOT_REACHED = new Set([
   'EHOSTDOWN', 'EADDRNOTAVAIL', 'UND_ERR_CONNECT_TIMEOUT',
 ]);
 
-export function readSecrets() {
+function readSecrets() {
   const s = readJsonOr(SECRETS_PATH, null);
   if (!s?.telegram?.bot_token || !s?.telegram?.chat_id) {
     throw new Error(`Telegram creds missing at ${SECRETS_PATH}`);
@@ -82,30 +82,4 @@ export async function sendNtfy({ title, message, failed }, { retry = true } = {}
   }, { retry });
   if (!result.sent) logEvent({ kind: 'ntfy_fail', reason: result.reason });
   return result;
-}
-
-// "Typing…" bubble in the user's chat. Auto-expires after ~5s on Telegram's
-// side, so callers that want sustained typing must call this on an interval.
-// Best-effort: failures are logged but never propagate (purely cosmetic).
-async function sendTelegramTyping() {
-  let tg;
-  try { tg = readSecrets(); } catch { return; }
-  try {
-    await fetch(`https://api.telegram.org/bot${tg.bot_token}/sendChatAction`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: tg.chat_id, action: 'typing' }),
-    });
-  } catch (err) {
-    logEvent({ kind: 'telegram_typing_error', message: err.message });
-  }
-}
-
-// Start refreshing the typing bubble every 4s (Telegram's ~5s TTL minus
-// jitter). Returns a stop function that clears the interval. Fires one
-// immediately so the bubble appears without waiting for the first tick.
-export function startTelegramTyping() {
-  sendTelegramTyping();
-  const handle = setInterval(sendTelegramTyping, 4000);
-  return () => clearInterval(handle);
 }

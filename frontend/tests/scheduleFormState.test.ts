@@ -17,7 +17,6 @@ describe('the schedule form', () => {
     ['a time with days of its own', { schedule: { kind: 'calendar', entries: [{ hour: 7, minute: 0, weekday: 1 }, { hour: 19, minute: 30, weekday: 6 }] } }],
     ['a script of several lines', { execution: { kind: 'shell', command: '/bin/zsh', args: ['-c', 'cd /garden\n  ./water.sh', ''], cwd: null } }],
     ['a command with settings', { execution: { kind: 'shell', command: '/bin/echo', args: [], cwd: null, env: { PLANT: 'fern' } } }],
-    ['a session answered from Telegram', { execution: { kind: 'claude-code', prompt: 'Look', cwd: '/garden', session: { mode: 'new', id: null }, model: null, skipPermissions: false, claudeBinary: null, telegramConversation: true } }],
     ['one with a label and a keeper of its own', { label: 'org.garden.water', managedBy: 'external' }],
     ['a Claude Code session resumed', { execution: { kind: 'claude-code', prompt: 'Look at the plants', cwd: '/garden', session: { mode: 'resume', id: 'abc' }, model: 'opus', skipPermissions: true, claudeBinary: null } }],
   ])('opened and saved again, %s is the same schedule', (_name, more) => {

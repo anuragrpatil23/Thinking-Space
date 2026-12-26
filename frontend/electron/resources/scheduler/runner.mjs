@@ -9,8 +9,6 @@
 //   runner.mjs heartbeat-check      — alert if Electron heartbeat is stale
 //   runner.mjs notify <text>        — send a Telegram message
 //   runner.mjs status               — print state + recent log entries
-//   runner.mjs telegram-poll        — long-poll Bot API once; resume the
-//                                     active conv's Claude session on reply
 
 import { spawn } from 'node:child_process';
 import { createWriteStream, openSync, futimesSync, closeSync,
@@ -18,22 +16,16 @@ import { createWriteStream, openSync, futimesSync, closeSync,
 import { join, dirname } from 'node:path';
 import { deleteClaudeSessionFilesBlock } from './claudeSessionCleanupBlock.mjs';
 import { computeMostRecentScheduledTime, nextWindowStop, openWindowEnd } from './scheduleTimesBlock.mjs';
-import { SECRETS_PATH, readSecrets, sendNtfy, sendTelegram, startTelegramTyping } from './schedulerNotifyBlock.mjs';
+import { SECRETS_PATH, sendNtfy, sendTelegram } from './schedulerNotifyBlock.mjs';
 import {
   HOME, LOG_PATH, USERDATA, clearLeftBehindLock, ensureDir, isRunGoingOn, lockedKeys, logEvent, nowIso, readJsonOr,
-  readState, readStateToChange, releaseLock, tryAcquireLock, updateScheduleState, updateState, writeJsonAtomic,
+  readState, readStateToChange, releaseLock, tryAcquireLock, updateScheduleState, updateState,
 } from './schedulerStateBlock.mjs';
 
 const SCHEDULES_DIR = join(USERDATA, 'state', 'schedules');
 const TRANSCRIPTS_DIR = join(USERDATA, 'transcripts');
 const HEARTBEAT_ELECTRON_PATH = join(HOME, '.thinking-space-alive');
 const HEARTBEAT_RUNNER_PATH = join(HOME, '.thinking-space-runner-alive');
-const TELEGRAM_STATE_DIR = join(HOME, '.thinking-space', 'state', 'telegram');
-const TELEGRAM_POLL_STATE = join(TELEGRAM_STATE_DIR, 'poll-state.json');
-const TELEGRAM_ACTIVE = join(TELEGRAM_STATE_DIR, 'active.json');
-const TELEGRAM_CONVS_DIR = join(TELEGRAM_STATE_DIR, 'conversations');
-const TELEGRAM_LONG_POLL_TIMEOUT_S = 25;
-const TELEGRAM_REPLY_CLAUDE_TIMEOUT_MS = 5 * 60 * 1000;
 // Session cleanup (JSONL under ~/.claude/projects + vault mirror under
 // ai-activity/raw-sessions/claude-code) is delegated to claudeSessionCleanupBlock.mjs.
 // Same module is dynamic-imported by the Electron main-process claude-cli
@@ -202,13 +194,18 @@ async function reportCutOff(key, { startedAt }) {
   const message = `The run was cut off before it was done, by a restart or a crash.${since} It was not run again.`;
   try { updateScheduleState(key, { lastError: 'cut off', runningPid: null, runningSince: null }); }
   catch (err) { logEvent({ kind: 'state_error', key, message: err.message }); }
-  await notifyBoth({ title, telegram: `❌ *${title}*\n${message}`, message, failed: true });
+  await notifyBoth({ key, title, telegram: `❌ *${title}*\n${message}`, message, failed: true });
 }
 
-async function notifyBoth({ title, telegram, message, failed }) {
+// Telegram hears of what went wrong, and once when it works again: no message means that all is well.
+async function notifyBoth({ key, title, telegram, message, failed }) {
   const options = { retry: !toldToStop };
+  let wasTold = false;
+  try { wasTold = Boolean(readState().schedules?.[key]?.failureTold); } catch { /* told below as if for the first time */ }
+  if (failed !== wasTold) recordState(key, { failureTold: failed });
+  const words = failed ? telegram : wasTold ? `✅ *${title}*\nIt works again.` : null;
   await Promise.all([
-    sendTelegram(telegram, options),
+    words && sendTelegram(words, options),
     sendNtfy({ title: `${failed ? '❌' : '✅'} ${title}`, message, failed }, options),
   ]);
 }
@@ -225,7 +222,7 @@ async function notRunWithoutState(spec, origin, err) {
   logEvent({ kind: 'run_error', key: spec.key, phase: 'claim', message: err.message, origin });
   if (origin !== 'catchup') {
     const message = `Not run: the scheduler could not read or write its own file (${err.message}). Is the disk full?`;
-    await notifyBoth({ title: spec.title, telegram: `❌ *${spec.title}*\n${message}`, message, failed: true });
+    await notifyBoth({ key: spec.key, title: spec.title, telegram: `❌ *${spec.title}*\n${message}`, message, failed: true });
   }
   return { ok: false, reason: 'state_unwritable' };
 }
@@ -234,7 +231,7 @@ async function notStarted(spec, origin, phase, err) {
   logEvent({ kind: 'run_error', key: spec.key, phase, message: err.message, origin });
   recordState(spec.key, { lastError: err.message });
   const message = `It could not be started: ${err.message}`;
-  await notifyBoth({ title: spec.title, telegram: `❌ *${spec.title}*\n${message}`, message, failed: true });
+  await notifyBoth({ key: spec.key, title: spec.title, telegram: `❌ *${spec.title}*\n${message}`, message, failed: true });
   return { ok: false, reason: err.message };
 }
 
@@ -486,22 +483,10 @@ async function runScheduleLocked(spec, origin) {
   // Touch runner heartbeat so the watcher knows the runner itself is alive.
   touchFile(HEARTBEAT_RUNNER_PATH);
 
-  // Auto-open Telegram conversation if this schedule opted in. The first
-  // outbound message (the "opening hook") is sent by the skill itself via
-  // thinkspc telegram.send_message; we only register the conv ↔ sessionId
-  // pairing here so the poller can resume on reply.
-  if (isClaudeCode && !failed && claudeSessionId && spec.execution.telegramConversation) {
-    try { await openTelegramConvForSpec(spec, claudeSessionId, resolved.cwd ?? process.cwd()); }
-    catch (err) { logEvent({ kind: 'telegram_conv_open_error', key, message: err.message }); }
-  }
-
   // Auto-delete the captured Claude session JSONL for one-shot anchor jobs.
-  // Skipped when telegramConversation is also set, since the poller needs
-  // the session alive for resume.
   if (
     isClaudeCode && claudeSessionId
     && spec.execution.cleanupSession
-    && !spec.execution.telegramConversation
   ) {
     const removed = deleteClaudeSessionFilesBlock(claudeSessionId);
     logEvent({ kind: 'claude_session_cleanup', key, sessionId: claudeSessionId, removed });
@@ -531,6 +516,7 @@ async function runScheduleLocked(spec, origin) {
     statusLabel = `❌ Failed (exit ${result.exitCode}${result.signal ? `, signal ${result.signal}` : ''})`;
   }
   await notifyBoth({
+    key,
     title: spec.title,
     failed: !!failed,
     message: `${statusLabel} · ${durationLabel}`,
@@ -711,273 +697,6 @@ async function catchupCheck({ dryRun = false } = {}) {
 
 // ---------- status ----------
 
-// ---------- telegram poll ----------
-//
-// One-shot tick driven by launchd every ~30s. Each call long-polls the Bot
-// API for ~25s. If an inbound message matches the active conv, we resume
-// the paired Claude Code session with the reply text and let it respond
-// (Claude calls telegram.send_message itself to talk back).
-//
-// State files are written by the thinkspc telegram.* capabilities; this
-// poller is a pure consumer (plus updates poll-state.json's lastUpdateId).
-
-function readActiveConvPointer() {
-  return readJsonOr(TELEGRAM_ACTIVE, null);
-}
-
-function readConv(convId) {
-  return readJsonOr(join(TELEGRAM_CONVS_DIR, `${convId}.json`), null);
-}
-
-function writeConv(state) {
-  writeJsonAtomic(join(TELEGRAM_CONVS_DIR, `${state.convId}.json`), state);
-}
-
-function appendConvHistory(convId, entry) {
-  const conv = readConv(convId);
-  if (!conv) return null;
-  const next = { ...conv, history: [...(conv.history ?? []), entry] };
-  writeConv(next);
-  return next;
-}
-
-async function telegramGetUpdates(offset) {
-  let tg;
-  try { tg = readSecrets(); }
-  catch (err) { logEvent({ kind: 'telegram_poll_skip', reason: err.message }); return []; }
-
-  const url = `https://api.telegram.org/bot${tg.bot_token}/getUpdates`
-    + `?offset=${offset}&timeout=${TELEGRAM_LONG_POLL_TIMEOUT_S}`
-    + `&allowed_updates=${encodeURIComponent(JSON.stringify(['message']))}`;
-  // AbortController guards against a stuck connection: Bot API normally
-  // returns within `timeout` seconds, so anything past that is anomalous.
-  const ctrl = new AbortController();
-  const guard = setTimeout(() => ctrl.abort(), (TELEGRAM_LONG_POLL_TIMEOUT_S + 10) * 1000);
-  try {
-    const res = await fetch(url, { signal: ctrl.signal });
-    if (!res.ok) {
-      logEvent({ kind: 'telegram_poll_http_error', status: res.status });
-      return [];
-    }
-    const payload = await res.json();
-    if (!payload?.ok || !Array.isArray(payload.result)) {
-      logEvent({ kind: 'telegram_poll_bad_payload', payload: String(payload).slice(0, 200) });
-      return [];
-    }
-    return payload.result;
-  } catch (err) {
-    logEvent({ kind: 'telegram_poll_fetch_error', message: err.message });
-    return [];
-  } finally {
-    clearTimeout(guard);
-  }
-}
-
-// Used for every reply-turn after the first one in a telegram conversation.
-// Should match (or at least be no weaker than) the model in the schedule spec
-// so the conversation stays consistent across turns.
-const TELEGRAM_RESUME_MODEL = 'claude-sonnet-4-6';
-const THINKSPC_SHIM = join(HOME, '.local', 'bin', 'thinkspc');
-
-function spawnAndWait(command, args, options = {}) {
-  return new Promise((resolve) => {
-    let stderr = '';
-    let stdout = '';
-    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], ...options });
-    child.stdout?.setEncoding('utf-8');
-    child.stderr?.setEncoding('utf-8');
-    child.stdout?.on('data', (c) => { stdout += c; });
-    child.stderr?.on('data', (c) => { stderr += c; });
-    child.on('error', (err) => resolve({ ok: false, exitCode: null, stdout, stderr, error: err.message }));
-    child.on('close', (exitCode, signal) => resolve({ ok: exitCode === 0, exitCode, signal, stdout, stderr }));
-  });
-}
-
-async function openTelegramConvForSpec(spec, sessionId, cwd) {
-  if (!existsSync(THINKSPC_SHIM)) {
-    logEvent({ kind: 'telegram_conv_open_skip', reason: 'shim_missing', key: spec.key });
-    return;
-  }
-  const args = [
-    '--json',
-    'telegram.open_conversation',
-    '--scheduleKey', spec.key,
-    '--sessionId', sessionId,
-    '--cwd', cwd,
-  ];
-  const r = await spawnAndWait(THINKSPC_SHIM, args);
-  if (!r.ok) {
-    logEvent({
-      kind: 'telegram_conv_open_failed',
-      key: spec.key,
-      exitCode: r.exitCode,
-      stderrTail: (r.stderr || '').slice(-500),
-    });
-    return;
-  }
-  try {
-    const parsed = JSON.parse(r.stdout.trim());
-    logEvent({
-      kind: 'telegram_conv_opened',
-      key: spec.key,
-      convId: parsed?.data?.convId ?? null,
-      replacedConvId: parsed?.data?.replacedConvId ?? null,
-    });
-  } catch {
-    logEvent({ kind: 'telegram_conv_opened', key: spec.key, stdoutTail: r.stdout.slice(-200) });
-  }
-}
-
-function spawnClaudeResume({ cwd, sessionId, replyText, scheduleKey }) {
-  return new Promise((resolve) => {
-    const args = [
-      '--dangerously-skip-permissions',
-      '--model', TELEGRAM_RESUME_MODEL,
-      '--resume', sessionId,
-      '--output-format', 'stream-json', '--verbose',
-      '-p', replyText,
-    ];
-
-    // Write a transcript so the Schedules UI can show this resume turn in
-    // the run history. Mirrors runScheduleLocked's transcript format.
-    const startedAt = new Date();
-    const transcriptDir = join(TRANSCRIPTS_DIR, scheduleKey);
-    ensureDir(transcriptDir);
-    const transcriptFilename = `${timestampSlug(startedAt)}-resume.log`;
-    const transcriptPath = join(transcriptDir, transcriptFilename);
-    const transcript = createWriteStream(transcriptPath, { flags: 'w', encoding: 'utf-8' });
-    transcript.write(
-      `# schedule: ${scheduleKey}\n` +
-      `# kind: claude-code (telegram-resume)\n` +
-      `# started: ${startedAt.toISOString()}\n` +
-      `# sessionId: ${sessionId}\n` +
-      `# reply: ${replyText.replace(/\n/g, ' ').slice(0, 200)}\n` +
-      `# command: ${DEFAULT_CLAUDE_BINARY} ${args.join(' ')}\n` +
-      `# cwd: ${cwd}\n` +
-      `---\n`,
-    );
-
-    let stderr = '';
-    const child = spawn(DEFAULT_CLAUDE_BINARY, args, {
-      cwd, env: process.env, stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    child.stdout?.on('data', (c) => { transcript.write(c); });
-    child.stderr?.on('data', (c) => {
-      const s = c.toString('utf-8');
-      stderr += s;
-      transcript.write(`[stderr] ${s}`);
-    });
-    const guard = setTimeout(() => {
-      if (!child.killed) child.kill('SIGTERM');
-    }, TELEGRAM_REPLY_CLAUDE_TIMEOUT_MS);
-    const finish = (result) => {
-      clearTimeout(guard);
-      transcript.write(
-        `---\n# ended: ${new Date().toISOString()}\n# exit: ${result.exitCode}\n# signal: ${result.signal ?? 'null'}\n`,
-      );
-      transcript.end(() => resolve({ ...result, transcript: transcriptFilename }));
-    };
-    child.on('error', (err) => finish({ ok: false, exitCode: null, signal: null, error: err.message, stderr }));
-    child.on('close', (exitCode, signal) => finish({ ok: exitCode === 0, exitCode, signal, stderr: stderr.slice(-2000) }));
-  });
-}
-
-async function handleTelegramMessage(message) {
-  const text = (message.text ?? '').toString();
-  const fromChatId = message.chat?.id;
-  const messageDate = message.date;
-
-  const active = readActiveConvPointer();
-  if (!active?.convId) {
-    logEvent({ kind: 'telegram_unhandled', reason: 'no_active_conv', fromChatId, textPreview: text.slice(0, 80) });
-    return;
-  }
-  if (String(active.chatId) !== String(fromChatId)) {
-    logEvent({ kind: 'telegram_unhandled', reason: 'chat_mismatch', fromChatId, expected: active.chatId });
-    return;
-  }
-  const conv = readConv(active.convId);
-  if (!conv) {
-    logEvent({ kind: 'telegram_unhandled', reason: 'conv_missing', convId: active.convId });
-    return;
-  }
-  if (conv.status !== 'active') {
-    logEvent({ kind: 'telegram_unhandled', reason: 'conv_not_active', convId: conv.convId, status: conv.status });
-    return;
-  }
-  if (!text.trim()) {
-    logEvent({ kind: 'telegram_unhandled', reason: 'empty_message', convId: conv.convId });
-    return;
-  }
-
-  appendConvHistory(conv.convId, {
-    direction: 'in',
-    text,
-    at: messageDate ? new Date(messageDate * 1000).toISOString() : nowIso(),
-  });
-  logEvent({ kind: 'telegram_inbound', convId: conv.convId, textPreview: text.slice(0, 80) });
-
-  // Show "typing…" in the user's chat until Claude responds. Claude's reply
-  // turn can take 10–60s; without this the chat looks dead while we cold-
-  // start the session resume. Stopped in finally so a crash doesn't leak
-  // the interval.
-  const stopTyping = startTelegramTyping();
-  let result;
-  try {
-    result = await spawnClaudeResume({
-      cwd: conv.cwd,
-      sessionId: conv.sessionId,
-      replyText: text,
-      scheduleKey: conv.scheduleKey,
-    });
-  } finally {
-    stopTyping();
-  }
-  logEvent({
-    kind: 'telegram_claude_resume',
-    convId: conv.convId,
-    sessionId: conv.sessionId,
-    ok: result.ok,
-    exitCode: result.exitCode,
-    signal: result.signal ?? null,
-    transcript: result.transcript,
-    stderrTail: result.stderr || null,
-  });
-
-  if (!result.ok) {
-    await sendTelegram(
-      `⚠️ Couldn't process your last reply (claude exit ${result.exitCode ?? 'spawn-error'}). The conversation is paused; reply again or wait for tomorrow.`,
-    );
-  }
-}
-
-async function telegramPoll() {
-  touchFile(HEARTBEAT_RUNNER_PATH);
-  const pollState = readJsonOr(TELEGRAM_POLL_STATE, { lastUpdateId: 0 });
-  const offset = (pollState.lastUpdateId ?? 0) + 1;
-
-  const updates = await telegramGetUpdates(offset);
-  if (updates.length === 0) {
-    return { processed: 0 };
-  }
-
-  let highest = pollState.lastUpdateId ?? 0;
-  for (const update of updates) {
-    if (typeof update.update_id === 'number' && update.update_id > highest) {
-      highest = update.update_id;
-    }
-    // Written before the message is answered: cut off, it is answered once or
-    // not at all, never again and again.
-    writeJsonAtomic(TELEGRAM_POLL_STATE, { lastUpdateId: highest, lastPolledAt: nowIso() });
-    if (update.message) {
-      try { await handleTelegramMessage(update.message); }
-      catch (err) { logEvent({ kind: 'telegram_handle_error', message: err.message, updateId: update.update_id }); }
-    }
-  }
-
-  return { processed: updates.length, lastUpdateId: highest };
-}
-
 function status() {
   const state = readState();
   const schedules = existsSync(SCHEDULES_DIR) ? readdirSync(SCHEDULES_DIR).filter(f => f.endsWith('.json')) : [];
@@ -1136,11 +855,6 @@ async function main() {
       status();
       process.exit(0);
     }
-    case 'telegram-poll': {
-      const r = await telegramPoll();
-      console.log(JSON.stringify(r));
-      process.exit(0);
-    }
     case 'cleanup-session': {
       const sessionId = rest[0];
       if (!sessionId) { console.error('usage: runner.mjs cleanup-session <sessionId>'); process.exit(2); }
@@ -1167,7 +881,7 @@ async function main() {
       process.exit(0);
     }
     default:
-      console.error('usage: runner.mjs <run|stop|catchup-check|heartbeat-check|notify|status|telegram-poll|cleanup-session|claude-incognito> [args]');
+      console.error('usage: runner.mjs <run|stop|catchup-check|heartbeat-check|notify|status|cleanup-session|claude-incognito> [args]');
       process.exit(2);
   }
 }

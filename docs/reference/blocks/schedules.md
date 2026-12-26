@@ -21,7 +21,7 @@ Part of the [key blocks reference](README.md). **Open when:** touching scheduled
 - **Every run ends.** After ten minutes, or at the end of its window (the runner reads the clock itself), it is asked to stop, and ended ten seconds later. A window run that answers with exit 143 ended as asked and is no failure. What it left running in the background does not hold it open.
 - **Catch-up does the last missed time only**, and none from before the schedule was last saved.
 - **A notice is sent again only when it certainly did not arrive**: never reached, or refused. After a silence it is not, since it may have come. Text Telegram refuses as Markdown goes again as plain text.
-- **A Telegram message is marked read before it is answered**, so a crash cannot answer it twice.
+- **Telegram hears only of what went wrong, and once when it works again** (`failureTold` in the state): no message means that all is well. Talking with Claude through the bot is gone (2026-12-26); the start takes its agent off.
 
 `frontend/tests/schedulerRunner.test.ts` runs the real runner in a made-up home folder with a stand-in network and clock. Add a case there; never try on real schedules.
 

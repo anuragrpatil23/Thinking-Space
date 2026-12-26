@@ -141,6 +141,32 @@ esac`)
     expect(installs()).not.toContain(PAD)
   })
 
+  it('sends nothing when all went well, and one word when what it complained of works again', () => {
+    writeFileSync(at('.thinking-space/secrets.json'), JSON.stringify({ telegram: { bot_token: 'made-up', chat_id: '1' } }))
+    exe(join(bin, 'curl'), `echo "$*" >> "${at('told')}"; echo '{"ok":true}'`)
+    const told = () => (existsSync(at('told')) ? readFileSync(at('told'), 'utf8') : '')
+    run()
+    expect(told()).toBe('')
+    // Due again, and Xcode is signed out: said once.
+    holds('1', 1)
+    for (const kept of ['.thinking-space/ios-ready', '.thinking-space/ios-device-profiles', 'profiles']) rmSync(at(kept), { recursive: true, force: true })
+    mkdirSync(at('profiles'))
+    profile(at('App.app/embedded.mobileprovision'), 2.5, [PHONE, PAD])
+    exe(at('build.sh'), 'echo "error: No Accounts"; exit 65')
+    run()
+    run()
+    expect(told().match(/signed out/g)).toHaveLength(2) // the phone and the pad, in one message
+    // Signed in again: the three hours of rest are over.
+    const state = at('.thinking-space/ios-auto-renew-state.json')
+    writeFileSync(state, readFileSync(state, 'utf8').replace(/("failed:[^"]*"): *"?\d+"?/g, '$1:"0"'))
+    buildPerDevice()
+    run()
+    expect(told().match(/works again/g)).toHaveLength(2)
+    const before = told()
+    run()
+    expect(told()).toBe(before)
+  })
+
   it('uses a profile an open Xcode window minted even when the build itself fails', () => {
     exe(at('build.sh'), `cp "${at('fresh')}-$TS_IOS_DEVICE" "${at('profiles')}/$TS_IOS_DEVICE.mobileprovision"; echo "error: No Accounts"; exit 65`)
     expect(run().match(/✓ installed/g)).toHaveLength(2)

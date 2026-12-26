@@ -70,6 +70,15 @@ afterEach(() => {
   rmSync(fake.home, { recursive: true, force: true })
 })
 
+it('takes off the agent that answered messages to the bot, where an older version put it', async () => {
+  const old = 'com.thinkingspace.scheduler.telegram-poll'
+  mkdirSync(join(fake.home, 'Library/LaunchAgents'), { recursive: true })
+  writeFileSync(plist(old), '')
+  fake.loaded.add(old)
+  await provision()
+  expect([existsSync(plist(old)), fake.loaded.has(old)]).toEqual([false, false])
+})
+
 describe('installing schedules', () => {
   it('installs every file the runner imports', async () => {
     await provision()

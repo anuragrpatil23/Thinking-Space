@@ -12,7 +12,6 @@ import { listSchedulesBlock, readScheduleBlock, deleteScheduleBlock } from './sc
 import { removePlistBlock, getLaunchctlStatusBlock, listExternalAgentsBlock } from './launchctlBlock';
 import { registerScheduleSaveIpcBlock } from './scheduleSaveIpcBlock';
 import { provisionSettledBlock } from './schedulerProvisionBlock';
-import { getLatestConvForScheduleKeyBlock } from './telegramConversationStateBlock';
 import { getStopLabelBlock } from './launchdPlistBlock';
 import { armPmsetWakesForScheduleBlock, cancelPmsetWakesForLabelBlock } from './pmsetWakeBlock';
 import { runScheduleBlock, type ScheduleRunChunkBlock } from './scheduleRunnerBlock';
@@ -104,10 +103,6 @@ export function registerSchedulesIpcBlock(): void {
 
   ipcMain.handle('schedules:list-launchd-labels', async () => {
     return listExternalAgentsBlock();
-  });
-
-  ipcMain.handle('schedules:telegram-conv-status', async (_event, scheduleKey: string) => {
-    return getLatestConvForScheduleKeyBlock(scheduleKey);
   });
 
   // -- User hook: after the daily pass --

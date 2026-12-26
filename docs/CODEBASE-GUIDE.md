@@ -89,7 +89,7 @@ piece that exists under a feature's own name should be made general, not written
   - `dbBlock.ts` — Dexie schema + queries (schema changes: `docs/workflows/change-dexie-schema.md`).
   - `aiKeysClientBlock.ts` — the AI keys as the app uses them (held by main, or the Keychain on iOS; never read here).
   - `aiChatBlock.ts`, `aiProviderBlock.ts` — user chat; `intelligence/` — internal AI tasks.
-  - `excalidraw*Block.ts`, `telegram*Block.ts`, `vaultGraphBlock.ts`, ...
+  - `excalidraw*Block.ts`, `vaultGraphBlock.ts`, ...
 - **`services/lego_blocks/units/`** — primitives: `yamlNoteBlock.ts` (frontmatter
   parse/stringify/validate), `storageKeyBlock.ts` (localStorage keys + electron write-through
   for the vault root), `electronApiBlock.ts` (the `window.electronAPI` type, put together from one

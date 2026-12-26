@@ -58,8 +58,8 @@ export async function bootstrapByLabelBlock(label: string): Promise<void> {
   const plistPath = getPlistPathBlock(label);
   // bootout first (ignore errors — may not be loaded yet)
   await execFileAsync('/bin/launchctl', ['bootout', `${getGuiTargetBlock()}/${label}`], { cwd: resolveChildCwdBlock() }).catch(() => undefined);
-  // bootout returns before a still-running job has actually gone (telegram-poll
-  // sits in a 25s long-poll), and bootstrap fails while the old instance is
+  // bootout returns before a still-running job has actually gone (a job
+  // may take seconds to end), and bootstrap fails while the old instance is
   // still registered — so give it a few short retries before giving up.
   let lastErr: unknown;
   for (let attempt = 0; attempt < 4; attempt++) {

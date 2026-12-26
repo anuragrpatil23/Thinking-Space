@@ -119,7 +119,8 @@ whenever the cache is cleared:
   installs in the same state file and drops a waiting copy, so an older build
   never lands on a newer one.
 
-Telegram reports every renewal, and a problem at most once a day. Thinking Space
+Telegram hears of a problem, at most once a day, and once that it works again; a
+renewal that went well sends nothing. Thinking Space
 builds with `--dirty`; Reps builds from its own repo's script.
 Tests: `frontend/tests/iosAutoRenew.test.ts`.
 
@@ -162,14 +163,8 @@ this whole section.
 
 ## Proactive Notification Channel (Telegram → Anurag)
 
-You can send messages directly to Anurag's phone via the Kai Telegram bot. Use this proactively when:
-- A long-running task you started is finished and Anurag stepped away.
-- You hit a blocker that needs human input and the session has been idle.
-- Anurag asked you to "let me know when X" / "ping me if Y".
-
-Do NOT use it for:
-- Routine task-complete pings the user is watching you do.
-- Anything that would just be noise — the channel is meant to be high-signal.
+Telegram is the backup status channel: no message means all is well. Send one only when something failed or
+is stuck without a person, and nobody is at the Mac to see it; never that a task is done.
 
 How to send:
 ```bash

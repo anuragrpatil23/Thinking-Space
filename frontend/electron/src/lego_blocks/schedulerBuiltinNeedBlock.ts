@@ -3,7 +3,7 @@
 // Every built-in agent re-launches the app binary (Electron-as-Node) on a
 // timer, forever, whether the app is open or not. Installing them for someone
 // with no schedules and no Telegram bot buys nothing and costs a process
-// launch every 30s — and on a build signed without a Team ID, macOS kills
+// launch every few minutes — and on a build signed without a Team ID, macOS kills
 // some of those launches at exec ("Launch Constraint Violation"), which the
 // user sees as "Thinking Space quit unexpectedly" while the app is open and
 // fine (seen 2026-10-01..03 on two machines).
@@ -28,11 +28,6 @@ function hasTelegramCredsBlock(secrets: unknown): boolean {
   if (!secrets || typeof secrets !== 'object') return false;
   const tg = (secrets as { telegram?: { bot_token?: unknown; chat_id?: unknown } }).telegram;
   return Boolean(tg?.bot_token) && Boolean(tg?.chat_id);
-}
-
-/** telegram-poll can do nothing without bot credentials. */
-export function needsTelegramPollAgentBlock(secrets: unknown): boolean {
-  return hasTelegramCredsBlock(secrets);
 }
 
 /**

@@ -10,7 +10,6 @@ import {
   type ScheduleStatusBlock,
 } from '@/services/lego_blocks/integrations/schedulesBlock'
 import { useScheduleTranscriptsBlock } from '@/components/lego_blocks/hooks/shared/useScheduleTranscriptsBlock'
-import { useTelegramConversationBlock } from '@/components/lego_blocks/hooks/shared/useTelegramConversationBlock'
 
 interface RunFeedback {
   state: 'idle' | 'running' | 'error' | 'success'
@@ -33,12 +32,8 @@ export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => v
   const shownKey = useRef(spec.key)
   shownKey.current = spec.key
 
-  const isTelegramConvSpec =
-    spec.execution.kind === 'claude-code' && spec.execution.telegramConversation === true
-
   const history = useScheduleTranscriptsBlock(spec.key)
   const { refreshTranscripts } = history
-  const { convStatus, refreshConversation } = useTelegramConversationBlock(spec.key, isTelegramConvSpec, refreshTranscripts)
 
   useEffect(() => { setEnabled(spec.enabled) }, [spec.enabled])
 
@@ -69,25 +64,17 @@ export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => v
       const result = await fireScheduleNowOrch(spec, { onChunk: (chunk) => { if (isShown()) handleChunk(chunk) } })
       if (!isShown()) return
       const ok = result.exitCode === 0
-      const successMessage = isTelegramConvSpec
-        ? `First turn sent in ${result.durationMs}ms · awaiting Telegram reply`
-        : `Exit 0 · ${result.durationMs}ms`
       setFeedback({
         state: ok ? 'success' : 'error',
-        message: result.errorMessage ?? (ok ? successMessage : `Exit ${result.exitCode ?? 'null'} · see transcript`),
+        message: result.errorMessage ?? (ok ? `Exit 0 · ${result.durationMs}ms` : `Exit ${result.exitCode ?? 'null'} · see transcript`),
       })
       refreshTranscripts()
-      // Kick conv status to refresh immediately so the pill flips to
-      // "Awaiting reply" without waiting for the next poll tick.
-      if (isTelegramConvSpec && ok) {
-        refreshConversation()
-      }
     } catch (err) {
       if (isShown()) setFeedback({ state: 'error', message: err instanceof Error ? err.message : 'Fire failed' })
     } finally {
       onChanged?.()
     }
-  }, [spec, isTelegramConvSpec, handleChunk, refreshTranscripts, refreshConversation, onChanged])
+  }, [spec, handleChunk, refreshTranscripts, onChanged])
 
   const handleToggle = useCallback(async (next: boolean) => {
     const isShown = () => shownKey.current === spec.key
@@ -122,7 +109,7 @@ export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => v
     }
   }, [spec.key, spec.title, navigate, onChanged])
 
-  return { enabled, status, isTelegramConvSpec, convStatus, feedback, liveLog, history, handleFire, handleToggle, handleDelete }
+  return { enabled, status, feedback, liveLog, history, handleFire, handleToggle, handleDelete }
 }
 
 export type ScheduleRunBlock = ReturnType<typeof useScheduleRunBlock>

@@ -2,8 +2,7 @@
 //   1. Copy runner.mjs from app resources to ~/.thinking-space/scheduler/.
 //   2. For every user schedule (managedBy: thinking-space) write a plist that
 //      invokes Electron-as-Node against runner.mjs. Bootstrap if changed.
-//   3. Provision the built-in agents (heartbeat-check, catchup-check,
-//      telegram-poll) — each only when this machine has something for it to
+//   3. Provision the built-in agents (heartbeat-check, catchup-check) — each only when this machine has something for it to
 //      do (see schedulerBuiltinNeedBlock), and removed again when it doesn't.
 //
 // The whole flow is idempotent: identical state in → no writes, no launchctl.
@@ -34,7 +33,6 @@ import {
 import {
   needsCatchupAgentBlock,
   needsHeartbeatAgentBlock,
-  needsTelegramPollAgentBlock,
 } from './schedulerBuiltinNeedBlock';
 import {
   listSchedulesBlock,
@@ -48,11 +46,8 @@ const HEARTBEAT_INTERVAL_SECONDS = 6 * 60 * 60; // every 6 hours
 const CATCHUP_LABEL = 'com.thinkingspace.scheduler.catchup-check';
 const CATCHUP_INTERVAL_SECONDS = 5 * 60; // every 5 minutes
 
-const TELEGRAM_POLL_LABEL = 'com.thinkingspace.scheduler.telegram-poll';
-// Each invocation long-polls Bot API for ~25s, so the effective cadence is
-// poll → ~5s idle → next poll. Latency from user reply to Claude resume is
-// 0–30s.
-const TELEGRAM_POLL_INTERVAL_SECONDS = 30;
+/** Answered messages sent to the bot, until 2026-12-26. Taken off every computer that still has it. */
+const RETIRED_LABEL = 'com.thinkingspace.scheduler.telegram-poll';
 
 const RUNNER_RELATIVE_PATH = path.join('scheduler', 'runner.mjs');
 // Sibling ESM modules that runner.mjs imports at load time. Must be copied
@@ -147,7 +142,6 @@ export interface ProvisionResultBlock {
   scheduleResults: Array<{ label: string; changed: boolean; bootstrapped: boolean; error?: string }>;
   heartbeat: { changed: boolean; bootstrapped: boolean; error?: string };
   catchup: { changed: boolean; bootstrapped: boolean; error?: string };
-  telegramPoll: { changed: boolean; bootstrapped: boolean; error?: string };
 }
 
 // A plist that is right on disk says nothing about launchd: a load that failed
@@ -233,7 +227,7 @@ async function provisionBuiltinAgent(
     // Plist on disk is right, but that says nothing about launchd: a bootstrap
     // that failed once (e.g. racing the bootout of a still-running job) used
     // to leave the agent unloaded forever, because "unchanged" skipped the
-    // retry. Seen 2026-10-03: telegram-poll silently dead after a re-provision.
+    // retry. Seen 2026-10-03: one silently dead after a re-provision.
     const { loaded } = await getLaunchctlStatusBlock(label);
     if (!loaded) {
       await bootstrapByLabelBlock(label);
@@ -275,10 +269,9 @@ async function provisionOnceBlock(): Promise<ProvisionResultBlock> {
     CATCHUP_LABEL, 'catchup-check', CATCHUP_INTERVAL_SECONDS, ctx,
     needsCatchupAgentBlock(allSpecs),
   );
-  const telegramPoll = await provisionBuiltinAgent(
-    TELEGRAM_POLL_LABEL, 'telegram-poll', TELEGRAM_POLL_INTERVAL_SECONDS, ctx,
-    needsTelegramPollAgentBlock(secrets),
-  );
+  if (fs.existsSync(getPlistPathBlock(RETIRED_LABEL))) {
+    await removePlistBlock(RETIRED_LABEL).catch((err) => console.warn('[schedules] an old agent stays for now:', err));
+  }
 
   const specs = allSpecs.filter((s) => s.managedBy === 'thinking-space');
   const scheduleResults: ProvisionResultBlock['scheduleResults'] = [];
@@ -298,6 +291,5 @@ async function provisionOnceBlock(): Promise<ProvisionResultBlock> {
     scheduleResults,
     heartbeat,
     catchup,
-    telegramPoll,
   };
 }

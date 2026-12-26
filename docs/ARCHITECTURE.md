@@ -79,7 +79,7 @@ Special vault directories the app owns (all optional/opt-in):
 | Location | Contents |
 |---|---|
 | Electron `userData/state/` | `vault-root.json`, `source-config.json`, vault-write prefs |
-| `~/.thinking-space/` | `config.json` (CLI), `secrets.json` (0600, never committed), `intelligence-cache/`, `codex-profiles/`, `state/telegram/` |
+| `~/.thinking-space/` | `config.json` (CLI), `secrets.json` (0600, never committed), `intelligence-cache/`, `codex-profiles/` |
 | `~/.local/bin/thinkspc` | CLI shim provisioned on first app launch |
 | `~/.claude/projects`, `~/.codex/sessions` | Read-only inputs for AI Activity (native session transcripts) |
 
@@ -138,7 +138,7 @@ terminal. Fork onboarding (plain-language script + steps): [workflows/set-up-a-p
 ### Schedules
 Recurring agent runs via launchd: plist generation (`launchdPlistBlock`), provisioning
 (`schedulerProvisionBlock`), execution (`scheduleRunnerBlock`), transcripts stored per schedule
-(`transcriptStoreBlock`), optional Telegram delivery (`telegramBotBlock` + conversation state).
+(`transcriptStoreBlock`); a failed run is told through Telegram, when a bot is set up.
 How runs are kept to once each, ended and told of: [reference/blocks/schedules.md](reference/blocks/schedules.md).
 
 ## Security contract (must not regress)

@@ -25,15 +25,9 @@ export type ScheduleExecutionBlock =
       skipPermissions?: boolean;
       claudeBinary?: string | null;
       env?: Record<string, string>;
-      // When true and the run completes successfully with a captured
-      // sessionId, the scheduler auto-opens a Telegram conversation pinned
-      // to that sessionId. The poller then resumes this session on user
-      // replies. See telegramConversationBlock.ts for state schema.
-      telegramConversation?: boolean;
       // When true and the run captured a sessionId, delete the Claude
       // session JSONL after the run. Use for one-shot anchor jobs whose
-      // session doesn't need resuming. Mutually exclusive with
-      // telegramConversation (which keeps the session for the poller).
+      // session doesn't need resuming.
       cleanupSession?: boolean;
     };
 

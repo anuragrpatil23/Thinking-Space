@@ -14,11 +14,10 @@ import { NOTE_CAPABILITIES, type NoteCapabilityInputs, type NoteCapabilityOutput
 import { ORGANIZER_CAPABILITIES, type OrganizerCapabilityInputs, type OrganizerCapabilityOutputs } from './organizerCapabilitiesOrch'
 import { SKILL_CAPABILITIES, type SkillCapabilityInputs, type SkillCapabilityOutputs } from './skillCapabilitiesOrch'
 import { TASK_CAPABILITIES, type TaskCapabilityInputs, type TaskCapabilityOutputs } from './taskCapabilitiesOrch'
-import { TELEGRAM_CAPABILITIES, type TelegramCapabilityInputs, type TelegramCapabilityOutputs } from './telegramCapabilitiesOrch'
 import { TOOL_CAPABILITIES, type ToolCapabilityInputs, type ToolCapabilityOutputs } from './toolCapabilitiesOrch'
 
-interface AppInputs extends NoteCapabilityInputs, OrganizerCapabilityInputs, TaskCapabilityInputs, CaptureCapabilityInputs, ToolCapabilityInputs, SkillCapabilityInputs, TelegramCapabilityInputs, AiActivityCapabilityInputs {}
-interface AppOutputs extends NoteCapabilityOutputs, OrganizerCapabilityOutputs, TaskCapabilityOutputs, CaptureCapabilityOutputs, ToolCapabilityOutputs, SkillCapabilityOutputs, TelegramCapabilityOutputs, AiActivityCapabilityOutputs {}
+interface AppInputs extends NoteCapabilityInputs, OrganizerCapabilityInputs, TaskCapabilityInputs, CaptureCapabilityInputs, ToolCapabilityInputs, SkillCapabilityInputs, AiActivityCapabilityInputs {}
+interface AppOutputs extends NoteCapabilityOutputs, OrganizerCapabilityOutputs, TaskCapabilityOutputs, CaptureCapabilityOutputs, ToolCapabilityOutputs, SkillCapabilityOutputs, AiActivityCapabilityOutputs {}
 
 /** In the order `thinkspc list` gives them. */
 const APP_CAPABILITIES: CapabilityAreaBlock<AppInputs, AppOutputs> = {
@@ -28,7 +27,6 @@ const APP_CAPABILITIES: CapabilityAreaBlock<AppInputs, AppOutputs> = {
   ...CAPTURE_CAPABILITIES,
   ...TOOL_CAPABILITIES,
   ...SKILL_CAPABILITIES,
-  ...TELEGRAM_CAPABILITIES,
   ...AI_ACTIVITY_CAPABILITIES,
 }
 

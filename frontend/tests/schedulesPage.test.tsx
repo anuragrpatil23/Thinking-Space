@@ -11,7 +11,7 @@ const file = vi.hoisted(() => ({ spec: null as unknown }))
 const save = vi.fn(async (spec: ScheduleSpecBlock) => { file.spec = spec; return spec })
 vi.mock('@/services/lego_blocks/integrations/schedulesBlock', () => ({
   isSchedulesBridgeAvailable: () => true, getScheduleBlock: async () => file.spec, saveScheduleBlock: (spec: ScheduleSpecBlock) => save(spec),
-  getLaunchctlStatusBlock: async () => ({ loaded: true, pid: null, lastExitCode: null }), listTranscriptsBlock: async () => [], getTelegramConvStatusBlock: async () => null,
+  getLaunchctlStatusBlock: async () => ({ loaded: true, pid: null, lastExitCode: null }), listTranscriptsBlock: async () => [],
 }))
 vi.mock('@/services/orchestrators/schedulesOrch', () => ({ listSchedulesWithStatusOrch: async () => [], listExternalLaunchdAgentsOrch: async () => [], fireScheduleNowOrch: vi.fn() }))
 vi.mock('@/components/lego_blocks/units/ui/InlineEditorBlock', () => ({ preloadInlineEditorBlock: () => {}, default: () => null }))

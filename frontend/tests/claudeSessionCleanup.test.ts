@@ -3,8 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { closeConversationBlock } from '@/services/lego_blocks/integrations/telegramConversationBlock'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 // Runs the scheduler's cleanup in its own process with its own home folder: it
 // deletes files, so it must never see the real one.
@@ -31,7 +30,6 @@ beforeEach(() => {
   for (const name of ['2026-12-22_abcd1234.md', '2026-12-22_abcd1234_title.md', '2026-12-22_ffff0000.md']) writeFileSync(join(sessions, name), 'x')
 })
 afterEach(() => {
-  vi.unstubAllEnvs()
   rmSync(home, { recursive: true, force: true })
 })
 
@@ -48,29 +46,6 @@ describe('removing a hidden session’s copy from the vault', () => {
     expect(clean()).toEqual([])
     writeConfig({ vaultRoot: null })
     expect(clean()).toEqual([])
-    expect(existsSync(join(sessions, '2026-12-22_abcd1234.md'))).toBe(true)
-  })
-})
-
-describe('closing a Telegram conversation', () => {
-  const close = () => {
-    vi.stubEnv('HOME', home)
-    vi.stubEnv('THINKSPC_VAULT_ROOT', '')
-    vi.stubEnv('LTM_VAULT_ROOT', '')
-    const conversations = join(home, '.thinking-space', 'state', 'telegram', 'conversations')
-    mkdirSync(conversations, { recursive: true })
-    writeFileSync(join(conversations, 'c1.json'), JSON.stringify({ convId: 'c1', sessionId: SESSION, status: 'active', history: [] }))
-    return closeConversationBlock({ convId: 'c1', reason: 'manual' })
-  }
-
-  it('removes that session’s copy from the vault the app has open', () => {
-    writeConfig({ vaultRoot: join(home, 'Any Vault') })
-    expect(close().claudeSessionPaths).toHaveLength(2)
-    expect(existsSync(join(sessions, '2026-12-22_ffff0000.md'))).toBe(true)
-  })
-
-  it('touches no vault when none is known', () => {
-    expect(close().claudeSessionPaths).toEqual([])
     expect(existsSync(join(sessions, '2026-12-22_abcd1234.md'))).toBe(true)
   })
 })
