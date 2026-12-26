@@ -51,7 +51,7 @@ export function TabPageBlock({
   lead?: ReactNode
   /** The page is one white sheet, edge to edge, for content that brings no panels of its own (a board of tiles). */
   onSheet?: boolean
-  /** Use the whole window however wide it is, for tables of many columns. Otherwise the page stands in the middle, at most 1080 wide, or 1480 with an `aside` or a `lead`. */
+  /** Use the whole window however wide it is, for tables of many columns. Otherwise the page stands in the middle, at most 1080 wide (1400 on a large monitor), or 1480 with an `aside` or a `lead`. */
   wide?: boolean
   children: ReactNode
 }) {
@@ -72,7 +72,7 @@ export function TabPageBlock({
     </header>
   )
   const page = (
-    <PageBarBlock title={title} ground={ground} className={cn('mx-auto flex w-full flex-col gap-4 text-body text-foreground', !wide && (lead || aside ? 'max-w-[1480px]' : 'max-w-[1080px]'), isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
+    <PageBarBlock title={title} ground={ground} className={cn('ltm-tab-page mx-auto flex w-full flex-col gap-4 text-body text-foreground', !wide && (lead || aside ? 'max-w-[1480px]' : 'max-w-[1080px] min-[1800px]:max-w-[1400px]'), isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
       {lead ? (
         <div className={cn('grid grid-cols-1 gap-4', aside && 'lg:grid-cols-[minmax(0,1fr)_minmax(290px,340px)]')}>
           <div className="flex min-w-0 flex-col gap-4">{header}{lead}</div>

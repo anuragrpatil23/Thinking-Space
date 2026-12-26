@@ -238,3 +238,9 @@ body.ltm-ruled-notebook-active .excalidraw .layer-ui__wrapper {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* A tab's page is wider on a large monitor (TabPageBlock), for its tables and charts. Its words keep the
+   longest line they had: nobody reads better across 1400px. A page's own width for them goes first. */
+@media (min-width: 1800px) {
+  :where(.ltm-tab-page) :where(p:not(.truncate), ul.list-disc, ol.list-decimal) { max-width: 1048px; }
+}
