@@ -27,7 +27,7 @@ export function SettingsListHeaderBlock({
   const shown = useShownUserProfileBlock(profile)
   return (
     <div className={cn(phone ? 'space-y-4 px-4 pb-2' : 'mb-4 space-y-2.5')}>
-      <SearchFieldBlock value={query} onChange={onQueryChange} placeholder={phone ? 'Search' : 'Search settings'} className="max-w-none" />
+      <SearchFieldBlock value={query} onChange={onQueryChange} placeholder={phone ? 'Search' : 'Search settings'} className="w-full" />
       {!query && (
         <button
           type="button"

@@ -37,7 +37,7 @@ export default function SheetResizeHandleBlock({ width, onPointerDown, onKeyDown
       onDoubleClick={onDoubleClick}
       style={inPane ? undefined : { right: width - 4 }}
       className={cn(
-        'inset-y-0 hidden w-2 cursor-col-resize sm:block',
+        'inset-y-0 hidden w-2 cursor-col-resize touch-none sm:block [@media(pointer:coarse)]:w-5',
         inPane ? cn('absolute z-20', edge === 'right' ? 'right-0 translate-x-1/2' : 'left-0 -translate-x-1/2') : 'fixed z-[200]',
         'after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:transition-colors hover:after:bg-info-vivid/60',
         // The ring would be as tall as the page: the line itself shows where the focus is.

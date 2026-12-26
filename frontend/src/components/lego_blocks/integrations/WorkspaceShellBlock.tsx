@@ -4,13 +4,15 @@ import { SteppedIntoContext } from '@/components/lego_blocks/hooks/units/usePage
 import { MadeOfPapersProviderBlock } from '@/components/lego_blocks/integrations/MadeOfPapersProviderBlock'
 import { usePageGroundBlock } from '@/components/lego_blocks/hooks/units/usePageGroundBlock'
 import { PageOpenedContext, usePhoneStepScrollBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
+import { useSidebarWidthBlock } from '@/components/lego_blocks/hooks/useSidebarWidthBlock'
 import type { WorkspaceShellStateBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
+import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { cn } from '@/lib/utils'
 
 // The frame of a workspace tab: a sidebar column on the left that folds away,
 // and the page beside it. F9 and every personal tab are drawn in this one
-// frame, so a tab's sidebar is the same width, folds the same way and behaves
+// frame, so a tab's sidebar is the same width (the person's to drag), folds the same way and behaves
 // the same on the iPhone wherever you are.
 //
 // Its behaviour comes from useWorkspaceShellBlock; this draws it.
@@ -65,44 +67,42 @@ export function WorkspaceShellBlock({
   const pageGround = usePageGroundBlock('bg-ground')
   const ground = paneGround ?? pageGround
   const width = isSidebarWide ? 'w-[var(--sidebar-width-wide,300px)]' : 'w-[var(--sidebar-width,220px)]'
+  const own = useSidebarWidthBlock(isSidebarWide)
+  const isColumn = !phoneListMode && !collapsed
   return (
     <div ref={shellRef} className="ltm-workspace-shell flex h-full min-h-0 w-full">
       {/* On iPhone, the desktop collapse state is ignored — list/detail mode
           is the sole authority. Sidebar always shows in list mode. */}
       {!phoneDetailMode && (
-        <aside
-          className={cn(
-            'overflow-hidden',
-            phoneListMode
-              ? 'flex-1'
-              : cn(
-                  // The page beside it takes its new width at once, so its lines break anew once, not on every frame
-                  'shrink-0',
-                  collapsed ? 'w-0' : width,
-                ),
-          )}
-          aria-hidden={!phoneListMode && collapsed}
+        <div
+          data-resizable-pane
+          style={isColumn ? own.style : undefined}
+          // The page beside it takes its new width at once, so its lines break anew once, not on every frame
+          className={phoneListMode ? 'flex min-w-0 flex-1' : cn('relative flex shrink-0', collapsed ? 'w-0' : width)}
         >
-          <div className={cn('flex h-full flex-col', phoneListMode ? 'w-full' : cn(width, SIDEBAR_COMES_IN_CLASS_BLOCK, collapsed && SIDEBAR_AWAY_CLASS_BLOCK, 'ltm-window-part border-r border-border/60'))}>
-            <div ref={scroll.list} onScroll={scroll.onListScroll} className={cn(
-              'min-h-0 flex-1 overflow-y-auto px-3 py-4',
-              // `overscroll-none`: WebKit rubber-bands a pane on a wheel gesture even when
-              // its content fits, and the sidebar then reads as a scrolling web page.
-              phoneListMode ? 'w-full bg-background overscroll-contain' : 'ltm-sidebar-ground bg-background/40 px-2.5 overscroll-none',
-              // The native dock floats over the web view (64pt above the home
-              // indicator) — nothing reserves room for it, so the last row sat
-              // under it with no way to scroll clear.
-              // No padding of its own: the large-title bar spans edge to edge and
-              // the list cards inset themselves.
-              phoneListMode && 'px-0 pt-0 pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
-              !phoneListMode && collapsed && 'pointer-events-none',
-            )}>
-              {sidebar}
-              {phoneListMode && isFooterOnPhone && sidebarFooter}
+          <aside className="min-w-0 flex-1 overflow-hidden" aria-hidden={!phoneListMode && collapsed}>
+            <div className={cn('flex h-full flex-col', phoneListMode || isColumn ? 'w-full' : width, !phoneListMode && cn(SIDEBAR_COMES_IN_CLASS_BLOCK, collapsed && SIDEBAR_AWAY_CLASS_BLOCK, 'ltm-window-part border-r border-border/60'))}>
+              <div ref={scroll.list} onScroll={scroll.onListScroll} className={cn(
+                'min-h-0 flex-1 overflow-y-auto px-3 py-4',
+                // `overscroll-none`: WebKit rubber-bands a pane on a wheel gesture even when
+                // its content fits, and the sidebar then reads as a scrolling web page.
+                phoneListMode ? 'w-full bg-background overscroll-contain' : 'ltm-sidebar-ground bg-background/40 px-2.5 overscroll-none',
+                // The native dock floats over the web view (64pt above the home
+                // indicator) — nothing reserves room for it, so the last row sat
+                // under it with no way to scroll clear.
+                // No padding of its own: the large-title bar spans edge to edge and
+                // the list cards inset themselves.
+                phoneListMode && 'px-0 pt-0 pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
+                !phoneListMode && collapsed && 'pointer-events-none',
+              )}>
+                {sidebar}
+                {phoneListMode && isFooterOnPhone && sidebarFooter}
+              </div>
+              {!phoneListMode && sidebarFooter && <div className="ltm-sidebar-ground bg-background/40">{sidebarFooter}</div>}
             </div>
-            {!phoneListMode && sidebarFooter && <div className="ltm-sidebar-ground bg-background/40">{sidebarFooter}</div>}
-          </div>
-        </aside>
+          </aside>
+          {isColumn && <SheetResizeHandleBlock inPane edge="right" {...own.handle} />}
+        </div>
       )}
 
       {/* The paint is on a box that neither clips nor scrolls: it is round in the frame's corners (themes/page-corners.css).

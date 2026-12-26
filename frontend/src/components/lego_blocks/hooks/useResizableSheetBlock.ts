@@ -1,4 +1,4 @@
-import { useCallback, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem, type StorageKey } from '@/services/lego_blocks/units/storageKeyBlock'
 
 // Every slide-over's width is the reader's to choose: drag its left edge, or
@@ -11,6 +11,9 @@ import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem, type StorageKey }
 const SHEET_MIN_WIDTH_BLOCK = 360
 const SHEET_WIDE_FRACTION_BLOCK = 0.92
 const KEY_STEP = 24
+
+/** Those on the screen or kept behind another page, by what they remember their width under: one that is dragged takes the others along. */
+const sameWidth = new Map<string, Set<(width: number) => void>>()
 
 export function clampSheetWidthBlock(width: number, minWidth = SHEET_MIN_WIDTH_BLOCK): number {
   const max = Math.max(minWidth, window.innerWidth - 48)
@@ -45,10 +48,15 @@ export function useResizableSheetBlock(
     return clampSheetWidthBlock(typeof stored === 'number' && Number.isFinite(stored) ? stored : defaultWidth, minWidth)
   })
   const [resizing, setResizing] = useState(false)
+  useEffect(() => {
+    const all = sameWidth.get(storageKey) ?? new Set()
+    sameWidth.set(storageKey, all.add(setWidth))
+    return () => { all.delete(setWidth) }
+  }, [storageKey])
 
   const commitWidth = useCallback((next: number) => {
     const clamped = clampSheetWidthBlock(next, minWidth)
-    setWidth(clamped)
+    for (const set of sameWidth.get(storageKey) ?? []) set(clamped)
     setJsonStorageItem(storageKey, clamped)
   }, [minWidth, storageKey])
 
