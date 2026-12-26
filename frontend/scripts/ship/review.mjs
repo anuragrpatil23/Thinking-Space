@@ -1,3 +1,5 @@
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // The review the tool has made itself: a new Claude that sees only the change, not the conversation it came from.
 // It may read and nothing else. For a person who works with one Claude, this is the second pair of eyes.
 

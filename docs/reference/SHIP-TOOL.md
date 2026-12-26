@@ -28,7 +28,7 @@
 - **A version that fails its check or build** is not tried again; the next commit is. **One that is brought back** holds everything until `go`: the next version most likely has the same fault.
 - **It switches** when nobody has touched the Mac for ten minutes, or on Restart, or after `now`. The app is asked to quit, as with ⌘Q; when it does not, it stays, and is asked again later.
 - **It watches** after 20 seconds, 2 and 10 minutes: a crash, gone without being quit, no start written down. New lines in the error log and much memory are told, no more. The iPhone and iPad get a version once it has held.
-- **Protected files:** what `CODEOWNERS` names now or named before, what carries the `SECURITY-CRITICAL` header, and a private repository's engines. What is just as in the official version does not count. A yes is for the contents of a file: change it again and it is asked again; change something else and it still stands. It is a safety check, not a lock: whoever can write in the record can write a yes.
+- **Protected files:** what `CODEOWNERS` names now or named before, what carries the `SECURITY-CRITICAL` header, a private repository's engines, and what decides over a ship: this tool, `ship.json`, and the files its commands name. Only the last reviewer records a yes, in a session that made none of the other reviews. What is just as in the official version does not count. A yes is for the contents of a file: change it again and it is asked again; change something else and it still stands. It is a safety check, not a lock: whoever can write in the record can write a yes.
 
 ## `ship.json`
 

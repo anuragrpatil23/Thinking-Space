@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // Ships what is finished, by itself: once every review has passed it and nothing new came for ten minutes, it is checked,
 // built, and put in when nobody is at the Mac. Nobody has to say so. How it is used: docs/workflows/ship-a-checkpoint.md.
 
@@ -11,7 +13,7 @@ import { make } from './make.mjs'
 import { recordAt } from './record.mjs'
 import * as repos from './repos.mjs'
 import { freshReview } from './review.mjs'
-import { FRESH, TINY_LINES, markOf, settingsFrom, shortOf, whyNotMake, whyNotSwitch, withoutYes } from './rules.mjs'
+import { FRESH, TINY_LINES, markOf, settingsFrom, shortOf, whyNoYes, whyNotMake, whyNotSwitch, withoutYes } from './rules.mjs'
 import { setUp, takeAway } from './setup.mjs'
 import { switchTo } from './switch.mjs'
 
@@ -54,6 +56,8 @@ function status(record) {
   if (!under && !(ready && !now.isNew)) console.log(whyNotMake(now, now.settings).map(one => `- ${one}`).join('\n') || 'It is checked and built next.')
 }
 
+const yesBy = reviews => (reviews[reviews.length - 1] === FRESH ? '' : `${reviews[reviews.length - 1]} `)
+
 function pass(record, args) {
   const { words: [review, ...more], named } = wordsOf(args, { as: 1, note: 1, tiny: 1, yes: 1 })
   if (more.length) throw new Error(`one review at a time, not also ${more.join(', ')}`)
@@ -69,14 +73,17 @@ function pass(record, args) {
   const changed = repos.changedSince(here, installed, version)
   const guarded = withoutYes(repos.protectedOf(here, changed, { from: installed, to: version, isOfficial: settings.isOfficial }), record.yeses())
 
+  let session = process.env.CLAUDE_CODE_SESSION_ID || named.as || null
   if (named.yes) {
-    for (const one of guarded) record.addYes({ mark: markOf(one), ...one, words: named.yes, by: named.as ?? process.env.CLAUDE_CODE_SESSION_ID ?? null, at: Date.now() })
+    const passes = record.passes().filter(one => repos.isIn(here, one.version, version) && !repos.isIn(here, one.version, installed))
+    const why = whyNoYes({ reviews: settings.reviews, review, session, passes })
+    if (why) throw new Error(`no yes recorded: ${why}`)
+    for (const one of guarded) record.addYes({ mark: markOf(one), ...one, words: named.yes, by: named.as ?? session, session, at: Date.now() })
     record.log(guarded.length ? `yes to ${guarded.map(one => one.file).join(', ')}: ${named.yes}` : 'nothing here needs a yes')
     if (!review && !named.tiny) return
   }
   const name = review ?? FRESH
   if (!settings.reviews.includes(name)) throw new Error(`ship.json names no review "${name}": ${settings.reviews.join(', ')}`)
-  let session = process.env.CLAUDE_CODE_SESSION_ID || named.as || null
   let note = named.note ?? null
   if (name === FRESH) {
     session = `fresh-${randomUUID()}`
@@ -95,7 +102,7 @@ function pass(record, args) {
   const left = withoutYes(guarded, record.yeses())
   if (left.length) {
     console.log(`It waits for one yes from the person, for it changes what protects their files: ${left.map(one => one.file).join(', ')}.
-Had they said yes to this already? Then do not ask again: npm run ship -- pass --yes "their words"
+Had they said yes to this already? Then do not ask again: npm run ship -- pass ${yesBy(settings.reviews)}--yes "their words"${yesBy(settings.reviews) && ' (the last reviewer does)'}
 Else tell them in plain words what it changes, and if the thing they asked for does not need it, offer to undo it: "This changes a part that protects your files. Your tab doesn't need it. Shall I undo it?"`)
   }
   record.ask('make')

@@ -32,7 +32,7 @@ cd frontend && npm run ship -- setup          # --trial: only say what it would 
 { "reviews": ["work", "last"] }
 ```
 
-Each is passed by its reviewer, from the commits reviewed: `npm run ship -- pass work`. No two may come from one session, and the last must have seen exactly what ships. `"fresh"` is the one the tool has made itself. The other keys: [SHIP-TOOL.md](../reference/SHIP-TOOL.md).
+Each is passed by its reviewer, from the commits reviewed: `npm run ship -- pass work`. No two may come from one session, and the last must have seen exactly what ships. A yes to a protected file is recorded by the last reviewer, with its pass: `npm run ship -- pass last --yes "their words"`. `"fresh"` is the one the tool has made itself. The other keys: [SHIP-TOOL.md](../reference/SHIP-TOOL.md).
 
 ## By hand
 

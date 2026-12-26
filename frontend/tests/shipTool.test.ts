@@ -15,7 +15,7 @@ import * as repos from '../scripts/ship/repos.mjs'
 // @ts-expect-error a plain script, no types
 import { verdictIn } from '../scripts/ship/review.mjs'
 // @ts-expect-error a plain script, no types
-import { markOf, missingReviews, settingsFrom } from '../scripts/ship/rules.mjs'
+import { markOf, missingReviews, settingsFrom, whyNoYes } from '../scripts/ship/rules.mjs'
 // @ts-expect-error a plain script, no types
 import { jobFile } from '../scripts/ship/setup.mjs'
 // @ts-expect-error a plain script, no types
@@ -186,6 +186,8 @@ describe('what is made', () => {
 
   it('takes the reviews and the check from ship.json in the private repository, as committed', async () => {
     commit(join(checkout, TABS), 'ship.json', JSON.stringify({ reviews: ['work', 'last'] }))
+    on.stampNow(version())
+    commit(checkout, 'frontend/src/a.ts', 'two')
     pass('work'); pass('last', 'one-work')
     await makeNow()
     expect(on.ran).toEqual([]) // both from one session
@@ -224,6 +226,26 @@ describe('files that protect the person', () => {
     const asked = (isOfficial: boolean) => repos.protectedOf(checkout, repos.changedSince(checkout, before, version()), { from: before, to: version(), isOfficial }).map((one: Changed) => one.file)
     expect(asked(false)).toEqual(['src/x.ts'])
     expect(asked(true)).toEqual(['rules/one.md', 'src/x.ts'])
+  })
+
+  it('counts the tool itself, ship.json and what it has run at a ship', () => {
+    const tabs = join(checkout, TABS)
+    commit(tabs, 'ship.json', JSON.stringify({ tell: 'python3 mac/after.py' }))
+    const before = version()
+    commit(tabs, 'ship.json', '{}')
+    commit(tabs, 'mac/after.py', 'x')
+    commit(tabs, 'notes.ts', '// SECURITY-CRITICAL')
+    commit(tabs, 'mac/other.py', 'x')
+    commit(checkout, 'frontend/scripts/ship/rules.mjs', 'looser')
+    expect(repos.protectedOf(checkout, repos.changedSince(checkout, before, version()), { from: before, to: version(), isOfficial: true }).map((one: Changed) => one.file)).toEqual(['frontend/scripts/ship/rules.mjs', 'mac/after.py', 'notes.ts', 'ship.json'])
+  })
+
+  it('takes a yes only from the last reviewer, who made none of the others', () => {
+    const passes = [{ review: 'work', session: 'one' }]
+    const why = (review: string | undefined, session: string | null, reviews = ['work', 'last']) => whyNoYes({ reviews, review, session, passes })
+    expect(why('last', 'two')).toBeNull()
+    for (const [review, session] of [['work', 'one'], [undefined, 'two'], ['last', 'one'], ['last', null]] as const) expect(why(review, session)).toBeTruthy()
+    expect(why(undefined, 'one', ['fresh'])).toBeNull()
   })
 
   it('still knows a file that the same change takes off the list', () => {

@@ -1,3 +1,5 @@
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // `ship setup`: the two jobs, which macOS starts every five minutes and whenever something is asked of them. They are run by the
 // installed app's own program (as every schedule of the app is), so they may read what the app may read and change the app in its
 // place. The tool runs from a copy: the checkout may stand on any branch, and a ship brings the copy up to date.

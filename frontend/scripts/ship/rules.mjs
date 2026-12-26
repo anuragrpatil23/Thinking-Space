@@ -1,3 +1,5 @@
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // What may ship, and when. Only rules: everything they go by is looked up elsewhere and handed in, so each one is a line in a test.
 // Why it is shaped this way: docs/reference/SHIP-TOOL.md.
 
@@ -62,10 +64,23 @@ export function missingReviews({ reviews, passes, version, installed, isIn }) {
 export const ownedIn = text => text.split('\n').filter(line => line.trim() && !line.startsWith('#')).map(line => line.trim().split(/\s+/)[0].replace(/^\//, ''))
 
 const HEADER = /SECURITY-CRITICAL/
+/** This tool: a looser one would bring itself in and judge every ship after it. By name too, not by its header alone. */
+const TOOL = 'frontend/scripts/ship/'
 /** `heads`: how the file begins now and began before. A page that only speaks of the header has none. */
-export function isProtected({ repo, file, heads, owned }) {
-  if (repo !== 'app') return file.startsWith('engines/') || /(^|\/)engine[^/]*\.ts$/.test(file) // it runs in the app's main process
-  return owned.some(one => file === one || (one.endsWith('/') && file.startsWith(one))) || (!file.endsWith('.md') && heads.some(head => HEADER.test(head)))
+export function isProtected({ repo, file, heads, owned, commands = [] }) {
+  if (!file.endsWith('.md') && heads.some(head => HEADER.test(head))) return true
+  if (repo === 'app') return file.startsWith(TOOL) || owned.some(one => file === one || (one.endsWith('/') && file.startsWith(one)))
+  return file.startsWith('engines/') || /(^|\/)engine[^/]*\.ts$/.test(file) // it runs in the app's main process
+    || file === 'ship.json' || commands.some(command => command.includes(file)) // it says what must be so for a ship, or is run at one
+}
+
+/** A yes is recorded with the last review, by whoever makes it: not by who wrote the change or reviewed it first. Words why not, or null. */
+export function whyNoYes({ reviews, review, session, passes }) {
+  const last = reviews[reviews.length - 1]
+  if (last === FRESH) return review && review !== FRESH ? 'a yes goes without the name of a review here' : null // one Claude works here: it asked the person itself
+  if (review !== last) return `a yes is recorded by the last review only: pass ${last} --yes "their words"`
+  if (!session) return 'it cannot be told which session this is'
+  return passes.some(pass => pass.review !== last && pass.session === session) ? 'this session made another of the reviews: the yes is for the last reviewer to record' : null
 }
 
 /** A yes counts for exactly these contents: another change of the same file asks again, a change elsewhere does not. */

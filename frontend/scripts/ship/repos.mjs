@@ -1,3 +1,5 @@
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // What git knows: the app's repository and the private ones inside it, what is finished, and what changed since the version in the app.
 
 import { execFileSync } from 'node:child_process'
@@ -77,10 +79,15 @@ export function officialIn(checkout) {
 export function protectedOf(checkout, changed, { from, to, isOfficial }) {
   const repos = reposOf(checkout)
   const official = isOfficial ? null : officialIn(checkout)
+  // What ship.json has run at a ship, now or before.
+  const commands = [from, to].flatMap((version) => {
+    const { text } = settingsTextOf(checkout, version)
+    try { const { check, tell } = JSON.parse(text ?? '{}'); return [check, tell].filter(one => typeof one === 'string') } catch { return [] }
+  })
   const owned = [...new Set([from.app, to.app].flatMap(commit => ownedIn(show(checkout, commit, '.github/CODEOWNERS'))))]
   return changed.filter(({ repo, file, blob }) => {
-    const heads = repo === 'app' ? [from.app, to.app].map(commit => show(checkout, commit, file).slice(0, 3000)) : []
-    if (!isProtected({ repo, file, heads, owned })) return false
+    const heads = [from[repo], to[repo]].map(commit => show(repos[repo], commit, file).slice(0, 3000))
+    if (!isProtected({ repo, file, heads, owned, commands })) return false
     return !(repo === 'app' && official && (tryGit(repos.app, 'rev-parse', '--verify', '-q', `${official}:${file}`) ?? 'gone') === blob)
   })
 }

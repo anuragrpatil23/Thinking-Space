@@ -1,3 +1,5 @@
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // The job that switches: puts the version that lies ready in the place of the app, when nobody is at the Mac or the person
 // pressed Restart; then watches it for ten minutes, and brings the one before back when it does not hold.
 

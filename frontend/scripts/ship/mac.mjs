@@ -1,3 +1,5 @@
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // What this Mac knows: the app that is installed and whether it runs, whether somebody is here, crashes and new errors. No rules.
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process'

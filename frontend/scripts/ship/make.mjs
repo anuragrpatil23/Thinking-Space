@@ -1,3 +1,5 @@
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // The job that makes: checks a finished version, builds the app from it, and lays it ready. The app that runs is not touched.
 // It is the only one that uses the tool's own copy of the code, so the iPhone and iPad are built here too.
 
@@ -63,7 +65,7 @@ async function askForYes({ record, mac, now }) {
   const { missing, isTwice } = now.reviews
   if (!now.isNew || now.mode === 'trial' || missing.length || isTwice || !now.unasked.length || isSame(record.read('asked-yes')?.version, now.version)) return
   record.write('asked-yes', { version: now.version, at: Date.now() })
-  await tell({ record, mac, ...now }, 'ask', `${shortOf(now.version)} waits for one yes, to ${now.unasked.map(one => one.file).join(', ')}. If the person gave it already, record it: npm run ship -- pass --yes "their words"`, now.version)
+  await tell({ record, mac, ...now }, 'ask', `${shortOf(now.version)} waits for one yes, to ${now.unasked.map(one => one.file).join(', ')}. The last reviewer records it, once the person gave it: npm run ship -- pass … --yes "their words"`, now.version)
 }
 
 /** The iPhone and iPad get what has proven itself on the Mac. True when that took this turn. */
