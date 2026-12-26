@@ -89,6 +89,8 @@ export function useEpubReadingMarksBlock(params: {
       doc.addEventListener('click', (click) => {
         if (!bound) return
         ownTapAtRef.current = performance.now()
+        /* A pen always writes: the click after a stroke would open the colours of what was just drawn. */
+        if ((click as PointerEvent).pointerType === 'pen') return
         const id = epubMarkAtPointBlock(getDrawn(), doc, { x: click.clientX, y: click.clientY })
         if (!id) return
         const frame = doc.defaultView?.frameElement?.getBoundingClientRect()
