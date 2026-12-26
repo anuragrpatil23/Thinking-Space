@@ -10,6 +10,7 @@ import type { RssThemeDigestEntryBlock } from '@/components/lego_blocks/integrat
 import { useRssFeedsBlock } from '@/components/lego_blocks/hooks/shared/useRssFeedsBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useNativeDetailScreenBlock } from '@/components/lego_blocks/hooks/shared/useNativeDetailScreenBlock'
+import ListBesidePageBlock from '@/components/lego_blocks/units/ListBesidePageBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -107,8 +108,7 @@ export default function FeedOrch() {
     <FeedThemeDigestViewBlock entry={digest} feeds={feeds} onOpenItem={openFromDigest} onClose={digestScreen.close} />
   ) : null
 
-  // On a phone the open article is the next screen. In the same place of the same tree as beside the list: an iPad's
-  // window made narrow and wide again keeps the reader, and where one was in the article.
+  // On a phone the open article is the next screen, over the list (ListBesidePageBlock)
   const isReaderAlone = phone && reader !== null
 
   const list = (
@@ -137,16 +137,13 @@ export default function FeedOrch() {
         </Button>
       </header>}
       <div className={cn('min-h-0', isReaderAlone ? 'h-full' : 'flex-1', !phone && '[container-type:inline-size]')}>
-        <div data-reading={Boolean(reader)} className={phone ? 'h-full min-h-0' : 'ltm-list-beside-page grid h-full grid-cols-[clamp(480px,50%,620px)_minmax(0,1fr)] [@container(max-width:700px)]:grid-cols-[320px_minmax(0,1fr)]'}>
-          {!isReaderAlone && list}
-          {/* An article can be a web page, which is square: it is cut here, where it stands. */}
-          {(!phone || reader) && (
-            <div data-ltm-corner-paper={phone ? undefined : 'page'} className={phone ? 'h-full min-h-0' : 'min-h-0 min-w-0 overflow-hidden border-l border-border'}>
-              {/* With nothing followed yet, the list's side says what to do. */}
-              {reader ?? ((hasFeedsConfigured || feeds.length > 0) && <EmptyStateBlock fill icon={APP_ICONS.feed} title="Pick an article on the left" />)}
-            </div>
-          )}
-        </div>
+        <ListBesidePageBlock
+          phone={phone}
+          list={list}
+          page={reader}
+          // With nothing followed yet, the list's side says what to do.
+          empty={(hasFeedsConfigured || feeds.length > 0) && <EmptyStateBlock fill icon={APP_ICONS.feed} title="Pick an article on the left" />}
+        />
       </div>
     </div>
   )

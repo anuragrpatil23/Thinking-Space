@@ -1,4 +1,4 @@
-import { createContext, useLayoutEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react'
 
 export const RouteActivityContextBlock = createContext(true)
 
@@ -32,10 +32,12 @@ interface RouteActivityProviderBlockProps {
   children: ReactNode
 }
 
+/** What is inside a hidden place is hidden, whatever it says of itself. */
 export default function RouteActivityProviderBlock({
-  active,
+  active: isShown,
   children,
 }: RouteActivityProviderBlockProps) {
+  const active = useContext(RouteActivityContextBlock) && isShown
   const [store] = useState(() => createStore(active))
   useLayoutEffect(() => { store.set(active) }, [store, active])
   return (

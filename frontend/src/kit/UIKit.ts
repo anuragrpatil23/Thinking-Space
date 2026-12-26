@@ -44,6 +44,7 @@ export { WorkspaceWidePanelBlock } from '@/components/lego_blocks/units/ui/Works
 export { default as RecordPanelBlock, RecordPanelLeadBlock, RecordPanelSectionBlock, RecordPanelTextBlock, type RecordPanelOutlineRowBlock } from '@/components/lego_blocks/units/ui/RecordPanelBlock'
 export { PagePanelBlock } from '@/components/lego_blocks/units/ui/PagePanelBlock'
 export { ResizablePaneBlock } from '@/components/lego_blocks/units/ui/ResizablePaneBlock'
+export { default as ListBesidePageBlock } from '@/components/lego_blocks/units/ListBesidePageBlock'
 export { default as WorkspacePaneFillBlock } from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 export { PathBlock, type PathStepBlock } from '@/components/lego_blocks/units/ui/PathBlock'
 

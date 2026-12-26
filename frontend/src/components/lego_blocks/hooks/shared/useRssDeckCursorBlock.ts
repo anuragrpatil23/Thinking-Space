@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { rssSettledCardIndexBlock, rssTraversalStepBlock } from '@/services/lego_blocks/units/rssDeckBlock'
 import type { RssUnreadInboxEntryBlock } from '@/services/lego_blocks/units/rssDuplicateBlock'
 import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
@@ -17,6 +18,29 @@ const cardTopsBlock = (scroller: HTMLElement) => {
 function settledCardBlock(scroller: HTMLElement | null, total: number): number | null {
   if (!scroller || scroller.clientHeight === 0 || total === 0) return null
   return Math.min(total - 1, Math.max(0, rssSettledCardIndexBlock(cardTopsBlock(scroller), scroller.scrollTop)))
+}
+
+/** One settle per frame: scroll fires far more often than the deck can
+ *  meaningfully change, and each settle may mount a card window. */
+function useSettleOnScroll(scroller: HTMLElement | null, settle: () => void) {
+  useEffect(() => {
+    if (!scroller) return
+    let frame: number | null = null
+    const onScroll = () => {
+      frame ??= requestAnimationFrame(() => {
+        frame = null
+        settle()
+      })
+    }
+    // Once on attach, so the cursor starts on the card actually shown. It
+    // commits nothing, but it anchors the first real swipe.
+    onScroll()
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      if (frame !== null) cancelAnimationFrame(frame)
+    }
+  }, [settle, scroller])
 }
 
 /* Where the reader is in the reels deck, and what leaving a card has read.
@@ -66,7 +90,6 @@ export function useRssDeckCursorBlock({ entries, onMarkRead }: {
   const navigatingRef = useRef(false)
   /** A new object for every jump, so one to the card already shown ends too. */
   const [jump, setJump] = useState<{ to: number } | null>(null)
-  const settleFrameRef = useRef<number | null>(null)
 
   // Articles the reader explicitly put back to unread — leaving such a card
   // must not immediately undo the undo. Nothing else may veto a mark.
@@ -99,16 +122,29 @@ export function useRssDeckCursorBlock({ entries, onMarkRead }: {
 
   useEffect(() => {
     if (!jump) return
-    const scroller = scrollerRef.current
-    const top = scroller && cardTopsBlock(scroller)[jump.to]
-    if (scroller && typeof top === 'number') scroller.scrollTop = top
+    const go = () => {
+      const scroller = scrollerRef.current
+      const top = scroller && cardTopsBlock(scroller)[jump.to]
+      if (scroller && typeof top === 'number') scroller.scrollTop = top
+    }
+    go()
     // A jump that lands where we already were fires no scroll event, which
     // would leave `navigating` armed and swallow the next real swipe's read.
-    requestAnimationFrame(() => { navigatingRef.current = false })
+    // And once more: a deck shown again takes the strip under the clock back
+    // only now, and its cards grow by it.
+    requestAnimationFrame(() => {
+      go()
+      navigatingRef.current = false
+    })
   }, [jump])
 
+  /** Hidden under the article opened from it, the deck stands still: its cards
+   *  change height with the strip under the clock, and articles arrive, and
+   *  neither is the reader moving. Shown again, it goes to the card it was on. */
+  const shown = useRouteActivityListenerBlock(isShown => { if (isShown) jumpTo(cursorIndex()) })
+
   const settle = useCallback(() => {
-    settleFrameRef.current = null
+    if (!shown.current) return
     const index = settledCardBlock(scrollerRef.current, entriesRef.current.length)
     if (index === null) return
     // One index drives both what is shown and what is read. Every frame, so the
@@ -118,7 +154,7 @@ export function useRssDeckCursorBlock({ entries, onMarkRead }: {
     navigatingRef.current = false
     if (step.commitTo > step.commitFrom) commitSpan(step.commitFrom, step.commitTo)
     rest(step.nextCursor)
-  }, [commitSpan, cursorIndex, rest])
+  }, [commitSpan, cursorIndex, rest, shown])
 
   // Leaving the deck is leaving the current card. Without this the last article
   // of every session would stay unread.
@@ -137,25 +173,12 @@ export function useRssDeckCursorBlock({ entries, onMarkRead }: {
   useLayoutEffect(() => {
     if (entries.length === deckSizeRef.current) return
     deckSizeRef.current = entries.length
+    if (!shown.current) return
     const index = settledCardBlock(scrollerRef.current, entries.length)
     if (index !== null) rest(index)
-  }, [entries, rest])
+  }, [entries, rest, shown])
 
-  useEffect(() => {
-    if (!scrollerNode) return
-    // One settle per frame: scroll fires far more often than the deck can
-    // meaningfully change, and each settle may mount a card window.
-    const onScroll = () => { settleFrameRef.current ??= requestAnimationFrame(settle) }
-    // Once on attach, so the cursor starts on the card actually shown. It
-    // commits nothing, but it anchors the first real swipe.
-    onScroll()
-    scrollerNode.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      scrollerNode.removeEventListener('scroll', onScroll)
-      if (settleFrameRef.current !== null) cancelAnimationFrame(settleFrameRef.current)
-      settleFrameRef.current = null
-    }
-  }, [settle, scrollerNode])
+  useSettleOnScroll(scrollerNode, settle)
 
   const keepUnread = useCallback((id: string) => { keptUnreadRef.current.add(id) }, [])
   const isKeptUnread = useCallback((id: string) => keptUnreadRef.current.has(id), [])

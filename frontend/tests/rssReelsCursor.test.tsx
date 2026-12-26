@@ -2,6 +2,7 @@
 // Where the reader is in the reels, and what leaving a card has read.
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { useRssDeckCursorBlock } from '@/components/lego_blocks/hooks/shared/useRssDeckCursorBlock'
 import { rssNextUnreadIndexBlock } from '@/services/lego_blocks/units/rssDeckBlock'
 import type { RssUnreadInboxEntryBlock } from '@/services/lego_blocks/units/rssDuplicateBlock'
@@ -22,10 +23,15 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelA
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
 const frames = () => act(() => { vi.advanceTimersByTime(50) })
+let isShown = true
 function open(first: RssUnreadInboxEntryBlock[]) {
+  isShown = true
   const marked: string[] = []
   lay(first)
-  const view = renderHook(({ entries }) => useRssDeckCursorBlock({ entries, onMarkRead: items => marked.push(items.map(item => item.id).join('')) }), { initialProps: { entries: first } })
+  const view = renderHook(({ entries }) => useRssDeckCursorBlock({ entries, onMarkRead: items => marked.push(items.map(item => item.id).join('')) }), {
+    initialProps: { entries: first },
+    wrapper: ({ children }) => <RouteActivityProviderBlock active={isShown}>{children}</RouteActivityProviderBlock>,
+  })
   act(() => view.result.current.attachScroller(scroller))
   frames()
   const swipeTo = (index: number) => {
@@ -81,6 +87,26 @@ it('leaves a kept card unread, and reads the last one when the deck closes', () 
   swipeTo(2)
   unmount()
   expect(marked).toEqual(['b', 'c'])
+})
+
+it('stays on its card under an open article, whatever arrives or moves meanwhile', () => {
+  const { marked, swipeTo, rerender, result } = open(deck('abcde'))
+  swipeTo(2)
+  expect(marked).toEqual(['ab'])
+  isShown = false
+  rerender({ entries: deck('abcde') })
+  const more = deck('xyabcde')
+  lay(more)
+  rerender({ entries: more })
+  swipeTo(6)
+  expect(marked).toEqual(['ab'])
+  isShown = true
+  rerender({ entries: more })
+  frames()
+  expect(result.current.activeIndex).toBe(4)
+  expect(scroller.scrollTop).toBe(4 * HEIGHT)
+  swipeTo(5)
+  expect(marked).toEqual(['ab', 'c'])
 })
 
 it('finds the next unread card ahead, else the first one, else none', () => {
