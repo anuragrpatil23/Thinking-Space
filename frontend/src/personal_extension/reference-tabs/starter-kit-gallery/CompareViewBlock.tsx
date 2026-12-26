@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import GallerySqlBlock from './GallerySqlBlock'
 import {
   ChartBlock, DataTableBlock, formatTabDayBlock, DonutChartBlock, NumberGridBlock, SparklineBlock, StatCellBlock, StatStripBlock,
-  SummaryPanelBlock, TabSectionBlock, TableNameCellBlock, WorkspacePanelBlock, copyTabTextOrch, formatTabMoneyBlock, Button,
+  SummaryPanelBlock, TabSectionBlock, TableNameCellBlock, WorkspacePanelBlock, copyTabTextOrch, formatTabMoneyBlock, Button, type MadeOfBlock,
 } from '@/kit/UIKit'
 
 // The gallery's numbers: charts that mix and mark, a table whose years fold and
@@ -24,6 +24,20 @@ const totals = (year: string) => {
   const own = BEDS.filter(bed => bed.year === year)
   return { cost: formatTabMoneyBlock(sum(own, 'cost')), harvest: `${sum(own, 'harvest')} lb` }
 }
+
+const pounds = (amount: number) => `${amount} lb`
+/** What was picked, day by day. Of the peppers one day was not written down: the card says how much is not in its rows. */
+const PICKED: Record<string, Array<[string, number]>> = {
+  tomato: [['2026-08-30', 12], ['2026-08-16', 11], ['2026-08-02', 7]],
+  pepper: [['2026-09-06', 5], ['2026-08-20', 4]],
+  pots: [['2026-07-19', 6], ['2026-06-21', 3]],
+}
+const pickedIn = (bed: Bed): (() => MadeOfBlock) | null => {
+  if (bed.plants) return () => ({ title: `${bed.name} · Picked`, amount: bed.harvest, format: pounds, rows: bed.plants!.map(plant => ({ id: plant.id, label: plant.name, amount: plant.harvest, madeOf: pickedIn(plant) ?? undefined })) })
+  const days = PICKED[bed.id]
+  return days ? () => ({ title: `${bed.name} · Picked`, amount: bed.harvest, format: pounds, rows: days.map(([day, amount]) => ({ id: day, day, label: bed.name, amount })) }) : null
+}
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const WEEKS = [2, 4, 7, 6, 9, 12, 8, 5].map((picked, index) => ({ week: index + 1, picked, usual: [3, 4, 5, 6, 8, 9, 8, 6][index] }))
 const NET = [{ year: '2023', net: -40 }, { year: '2024', net: -12 }, { year: '2025', net: 18 }, { year: '2026', net: 31 }]
@@ -108,7 +122,7 @@ export default function CompareViewBlock() {
         </Part>
       </div>
 
-      <Part title="A table with rows under rows" note="DataTableBlock with childrenOf: a bed and its plants, named by TableNameCellBlock. The years are groups with totals, which fold.">
+      <Part title="A table with rows under rows" note="DataTableBlock with childrenOf: a bed and its plants, named by TableNameCellBlock. The years are groups with totals, which fold. madeOf on the column of what was picked: a right-click on a figure with a dotted line, also a year's, says what makes it up.">
         <DataTableBlock
           rows={BEDS}
           rowKey={bed => bed.id}
@@ -124,17 +138,17 @@ export default function CompareViewBlock() {
           columns={[
             { key: 'name', header: 'Bed', cell: (bed, place) => <TableNameCellBlock place={place} name={bed.name} strong={Boolean(bed.plants)} under={bed.plants && `${bed.plants.length} plants`} /> },
             { key: 'cost', header: 'Cost', align: 'right', sortFirst: 'desc', cell: bed => formatTabMoneyBlock(bed.cost) },
-            { key: 'harvest', header: 'Picked', align: 'right', sortFirst: 'desc', cell: bed => `${bed.harvest} lb` },
+            { key: 'harvest', header: 'Picked', align: 'right', sortFirst: 'desc', formatValue: pounds, madeOf: pickedIn },
           ]}
         />
       </Part>
 
-      <Part title="The same figures, two other ways" note="SummaryPanelBlock across, with a look. lines: under each figure what it was, month by month. parts: one bar, where the figures together are the whole. A look that is not true of the figures is drawn plain.">
+      <Part title="The same figures, two other ways" note="SummaryPanelBlock across, with a look. lines: under each figure what it was, month by month, and with madeOf a click on it lists them. parts: one bar, where the figures together are the whole. A look that is not true of the figures is drawn plain.">
         <SummaryPanelBlock
           across look="lines" label="Left this year" value={formatTabMoneyBlock(1284.5)} history={[20, 60, 90, 70, 110, 160, 150, 120, 170, 90, 120, 124.5]}
           rows={[
             { label: 'Came in', value: formatTabMoneyBlock(48200), sub: '12 months', history: [3800, 3800, 3900, 4000, 4000, 4000, 4100, 4100, 4100, 4100, 4100, 4200] },
-            ...YEAR.map(({ label, amount, sub, history }) => ({ label, value: formatTabMoneyBlock(amount), sub, history })),
+            ...YEAR.map(({ label, amount, sub, history }) => ({ label, value: formatTabMoneyBlock(amount), sub, history, madeOf: () => ({ title: `${label} this year`, amount, format: formatTabMoneyBlock, rows: MONTHS.map((month, at) => ({ id: month, label: month, amount: history[at] })) }) })),
           ]}
         />
         <SummaryPanelBlock

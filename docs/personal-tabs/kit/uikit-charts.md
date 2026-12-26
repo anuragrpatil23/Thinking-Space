@@ -39,6 +39,15 @@ Every `DataTableBlock` can be turned into a chart. Two icons at the end of the t
 
 The choices stand at the left; on the iPhone and in a table under 640 px wide they are under the chart, in lines that scroll sideways: up to two columns along the X axis (days by month), several amounts on the Y axis (one chart under the other, never two scales in one), a split by colour, stacked, side by side, share, line, area or many small, total or average; or the rows themselves: dots (two amounts), a spread (one). What makes no sense is faint and says why. A click on a bar goes back to the table with that bar's rows. Up to 30 are all drawn (120 months); of more, the 25 largest and one bar for the others, which a press opens (up to 500). Rows of one name say how many they are; a column sorted by a number of its own (`sortValue`: a status) keeps that order. Seven colours, the rest one grey. `formatValue` on a column of numbers says how its totals are written ("$1,204"), here and for a selection. `chart={false}` for a table whose rows make no sense as one. A table inside something of yours (`bare`, `scrollsInParent`) has none.
 
+## What a figure is made of
+
+A figure with a `madeOf` has a thin dotted line, and opens a small card of the rows behind it (a sheet on the phone), added up and held against the figure: "They come to 412 kg", or how much is not in them.
+
+- **In a table**, on the column: `madeOf={bed => bed.picked.length ? () => ({ title, amount, format, rows }) : null}`. A right-click opens it (on a phone, a hold, then the figure); a click still opens the row. The sum of a group opens its rows with nothing written for it.
+- **On a page's figures**: `madeOf` on a `SummaryRowBlock` or on the `SummaryPanelBlock` itself, by a click. `MadeOfFigureBlock` is the same for a figure anywhere else.
+- It returns a function, so the rows (`MadeOfRowBlock`: `id`, `label`, `amount`, `day`, `detail`) are gathered only when the card opens. A row goes to the thing itself with `onOpen`, or one step further in with a `madeOf` of its own.
+- `amount` is the stored number, never the rounded one. `addsUp: false` for an average, a count or a highest: its rows are shown and nothing is said of a sum. `words` when the figure is not written as `format` writes `amount`; `note` for one quiet line, such as the prices it used (`MadeOfBlock`).
+
 ## A grid of figures as a chart
 
 `NumberGridBlock` with `chart` (`NumberGridChartBlock`) has one row over it: your own controls (`choices`), and at the right lines, comparison, many small ones, stacked | table, chart | what it is drawn on, copy. It opens as the table; the kind that was pressed is kept on this device under its `id`.

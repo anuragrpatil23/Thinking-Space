@@ -5,6 +5,7 @@ import { DataTableCellEditBlock } from '@/components/lego_blocks/units/ui/DataTa
 import { DataTableHeadBlock } from '@/components/lego_blocks/units/ui/DataTableHeadBlock'
 import { DataTableSelectionBlock } from '@/components/lego_blocks/units/ui/DataTableSelectionBlock'
 import { titleCutCellBlock } from '@/components/lego_blocks/units/tableCellCutBlock'
+import { hintMadeOfBlock } from '@/components/lego_blocks/units/tableMadeOfBlock'
 import type { DataTableColumnBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { nextTableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { moveTableColumnBlock, TABLE_SIZE_BLOCK } from '@/services/lego_blocks/units/tableLayoutBlock'
@@ -51,6 +52,7 @@ export function DataTableBoxBlock<T>({ table, children }: { table: DataTableNowB
   const { compact, bare, inText, maxHeight, scrollsInParent } = asked
   const { isCards, hasCells, size } = columns
   const fills = maxHeight === 'fill'
+  const hasMade = !columns.isPhone && columns.shown.some(column => column.madeOf)
   const isHeld = widths.isFixed && !isCards
   // Its first columns: a table has no title of its own, and these say which one it is
   const name = `Table: ${columns.shown.slice(0, 3).map(tableColumnNameBlock).filter(Boolean).join(', ')}`
@@ -91,7 +93,7 @@ export function DataTableBoxBlock<T>({ table, children }: { table: DataTableNowB
         onScroll={markEdges}
         style={maxHeight ? { maxHeight: fills ? columns.height ?? '100%' : maxHeight } : undefined}
         {...(hasCells ? presses : undefined)}
-        onPointerOver={isHeld ? titleCutCellBlock : undefined}
+        onPointerOver={(event) => { if (isHeld) titleCutCellBlock(event); if (hasMade) hintMadeOfBlock(event) }}
         className={cn(fills ? 'absolute inset-x-0 top-0' : 'relative', !scrollsInParent && ['ltm-table-scroll', maxHeight ? 'overflow-auto' : 'overflow-x-auto'], asked.captureWheel && 'overscroll-contain')}
       >
         {hasCells && <DataTableSelectionBlock store={store} placeOf={selection.placeOf} />}

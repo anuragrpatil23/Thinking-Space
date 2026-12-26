@@ -2,6 +2,8 @@ import type { ComponentType, ReactNode } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
 import SummaryAcrossBlock, { type SummaryAcrossFigureBlock, type SummaryLookBlock, type SummaryRowBlock } from '@/components/lego_blocks/units/ui/SummaryAcrossBlock'
 import { panelClassBlock, WorkspaceFactRowBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { MadeOfFigureBlock } from '@/components/lego_blocks/units/ui/MadeOfCardBlock'
+import type { MadeOfBlock } from '@/services/lego_blocks/units/madeOfBlock'
 import { cn } from '@/lib/utils'
 
 export interface StatTrendBlock {
@@ -105,7 +107,8 @@ export function StatStripBlock({ children, footer }: { children: ReactNode; /** 
  */
 export function SummaryPanelBlock({
   label,
-  value,
+  value: figure,
+  madeOf,
   note,
   rows = [],
   across = false,
@@ -119,6 +122,8 @@ export function SummaryPanelBlock({
   label: string
   /** The headline figure, already formatted: "23 businesses". */
   value?: ReactNode
+  /** What the headline figure is made of, as on a row. */
+  madeOf?: () => MadeOfBlock
   /** One quiet line under the figure: "Latest: Dune, Dec 8". */
   note?: ReactNode
   rows?: SummaryRowBlock[]
@@ -139,7 +144,9 @@ export function SummaryPanelBlock({
   children?: ReactNode
   className?: string
 }) {
-  const filled = rows.filter(row => row.value !== null && row.value !== undefined && row.value !== '' && row.value !== false)
+  const opened = (words: ReactNode, make?: () => MadeOfBlock) => (make && words !== undefined ? <MadeOfFigureBlock madeOf={make}>{words}</MadeOfFigureBlock> : words)
+  const filled = rows.filter(row => row.value !== null && row.value !== undefined && row.value !== '' && row.value !== false).map(row => ({ ...row, value: opened(row.value, row.madeOf) }))
+  const value = opened(figure, madeOf)
   if (across) return <SummaryAcrossBlock {...{ label, value, note, look, history, amount, whole, className }} rows={filled}>{children}</SummaryAcrossBlock>
   return (
     <WorkspacePanelBlock className={cn('px-4 pb-2 pt-3.5 text-body', className)}>

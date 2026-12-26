@@ -3,6 +3,7 @@ import type { ComponentType, MutableRefObject, ReactNode, RefObject } from 'reac
 import type { LucideIcon } from 'lucide-react'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import type { TableSortBlock, TableSortDirectionBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
+import type { MadeOfBlock } from '@/services/lego_blocks/units/madeOfBlock'
 import type { TableColumnEditBlock } from '@/services/lego_blocks/units/tableEditBlock'
 import type { TableFiltersBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import type { TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
@@ -66,6 +67,12 @@ export interface DataTableColumnBlock<T> {
   cellTitle?: (row: T) => string | undefined
   /** A hover card for one cell, when its figure is made of others (by account, by issue). `null` for none. */
   tip?: (row: T) => ReactNode
+  /**
+   * What this row's figure is made of, `null` where it is nothing but itself. Asked for each cell drawn, so it only
+   * picks: the work is in what it returns, done when it is opened. The figure has a dotted line, a right-click (a hold)
+   * opens a card with its rows, and a group's sum of such a column opens by itself.
+   */
+  madeOf?: (row: T) => (() => MadeOfBlock) | null | undefined
   /** What a cell with nothing in it shows: "—" unless told otherwise. */
   blank?: ReactNode
   /** How many columns this row's cell runs across ("Not read yet" over the rest). The ones it covers are left out. */

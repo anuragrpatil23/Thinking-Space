@@ -5,6 +5,7 @@ import { StatCellBlock } from '@/components/lego_blocks/units/ui/StatCellBlock'
 import { TONE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/toneClassBlock'
 import { WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
+import type { MadeOfBlock } from '@/services/lego_blocks/units/madeOfBlock'
 import { hasLineBlock, whyNoLinesBlock, whyNoWholeBlock } from '@/services/lego_blocks/units/summaryLookBlock'
 import { formatTabNumberBlock, formatTabPercentBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 
@@ -25,6 +26,8 @@ export interface SummaryRowBlock extends SummaryAcrossFigureBlock {
   sub?: ReactNode
   /** Colours the value: `up` green, `down` red. Use only where up and down mean good and bad. */
   tone?: 'up' | 'down' | null
+  /** What the figure is made of: it has a dotted line, and a click opens its rows in a card. */
+  madeOf?: () => MadeOfBlock
   /** Starts a new group: a hairline above it. */
   divided?: boolean
 }

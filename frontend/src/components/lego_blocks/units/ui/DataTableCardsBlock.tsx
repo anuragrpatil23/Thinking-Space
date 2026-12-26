@@ -3,6 +3,7 @@ import { heldRowNameBlock, HoldActionsBlock } from '@/components/lego_blocks/uni
 import { memo, type MouseEvent, type ReactNode } from 'react'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { TABLE_ROW_TONE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
+import { MADE_OF_LINE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/MadeOfCardBlock'
 import type { DataTableColumnBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import type { TableColumnKindBlock } from '@/services/lego_blocks/units/tableValuesBlock'
@@ -91,11 +92,13 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
     const own = column.onCellClick?.(row)
     return <span key={column.key} className={className} onClick={own ? (event) => { event.stopPropagation(); own() } : undefined}>{words}</span>
   }
+  /** With the dotted line, where it can say what it is made of: a hold shows it. */
+  const lined = (column: DataTableColumnBlock<T>, words: ReactNode) => (words !== null && column.madeOf?.(row) ? <span className={MADE_OF_LINE_CLASS_BLOCK}>{words}</span> : words)
   const corner = places.corner && drawn(places.corner)
   const cornerLabel = isBare(corner) ? places.cornerLabel : null
   const facts = places.facts.flatMap(({ column, label }) => {
     const words = drawn(column)
-    return words === null ? [] : [pressed(column, 'ltm-table-fact min-w-0 max-w-full truncate', <>{label && `${label} `}<span className={cn(label && 'tabular-nums text-foreground')}>{words}</span></>)]
+    return words === null ? [] : [pressed(column, 'ltm-table-fact min-w-0 max-w-full truncate', <>{label && `${label} `}<span className={cn(label && 'tabular-nums text-foreground')}>{lined(column, words)}</span></>)]
   })
   const note = spec.rowNote?.(row, open)
   const panel = spec.rowPanel?.(row, open)
@@ -132,8 +135,8 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1 break-words text-body font-semibold">{place.onFold || places.name.onCellClick?.(row) ? pressed(places.name, '', drawn(places.name) ?? '—') : <span role="button">{drawn(places.name) ?? '—'}</span>}</div>
           {corner !== null && places.corner && pressed(places.corner, cn('shrink-0 text-right text-body tabular-nums', cornerLabel && 'flex max-w-[45%] items-baseline gap-1.5'), cornerLabel
-            ? <><span className="min-w-0 truncate text-label text-muted-foreground">{cornerLabel}</span><span className="shrink-0">{corner}</span></>
-            : corner)}
+            ? <><span className="min-w-0 truncate text-label text-muted-foreground">{cornerLabel}</span><span className="shrink-0">{lined(places.corner, corner)}</span></>
+            : lined(places.corner, corner))}
           <HoldActionsBlock of={heldRowNameBlock(row, places.name.key)} className="-my-1" />
           {/* As tall as one line, and the button reaches past it: level with the name, and no taller row for its touch target */}
           {actions.length > 0 && <div className="-mr-2 flex h-5 shrink-0 items-center large-text:h-6" onClick={event => event.stopPropagation()}><OverflowMenuButtonBlock entries={actions} /></div>}

@@ -95,9 +95,9 @@ export function wordsOfNodeBlock(node: ReactNode): string {
   if (node === null || node === undefined || typeof node === 'boolean') return ''
   if (typeof node === 'string' || typeof node === 'number') return String(node)
   if (Array.isArray(node)) return Children.toArray(node).map(wordsOfNodeBlock).filter(Boolean).join(' ').replace(/\s+/g, ' ').trim()
-  if (isValidElement<{ children?: ReactNode; label?: ReactNode; primary?: ReactNode; secondary?: ReactNode }>(node)) {
-    const { children, label, primary, secondary } = node.props
-    return children !== undefined ? wordsOfNodeBlock(children) : wordsOfNodeBlock([primary ?? label, secondary])
+  if (isValidElement<{ children?: ReactNode; label?: ReactNode; name?: ReactNode; primary?: ReactNode; secondary?: ReactNode }>(node)) {
+    const { children, label, name, primary, secondary } = node.props
+    return children !== undefined ? wordsOfNodeBlock(children) : wordsOfNodeBlock([primary ?? label ?? name, secondary])
   }
   return ''
 }

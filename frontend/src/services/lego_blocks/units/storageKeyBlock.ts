@@ -43,6 +43,7 @@ export const STORAGE_KEYS = {
   sheetWidthPrefix: 'ltm-sheet-width:',
   /** How the person has set out each table: columns, widths, order, sort (tableLayoutBlock). */
   tableLayouts: 'ltm-table-layouts',
+  tableMadeOfUsed: 'ltm-table-made-of-used',
   /** Which model reads feed articles (provider + model), this device only. */
   feedAiReader: 'ltm-feed-ai-reader',
   feedAiReadLast: 'ltm-feed-ai-read-last',

@@ -9,6 +9,7 @@ import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { DataTableNarrowBlock, TABLE_BAR_ROUND_BLOCK, type TableNarrowBlock } from '@/components/lego_blocks/units/ui/DataTableNarrowBlock'
 import { DataTableViewsBlock as ViewChoices, type TableKeptViewsBlock } from '@/components/lego_blocks/units/ui/DataTableViewsBlock'
+import { MadeOfFigureBlock } from '@/components/lego_blocks/units/ui/MadeOfCardBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import type { DataTableActionBlock, DataTableColumnBlock, DataTableViewsBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -135,7 +136,9 @@ export function DataTableLookBlock<T>({ row, columns, nameOf, anchor, onOpen, on
 }) {
   const drawn = (column: DataTableColumnBlock<T>): ReactNode => {
     const value = drawnTableCellBlock(column, row, { depth: 0, folds: false, open: true, position: 1, grouped: false })
-    return value === null || value === undefined || value === '' ? '—' : value
+    if (value === null || value === undefined || value === '') return '—'
+    const madeOf = column.madeOf?.(row)
+    return madeOf ? <MadeOfFigureBlock madeOf={madeOf}>{value}</MadeOfFigureBlock> : value
   }
   return (
     <PopoverBlock anchor={anchor} onClose={onClose} label="Quick look" width={Math.min(400, window.innerWidth - 24)} align="center" focusIn="never" maxHeight={() => Math.min(520, window.innerHeight * 0.7)} className="rounded-panel p-4">

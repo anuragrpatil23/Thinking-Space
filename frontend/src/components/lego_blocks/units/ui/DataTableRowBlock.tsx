@@ -6,6 +6,7 @@ import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/Co
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import type { DataTableColumnBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { isTableCellChangedBlock, pressTableRowBlock } from '@/components/lego_blocks/units/tableCellPressBlock'
+import { MADE_OF_LINE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/MadeOfCardBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
@@ -108,6 +109,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
     const opens = doesOpen(column)
     const isName = index === nameAt && Boolean(onOpen) && !onCell
     const words = blank ? (column.blank === undefined ? '—' : column.blank) : (value as ReactNode)
+    const isMade = !blank && Boolean(column.madeOf?.(row))
     const isPlain = typeof words === 'string' || typeof words === 'number'
     // The keyboard goes from cell to cell and opens with Enter (useTableCellsBlock); the role is for VoiceOver.
     const cell = (
@@ -115,6 +117,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
         key={column.key}
         data-col={index}
         data-own-press={onCell ? '' : undefined}
+        data-made-of={isMade ? '' : undefined}
         data-opens={opens ? '' : undefined}
         data-edit={isEdited(column) ? '' : undefined}
         aria-colindex={isWindowed ? index + 1 : undefined}
@@ -134,7 +137,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
         )}
       >
         {index === Math.max(0, nameAt) && !spec.inText && (spec.hasMenu || !isWhole) && <HoldActionsBlock of={isPlain ? String(words) : heldRowNameBlock(row, column.key)} className="-my-1 mr-1 align-middle" />}
-        {index === buttonAt && !place.onFold ? <span role="button" data-row-name="" className={isPlain ? undefined : 'contents'}>{words}</span> : words}
+        {index === buttonAt && !place.onFold ? <span role="button" data-row-name="" className={isPlain ? undefined : 'contents'}>{words}</span> : isMade ? <span className={MADE_OF_LINE_CLASS_BLOCK}>{words}</span> : words}
       </td>
     )
     const tip = column.tip?.(row)

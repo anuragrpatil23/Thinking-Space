@@ -2,6 +2,10 @@ import { useEffect, useRef } from 'react'
 import type { DataTableNowBlock } from '@/components/lego_blocks/hooks/units/useDataTableBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { tableSortWordsBlock } from '@/components/lego_blocks/units/ui/DataTableHeadingMenuBlock'
+import type { DataTableColumnBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
+import { MadeOfCardBlock } from '@/components/lego_blocks/units/ui/MadeOfCardBlock'
+import { tableCellWordsBlock } from '@/components/lego_blocks/units/tableMadeOfBlock'
+import { tableColumnNameBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { tableFilterValuesBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { tableRowsWithinBlock } from '@/services/lego_blocks/units/tableLineValuesBlock'
 import { tableSelectionBoxBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
@@ -41,6 +45,13 @@ export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<
     chart.open({ keys: columns.shown.slice(box.left, box.right + 1).map(column => column.key), rows: picked.length > 1 && picked.length < lines.rowCount ? picked : undefined })
   }
 
+  /** What the figures of these columns are made of. A row pressed whole says which figure is meant. */
+  const madeOf = (row: T, some: Array<DataTableColumnBlock<T>>): ContextMenuEntryBlock[] => some.flatMap((column) => {
+    const make = column.madeOf?.(row)
+    const words = make && saidBlock(tableCellWordsBlock(column, row))
+    return make && words ? [{ key: `made-of-${column.key}`, label: `What makes up ${some.length > 1 ? `${tableColumnNameBlock(column)}, ` : ''}${words}`, onClick: () => menus.showCard(make(), cell!.on.closest('td') ?? cell!.on) }] : []
+  })
+
   const entries = (): ContextMenuEntryBlock[] => {
     const line = at && lines.at(at.line)
     if (!at || line?.kind !== 'row') return []
@@ -49,7 +60,7 @@ export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<
     const own = [...(asked.rowMenu?.(row, at.on) ?? []), ...(asked.rowActions?.(row) ?? [])]
     const opens = selection.canOpen(row, folds) ? [{ key: 'open', label: 'Open', detail: columns.hasCells ? '↩' : undefined, onClick: () => asked.onRowClick!(row) }] : []
     // No cell is meant: a phone's card, or a row pressed whole
-    if (!column) return own.length ? [...opens, ...own] : []
+    if (!column) return own.length ? [...madeOf(row, columns.shown), ...opens, ...own] : []
     const kind = readOf.get(column.key)?.kind ?? 'text'
     const filter = view.filterColumns.find(entry => entry.key === column.key)
     const values = filter ? tableFilterValuesBlock(filter, row) : []
@@ -57,7 +68,10 @@ export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<
     const now = selection.store.get()
     const isOne = !now || (now.line === now.toLine && now.column === now.toColumn)
     const words = isOne ? saidBlock(String(selection.valueAt(at.line, at.column) ?? '')) : ''
+    const made = madeOf(row, [column])
     return [
+      ...made,
+      ...(made.length ? [{ key: 'line-0', kind: 'separator' as const }] : []),
       { key: 'copy', label: words ? `Copy “${words}”` : 'Copy', detail: '⌘C', onClick: () => { selection.pick(at.line, at.column); selection.copy(false) } },
       ...(isOne ? [] : [{ key: 'copy-headings', label: 'Copy with headings', onClick: () => selection.copy(true) }]),
       ...(asked.onEdit ? [{
@@ -89,5 +103,10 @@ export function DataTableCellMenuBlock<T>({ table }: { table: DataTableNowBlock<
   const isLeft = cell !== null && offered.length === 0
   const { closeCell } = menus
   useEffect(() => { if (isLeft) closeCell() }, [isLeft, closeCell])
-  return at && offered.length > 0 && <ContextMenuBlock entries={offered} position={{ x: at.x, y: at.y }} onClose={close} />
+  return (
+    <>
+      {at && offered.length > 0 && <ContextMenuBlock entries={offered} position={{ x: at.x, y: at.y }} onClose={close} />}
+      {menus.card && <MadeOfCardBlock of={menus.card.of} anchor={menus.card.anchor} onClose={menus.closeCard} />}
+    </>
+  )
 }

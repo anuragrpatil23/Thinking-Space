@@ -6,6 +6,7 @@
 //   Label        click what reads Label: a button or a field by its name first, then a row or a link, then any text;
 //                in the open dialog, panel or menu first, then on the page behind it
 //   drop:PATH    give a file, or every file in a folder, to the page as if dropped or chosen (the last place for files on screen)
+//   menu:Label   right-click what reads Label, in a table first
 //   type:words   type into the field that has the focus, or the open dialog's first when none in it has
 //   see:words    wait until the words are on the page; the run fails when they never come
 //   on:words     the run fails when what has the focus does not say the words (its name, or what is in it)
@@ -63,8 +64,12 @@ async function type(page, words) {
 
 /** One step. `hold`: how this tool presses and holds, if it can. */
 export async function takeStep(page, step, { hold, tap } = {}) {
-  const [, kind, rest] = /^(drop|type|press|see|on|hold|tap):([\s\S]+)$/.exec(step) ?? []
+  const [, kind, rest] = /^(drop|menu|type|press|see|on|hold|tap):([\s\S]+)$/.exec(step) ?? []
   if (kind === 'drop') return giveFiles(page, rest)
+  if (kind === 'menu') {
+    const cell = page.locator('table').getByText(rest, { exact: true })
+    return (await cell.count() ? cell.first() : await findPressed(page, rest)).click({ button: 'right', timeout: 8000 })
+  }
   if (kind === 'type') return type(page, rest)
   if (kind === 'press') return page.keyboard.press(rest)
   if (kind === 'see') return page.waitForFunction((words) => document.body.innerText.includes(words), rest, { timeout: SEE_MS }).catch(() => { throw new Error(`"${rest}" did not come within ${SEE_MS / 1000} s`) }) // eslint-disable-line no-undef -- runs in the page
