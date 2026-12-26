@@ -30,6 +30,7 @@
     "kit": "node scripts/kit-find.mjs",
     "spent": "node scripts/spent.mjs",
     "kit:imports": "node scripts/kit-imports.mjs",
+    "shared:news": "node scripts/shared-news.mjs --now",
     "tabs:check": "node scripts/personal-tabs-check.mjs",
     "tabs:init": "node scripts/personal-tabs-init.mjs",
     "style:drift": "node scripts/style-drift.mjs",
