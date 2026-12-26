@@ -33,6 +33,12 @@ Round steps for a scale you work out yourself: `chartStepBlock(span, count)`, th
 
 A colour is one value or a `ChartColorBlock` with one for each mode.
 
+## A table's other side
+
+Every `DataTableBlock` can be turned into a chart. Two icons at the end of the tab turn the card; so do "Chart this column" in a heading's menu, and "Chart these cells" in the right-click menu of a selection.
+
+The choices stand at the left; on the iPhone and in a table under 640 px wide they are under the chart, in lines that scroll sideways: up to two columns along the X axis (days by month), several amounts on the Y axis (one chart under the other, never two scales in one), a split by colour, stacked, side by side, share, line, area or many small, total or average; or the rows themselves: dots (two amounts), a spread (one). What makes no sense is faint and says why. A click on a bar goes back to the table with that bar's rows. Up to 30 are all drawn (120 months); of more, the 25 largest and one bar for the others, which a press opens (up to 500). Rows of one name say how many they are; a column sorted by a number of its own (`sortValue`: a status) keeps that order. Seven colours, the rest one grey. `formatValue` on a column of numbers says how its totals are written ("$1,204"), here and for a selection. `chart={false}` for a table whose rows make no sense as one. A table inside something of yours (`bare`, `scrollsInParent`) has none.
+
 ## A grid of figures as a chart
 
 `NumberGridBlock` with `chart` (`NumberGridChartBlock`) has one row over it: your own controls (`choices`), and at the right lines, comparison, many small ones, stacked | table, chart | what it is drawn on, copy. It opens as the table; the kind that was pressed is kept on this device under its `id`.
