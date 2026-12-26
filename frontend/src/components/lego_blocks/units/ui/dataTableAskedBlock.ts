@@ -16,6 +16,7 @@ export function dataTableAskedBlock<T>({
   cells = !compact,
   layoutId = headings ? undefined : false,
   chart = true,
+  exports = true,
   phone = cells ? 'cards' : 'table',
   dense = compact,
   bare = compact,
@@ -27,7 +28,7 @@ export function dataTableAskedBlock<T>({
   groupStyle = 'heading',
   ...asked
 }: DataTablePropsBlock<T>) {
-  return { ...asked, rowAlign, countsTotalRows, countsTopRows, foldGroups, compact, headings, sortable, cells, layoutId, chart, phone, dense, bare, pinColumns, scrollsInParent, inText, naturalWidth, groupStyle }
+  return { ...asked, rowAlign, countsTotalRows, countsTopRows, foldGroups, compact, headings, sortable, cells, layoutId, chart, exports, phone, dense, bare, pinColumns, scrollsInParent, inText, naturalWidth, groupStyle }
 }
 
 export type DataTableAskedBlock<T> = ReturnType<typeof dataTableAskedBlock<T>>

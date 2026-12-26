@@ -19,6 +19,7 @@ import { useTableViewBlock } from '@/components/lego_blocks/hooks/units/useTable
 import { useTableWidthsBlock } from '@/components/lego_blocks/hooks/units/useTableWidthsBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { dataTableAskedBlock } from '@/components/lego_blocks/units/ui/dataTableAskedBlock'
+import { tableExportEntryBlock } from '@/components/lego_blocks/units/tableExportEntryBlock'
 import type { DataTablePropsBlock, DataTableRefsBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { isTableFilterAllBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 
@@ -115,7 +116,8 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
   const extras = useTableExtrasBlock({ extras: asked.extras, enabled: !isEmpty, card: refs.card })
   /** The page's own things for the left of the bar. */
   const hasStart = Boolean(views || asked.action || asked.barStart || kept.kept.length > 0 || counts.values.length > 0)
-  const menu = [...(asked.menu ?? []), ...(!asked.menu || isPhone || isEmpty || isAway ? [] : [columns.sizeEntry])]
+  const toExport = asked.exports && !asked.inText && !isEmpty && (hasTools || hasFilter || asked.menu) ? [tableExportEntryBlock({ asked, columns, grouping, readOf, linesOf: shown.allLines })] : []
+  const menu = [...(asked.menu ?? []), ...toExport, ...(!asked.menu || isPhone || isEmpty || isAway ? [] : [columns.sizeEntry])]
   return {
     asked, refs, columns, view, kept, counts, chart, chartWord, ownLook, isAway, pins, readOf, sortedColumn, grouping, grouped, shown, headStays, widths, selection, opened, spec, markEdges, menus, filters, extras, rowTotal, isEmpty,
     finding: { isOpen: isFinding, set: setIsFinding },
@@ -127,7 +129,7 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
     /** Find, Columns, Group and the looks stand over it. */
     hasTools,
     hasFilter,
-    /** The table's own menu: the page's, and the size. */
+    /** The table's own menu: the page's, a file of what is shown, and the size. */
     menu,
     /** The tab over the card's right corner is there when it has something to press. */
     hasTab: hasTools || hasFilter || isAway || view.words !== '' || menu.length > 0,

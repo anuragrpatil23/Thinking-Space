@@ -1,6 +1,6 @@
 import { downloadFileBlock } from '@/services/lego_blocks/integrations/downloadFileBlock'
 import { base64ToBytesBlock } from '@/services/lego_blocks/units/byteEncodingBlock'
-import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
+import { csvFilePartsBlock, csvTextBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { getVaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -256,8 +256,7 @@ export function tabVaultFileRouteOrch(path: string): string {
 
 /** Rows as CSV text, for a download or the clipboard. */
 export function toTabCsvOrch(header: string[], rows: Array<Array<string | number | boolean | null | undefined>>): string {
-  const cell = (value: string | number | boolean | null | undefined): string => csvCellBlock(value === null || value === undefined ? '' : String(value))
-  return `${[header, ...rows].map(row => row.map(cell).join(',')).join('\n')}\n`
+  return csvTextBlock(header, rows)
 }
 
 /**
@@ -265,8 +264,7 @@ export function toTabCsvOrch(header: string[], rows: Array<Array<string | number
  * A CSV with more than plain letters gets the mark that tells Excel it is UTF-8; without it "Café" opens there as "CafÃ©".
  */
 export function downloadTabTextFileOrch(fileName: string, text: string, mimeType = 'text/plain'): void {
-  const needsMark = /\.csv$/i.test(fileName) && !text.startsWith('\uFEFF') && /[^\u0000-\u007F]/.test(text) // eslint-disable-line no-control-regex
-  downloadFileBlock(fileName, needsMark ? ['\uFEFF', text] : [text], `${mimeType};charset=utf-8`)
+  downloadFileBlock(fileName, /\.csv$/i.test(fileName) ? csvFilePartsBlock(text) : [text], `${mimeType};charset=utf-8`)
 }
 
 /** The same for a file that is made already: a book, a picture, a zip. */

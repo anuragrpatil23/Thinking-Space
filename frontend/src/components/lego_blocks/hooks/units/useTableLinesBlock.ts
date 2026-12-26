@@ -43,7 +43,8 @@ export function useTableLinesBlock<T>({ asked, columns, view, grouping, isAway, 
   foldIdOf.current = foldId
   const foldRow = useCallback((key: string) => flip(foldIdOf.current(`row:${key}`)), [flip])
 
-  const lines = useMemo(() => tableLinesBlock({
+  /** `whole`: with nothing folded away, for a file. */
+  const linesOf = (whole: boolean) => tableLinesBlock({
     rows: grouping.rows,
     rowKey,
     childrenOf: isFlat ? undefined : childrenOf && ((row, open) => {
@@ -52,15 +53,16 @@ export function useTableLinesBlock<T>({ asked, columns, view, grouping, isAway, 
       return some.length > 1 ? inOrder(some) : some
     }),
     rowFolds: isFlat ? undefined : rowFolds,
-    rowStartsOpen: sight ? row => sight.opened.has(rowKey(row)) || (rowStartsOpen?.(row) ?? false) : rowStartsOpen,
-    isFlipped: id => flipped.has(foldId(id)),
+    rowStartsOpen: whole ? () => true : sight ? row => sight.opened.has(rowKey(row)) || (rowStartsOpen?.(row) ?? false) : rowStartsOpen,
+    isFlipped: id => !whole && flipped.has(foldId(id)),
     groups,
     groupOf: grouping.groupOf,
     groupsFollowRows: grouping.followsRows,
     foldGroups: grouping.folds,
-    groupStartsOpen: search !== null ? undefined : startsOpen,
+    groupStartsOpen: whole || search !== null ? undefined : startsOpen,
+  })
   // `foldId` hangs on the search and what it opened.
-  }), [grouping.rows, grouping.groupOf, grouping.followsRows, grouping.folds, isFlat, inOrder, sight, search, openedKeys, flipped, rowKey, childrenOf, rowFolds, rowStartsOpen, groups, startsOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  const lines = useMemo(() => linesOf(false), [grouping.rows, grouping.groupOf, grouping.followsRows, grouping.folds, isFlat, inOrder, sight, search, openedKeys, flipped, rowKey, childrenOf, rowFolds, rowStartsOpen, groups, startsOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const isOver = limit !== undefined && lines.rowCount > limit
   const count = isOver && !showAll ? lines.countFor(limit) : lines.count
@@ -74,6 +76,7 @@ export function useTableLinesBlock<T>({ asked, columns, view, grouping, isAway, 
   })
   return {
     lines,
+    allLines: () => linesOf(true),
     /** How many lines there are to scroll through. */
     count,
     windowed,

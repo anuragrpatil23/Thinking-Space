@@ -262,6 +262,13 @@ export interface DataTablePropsBlock<T> {
   barStart?: ReactNode
   /** What else can be done with the whole table, in a "…" menu at the end of the right tab, over a row for the table's size. `[]` for the size alone. */
   menu?: ContextMenuEntryBlock[]
+  /**
+   * "Export what is shown" in the "…" menu, which a table with Find and Columns has for it: a CSV of the rows that the
+   * views, the filters and Find leave, in their order, folded away or not, with the columns that are on. `false` for none.
+   */
+  exports?: boolean
+  /** The file's name, without ".csv". Without it, `rowWord`. */
+  exportName?: string
   /** `false` for a table whose rows make no sense as a chart. One inside something of yours has none. */
   chart?: boolean
   /** More ways to look at the same rows, beside the table and its chart: a board, cards. The one picked is remembered. */

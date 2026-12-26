@@ -5,6 +5,16 @@ export function csvCellBlock(value: string): string {
   return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
 }
 
+/** Rows as CSV text. */
+export function csvTextBlock(header: readonly string[], rows: ReadonlyArray<ReadonlyArray<string | number | boolean | null | undefined>>): string {
+  return `${[header, ...rows].map(row => row.map(value => csvCellBlock(String(value ?? ''))).join(',')).join('\n')}\n`
+}
+
+/** The text of a CSV file. With more than plain letters it gets the mark that tells Excel it is UTF-8; without it "Café" opens there as "CafÃ©". */
+export function csvFilePartsBlock(text: string): string[] {
+  return !text.startsWith('\uFEFF') && /[^\u0000-\u007F]/.test(text) ? ['\uFEFF', text] : [text] // eslint-disable-line no-control-regex
+}
+
 /** Splits one CSV line, honouring double quotes. */
 export function splitCsvLineBlock(line: string): string[] {
   const out: string[] = []

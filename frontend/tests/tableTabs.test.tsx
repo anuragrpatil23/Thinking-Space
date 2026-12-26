@@ -190,7 +190,7 @@ describe('the menu at the end of the right tab', () => {
 
   it('has no size on a phone, and is not there with nothing in it', () => {
     layoutOf.isPhone = true
-    render(<Garden menu={[]} />)
+    render(<Garden menu={[]} exports={false} />)
     expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
     expect(views()).toBeTruthy()
     cleanup()
@@ -202,12 +202,13 @@ describe('the menu at the end of the right tab', () => {
 })
 
 describe('a table that asks for none of it', () => {
-  it('has only Filter and Find at the left, no menu and its own count', () => {
+  it('has only Filter and Find at the left, a menu for its file alone and its own count', () => {
     render(<Garden views={undefined} />)
     const left = document.querySelector<HTMLElement>('.ltm-table-left')!
     expect(within(left).getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Filter', 'Find in the table'])
     expect(document.querySelector('.ltm-table-middle')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    expect(screen.getAllByRole('menuitem').map(entry => entry.textContent)).toEqual(['Export what is shown'])
     expect(tools().textContent).toContain('3 plants')
     cleanup()
     // Without the tools too it has nothing over its card

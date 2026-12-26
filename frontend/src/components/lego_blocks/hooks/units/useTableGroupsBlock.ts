@@ -81,6 +81,8 @@ export function useTableGroupsBlock<T>({ view, columns, readOf, sort, own, choic
     hasOwn,
     /** What it is divided by, in words; none while it is one list. */
     now,
+    /** The column it is divided by, where the person chose one. */
+    by: grouping?.key,
     hasChoices: hasOwn || choices.length > 0,
     /** The menu: nothing, what the table came with, then the columns. */
     entries: (pick: (choice: string | undefined) => void): ContextMenuEntryBlock[] => [
