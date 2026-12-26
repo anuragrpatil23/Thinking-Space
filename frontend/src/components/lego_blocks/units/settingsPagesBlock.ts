@@ -229,6 +229,7 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'advanced', label: 'Rebuild the search index', words: 'clear cache index reset rebuild indexeddb resync missing results' },
   { page: 'advanced', label: 'Fix drawing glitches', words: 'clear gpu cache render graphics shader blank' },
   { page: 'advanced', label: 'Add missing note IDs', words: 'index uuid faster indexing' },
+  { page: 'advanced', label: 'Keep working with the lid closed, on the charger', words: 'laptop awake sleep power battery close mac caffeinate' },
   { page: 'advanced', label: 'Read the folder again at set times', words: 'vault sync scheduler schedule times' },
   { page: 'advanced', label: 'Repair note properties', words: 'auto-heal yaml fields repair wiki links flags' },
   { page: 'advanced', label: 'Debug console', words: 'logs errors developer' },

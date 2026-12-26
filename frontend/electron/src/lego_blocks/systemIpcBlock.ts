@@ -1,8 +1,11 @@
 import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { readAccountFirstNameBlock } from './accountNameBlock';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
+import { lidAwakeBlock } from './lidAwakeBlock';
 import { readLocalModelControlBlock, writeLocalModelControlBlock } from './localModelControlCoreBlock';
 import { getPowerStateBlock } from './powerStateBlock';
 import { shipReadyBlock } from './shipReadyBlock';
@@ -30,6 +33,14 @@ export function registerSystemIpcBlock(): void {
   ipcMain.handle('system:selection-color:get', () => readSystemSelectionColorBlock());
   void app.whenReady().then(watchSystemSelectionColorBlock);
   registerShipReadyBlock();
+  registerLidAwakeBlock();
+}
+
+/** "Keep working with the lid closed": how it stands, and on or off, for which macOS itself asks the password. */
+function registerLidAwakeBlock(): void {
+  const lid = lidAwakeBlock({ platform: process.platform, program: process.execPath, isInstalled: app.isPackaged, run: execFile, cwd: resolveChildCwdBlock });
+  ipcMain.handle('lidAwake:read', () => lid.read());
+  ipcMain.handle('lidAwake:set', (event, on: unknown) => (isAppPage(event) && typeof on === 'boolean' ? lid.set(on) : 'failed'));
 }
 
 /** A newer version lies ready: yes or no, and the person's Restart, which writes one request without a word from the page. */
