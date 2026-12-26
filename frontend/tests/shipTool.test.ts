@@ -17,7 +17,9 @@ import { verdictIn } from '../scripts/ship/review.mjs'
 // @ts-expect-error a plain script, no types
 import { markOf, missingReviews, settingsFrom, whyNoYes } from '../scripts/ship/rules.mjs'
 // @ts-expect-error a plain script, no types
-import { jobFile } from '../scripts/ship/setup.mjs'
+import { run } from '../scripts/ship/run.mjs'
+// @ts-expect-error a plain script, no types
+import { isRunning, jobFile, startHelper, takeTool } from '../scripts/ship/start.mjs'
 // @ts-expect-error a plain script, no types
 import { wordsOf } from '../scripts/ship/ship.mjs'
 // @ts-expect-error a plain script, no types
@@ -304,6 +306,9 @@ describe('what is put in', () => {
     expect(on.ran).not.toContain('install')
     expect(record.read('ready')).not.toBeNull()
     on.state.quits = true
+    await switchNow()
+    expect(on.ran).not.toContain('install') // it is not asked every minute
+    record.ask('restart')
     on.state.exits.install = 3
     const before = on.mac.stampOf()
     await switchNow()
@@ -344,6 +349,78 @@ describe('what is put in', () => {
   })
 })
 
+describe('the helper', () => {
+  const fast = { listen: 1, look: 20 }
+  const both = () => run({ record, mac: { ...on.mac, sleep: () => new Promise(done => setTimeout(done, 1)) } }, fast)
+
+  it('is there from the pass until the version has held, and then goes by itself', async () => {
+    commit(checkout, 'frontend/src/a.ts', 'two', 5)
+    pass()
+    const over = both()
+    await vi.waitFor(() => expect(isRunning(record)).toBe(true))
+    expect(on.ran).toEqual([]) // it waits out the quiet minutes
+    record.ask('now'); record.ask('make')
+    await over
+    expect(on.ran).toEqual(['check', 'build', 'install'])
+    expect([isRunning(record), record.read('ready')]).toEqual([false, null])
+  }, 20_000)
+
+  it('hears a Restart while it checks the next version', async () => {
+    commit(checkout, 'frontend/src/a.ts', 'two')
+    pass()
+    await makeNow()
+    commit(checkout, 'frontend/src/a.ts', 'three')
+    pass()
+    let isIn = false
+    const { runInto } = on.mac
+    on.mac.runInto = async (file, command, words) => {
+      if (words[0] === '-c' && !words[1].includes('tell')) { record.ask('restart'); await vi.waitFor(() => expect(isIn).toBe(true), 10_000) }
+      if (words[0]?.endsWith('install.sh')) isIn = true
+      return runInto(file, command, words)
+    }
+    const over = both()
+    await vi.waitFor(() => expect(on.ran.filter(one => one === 'build')).toHaveLength(2), 10_000)
+    record.ask('restart')
+    await over
+    expect(on.ran).toEqual(['check', 'build', 'install', 'check', 'build', 'install'])
+  }, 30_000)
+
+  it('ends at once where nothing can be done without somebody', async () => {
+    commit(checkout, 'frontend/src/a.ts', 'two')
+    await both() // not passed
+    pass()
+    record.write('setup', { checkout, mode: 'off' })
+    await both()
+    record.write('setup', { checkout, mode: 'on' })
+    await makeNow()
+    record.write('held', { why: 'wait' }); record.ask('now')
+    await both()
+    expect(on.ran).toEqual(['check', 'build'])
+    expect(record.asked('now')).toBeNull()
+  })
+
+  it('is started once, and again when the last one ended just then', async () => {
+    const begin = vi.fn(() => { if (begin.mock.calls.length > 1) record.answered('make') })
+    await startHelper({ record }, { begin, wait: 1 })
+    expect(begin).toHaveBeenCalledTimes(2)
+    record.write('running', { pid: process.pid, at: Date.now() })
+    setTimeout(() => record.answered('make'), 20)
+    await startHelper({ record }, { begin, wait: 1, turns: 2000 })
+    expect(begin).toHaveBeenCalledTimes(2)
+    record.remove('running')
+    await expect(startHelper({ record }, { begin: () => {}, wait: 1, turns: 3 })).rejects.toThrow('could not be started')
+  })
+
+  it('is of the version in the app, not of the one that is to ship', () => {
+    expect(() => takeTool(checkout, version().app, join(root, 'bin'))).toThrow('by hand')
+    commit(checkout, 'frontend/scripts/ship/run.mjs', 'in the app')
+    const inApp = version().app
+    commit(checkout, 'frontend/scripts/ship/run.mjs', 'looser')
+    takeTool(checkout, inApp, join(root, 'bin'))
+    expect(readFileSync(join(root, 'bin/run.mjs'), 'utf8')).toBe('in the app\n')
+  })
+})
+
 describe('the small rules', () => {
   it('reads ship.json, and says what it does not understand', () => {
     expect(settingsFrom(null)).toMatchObject({ reviews: ['fresh'], quietMinutes: 10 })
@@ -379,7 +456,7 @@ describe('the small rules', () => {
   })
   it('writes a job that macOS can read, whatever the app is called', () => {
     const file = join(root, 'job.plist')
-    writeFileSync(file, jobFile({ job: 'make', app: '/Applications/You & Me.app', place: root, path: '/bin' }))
+    writeFileSync(file, jobFile({ app: '/Applications/You & Me.app', place: root, path: '/bin' }))
     if (process.platform === 'darwin') expect(execFileSync('/usr/bin/plutil', ['-lint', file], { encoding: 'utf8' })).toContain('OK')
     expect(readFileSync(file, 'utf8')).toContain('MacOS/You &amp; Me</string>')
   })

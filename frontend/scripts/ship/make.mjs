@@ -1,13 +1,13 @@
 // ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
 // For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
-// The job that makes: checks a finished version, builds the app from it, and lays it ready. The app that runs is not touched.
-// It is the only one that uses the tool's own copy of the code, so the iPhone and iPad are built here too.
+// Makes: checks a finished version, builds the app from it, and lays it ready. The app that runs is not touched.
+// Nothing else uses the tool's own copy of the code, so the iPhone and iPad are built here too.
 
-import { cpSync, existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { lookUp, setupOf, tell } from './facts.mjs'
 import * as repos from './repos.mjs'
-import { isSame, settingsFrom, shortOf, whyNotMake } from './rules.mjs'
+import { isMatterOfTime, isSame, settingsFrom, shortOf, whyNotMake } from './rules.mjs'
 
 const PHONE = /^frontend\/(src\/|ios\/|public\/|package\.json$)/
 /** Whether an iPhone would see anything of this change. */
@@ -15,22 +15,24 @@ export const isForPhone = changed => changed.some(({ repo, file }) => repo !== '
 
 const lastWords = (file) => { try { return readFileSync(file, 'utf8').split('\n').map(line => line.trim()).filter(line => /✗|FAIL|rror/.test(line)).slice(0, 3).join(' | ') || 'no words' } catch { return 'no words' } }
 
+/** True: look again in a while, there is more to do or to wait for. False: nothing, until something is passed. */
 export async function make({ record, mac }) {
-  record.answered('make')
-  if (record.read('shipping')) return // the other job is putting one in, and watches it
-  if (await phones({ record, mac })) return
+  if (record.read('shipping')) return true // one is being put in, and watched
+  if (setupOf(record).mode === 'off') return false
+  if (await phones({ record, mac })) return true
   const now = lookUp(record, mac)
   const against = whyNotMake(now, now.settings)
   if (against.length) {
     await askForYes({ record, mac, now })
     if (now.isAsked && !now.ready) { record.answered('now'); record.log(`not shipped: ${against.join('; ')}`) }
-    return
+    return isMatterOfTime(now, now.settings)
   }
   if (now.mode === 'trial') {
     record.answered('now')
-    if (record.read('would')?.version && isSame(record.read('would').version, now.version)) return
+    if (record.read('would')?.version && isSame(record.read('would').version, now.version)) return false
     record.write('would', { version: now.version, at: Date.now() })
-    return record.log(`trial: would ship ${shortOf(now.version)}: ${repos.titlesSince(now.checkout, now.installed.version, now.version).slice(0, 5).join(' | ')}`)
+    record.log(`trial: would ship ${shortOf(now.version)}: ${repos.titlesSince(now.checkout, now.installed.version, now.version).slice(0, 5).join(' | ')}`)
+    return false
   }
 
   const fail = async (what, file) => {
@@ -38,6 +40,7 @@ export async function make({ record, mac }) {
     record.write('failed', { version: now.version, why, at: Date.now() })
     record.answered('now')
     await tell({ record, mac, ...now }, 'failed', `${shortOf(now.version)} was not shipped: ${why}. The whole of it: ${file}`, now.version)
+    return false
   }
   const code = repos.standOn(now.checkout, join(record.place, 'build'), now.version)
   const frontend = join(code, 'frontend')
@@ -46,18 +49,19 @@ export async function make({ record, mac }) {
   if (await mac.runInto(checked, '/bin/sh', ['-c', now.settings.check], { cwd: frontend })) return fail('the check did not pass', checked)
   while (record.read('shipping')) await mac.sleep(5000) // what lies ready is being put in; it is not taken from under it
   // Newer work came in meanwhile: that is what ships, once it has been quiet again.
-  if (!isSame(repos.finishedIn(now.checkout), now.version)) return record.log('newer work came in during the check: that is shipped instead')
+  if (!isSame(repos.finishedIn(now.checkout), now.version)) {
+    record.log('newer work came in during the check: that is shipped instead')
+    return true
+  }
 
   const ready = join(record.place, 'ready')
   record.remove('ready') // first the word, then the thing: a half-made one is never taken for ready
   rmSync(ready, { recursive: true, force: true })
   const built = join(record.place, 'build.out')
   if (await mac.runInto(built, join(code, 'scripts/checkpoint-ship.sh'), ['--build-only', ready], { cwd: code })) return fail('the build did not go through', built)
-  const tool = join(frontend, 'scripts/ship')
-  if (existsSync(tool)) cpSync(tool, join(ready, 'tool'), { recursive: true })
   record.write('ready', { version: now.version, at: Date.now(), phones: now.settings.phones && isForPhone(now.changed) })
   record.log(`ready: ${shortOf(now.version)}`)
-  record.ask('look') // the other job sees by itself whether this is the moment
+  return true
 }
 
 /** All reviews are in and only a yes is missing: whoever passed it was told then, so this is said once and no more. */

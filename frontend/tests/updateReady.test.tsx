@@ -25,7 +25,7 @@ it('is there only while a version is ready, and restarts when pressed', async ()
   expect((screen.getByRole('button', { name: 'Restarting…' }) as HTMLButtonElement).disabled).toBe(true)
 })
 
-it('can be pressed again when nothing came of it, and is not there on the web', async () => {
+it('goes when nothing came of it, and is not there on the web', async () => {
   show()
   expect(screen.queryByRole('button')).toBeNull()
   cleanup()
@@ -33,7 +33,7 @@ it('can be pressed again when nothing came of it, and is not there on the web', 
   show()
   const button = await screen.findByRole('button')
   await act(async () => { fireEvent.click(button) })
-  expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(false)
+  expect(screen.queryByRole('button')).toBeNull()
 })
 
 it('asks the tool for a restart only when there is something to restart for', () => {
@@ -47,6 +47,11 @@ it('asks the tool for a restart only when there is something to restart for', ()
     const heard: boolean[] = []
     const stop = ship.watch(isReady => heard.push(isReady))
     writeFileSync(join(place, 'ready.json'), '{}')
+    for (const gone of [{ pid: process.pid, at: 1 }, { pid: 2 ** 30, at: Date.now() }, {}]) { // from before the Mac was started; ended; no word
+      writeFileSync(join(place, 'running.json'), JSON.stringify(gone))
+      expect(ship.isReady()).toBe(false)
+    }
+    writeFileSync(join(place, 'running.json'), JSON.stringify({ pid: process.pid, at: Date.now() }))
     changed(); changed()
     expect(heard).toEqual([true])
     expect(ship.askRestart()).toBe(true)

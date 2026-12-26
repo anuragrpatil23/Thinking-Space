@@ -27,7 +27,10 @@ export default function UpdateReadyRailBlock() {
   if (!isReady && !isRestarting) return null
   const restart = async () => {
     setIsRestarting(true)
-    if (!await restartForUpdateBlock()) setIsRestarting(false)
+    if (await restartForUpdateBlock()) return
+    // Nothing is there to put it in any more: a button that does nothing would be worse than none.
+    setIsRestarting(false)
+    setIsReady(false)
   }
   const words = isRestarting ? 'Restarting…' : 'Update ready · Restart'
   return (

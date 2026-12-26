@@ -109,6 +109,9 @@ export function whyNotMake(now, settings) {
   return [...against, ...moment].filter(([stands]) => stands).map(([, words]) => words)
 }
 
+/** Nothing is missing but the moment: worth staying for. */
+export const isMatterOfTime = (now, settings) => whyNotMake({ ...now, isAsked: true }, settings).length === 0
+
 /** The same for putting a finished version in. */
 export function whyNotSwitch(now) {
   return [

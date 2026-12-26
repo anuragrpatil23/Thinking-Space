@@ -9,13 +9,12 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { installedVersion, lookUp, setupOf } from './facts.mjs'
 import * as mac from './mac.mjs'
-import { make } from './make.mjs'
 import { recordAt } from './record.mjs'
 import * as repos from './repos.mjs'
 import { freshReview } from './review.mjs'
-import { FRESH, TINY_LINES, markOf, settingsFrom, shortOf, whyNoYes, whyNotMake, whyNotSwitch, withoutYes } from './rules.mjs'
-import { setUp, takeAway } from './setup.mjs'
-import { switchTo } from './switch.mjs'
+import { FRESH, TINY_LINES, isMatterOfTime, isSame, markOf, settingsFrom, shortOf, whyNoYes, whyNotMake, whyNotSwitch, withoutYes } from './rules.mjs'
+import { run } from './run.mjs'
+import { isRunning, startHelper } from './start.mjs'
 
 const USE = `npm run ship -- <command>
 
@@ -26,7 +25,7 @@ const USE = `npm run ship -- <command>
   pass <review>          the review of that name in ship.json is done, by you
   hold "why" | go        ship nothing until go
   now                    do not wait for the quiet minutes, nor for the person to be away
-  setup [--trial] | off  start it on this Mac (--trial: only say what it would ship), or take it away`
+  setup [--trial] | off  from now on a pass ships (--trial: only say what it would ship), or no longer`
 
 export function wordsOf(args, flags) {
   const named = {}
@@ -42,7 +41,16 @@ export function wordsOf(args, flags) {
   return { words, named }
 }
 
-function status(record) {
+/** The helper for this Mac; nothing where shipping by itself is off. */
+async function help(record) {
+  const { checkout, mode } = setupOf(record)
+  if (mode === 'off') return console.log('Shipping by itself is off here: npm run ship -- setup')
+  const { app, version } = installedVersion(record, checkout, mac)
+  if (!version) throw new Error('it cannot be told what is in the app: ship once by hand (scripts/checkpoint-ship.sh)')
+  return startHelper({ record, checkout, app, commit: version.app })
+}
+
+async function status(record) {
   const now = lookUp(record, mac)
   const { version, installed, ready, held, isAsked } = now
   console.log(`In the app: ${installed.version ? shortOf(installed.version) : 'not known'}. Finished: ${shortOf(version)}.${now.mode === 'trial' ? ' On trial: it only says what it would ship.' : ''}`)
@@ -54,11 +62,14 @@ function status(record) {
     console.log([`Not in the app yet (${titles.length}):`, ...titles.slice(0, 12), ...(titles.length > 12 ? ['…'] : [])].join('\n  '))
   }
   if (!under && !(ready && !now.isNew)) console.log(whyNotMake(now, now.settings).map(one => `- ${one}`).join('\n') || 'It is checked and built next.')
+  // The Mac was restarted meanwhile, say: whoever looks sets it going again.
+  const isLeft = under || (ready && !held) || record.read('last')?.phones === 'waiting' || (isMatterOfTime(now, now.settings) && !isSame(record.read('would')?.version, version))
+  if (now.mode !== 'off' && isLeft && !isRunning(record)) await help(record)
 }
 
 const yesBy = reviews => (reviews[reviews.length - 1] === FRESH ? '' : `${reviews[reviews.length - 1]} `)
 
-function pass(record, args) {
+async function pass(record, args) {
   const { words: [review, ...more], named } = wordsOf(args, { as: 1, note: 1, tiny: 1, yes: 1 })
   if (more.length) throw new Error(`one review at a time, not also ${more.join(', ')}`)
   const { checkout } = setupOf(record)
@@ -80,7 +91,7 @@ function pass(record, args) {
     if (why) throw new Error(`no yes recorded: ${why}`)
     for (const one of guarded) record.addYes({ mark: markOf(one), ...one, words: named.yes, by: named.as ?? session, session, at: Date.now() })
     record.log(guarded.length ? `yes to ${guarded.map(one => one.file).join(', ')}: ${named.yes}` : 'nothing here needs a yes')
-    if (!review && !named.tiny) return
+    if (!review && !named.tiny) return help(record)
   }
   const name = review ?? FRESH
   if (!settings.reviews.includes(name)) throw new Error(`ship.json names no review "${name}": ${settings.reviews.join(', ')}`)
@@ -105,33 +116,34 @@ function pass(record, args) {
 Had they said yes to this already? Then do not ask again: npm run ship -- pass ${yesBy(settings.reviews)}--yes "their words"${yesBy(settings.reviews) && ' (the last reviewer does)'}
 Else tell them in plain words what it changes, and if the thing they asked for does not need it, offer to undo it: "This changes a part that protects your files. Your tab doesn't need it. Shall I undo it?"`)
   }
-  record.ask('make')
+  return help(record)
 }
 
 export async function main([command = 'status', ...args], record = recordAt()) {
   if (command === 'status') return status(record)
   if (command === 'pass') return pass(record, args)
   if (command === 'hold') { record.write('held', { why: args.join(' ') || 'no reason given', at: Date.now() }); return record.log(`held: ${args.join(' ')}`) }
-  if (command === 'go') { record.remove('held'); record.remove('failed'); record.log('go'); record.ask('make'); return undefined }
-  if (command === 'now') { setupOf(record); record.ask('now'); return console.log('Asked. What stands against it, if anything: npm run ship -- status') }
-  if (command === 'setup' && args[0] === 'off') { takeAway(record); return console.log('Nothing ships by itself any more. What was recorded stays.') }
+  if (command === 'go') { record.remove('held'); record.remove('failed'); record.log('go'); return help(record) }
+  if (command === 'now') { setupOf(record); record.ask('now'); await help(record); return console.log('Asked. What stands against it, if anything: npm run ship -- status') }
+  if (command === 'setup' && args[0] === 'off') { record.write('setup', { ...setupOf(record), mode: 'off' }); // a helper that runs sees it, and brings what it is putting in to its end
+     return console.log('Nothing ships by itself any more. What was recorded stays.') }
   if (command === 'setup') {
     const { named } = wordsOf(args, { trial: 0 })
     if (process.platform !== 'darwin') throw new Error('shipping by itself is for a Mac only, for now')
     const { main: checkout } = repos.checkoutOf(process.cwd())
     const { app } = installedVersion(record, checkout, mac)
     if (!app) throw new Error('the app is not installed yet: scripts/checkpoint-ship.sh once, by hand')
-    await setUp({ record, checkout, app, mode: named.trial ? 'trial' : 'on' })
+    record.write('setup', { checkout, mode: named.trial ? 'trial' : 'on' })
+    record.remove('would')
     return status(record)
   }
-  if (command === 'make') return make({ record, mac })
-  if (command === 'switch') return switchTo({ record, mac })
+  if (command === 'run') return run({ record, mac })
   console.log(USE)
   if (!['help', '--help'].includes(command)) process.exitCode = 2
   return undefined
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  delete process.env.ELECTRON_RUN_AS_NODE // the jobs run as Node inside the app's program; what they start must not
+  delete process.env.ELECTRON_RUN_AS_NODE // the helper runs as Node inside the app's program; what it starts must not
   main(process.argv.slice(2)).catch((error) => { console.error(error.message); process.exitCode = 1 })
 }

@@ -1,22 +1,23 @@
 // ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
 // For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
-// The job that switches: puts the version that lies ready in the place of the app, when nobody is at the Mac or the person
+// Switches: puts the version that lies ready in the place of the app, when nobody is at the Mac or the person
 // pressed Restart; then watches it for ten minutes, and brings the one before back when it does not hold.
 
-import { cpSync, existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { installedVersion, setupOf, tell } from './facts.mjs'
 import * as repos from './repos.mjs'
 import { isSame, settingsFrom, shortOf, whyNotSwitch } from './rules.mjs'
 
 const MINUTE = 60_000
+/** An app that did not quit (a question stands open in it) is asked again after this long. */
+const AGAIN = 5 * MINUTE
 export const LOOK_AFTER = [2 * MINUTE, 8 * MINUTE]
 /** What the app writes when it finds another build in its place: this very ship. */
 const EXPECTED = 'replaced by another build'
 
+/** True: look again in a while. False: nothing lies ready that may go in. */
 export async function switchTo({ record, mac }) {
-  const { checkout } = setupOf(record)
-  record.answered('look')
+  const { checkout, mode } = setupOf(record)
   const about = (version) => {
     const { text, repo } = repos.settingsTextOf(checkout, version)
     return { record, mac, checkout, settings: settingsFrom(text), settingsRepo: repo }
@@ -27,21 +28,25 @@ export async function switchTo({ record, mac }) {
   const ready = record.read('ready')
   const isPressed = Boolean(record.asked('restart'))
   record.answered('restart')
-  if (!ready) return
+  if (!ready || mode === 'off') return false
   const installed = installedVersion(record, checkout, mac)
-  if (isSame(installed.version, ready.version)) { record.remove('ready'); return } // somebody put it in by hand
+  if (isSame(installed.version, ready.version)) { record.remove('ready'); return false } // somebody put it in by hand
   const against = whyNotSwitch({
     held: record.read('held')?.why, isAsked: isPressed || Boolean(record.asked('now')), idleMs: mac.idleMs(),
     isBackward: repos.isIn(checkout, ready.version, installed.version),
   })
-  if (against.length) return
+  if (record.read('held')) record.answered('now')
+  if (against.length) return !record.read('held')
+  if (!isPressed && Date.now() - (ready.triedAt ?? 0) < AGAIN) return true
 
   const shipping = { version: ready.version, before: installed.app, stamp: installed.stamp, phones: ready.phones, at: Date.now(), stage: 'swap', trouble: mac.troubleOf(installed.app) }
   record.write('shipping', shipping)
   record.log(`switching to ${shortOf(ready.version)}`)
   if (!await mac.quit(installed.app)) {
     record.remove('shipping'); record.answered('now')
-    return record.log('the app did not quit when asked, so it stays; tried again later')
+    record.write('ready', { ...ready, triedAt: Date.now() })
+    record.log('the app did not quit when asked, so it stays; tried again later')
+    return true
   }
   // The script it was built with: a copy of the app is made first, then the new one is put beside and renamed.
   const exit = await mac.runInto(join(record.place, 'switch.out'), '/bin/bash', [join(record.place, 'ready/install.sh')], { cwd: record.place, env: { SHIP_BEHIND: isPressed ? '' : '1' } })
@@ -75,18 +80,13 @@ async function watch({ record, mac, shipping, about }) {
     if (runs && start !== 'this') return takeBack('the new app runs, but did not write down its start')
     memory = mac.memoryOf(app)
   }
-  const tool = join(record.place, 'ready/tool')
-  if (existsSync(tool)) { // the tool ships itself with the app
-    rmSync(join(record.place, 'bin.new'), { recursive: true, force: true })
-    cpSync(tool, join(record.place, 'bin'), { recursive: true })
-  }
   record.write('last', { ...record.read('last'), phones: shipping.phones ? 'waiting' : 'nothing new for them' })
   record.remove('shipping')
   const known = new Set(trouble.lines)
   const news = later.lines.filter(line => !known.has(line) && !line.includes(EXPECTED)).length
   const notes = [...mac.tooMuchIn(memory), ...(news ? [`${news} new lines in the error log`] : [])]
   await tell(about, 'shipped', `${shortOf(version)} holds${notes.length ? `, but look: ${notes.join('; ')}` : ''}`, version)
-  record.ask('make') // the iPhone and iPad, and whatever is finished by now
+  return true // the iPhone and iPad come now, and whatever is finished meanwhile
 }
 
 /** The Mac was restarted, or the job was ended, half-way. */
@@ -104,6 +104,7 @@ async function giveUp({ record, about, shipping, why }) {
   record.write('held', { why, at: Date.now() })
   record.remove('shipping'); record.answered('now')
   await tell(about, 'failed', `${shortOf(shipping.version)}: ${why}. Nothing ships until \`ship go\``, shipping.version)
+  return false
 }
 
 async function bringBack({ record, mac, shipping, about, why }) {
@@ -115,4 +116,5 @@ async function bringBack({ record, mac, shipping, about, why }) {
   if (isBack) record.write('last', { app: before, at: Date.now() })
   record.remove('shipping')
   await tell(about, isBack ? 'taken-back' : 'failed', `${shortOf(version)}: ${why}. The one before ${isBack ? 'is back' : 'could NOT be brought back'}. Nothing ships until \`ship go\``, version)
+  return false
 }

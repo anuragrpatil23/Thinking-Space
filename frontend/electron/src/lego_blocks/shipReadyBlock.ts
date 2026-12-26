@@ -4,16 +4,19 @@
 //
 // A newer version of this copy lies ready: built, checked and reviewed by the ship tool (frontend/scripts/ship), which
 // puts it in by itself when nobody is at the Mac. The app only says so, and asks for it now when the person presses
-// Restart. It starts nothing and installs nothing: it writes one empty request, and the tool's own job does the rest,
+// Restart. It starts nothing and installs nothing: it writes one empty request, and the tool's helper does the rest,
 // after asking this app to quit as with ⌘Q. No Electron here, so tests run it.
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
 /** Written by the tool when a version is ready, taken away when it is in; and while one is being put in. */
 const READY = 'ready.json';
 const UNDER_WAY = 'shipping.json';
-/** Where the tool's job looks for what is asked of it. */
+/** The helper that would hear a Restart: its process, and since when. */
+const HELPER = 'running.json';
+/** Where it looks for what is asked of it. */
 const ASK = path.join('asks', 'restart.json');
 
 export interface ShipReadyBlock {
@@ -29,7 +32,16 @@ type WatchFolderBlock = (folder: string, onAny: () => void) => Pick<fs.FSWatcher
 
 export function shipReadyBlock(place: string, watchFolder: WatchFolderBlock = fs.watch): ShipReadyBlock {
   const isThere = (name: string) => fs.existsSync(path.join(place, name));
-  const isReady = () => isThere(READY) && !isThere(UNDER_WAY);
+  // After the Mac was restarted a version may lie ready with nobody there to put it in.
+  const isHeard = () => {
+    try {
+      const { pid, at } = JSON.parse(fs.readFileSync(path.join(place, HELPER), 'utf8')) as { pid: unknown; at: unknown };
+      if (typeof pid !== 'number' || pid <= 1 || typeof at !== 'number' || at < Date.now() - os.uptime() * 1000) return false;
+      process.kill(pid, 0); // sends nothing: it only asks whether it lives
+      return true;
+    } catch { return false; }
+  };
+  const isReady = () => isThere(READY) && !isThere(UNDER_WAY) && isHeard();
   return {
     isReady,
     askRestart: () => {
