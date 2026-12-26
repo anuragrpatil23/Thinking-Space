@@ -339,6 +339,13 @@ describe('the small rules', () => {
   it('knows the app from its helpers and from commands that run the same program', () => {
     expect(runsOf('/A/T.app', [' 1 /A/T.app/Contents/MacOS/T', '2 /A/T.app/Contents/MacOS/T /x/ship.mjs make', '3 /A/T.app/Contents/Frameworks/H --type=gpu-process'])).toEqual([1])
   })
+  it('ends the app in a switch, and neither itself nor a command that runs in the same program', () => {
+    const script = readFileSync(join(__dirname, '../../scripts/checkpoint-ship.sh'), 'utf8')
+    const pids = /^app_pids\(\) \{[\s\S]*?^\}/m.exec(script)![0]
+    const lines = ['/A/T.app/Contents/MacOS/T', '/A/T.app/Contents/MacOS/T /x/bin/ship.mjs switch', '/A/T.app/Contents/MacOS/T /x/thinkspc-runner.mjs', '/A/T.app/Contents/MacOS/T --type=renderer']
+    const said = execFileSync('/bin/bash', ['-c', `APP_NAMES=(T); pgrep() { echo 0 1 2 3; }; LINES_=("$@"); ps() { echo "\${LINES_[$4]}"; }\n${pids}\napp_pids`, 'x', ...lines], { encoding: 'utf8' })
+    expect(said.trim().split('\n')).toEqual(['0', '3'])
+  })
   it('leaves no word of a command out in silence', () => {
     expect(wordsOf(['work', '--as', 'me'], { as: 1 })).toEqual({ words: ['work'], named: { as: 'me' } })
     expect(() => wordsOf(['--as'], { as: 1 })).toThrow('needs a word')

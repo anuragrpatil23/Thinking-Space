@@ -183,18 +183,19 @@ while IFS= read -r copy; do
   OLD_COPIES+=("$copy")
 done <<< "$(installed_copies)"
 
-# The app's own processes: every process of its binary except a thinkspc run.
-# The CLI runs that same binary as Node (ELECTRON_RUN_AS_NODE) with
-# thinkspc-runner.mjs, and other sessions, tests and the scheduler's commands
+# The app's own processes: every process of its binary except one that runs a script.
+# thinkspc, the scheduler and the ship tool's jobs run that same binary as Node
+# (ELECTRON_RUN_AS_NODE) with a .mjs file, and other sessions, tests and the scheduler's commands
 # are in the middle of those; a pkill -f on the binary's path killed them with
 # no output (tests/thinkspcCliIntegration.test.ts failed so on 2026-12-22).
-# A running thinkspc keeps the old binary open and is not harmed by the swap.
+# The ship tool would end itself in the middle of a switch.
+# One that runs keeps the old binary open and is not harmed by the swap.
 app_pids() {
   local p name
   for name in "${APP_NAMES[@]}"; do
     for p in $(pgrep -f "/$(printf '%s' "$name" | sed 's/[][\\.*^$+?(){}|]/\\&/g').app/Contents/MacOS/" 2>/dev/null); do
       case "$(ps -o command= -p "$p" 2>/dev/null)" in
-        *thinkspc-runner.mjs*) ;;
+        *.mjs|*.mjs\ *) ;;
         *) echo "$p" ;;
       esac
     done

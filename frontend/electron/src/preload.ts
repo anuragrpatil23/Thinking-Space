@@ -378,6 +378,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on(channel, listener);
     return () => { ipcRenderer.removeListener(channel, listener); };
   },
+  // A newer version of this copy lies ready (shipReadyBlock.ts): yes or no, and the person's Restart, with no argument
+  updateReadyGet: (): Promise<boolean> => ipcRenderer.invoke('app:update-ready:get'),
+  updateRestart: (): Promise<boolean> => ipcRenderer.invoke('app:update-ready:restart'),
+  onUpdateReadyChanged: (handler: (isReady: boolean) => void) => {
+    const channel = 'app:update-ready:changed';
+    const listener = (_: unknown, isReady: unknown) => { handler(isReady === true); };
+    ipcRenderer.on(channel, listener);
+    return () => { ipcRenderer.removeListener(channel, listener); };
+  },
   // Webview swipe navigation (macOS 2-finger swipe via BrowserWindow 'swipe' event)
   onWebviewSwipe: (handler: (direction: 'left' | 'right') => void) => {
     const channel = 'webview:swipe'

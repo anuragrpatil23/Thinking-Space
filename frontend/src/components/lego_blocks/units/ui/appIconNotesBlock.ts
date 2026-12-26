@@ -40,6 +40,7 @@ export const APP_ICON_NOTES: Record<AppIconMeaningBlock, string> = {
   openHere: 'Open it as its own page in the app.',
   openOutside: 'Open it outside the app (the browser, another app).',
   refresh: 'Fetch or read it again; reload; try again.',
+  update: 'A newer version of the app itself',
   back: 'Back to where you came from (HIG: a chevron).',
   options: 'Options for the view in front of you. To open Settings, `settings`.',
   loading: 'Working (spins).',

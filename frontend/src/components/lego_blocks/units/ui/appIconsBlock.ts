@@ -59,6 +59,8 @@ export { Maximize2 as expand } from 'lucide-react'
 export { ArrowUpRight as openHere } from 'lucide-react'
 export { ExternalLink as openOutside } from 'lucide-react'
 export { RefreshCw as refresh } from 'lucide-react'
+/** A newer version of the app itself. */
+export { CircleArrowUp as update } from 'lucide-react'
 export { ChevronLeft as back } from 'lucide-react'
 export { SlidersHorizontal as options } from 'lucide-react'
 

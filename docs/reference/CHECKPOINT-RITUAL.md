@@ -2,7 +2,9 @@
 
 A "major checkpoint" = a user-visible feature or fix is complete and verified (typecheck/tests pass), not every commit.
 
-**The user calls the ship.** Finish and verify the work, then start the dev server (`./build.sh dev`, http://localhost:5173) so the user can test it, and wait for the word — do not ship unprompted. Start the server yourself rather than assuming one is already running and hot-reloading (decided 2026-10-08).
+**A copy that ships by itself** (`cd frontend && npm run ship -- status` says so) needs none of this page: [ship-a-checkpoint.md](../workflows/ship-a-checkpoint.md). What follows is a ship by hand, and what the scripts do.
+
+**By hand, the user calls the ship.** Finish and verify the work, then start the dev server (`./build.sh dev`, http://localhost:5173) so the user can test it, and wait for the word — do not ship unprompted. Start the server yourself rather than assuming one is already running and hot-reloading (decided 2026-10-08).
 
 At a major checkpoint, once told to ship:
 

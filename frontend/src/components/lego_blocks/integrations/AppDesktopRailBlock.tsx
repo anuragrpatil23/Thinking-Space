@@ -3,6 +3,7 @@ import { Link, useLocation, type LinkProps } from 'react-router-dom'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
 import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActiveBlock'
 import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import UpdateReadyRailBlock from '@/components/lego_blocks/integrations/UpdateReadyRailBlock'
 import { ProfileSwitcherBlock } from '@/components/lego_blocks/integrations/ProfileSwitcherBlock'
 import { hideNavRailItemBlock, reorderNavRailItemBlock, type NavRailPrefsBlock } from '@/services/lego_blocks/units/navRailPrefsBlock'
 import { askForTypingBlock } from '@/services/lego_blocks/units/newNoteRequestBlock'
@@ -232,6 +233,7 @@ export default memo(function AppDesktopRailBlock({
           onDrop={dropHomeRailAt('bottom')}
         >
           <div className="ltm-sidebar-actions-group space-y-1">
+            <UpdateReadyRailBlock />
             {utilityNavItems.map(item => <RailItemBlock key={item.to} item={item} tip={item.label} {...shared} />)}
             <div className="mt-2">
               <ProfileSwitcherBlock />

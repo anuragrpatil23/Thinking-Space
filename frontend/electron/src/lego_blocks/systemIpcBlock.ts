@@ -1,13 +1,17 @@
-import { app, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { readAccountFirstNameBlock } from './accountNameBlock';
 import { readLocalModelControlBlock, writeLocalModelControlBlock } from './localModelControlCoreBlock';
 import { getPowerStateBlock } from './powerStateBlock';
+import { shipReadyBlock } from './shipReadyBlock';
 import { readSystemSelectionColorBlock, watchSystemSelectionColorBlock } from './systemSelectionColorBlock';
 
 /** The app's own page, and nothing shown inside it. */
 const isAppPage = (event: IpcMainInvokeEvent) => event.sender.getType() === 'window' && event.senderFrame?.parent === null;
 
-/** What the app may ask of the computer it runs on. Each call takes nothing and only reads, but for the one that says so. */
+/** What the app may ask of the computer it runs on. Each call takes nothing and only reads, but for the ones that say so. */
 export function registerSystemIpcBlock(): void {
   // For callers that refuse to spend minutes of GPU on a machine running on battery or asked to
   // conserve. See `powerStateBlock`.
@@ -25,4 +29,19 @@ export function registerSystemIpcBlock(): void {
 
   ipcMain.handle('system:selection-color:get', () => readSystemSelectionColorBlock());
   void app.whenReady().then(watchSystemSelectionColorBlock);
+  registerShipReadyBlock();
+}
+
+/** A newer version lies ready: yes or no, and the person's Restart, which writes one request without a word from the page. */
+function registerShipReadyBlock(): void {
+  // Only the app that is built here: not a release, and not the hidden one of the tests, whose Restart would be this one's.
+  const isLocalBuild = app.isPackaged && fs.existsSync(path.join(process.resourcesPath, 'local-build'));
+  const ship = isLocalBuild ? shipReadyBlock(path.join(os.homedir(), '.thinking-space', 'ship-tool')) : null;
+  ipcMain.handle('app:update-ready:get', () => ship?.isReady() ?? false);
+  ipcMain.handle('app:update-ready:restart', (event) => (isAppPage(event) ? ship?.askRestart() ?? false : false));
+  void app.whenReady().then(() => ship?.watch((isReady) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) win.webContents.send('app:update-ready:changed', isReady);
+    }
+  }));
 }

@@ -14,4 +14,9 @@ export interface SystemApiBlock extends SettingsQueueApiBlock, LocalModelControl
   appPinchZoomSet?(on: boolean): void
   systemSelectionColorGet?(): Promise<string | null>
   onSystemSelectionColorChanged?(handler: (color: string) => void): () => void
+  /** A newer version of this copy lies ready. It goes in by itself when nobody is at the Mac. */
+  updateReadyGet?(): Promise<boolean>
+  onUpdateReadyChanged?(handler: (isReady: boolean) => void): () => void
+  /** Now, because the person pressed Restart. False: there was nothing to restart for. */
+  updateRestart?(): Promise<boolean>
 }

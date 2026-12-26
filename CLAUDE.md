@@ -18,7 +18,7 @@ Read the one thing for your task, then start. A small change to code that is the
 | help someone set up their own copy of the app | [docs/workflows/set-up-a-persons-copy.md](docs/workflows/set-up-a-persons-copy.md) |
 | check a change before saying it is done | the table below; more in [docs/workflows/verify-a-change.md](docs/workflows/verify-a-change.md) |
 | finish work on **a person's own copy**, and something in it would help everyone (an idea, a wish, a bug) | [docs/workflows/share-an-idea.md](docs/workflows/share-an-idea.md): offer once to share it |
-| ship, and only when told to | [docs/reference/CHECKPOINT-RITUAL.md](docs/reference/CHECKPOINT-RITUAL.md) |
+| ship a finished change | [docs/workflows/ship-a-checkpoint.md](docs/workflows/ship-a-checkpoint.md) |
 
 Before writing any UI: `cd frontend && npm run -s kit -- <what it should do>` names the piece that does it. Extend or generalise what exists; do not write a second one.
 
@@ -115,4 +115,4 @@ A copy's data folder, Keychain name and bundle id never change ([docs/reference/
 
 To let the user test a change, start the dev server (`./build.sh dev`, http://localhost:5173) and say it is up. Never launch a development Electron: it shows up as a second app in the Dock. What the web app cannot show (main, preload, windows, web cards, PDF export, quitting) is checked with `cd frontend && npm run look:app`, the real app hidden on a made-up vault. Signing, the Keychain, notifications, updates and the Dock still need a ship.
 
-Ship only when the user says to, not on your own initiative. At a major checkpoint (user-visible feature or fix, verified), once told: commit + push, then `./scripts/checkpoint-ship.sh` in the background; add `./scripts/checkpoint-ship-ios.sh` if iOS surfaces changed.
+Where the copy ships by itself (`npm run ship -- status`), pass each finished change (`npm run ship -- pass`) and leave the rest to it. Elsewhere ship only when the user says to. Both: [ship-a-checkpoint.md](docs/workflows/ship-a-checkpoint.md).

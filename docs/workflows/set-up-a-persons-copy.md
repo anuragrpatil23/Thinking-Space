@@ -93,7 +93,8 @@ Cmd-Shift-G and paste `~/.thinking-space/source/Thinking-Space`. The app needs i
 and the next agent uses it to find the clone (Step 2); `checkpoint-ship.sh` works without it.
 
 **Step 4 — work normally:** change the tab → `npm run tabs:check` → commit and push in
-`my-tabs/` (their private repository) → `./scripts/checkpoint-ship.sh`. The ship script needs a Mac with Apple
+`my-tabs/` (their private repository) → `./scripts/checkpoint-ship.sh`. After the first one, offer that finished
+changes go in by themselves from then on ([ship-a-checkpoint.md](ship-a-checkpoint.md)). The ship script needs a Mac with Apple
 silicon (`uname -m` says `arm64`) and stops on an Intel one: tell the person before you start that there
 the tab runs in the browser (`./build.sh dev`).
 
