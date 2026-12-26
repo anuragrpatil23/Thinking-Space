@@ -212,7 +212,6 @@ export function ReaderDocumentRuntimeBlock({
              visible rectangle. */
           <div
             ref={setToolbarHost}
-            data-reader-dock
             data-pill={titleAway ? 'true' : 'false'}
             className={cn(
               /* Centred by margins, not justify-center, which in a narrow pane

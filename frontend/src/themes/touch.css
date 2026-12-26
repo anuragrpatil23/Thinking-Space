@@ -100,9 +100,9 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
 
 /* Beside the list of files the same bar has half the screen: the Pencil's tools stand in a second row, where they can be
    seen, and are not scrolled out of sight. */
-html[data-ltm-ios]:not([data-ltm-ios-phone='true']) [data-reader-dock] { container-type: inline-size; }
+html[data-ltm-ios]:not([data-ltm-ios-phone='true']) [data-pill] { container-type: inline-size; }
 @container (max-width: 50rem) {
-  html[data-ltm-ios]:not([data-ltm-ios-phone='true']) [data-reader-dock] {
+  html[data-ltm-ios]:not([data-ltm-ios-phone='true']) [data-pill] {
     [data-one-line] { flex-wrap: wrap; justify-content: center; overflow: visible; }
     [data-reader-part='line'] { display: none; }
     [data-reader-part='break'] { display: block; flex-basis: 100%; }

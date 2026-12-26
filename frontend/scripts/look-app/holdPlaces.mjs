@@ -24,6 +24,8 @@ const OTHER = 'any other place'
  *  6 MB apart at most once each place was weighed some seconds after a drawing, but the graph once 18 (2026-12-25). What is still held went from 6 to 11 MB on the graph with nothing changed. */
 const NOISE = { made: (mb) => 4 + mb * 0.15, grows: () => 1.5, keeps: (mb) => 3 + mb * 0.5, graphics: (mb) => 4 + mb * 0.12 }
 const UNITS = Object.keys(NOISE)
+/** Told and not saved: there are hours in which all places take a sixth less at once, and that says nothing of a change. */
+const ONLY_TOLD = 'graphics'
 const ROOMS = 8
 const ROUNDS = 5
 /** On a computer at work with something else: a start took over 20 s beside the whole check. */
@@ -171,13 +173,23 @@ export function overLimits(place, now, limits) {
 
 const limitOf = (unit, mb) => Math.ceil(Math.max(0, mb) + NOISE[unit](Math.max(0, mb)))
 
-/** The limits, each lowered to what was measured and the noise where that fell by more than the noise: following every
- *  lucky run down would make the check fail by chance. */
+/** What was measured and the noise, where that fell by more than the noise: following every lucky run down would make
+ *  the check fail by chance. */
+const next = (unit, limit, mb) => (limit > limitOf(unit, mb) + NOISE[unit](Math.max(0, mb)) ? limitOf(unit, mb) : limit)
+
+/** The limits, each lowered so, but for the graphics. */
 export function lowerLimits(limits, measured) {
-  const next = (unit, limit, mb) => (limit > limitOf(unit, mb) + NOISE[unit](Math.max(0, mb)) ? limitOf(unit, mb) : limit)
   return Object.fromEntries(Object.entries(limits).map(([place, limit]) => [place, measured[place]
-    ? { ...limit, ...Object.fromEntries(UNITS.map((unit) => [unit, next(unit, limit[unit], measured[place][unit])])) }
+    ? { ...limit, ...Object.fromEntries(UNITS.map((unit) => [unit, unit === ONLY_TOLD ? limit[unit] : next(unit, limit[unit], measured[place][unit])])) }
     : limit]))
+}
+
+/** The graphics limits that could be lower, in words for whoever changed the graphics and wants to hold on to it. */
+export function graphicsToLower(limits, measured) {
+  return Object.entries(limits).flatMap(([place, limit]) => {
+    const could = measured[place] ? next(ONLY_TOLD, limit[ONLY_TOLD], measured[place][ONLY_TOLD]) : limit[ONLY_TOLD]
+    return could < limit[ONLY_TOLD] ? [`${place} ${limit[ONLY_TOLD]} to ${could}`] : []
+  })
 }
 
 const row = (place, now) => `${place.padEnd(40)} made ${now.made.toFixed(0).padStart(4)}  grows ${now.grows.toFixed(1).padStart(5)}  keeps ${now.keeps.toFixed(1).padStart(5)}  graphics ${now.graphics.toFixed(0).padStart(4)}${now.moves.length ? `  moves ${now.moves.length}` : ''}`
@@ -283,6 +295,8 @@ async function weighPlaces({ from, places, outFile }) {
     console.log(`the processors were ${Math.round(used * 100)}% in use meanwhile`)
   }
   if (!isBusy) for (const { file, limits } of lists) {
+    const could = graphicsToLower(limits, measured)
+    if (could.length) console.log(`graphics could be lower in ${relative(FRONTEND, file)}, by hand and only when this change is why: ${could.join(', ')}`)
     const after = `${JSON.stringify(lowerLimits(limits, measured), null, 1)}\n`
     if (after === `${JSON.stringify(limits, null, 1)}\n`) continue
     writeFileSync(file, after)

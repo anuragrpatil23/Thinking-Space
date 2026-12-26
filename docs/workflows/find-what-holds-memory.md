@@ -23,7 +23,7 @@ Three moments, three numbers; never compare one with another:
 
 ## 2. The hidden app, on made-up data
 
-`npm run look:app -- weigh places --places /tab/<id>` opens a place five times on made-up data of a tab in use and holds it to its limit (`frontend/scripts/look-app/placeLimits.json`, or one beside the tabs' own folders). It names what is made on opening, what more is held each time and by whom, what stays, the graphics process at rest, and what never comes to rest. `weigh rest`, `use` and `start` look closer: [see-it-on-screen.md](see-it-on-screen.md). It needs nobody's yes and can be run a hundred times. `weigh start --vault real` has the notes and sessions of years.
+`npm run look:app -- weigh places --places /tab/<id>` opens a place five times on made-up data of a tab in use and holds it to its limit (`frontend/scripts/look-app/placeLimits.json`, or one beside the tabs' own folders). It names what is made on opening, what more is held each time and by whom, what stays, the graphics process at rest, and what never comes to rest. A limit goes down by itself when a place became lighter: commit it. Lighter graphics are only told, because some hours are lighter for all places at once. `weigh rest`, `use` and `start` look closer: [see-it-on-screen.md](see-it-on-screen.md). It needs nobody's yes and can be run a hundred times. `weigh start --vault real` has the notes and sessions of years.
 
 Most causes show here. When the installed app is heavier than this one, go on.
 

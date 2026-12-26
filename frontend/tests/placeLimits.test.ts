@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 // @ts-expect-error a script without types
-import { lowerLimits, overLimits, throughPlaces } from '../scripts/look-app/holdPlaces.mjs'
+import { graphicsToLower, lowerLimits, overLimits, throughPlaces } from '../scripts/look-app/holdPlaces.mjs'
 // @ts-expect-error a script without types
 import { usedTabData } from '../scripts/look-app/usedTabData.mjs'
 
@@ -32,6 +32,13 @@ describe('a place and its limit', () => {
   it('goes down when the place became lighter, never up, and not after a lucky run', () => {
     expect(lowerLimits(limits, { '/note': { ...measured, made: 2, graphics: 99 } })['/note']).toEqual({ ...limits['/note'], made: 7 })
     expect(lowerLimits(limits, { '/note': { ...measured, made: 300, grows: 9, keeps: 90, graphics: 900 }, '/tab/new': measured })).toEqual(limits)
+  })
+
+  it('only tells of lighter graphics: a whole hour can be lighter, and a saved limit would then fail the next one', () => {
+    const lighter = { '/note': { ...measured, graphics: 1 } }
+    expect(lowerLimits(limits, lighter)['/note'].graphics).toBe(limits['/note'].graphics)
+    expect(graphicsToLower(limits, lighter)).toEqual([`/note ${limits['/note'].graphics} to 6`])
+    expect(graphicsToLower(limits, { '/note': { ...measured, graphics: 900 } })).toEqual([])
   })
 })
 
