@@ -15,13 +15,16 @@ vi.mock('@/services/orchestrators/readingMarksOrch', async (original) => ({
 }))
 
 import { useEpubReadingMarksBlock } from '@/components/lego_blocks/hooks/shared/useEpubReadingMarksBlock'
+import { epubInkOnPageBlock } from '@/components/lego_blocks/units/epubMarkDrawingBlock'
+import { packReadingMarkStrokeBlock } from '@/services/lego_blocks/units/readingMarkBlock'
+import type { ReadingMarkBlock } from '@/services/orchestrators/readingMarksOrch'
 import { DEFAULT_PDF_MARK_STYLE_BLOCK, type PdfMarkStyleBlock } from '@/services/lego_blocks/units/pdfMarkStyleBlock'
 
 const TEXT = ['The quick brown fox jumps over the lazy dog', 'A second paragraph with other words in it']
 let penStyle: PdfMarkStyleBlock
 
-function openBook() {
-  const book = createMadeUpEpubView([TEXT])
+function openBook(text = TEXT) {
+  const book = createMadeUpEpubView([text])
   const { result } = renderHook(() => useEpubReadingMarksBlock({
     path: 'books/a.epub', enabled: true, getPlace: () => ({ fraction: 0.25, chapter: 'One' }), getPenStyle: () => penStyle,
   }))
@@ -68,7 +71,7 @@ describe('the Pencil in a book', () => {
     const { live, draw, book } = openBook()
     draw(...margin(0))
     expect(live()).toHaveLength(1)
-    expect(live()[0].mark).toMatchObject({ kind: 'ink', loc: { cfi: '0:block:0' }, quote: TEXT[0], where: 'One', pos: 0.25 })
+    expect(live()[0].mark).toMatchObject({ kind: 'ink', loc: { cfi: 'epubcfi(/6/2!/4/2)' }, quote: TEXT[0], where: 'One', pos: 0.25 })
     expect(book.overlay(0)).toContain('<path')
   })
 
@@ -99,7 +102,7 @@ describe('the Pencil in a book', () => {
     const { live, draw } = openBook()
     penStyle = { ...penStyle, penTool: 'highlighter' }
     draw(letterAt(0, 6), letterAt(0, 12))
-    expect(live()[0].mark).toMatchObject({ kind: 'text', quote: 'quick brown', loc: { cfi: '0:text:0:4:0:15' } })
+    expect(live()[0].mark).toMatchObject({ kind: 'text', quote: 'quick brown', loc: { cfi: 'epubcfi(/6/2!/4/2,/1:4,/1:15)' } })
     penStyle = { ...penStyle, penTool: 'eraser' }
     draw(letterAt(0, 8))
     expect(live()).toHaveLength(0)
@@ -118,11 +121,64 @@ describe('the Pencil in a book', () => {
   })
 })
 
+/* Until 26 Dec 2026 ink had an address that led to the whole page, and not to its paragraph. */
+describe('ink from before it had its paragraph’s address', () => {
+  const OLD = 'epubcfi(/6/2!,/4,/4)'
+  const asOld = (book: ReturnType<typeof openBook>) => {
+    const { id, mark } = book.live()[0]
+    act(() => store.session!.put(id, { ...mark, loc: { ...mark.loc, cfi: OLD } }))
+    return id
+  }
+
+  it('is drawn at the paragraph that has its words, and can be tapped and rubbed out there', () => {
+    const opened = openBook()
+    const { draw, tap, book, live, result } = opened
+    const second = margin(100)
+    draw(...second)
+    const drawn = book.overlay(0)
+    expect(drawn).toContain('<path')
+    const id = asOld(opened)
+    expect(book.overlay(0)).toBe(drawn)
+    expect(live()[0].mark.loc.cfi).toBe(OLD)
+    tap(second[1])
+    expect(result.current.activeMark?.id).toBe(id)
+    penStyle = { ...penStyle, penTool: 'eraser' }
+    draw(second[1])
+    expect(live()).toHaveLength(0)
+  })
+
+  it('is not drawn where two paragraphs have those words, and stays in the store', () => {
+    const opened = openBook(['The same line', 'The same line'])
+    opened.draw(...margin(0))
+    asOld(opened)
+    expect(opened.book.overlay(0)).not.toContain('<path')
+    expect(opened.live()).toHaveLength(1)
+  })
+})
+
+describe('ink after another text size', () => {
+  /* 1000 wide, so that a stored unit is a pixel; the page is 600 high. */
+  const at = (y: number) => ({ strokes: [packReadingMarkStrokeBlock([{ x: 0, y }, { x: 50, y: y + 20 }])] }) as ReadingMarkBlock
+  const origin = { left: 0, top: 500, width: 1000 }
+  const boxes = [new DOMRect(0, 500, 1000, 100), new DOMRect(1100, 0, 1000, 80)]
+
+  it('stays where it is while that is on the page', () => {
+    expect(epubInkOnPageBlock(at(40), origin, boxes, 600)).toEqual(origin)
+  })
+  it('goes on to the next page with its paragraph', () => {
+    expect(epubInkOnPageBlock(at(150), origin, boxes, 600)).toEqual({ left: 1100, top: -100, width: 1000 })
+  })
+  it('is kept at the edge of the page where its paragraph goes no further', () => {
+    expect(epubInkOnPageBlock(at(150), origin, boxes.slice(0, 1), 600).top).toBe(430)
+    expect(epubInkOnPageBlock(at(-560), origin, boxes, 600).top).toBe(560)
+  })
+})
+
 describe('selecting and tapping in a book', () => {
   it('highlights the selected words, takes the mark back, and says when there is nothing left to undo', () => {
     const { live, select, result } = openBook()
     select(4, 9)
-    expect(result.current.selection).toMatchObject({ text: 'quick', cfi: '0:text:0:4:0:9' })
+    expect(result.current.selection).toMatchObject({ text: 'quick', cfi: 'epubcfi(/6/2!/4/2,/1:4,/1:9)' })
     /* In this window's coordinates: the frame starts at 200, 50. */
     expect(result.current.selection!.rect).toMatchObject({ left: 272, top: 150 })
     act(() => result.current.highlight('green'))
@@ -131,6 +187,15 @@ describe('selecting and tapping in a book', () => {
     act(() => { expect(result.current.undoLastMark()).toBe(true) })
     expect(live()).toHaveLength(0)
     expect(result.current.canUndo).toBe(false)
+  })
+
+  it('highlights a whole chapter, which is selected from element to element', () => {
+    const { doc, result, wait, live, book } = openBook()
+    act(() => { doc.getSelection()!.selectAllChildren(doc.body); doc.dispatchEvent(new Event('selectionchange')) })
+    wait(300)
+    act(() => result.current.highlight('green'))
+    expect(live()[0].mark.loc.cfi).toBe(`epubcfi(/6/2!/4,/2/1:0,/4/1:${TEXT[1].length})`)
+    expect(book.overlay(0)).toContain(`data-boxes="40,100`)
   })
 
   it('keeps the bar while a touch on it collapses the selection', () => {

@@ -3,11 +3,12 @@ import type { LiveReadingMarkBlock } from '@/services/orchestrators/readingMarks
 import {
   drawEpubMarksBlock,
   epubDrawEntriesBlock,
+  epubInkOriginsBlock,
   type EpubDrawEntryBlock,
   type EpubMarkViewBlock,
   type EpubOverlayerBlock,
 } from '@/components/lego_blocks/units/epubMarkDrawingBlock'
-import type { EpubDrawnMarksBlock } from '@/components/lego_blocks/units/epubMarkHitBlock'
+import type { EpubDrawnMarksBlock, EpubDrawnPlaceBlock } from '@/components/lego_blocks/units/epubMarkHitBlock'
 
 /* Keeps what foliate draws in step with the store. foliate is told which CFIs
    carry marks, and asks for the drawing of each whenever it lays a section
@@ -18,37 +19,39 @@ export function useEpubMarkDrawingBlock(marks: readonly LiveReadingMarkBlock[]) 
      which arrive outside React's render. */
   const byCfiRef = useRef<Map<string, EpubDrawEntryBlock>>(new Map())
   const drawnRef = useRef<Map<string, string>>(new Map())
-  /* cfi -> the boxes it was last drawn over, in its section's coordinates. */
-  const drawnRectsRef = useRef<Map<string, { doc: Document; rects: DOMRect[] }>>(new Map())
+  const placesRef = useRef<Map<string, EpubDrawnPlaceBlock>>(new Map())
 
   /** Answers a new view's questions about the marks. Returns its undo. */
   const bindDrawing = useCallback((target: EpubMarkViewBlock, overlayer: EpubOverlayerBlock): (() => void) => {
     drawnRef.current = new Map()
-    drawnRectsRef.current = new Map()
+    placesRef.current = new Map()
 
     /* A section's overlay exists only while the section is loaded, so the
        marks are handed over again each time one is created. */
     const handleCreateOverlayBlock = () => {
       /* Boxes drawn in a section that has since been unloaded. */
-      for (const [cfi, drawn] of drawnRectsRef.current) {
-        if (!drawn.doc.defaultView) drawnRectsRef.current.delete(cfi)
+      for (const [cfi, drawn] of placesRef.current) {
+        if (!drawn.doc.defaultView) placesRef.current.delete(cfi)
       }
       for (const cfi of byCfiRef.current.keys()) void target.addAnnotation({ value: cfi }).catch(() => undefined)
     }
 
     const handleDrawBlock = (event: Event) => {
-      const { draw, annotation, doc } = (event as CustomEvent<{
+      const { draw, annotation, doc, range } = (event as CustomEvent<{
         draw: (func: (rects: DOMRectList | DOMRect[], options?: unknown) => SVGElement, options?: unknown) => void
         annotation: { value: string }
-        doc?: Document
+        doc: Document
+        range: Range
       }>).detail
       const value = annotation.value
       if (!byCfiRef.current.has(value)) return
       /* Called again by foliate on every reflow, with the new boxes. */
       draw((rectList) => {
         const rects = Array.from(rectList as ArrayLike<DOMRect>)
-        if (doc) drawnRectsRef.current.set(value, { doc, rects })
-        return drawEpubMarksBlock(byCfiRef.current.get(value), rects, overlayer)
+        const entry = byCfiRef.current.get(value)
+        const origins = epubInkOriginsBlock(entry, range)
+        placesRef.current.set(value, { doc, rects, origins })
+        return drawEpubMarksBlock(entry, rects, origins, overlayer)
       })
     }
 
@@ -70,7 +73,7 @@ export function useEpubMarkDrawingBlock(marks: readonly LiveReadingMarkBlock[]) 
     for (const cfi of [...drawn.keys()]) {
       if (wanted.has(cfi)) continue
       drawn.delete(cfi)
-      drawnRectsRef.current.delete(cfi)
+      placesRef.current.delete(cfi)
       void view.deleteAnnotation({ value: cfi }).catch(() => undefined)
     }
     for (const [cfi, entry] of wanted) {
@@ -81,6 +84,6 @@ export function useEpubMarkDrawingBlock(marks: readonly LiveReadingMarkBlock[]) 
   }, [marks, view])
 
   /** The marks as they were last drawn, for a tap or the eraser. */
-  const getDrawn = useCallback((): EpubDrawnMarksBlock => ({ entries: byCfiRef.current, rects: drawnRectsRef.current }), [])
+  const getDrawn = useCallback((): EpubDrawnMarksBlock => ({ entries: byCfiRef.current, places: placesRef.current }), [])
   return { bindDrawing, getDrawn }
 }

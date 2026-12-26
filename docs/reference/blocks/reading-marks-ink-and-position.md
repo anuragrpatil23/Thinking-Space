@@ -71,12 +71,20 @@ Part of the [key blocks reference](README.md). **Open when:** touching highlight
     columns), so the page keeps `user-select` on and selection is refused via
     `selectstart` while the pen is down. Highlight = the band of carets the nib
     crossed, widened to whole words, saved as an ordinary CFI text mark.
-    Draw = an `ink` mark anchored to the nearest block (`loc.cfi` = CFI of a
-    range around that element, `loc.block` = its text), points in thousandths
+    Draw = an `ink` mark anchored to the nearest block (`loc.cfi` = CFI of
+    the element itself, `loc.block` = how its text begins), points in thousandths
     of the block's first box width from its top-left
     (`epubPencilGeometryBlock`), so a note moves and scales with its
-    paragraph on reflow. Ink is drawn in foliate's overlayer from the boxes
-    foliate hands the draw (first box = origin). **Taps are hit-tested by the
+    paragraph on reflow. Ink is drawn in foliate's overlayer from the first
+    box of that element, asked anew at each drawing (`epubInkOriginsBlock`). **Never address it by a range
+    around the element**: foliate's CFIs keep an offset in a text and drop one among children, so
+    such a range comes back empty. From 2026-12-16 to 26 ink was stored with those and vanished
+    as the pen lifted; the test's made-up view had addresses of its own and hid it (it uses foliate's
+    now). That older ink is found by `loc.block` inside the parent the address leads to, and is not drawn
+    where two blocks begin with the same words. Ink that a new text size
+    would put off its page is moved on with its block, or kept at the page's edge, in the drawing only
+    (`epubInkOnPageBlock`). For the same reason as above a selection that begins or ends between
+    elements is first brought to letters (`epubRangeOnLettersBlock`). **Taps are hit-tested by the
     hook, not foliate** (a capture `click` on the section document): foliate
     hit-tests by the range's boxes, which for ink is the whole paragraph.
     Several marks at one CFI (ink notes beside one block, or a highlight of

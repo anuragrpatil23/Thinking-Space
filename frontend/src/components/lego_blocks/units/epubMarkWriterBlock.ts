@@ -2,12 +2,13 @@ import type { ReadingMarkBlock, ReadingMarksSessionOrch } from '@/services/orche
 import { READING_MARK_STROKE_UNIT_BLOCK, packReadingMarkStrokeBlock } from '@/services/lego_blocks/units/readingMarkBlock'
 import { simplifyStrokeBlock } from '@/services/lego_blocks/units/pdfAnnotationGeometryBlock'
 import { resolvePdfStrokeThicknessBlock, type PdfMarkStyleBlock } from '@/services/lego_blocks/units/pdfMarkStyleBlock'
-import { epubCfiBlock, type EpubInkOriginBlock, type EpubMarkViewBlock } from '@/components/lego_blocks/units/epubMarkDrawingBlock'
+import { epubCfiBlock, epubInkCfiBlock, type EpubInkOriginBlock, type EpubMarkViewBlock } from '@/components/lego_blocks/units/epubMarkDrawingBlock'
 import { epubPointsBoxBlock, type EpubBoxBlock } from '@/components/lego_blocks/units/epubMarkHitBlock'
 import {
   EPUB_INK_SCALE_BLOCK,
   epubAnchorBlockForStrokeBlock,
   epubBlockOriginBlock,
+  epubBlockWordsBlock,
   epubRangeTextBlock,
   epubWordsMarkedByStrokeBlock,
   expandEpubRangeToWordsBlock,
@@ -137,11 +138,8 @@ export function createEpubInkWriterBlock(desk: EpubMarkDeskBlock, view: EpubMark
     const block = epubAnchorBlockForStrokeBlock(doc, points)
     const origin = block ? epubBlockOriginBlock(block) : null
     if (!block || !origin) return
-    const range = doc.createRange()
-    range.selectNode(block)
-    const cfi = epubCfiBlock(view, index, range)
+    const cfi = epubInkCfiBlock(view, index, block)
     if (cfi === null) return
-    const blockText = (block.textContent ?? '').replace(/\s+/g, ' ').trim()
     const place = desk.place()
     const id = desk.mint(now)
     session.put(id, {
@@ -150,8 +148,8 @@ export function createEpubInkWriterBlock(desk: EpubMarkDeskBlock, view: EpubMark
       upd: now,
       /* The words it marks, else the text it was written beside: a
          handwritten note is shown without opening the book (rule 3). */
-      quote: epubWordsMarkedByStrokeBlock(doc, raw) || blockText.slice(0, 400),
-      loc: { cfi, block: blockText.slice(0, 200) },
+      quote: epubWordsMarkedByStrokeBlock(doc, raw) || epubBlockWordsBlock(block, 400),
+      loc: { cfi, block: epubBlockWordsBlock(block) },
       pos: Number(place.fraction.toFixed(5)),
       ...(place.chapter ? { where: place.chapter } : {}),
       color: style.penColorKey,

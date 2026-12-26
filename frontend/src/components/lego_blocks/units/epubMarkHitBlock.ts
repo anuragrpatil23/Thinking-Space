@@ -1,8 +1,8 @@
 import type { ReadingMarksSessionOrch } from '@/services/orchestrators/readingMarksOrch'
 import {
-  epubInkOriginBlock,
   epubInkStrokesInPageBlock,
   type EpubDrawEntryBlock,
+  type EpubInkOriginBlock,
 } from '@/components/lego_blocks/units/epubMarkDrawingBlock'
 import { epubPointToSegmentBlock, type EpubPointBlock } from '@/components/lego_blocks/units/epubPencilGeometryBlock'
 
@@ -19,8 +19,15 @@ const TAP_REACH_PX_BLOCK = 12
 export interface EpubDrawnMarksBlock {
   /** cfi -> what is drawn there. */
   entries: ReadonlyMap<string, EpubDrawEntryBlock>
-  /** cfi -> the boxes it was last drawn over, in its section's coordinates. */
-  rects: ReadonlyMap<string, { doc: Document; rects: DOMRect[] }>
+  /** cfi -> where it was last drawn. */
+  places: ReadonlyMap<string, EpubDrawnPlaceBlock>
+}
+
+/** In its section's coordinates: the boxes of the words, and what each ink mark is measured from. */
+export interface EpubDrawnPlaceBlock {
+  doc: Document
+  rects: DOMRect[]
+  origins: ReadonlyMap<string, EpubInkOriginBlock>
 }
 
 export interface EpubBoxBlock { minX: number; minY: number; maxX: number; maxY: number }
@@ -49,19 +56,18 @@ const inRectBlock = (rect: DOMRect, point: EpubPointBlock) =>
     ink at a tenth of its box (handwriting is mostly empty space). */
 export function epubMarkAtPointBlock(marks: EpubDrawnMarksBlock, doc: Document, point: EpubPointBlock): string | null {
   let best: { id: string; area: number } | null = null
-  for (const [cfi, drawn] of marks.rects) {
+  for (const [cfi, drawn] of marks.places) {
     if (drawn.doc !== doc) continue
     const entry = marks.entries.get(cfi)
     if (!entry) continue
-    const origin = epubInkOriginBlock(drawn.rects)
-    if (origin) {
-      for (const ink of entry.inks) {
-        const strokes = epubInkStrokesInPageBlock(ink.mark, origin)
-        if (!strokes.some((stroke) => nearStrokeBlock(stroke, point, TAP_REACH_PX_BLOCK))) continue
-        const box = epubPointsBoxBlock(strokes.flat())
-        const area = Math.max(1, (box.maxX - box.minX) * (box.maxY - box.minY)) / 10
-        if (!best || area < best.area) best = { id: ink.id, area }
-      }
+    for (const ink of entry.inks) {
+      const origin = drawn.origins.get(ink.id)
+      if (!origin) continue
+      const strokes = epubInkStrokesInPageBlock(ink.mark, origin)
+      if (!strokes.some((stroke) => nearStrokeBlock(stroke, point, TAP_REACH_PX_BLOCK))) continue
+      const box = epubPointsBoxBlock(strokes.flat())
+      const area = Math.max(1, (box.maxX - box.minX) * (box.maxY - box.minY)) / 10
+      if (!best || area < best.area) best = { id: ink.id, area }
     }
     if (entry.text && drawn.rects.some((rect) => inRectBlock(rect, point))) {
       const area = drawn.rects.reduce((sum, rect) => sum + rect.width * rect.height, 0)
@@ -79,7 +85,7 @@ export function eraseEpubMarksBlock(
   doc: Document,
   points: readonly EpubPointBlock[],
 ): void {
-  for (const [cfi, drawn] of marks.rects) {
+  for (const [cfi, drawn] of marks.places) {
     if (drawn.doc !== doc) continue
     const entry = marks.entries.get(cfi)
     if (!entry) continue
@@ -87,9 +93,9 @@ export function eraseEpubMarksBlock(
       const hit = points.some((point) => drawn.rects.some((rect) => inRectBlock(rect, point)))
       if (hit && session.get(entry.text.id)?.del === 0) session.remove(entry.text.id)
     }
-    const origin = epubInkOriginBlock(drawn.rects)
-    if (!origin) continue
     for (const { id } of entry.inks) {
+      const origin = drawn.origins.get(id)
+      if (!origin) continue
       const mark = session.get(id)
       if (!mark || mark.del !== 0 || !mark.strokes) continue
       const inPage = epubInkStrokesInPageBlock(mark, origin)

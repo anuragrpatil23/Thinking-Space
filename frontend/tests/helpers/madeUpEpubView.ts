@@ -1,10 +1,12 @@
 import type { EpubMarkViewBlock } from '@/components/lego_blocks/units/epubMarkDrawingBlock'
+import * as CFI from '@/vendor/foliate-js/epubcfi.js'
 import type { LiveReadingMarkBlock, ReadingMarkBlock, ReadingMarksSessionOrch } from '@/services/orchestrators/readingMarksOrch'
 
 /* A book without a layout engine. jsdom measures nothing, so the page is made
    up: paragraph `i` starts at (40, 100 + 100 i), is 400 wide and 20 high, one
-   line, and each letter is 8 wide. The view does what foliate does with marks:
-   it works out a CFI's range, asks for the drawing, and puts it in the
+   line, and each letter is 8 wide. The view does what foliate does with marks,
+   with foliate's own addresses (a made-up kind hid for ten days that ink was
+   not drawn in any real book): it works out a CFI's range, asks for the drawing, and puts it in the
    section's overlay. */
 
 export const PARAGRAPH = { left: 40, top: 100, step: 100, width: 400, height: 20, letter: 8 }
@@ -25,9 +27,9 @@ function boxOf(doc: Document, node: Node, start: number, end: number): DOMRect {
 }
 
 function rectsOf(doc: Document, range: Range): DOMRect[] {
+  if (range.collapsed) return []
   if (range.startContainer.nodeType !== Node.TEXT_NODE) {
-    const node = range.startContainer.childNodes[range.startOffset]
-    return node ? [boxOf(doc, node, 0, 0)] : []
+    return Array.from(range.startContainer.childNodes).slice(range.startOffset, range.endOffset).map((node) => boxOf(doc, node, 0, 0))
   }
   if (range.startContainer === range.endContainer) return [boxOf(doc, range.startContainer, range.startOffset, range.endOffset)]
   return [
@@ -41,40 +43,26 @@ export function createMadeUpEpubView(sections: string[][]) {
   const drawn = new Map<string, SVGElement>()
   const calls: string[] = []
 
-  const rangeOf = (doc: Document, cfi: string): Range | null => {
-    const [, kind, a, from, b, to] = cfi.split(':')
-    const paragraphs = doc.querySelectorAll('p')
-    const range = doc.createRange()
-    if (!paragraphs[Number(a)]) return null
-    if (kind === 'block') range.selectNode(paragraphs[Number(a)])
-    else {
-      range.setStart(paragraphs[Number(a)].firstChild!, Number(from))
-      range.setEnd(paragraphs[Number(b)].firstChild!, Number(to))
-    }
-    return range
+  const sectionOf = (cfi: string) => {
+    const parts = CFI.parse(cfi)
+    const index = CFI.fake.toIndex((parts.parent ?? parts).shift())
+    const section = contents.find((one) => one.index === index)
+    return section && { section, range: CFI.toRange(section.doc, parts) as Range }
   }
 
   const events = new EventTarget()
   const view = Object.assign(events, {
     renderer: { getContents: () => contents },
-    getCFI(index: number, range: Range) {
-      const paragraphs = Array.from(contents.find((one) => one.index === index)?.doc.querySelectorAll('p') ?? [])
-      const at = (node: Node) => paragraphs.findIndex((one) => one.contains(node))
-      if (range.startContainer.nodeType !== Node.TEXT_NODE) {
-        return `${index}:block:${paragraphs.indexOf(range.startContainer.childNodes[range.startOffset] as HTMLParagraphElement)}`
-      }
-      if (at(range.startContainer) < 0) throw new Error('not in this section')
-      return `${index}:text:${at(range.startContainer)}:${range.startOffset}:${at(range.endContainer)}:${range.endOffset}`
-    },
+    getCFI: (index: number, range: Range): string => CFI.joinIndir(CFI.fake.fromIndex(index), CFI.fromRange(range)),
     async addAnnotation({ value }: { value: string }) {
       calls.push(`add ${value}`)
-      const section = contents.find((one) => one.index === Number(value.split(':')[0]))
-      const range = section && rangeOf(section.doc, value)
-      if (!section || !range) return
+      const found = sectionOf(value)
+      if (!found) return
+      const { section, range } = found
       drawn.get(value)?.remove()
       drawn.delete(value)
       events.dispatchEvent(new CustomEvent('draw-annotation', { detail: {
-        annotation: { value }, doc: section.doc,
+        annotation: { value }, doc: section.doc, range,
         draw: (func: (rects: DOMRect[]) => SVGElement) => {
           const element = func(rectsOf(section.doc, range))
           section.overlayer.element.append(element)

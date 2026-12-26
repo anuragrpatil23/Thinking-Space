@@ -105,6 +105,27 @@ export function expandEpubRangeToWordsBlock(range: Range): Range | null {
   return out.toString().trim() ? out : null
 }
 
+/** The same words, from a letter to a letter. A selection may begin or end between two elements (all of a
+ *  chapter, or dragged past its last line), a place foliate's addresses cannot name (epubInkCfiBlock). */
+export function epubRangeOnLettersBlock(range: Range): Range {
+  const { startContainer, startOffset, endContainer, endOffset, commonAncestorContainer: root } = range
+  if (range.collapsed || (startContainer.nodeType === Node.TEXT_NODE && endContainer.nodeType === Node.TEXT_NODE)) return range
+  const texts = root.ownerDocument!.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  let first: Text | null = null
+  let last: Text | null = null
+  for (let text = texts.nextNode() as Text | null; text; text = texts.nextNode() as Text | null) {
+    if (!text.data.trim() || !range.intersectsNode(text)) continue
+    if ((text === endContainer && endOffset === 0) || (text === startContainer && startOffset === text.length)) continue
+    first ??= text
+    last = text
+  }
+  if (!first || !last) return range
+  const out = range.cloneRange()
+  out.setStart(first, first === startContainer ? startOffset : 0)
+  out.setEnd(last, last === endContainer ? endOffset : last.length)
+  return out
+}
+
 export function epubRangeTextBlock(range: Range): string {
   return range.toString().replace(/\s+/g, ' ').trim()
 }
@@ -160,6 +181,17 @@ export function epubBlockOriginBlock(element: Element): { left: number; top: num
   return { left: first.left, top: first.top, width: first.width }
 }
 
+/** The blocks inside `root` that ink may be beside. */
+export function epubInkBlocksInBlock(root: ParentNode): Element[] {
+  const blocks = Array.from(root.querySelectorAll(ANCHOR_SELECTOR_BLOCK))
+  return blocks.length > 0 ? blocks : Array.from(root.querySelectorAll('div'))
+}
+
+/** How a block begins, which is what the ink beside it keeps of its words. */
+export function epubBlockWordsBlock(block: Element, letters = 200): string {
+  return (block.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, letters)
+}
+
 /** The block a stroke belongs beside: the one whose first box is nearest the
  *  stroke's middle. A margin note beside a paragraph lands on that paragraph. */
 export function epubAnchorBlockForStrokeBlock(doc: Document, trail: readonly EpubPointBlock[]): Element | null {
@@ -167,10 +199,8 @@ export function epubAnchorBlockForStrokeBlock(doc: Document, trail: readonly Epu
   if (!Number.isFinite(minX)) return null
   const cx = (minX + maxX) / 2
   const cy = (minY + maxY) / 2
-  let candidates = Array.from(doc.querySelectorAll(ANCHOR_SELECTOR_BLOCK))
-  if (candidates.length === 0) candidates = Array.from(doc.querySelectorAll('div'))
   let best: { element: Element; distance: number; area: number } | null = null
-  for (const element of candidates) {
+  for (const element of epubInkBlocksInBlock(doc)) {
     const box = element.getClientRects()[0]
     if (!box || box.width < 1 || box.height < 1) continue
     const dx = cx < box.left ? box.left - cx : cx > box.right ? cx - box.right : 0
