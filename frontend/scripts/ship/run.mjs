@@ -1,4 +1,4 @@
-// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app.
 // For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // The helper: runs while there is something to ship, and ends when there is not. A pass starts it (start.mjs).
 // It makes the next version and switches to the one that lies ready side by side, so that a Restart waits for no check.

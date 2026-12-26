@@ -1,4 +1,4 @@
-// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app.
 // For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // The tool's own record: small files in one folder, each written whole and then put in place, so that a crash leaves the one before.
 // Build, or anything else, may show what is in it; nothing else writes there.
@@ -38,7 +38,7 @@ export function recordAt(place = process.env.SHIP_PLACE || join(homedir(), '.thi
     /** The yeses, by what they were given for (rules.mjs, markOf). */
     yeses: () => Object.fromEntries(all('yeses').map(one => [one.mark, one])),
     addYes: yes => write(join('yeses', yes.mark), yes),
-    /** Asks one of the two jobs to go to work now: launchd watches this folder. */
+    /** What is asked of the helper (run.mjs), which looks here every other second. */
     ask: what => write(join('asks', what), { at: Date.now() }),
     asked: what => read(join('asks', what)),
     answered: what => remove(join('asks', what)),

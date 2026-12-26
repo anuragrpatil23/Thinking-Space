@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app.
 // For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // Ships what is finished, by itself: once every review has passed it and nothing new came for ten minutes, it is checked,
 // built, and put in when nobody is at the Mac. Nobody has to say so. How it is used: docs/workflows/ship-a-checkpoint.md.

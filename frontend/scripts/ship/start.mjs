@@ -1,4 +1,4 @@
-// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app.
 // For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // Starts the helper (run.mjs). Nothing is installed on the Mac: macOS is asked to run it once, for as long as it has something
 // to do. It is no child of the Claude that passed the change, so closing that ends nothing, and it is the same from a terminal

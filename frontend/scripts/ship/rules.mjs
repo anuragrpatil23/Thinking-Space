@@ -1,4 +1,4 @@
-// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app.
 // For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // What may ship, and when. Only rules: everything they go by is looked up elsewhere and handed in, so each one is a line in a test.
 // Why it is shaped this way: docs/reference/SHIP-TOOL.md.

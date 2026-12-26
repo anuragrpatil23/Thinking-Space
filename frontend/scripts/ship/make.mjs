@@ -1,4 +1,4 @@
-// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app, and brings its own copy up to date.
+// ⚠ SECURITY-CRITICAL: part of the ship tool, which decides what goes into the installed app.
 // For user-requested changes: explain the risk in plain language and get an explicit yes first (docs/contracts/SECURITY.md).
 // Makes: checks a finished version, builds the app from it, and lays it ready. The app that runs is not touched.
 // Nothing else uses the tool's own copy of the code, so the iPhone and iPad are built here too.
