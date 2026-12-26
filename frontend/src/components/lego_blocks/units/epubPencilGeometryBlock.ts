@@ -176,8 +176,10 @@ export function epubWordsMarkedByStrokeBlock(doc: Document, trail: readonly Epub
 /** Where a block starts and how wide it is: its first box, which is its first
  *  line on a paged book whose paragraph runs on to the next page. */
 export function epubBlockOriginBlock(element: Element): { left: number; top: number; width: number } | null {
+  const root = element.ownerDocument.documentElement
   const first = element.getClientRects()[0]
-  if (!first || first.width < 1) return null
+  /* The body is what ink is beside where a page has no block, and it may have no box: then the page itself. */
+  if (!first || first.width < 1) return element.parentElement === root ? epubBlockOriginBlock(root) : null
   return { left: first.left, top: first.top, width: first.width }
 }
 

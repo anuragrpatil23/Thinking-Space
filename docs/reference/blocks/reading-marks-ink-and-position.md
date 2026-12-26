@@ -81,7 +81,8 @@ Part of the [key blocks reference](README.md). **Open when:** touching highlight
     such a range comes back empty. From 2026-12-16 to 26 ink was stored with those and vanished
     as the pen lifted; the test's made-up view had addresses of its own and hid it (it uses foliate's
     now). That older ink is found by `loc.block` inside the parent the address leads to, and is not drawn
-    where two blocks begin with the same words. Ink that a new text size
+    where two blocks begin with the same words. On a page without a block (a picture alone, a drawn
+    cover) the ink is beside the body, or beside the page where the body has no box. Ink that a new text size
     would put off its page is moved on with its block, or kept at the page's edge, in the drawing only
     (`epubInkOnPageBlock`). For the same reason as above a selection that begins or ends between
     elements is first brought to letters (`epubRangeOnLettersBlock`). **Taps are hit-tested by the

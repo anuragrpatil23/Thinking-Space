@@ -156,6 +156,22 @@ describe('ink from before it had its paragraph’s address', () => {
   })
 })
 
+describe('ink on a page without a paragraph', () => {
+  /* A picture alone, or a drawn cover: the page itself is what the ink is beside. */
+  const drawOn = (bodyBox: DOMRect[]) => {
+    const { doc, draw, live, book } = openBook()
+    doc.body.innerHTML = '<img alt=""/><svg xmlns="http://www.w3.org/2000/svg"></svg>'
+    doc.body.getClientRects = () => bodyBox as unknown as DOMRectList
+    doc.documentElement.getClientRects = () => [new DOMRect(0, 0, 480, 600)] as unknown as DOMRectList
+    draw(...margin(0))
+    expect(live().map(({ mark }) => [mark.loc.cfi, mark.loc.block])).toEqual([['epubcfi(/6/2!/4)', '']])
+    expect(book.overlay(0)).toContain('d="M450.0 100.0')
+  }
+
+  it('is stored and drawn', () => drawOn([new DOMRect(40, 0, 400, 404)]))
+  it('is so too where the body has no box of its own (display: contents)', () => drawOn([]))
+})
+
 describe('ink after another text size', () => {
   /* 1000 wide, so that a stored unit is a pixel; the page is 600 high. */
   const at = (y: number) => ({ strokes: [packReadingMarkStrokeBlock([{ x: 0, y }, { x: 50, y: y + 20 }])] }) as ReadingMarkBlock
