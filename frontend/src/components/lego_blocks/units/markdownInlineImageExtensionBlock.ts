@@ -145,6 +145,9 @@ function loadImageBlock(
 }
 
 class InlineImageWidgetBlock extends WidgetType {
+  /** What there was of the picture when this was made: asked for only in `eq`, both would have the same, and the grey box stayed. */
+  private readonly found: LoadedImageEntryBlock | 'error' | undefined
+
   constructor(
     private readonly cacheKey: string,
     private readonly kind: 'wikilink' | 'relative' | 'external',
@@ -154,11 +157,12 @@ class InlineImageWidgetBlock extends WidgetType {
     private readonly requestRefresh: () => void,
   ) {
     super()
+    this.found = imageCacheBlock.get(cacheKey)
   }
 
   override eq(other: InlineImageWidgetBlock): boolean {
     return other.cacheKey === this.cacheKey
-      && imageCacheBlock.get(this.cacheKey) === imageCacheBlock.get(other.cacheKey)
+      && other.found === this.found
   }
 
   override toDOM(): HTMLElement {
