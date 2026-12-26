@@ -4,6 +4,7 @@
 // To-dos are never saved by themselves: `todos.create` appends, so a second try
 // would add every task again.
 
+import { isInHiddenFolderBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import type { NoteDestinationBlock } from '@/components/lego_blocks/hooks/shared/useNoteDestinationBlock'
@@ -117,7 +118,8 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
     // Read back at its place is the only ground for forgetting a draft.
     if (next === onDisk.content) journals.note.resolve()
     else journals.note.record({ content: next, targetPath: written, createdTarget: file.createdHereRef.current })
-    // No message: the title bar says "Saved", and a banner would push the page down at every pause.
+    if (version === null && isInHiddenFolderBlock(written)) setMessage(`Saved in ${written.slice(0, written.lastIndexOf('/'))}, a folder you hid.`)
+    // Else no message: the title bar says "Saved", and a banner would push the page down at every pause.
   }
 
   const saveNow = async () => {

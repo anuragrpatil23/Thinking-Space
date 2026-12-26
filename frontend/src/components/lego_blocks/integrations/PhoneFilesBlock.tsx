@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { HiddenFoldersLineBlock } from '@/components/lego_blocks/units/ui/HiddenFoldersLineBlock'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { FileText } from 'lucide-react'
 import { useExplorerFoldersBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFoldersBlock'
 import { useLatestNotesBlock } from '@/components/lego_blocks/hooks/shared/useLatestNotesBlock'
@@ -20,6 +21,8 @@ import { getLeafName, joinPath } from '@/components/lego_blocks/units/VaultExplo
 import type { FolderEntries, NodeState, VaultExplorerBlockProps } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { EmptyStateBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import type { PhoneFileGroupBlock } from '@/services/lego_blocks/units/phoneFileWordsBlock'
+
+const FoldersLeftOutDialogBlock = lazy(() => import('@/components/lego_blocks/integrations/FoldersLeftOutDialogBlock'))
 
 /** Drawn at first, and again each time the end comes near: a folder can hold thousands. */
 const FILES_AT_ONCE = 80
@@ -67,6 +70,7 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
   const facts = usePhoneFolderFactsBlock()
   const lately = useLatestNotesBlock(useMemo(latelyCount, []), true)
   const [query, setQuery] = useState('')
+  const [choosingFolders, setChoosingFolders] = useState(false)
   useEffect(() => { setQuery('') }, [folder])
 
   const openSet = useMemo(() => new Set(unfolded), [unfolded])
@@ -124,7 +128,7 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
         cameFrom={cameFrom === null ? null : getLeafName(cameFrom) || TOP}
         onBack={() => { void place.back() }}
         onNewNote={() => { void place.writeHere() }}
-        entries={phoneFilesMenuEntriesBlock({ folder, actions, run: runContextAction, onFoldAll: unfolded.length > 0 ? () => setUnfolded(() => []) : undefined, setWholeTree: place.setWholeTree })}
+        entries={phoneFilesMenuEntriesBlock({ folder, actions, run: runContextAction, onFoldAll: unfolded.length > 0 ? () => setUnfolded(() => []) : undefined, setWholeTree: place.setWholeTree, onChooseFolders: () => setChoosingFolders(true) })}
         search={isTop || isEmpty ? null : { query, onChange: setQuery }}
       />
       {isSearching ? (
@@ -163,6 +167,7 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
             </div>
           ))}
           {groups && count < fileCount && <div ref={endRef} aria-hidden="true" className="h-px" />}
+          {isTop && <HiddenFoldersLineBlock className="mt-3 px-5 text-body" />}
           {isEmpty && (
             <EmptyStateBlock
               fill icon={FileText} title={isTop ? 'No notes yet' : 'Nothing in this folder yet'}
@@ -172,6 +177,7 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
         </>
       )}
       {menu}
+      {choosingFolders && <Suspense fallback={null}><FoldersLeftOutDialogBlock onClose={() => setChoosingFolders(false)} /></Suspense>}
     </div>
   )
 }

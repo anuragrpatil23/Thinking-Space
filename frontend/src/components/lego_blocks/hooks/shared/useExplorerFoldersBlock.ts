@@ -1,13 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useHiddenFoldersBlock } from '@/components/lego_blocks/hooks/units/useHiddenFoldersBlock'
 import type { FolderEntries, NodeState } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
+import { withoutHiddenFoldersBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 
 /** The folders the file list has read so far, by path. `listens`: it reads them again when the app refreshes or a file comes or goes outside it. */
 export function useExplorerFoldersBlock(loadEntries: (path: string) => Promise<FolderEntries>, listens: boolean) {
-  const [nodes, setNodes] = useState<Record<string, NodeState>>({})
-  const nodesRef = useRef(nodes)
-  nodesRef.current = nodes
+  const [read, setNodes] = useState<Record<string, NodeState>>({})
+  const nodesRef = useRef(read)
+  nodesRef.current = read
+  const { folders: hidden, areShown } = useHiddenFoldersBlock()
+  const nodes = useMemo(() => (hidden.length === 0 || areShown ? read : Object.fromEntries(Object.entries(read).map(([path, node]) => {
+    const folders = withoutHiddenFoldersBlock(path, node.folders)
+    return [path, folders === node.folders ? node : { ...node, folders }]
+  }))), [read, hidden, areShown])
 
   const getNode = useCallback(
     (path: string): NodeState =>

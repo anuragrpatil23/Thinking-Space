@@ -25,3 +25,14 @@ export function isSameOrChildPathBlock(path: string, maybeParent: string): boole
   if (!path || !maybeParent) return false
   return path === maybeParent || path.startsWith(`${maybeParent}/`)
 }
+
+/** Every ancestor folder of `filePath`, e.g. `a/b/c.md` -> ['a', 'a/b']. */
+export function ancestorFoldersOfBlock(filePath: string): string[] {
+  const segments = filePath.split('/').filter(Boolean)
+  // Drop the filename itself — the last segment is the file, not a folder.
+  const folders: string[] = []
+  for (let index = 0; index < segments.length - 1; index += 1) {
+    folders.push(segments.slice(0, index + 1).join('/'))
+  }
+  return folders
+}

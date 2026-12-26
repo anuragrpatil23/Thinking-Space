@@ -1,6 +1,7 @@
 // A folder's row in the explorer: pressing it opens or closes the folder, and picks it.
 // A function that gives the element itself, not a component around it: the keys of the tree
 // (useFileTreeKeysBlock) read each row's level, path and open state from its props.
+import { isInHiddenFolderBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
 import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFolderIconBlock'
@@ -86,6 +87,7 @@ export function explorerFolderRowBlock({ from, folderPath, folderName, depth, ex
         /* The pill below is the fill, and takes the focus ring. */
         isMarked && 'text-foreground outline-none hover:bg-transparent focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0',
         wayShown && expanded && !isOnWay && 'bg-muted/50',
+        isInHiddenFolderBlock(folderPath) && 'opacity-60', // drawn only while the hidden ones are shown
         canDropOnRows && dropOverPath === folderPath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
       )}
       style={{ paddingLeft: `${8 + depth * 14}px` }}

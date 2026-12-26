@@ -1,5 +1,6 @@
 // The rows of the iPhone's files (PhoneFilesBlock): a file, with when it was changed and how it begins, and
 // a folder, whose name goes into it and whose arrow folds it open in place.
+import { isInHiddenFolderBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
 import type { ReactNode, Ref } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
@@ -95,7 +96,7 @@ export function PhoneFolderRowBlock({ path, depth, count, isOpen, onEnter, onFol
           <button
             ref={rowRef} type="button" data-path={path} data-open={onFold ? isOpen : undefined} onClick={onEnter}
             aria-label={`${name}${count === null ? '' : `, ${count} ${count === 1 ? 'file' : 'files'}`}`}
-            className={cn('ltm-explorer-folder-row flex min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 text-left', PRESSED)} // the name a folder's colour goes by (App.tsx)
+            className={cn('ltm-explorer-folder-row flex min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 text-left', PRESSED, isInHiddenFolderBlock(path) && 'opacity-60')} // the name a folder's colour goes by (App.tsx)
             style={depth > 0 ? { paddingLeft: 16 + depth * INDENT_PX } : undefined}
           >
             <ExplorerFolderIconBlock open={isOpen} className="h-5 w-5 text-tone-blue-vivid" />

@@ -1,3 +1,4 @@
+import { isInHiddenFolderBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
 import { getLatestVaultFileRecords, getNodesByPaths } from '@/services/lego_blocks/integrations/dbBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { splitFrontmatterDocumentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
@@ -32,7 +33,7 @@ async function firstWords(path: string, mtime: number): Promise<string> {
 export async function readLatestNotesOrch(limit: number, fromIndexOnly = false): Promise<LatestNoteBlock[]> {
   const leftOut = readFileActivityIgnoredPaths()
   // A few more than asked for, since a session's record is known only from its row.
-  const files = await getLatestVaultFileRecords(limit * 2, path => isOwnNotePathBlock(path, leftOut))
+  const files = await getLatestVaultFileRecords(limit * 2, path => isOwnNotePathBlock(path, leftOut) && !isInHiddenFolderBlock(path))
   const rows = await getNodesByPaths(files.map(file => file.path))
   const notes = files
     .filter(file => { const row = rows.get(file.path); return !row?.sessionId && !row?.runId })

@@ -1,3 +1,4 @@
+import { isInHiddenFolderBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
 import { useEffect, useRef, useState } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useUniversalSearchBlock } from '@/components/lego_blocks/hooks/shared/useUniversalSearchBlock'
@@ -49,7 +50,7 @@ export default function CanvasSearchBarBlock({
       const next: NoteSearchItem[] = []
       for (const raw of paths) {
         const p = raw.trim()
-        if (!p || seen.has(p)) continue
+        if (!p || seen.has(p) || isInHiddenFolderBlock(p)) continue
         seen.add(p)
         next.push({ filePath: p, label: pathToLabel(p) })
       }

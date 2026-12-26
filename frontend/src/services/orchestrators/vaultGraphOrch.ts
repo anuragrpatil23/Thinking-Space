@@ -7,6 +7,7 @@
 // Snapshot + in-flight dedupe mirror aiActivityCacheBlock so re-entering the
 // tab is instant.
 
+import { followHiddenFoldersBlock, isInHiddenFolderBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
 import { getVaultFS, type VaultEntry, type VaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { getAllLinks } from '@/services/lego_blocks/integrations/dbBlock'
 import { listSyncedNotesOrch } from '@/services/orchestrators/vaultSyncOrch'
@@ -38,6 +39,7 @@ export type { VaultGraphData, VaultGraphNode } from '@/services/lego_blocks/inte
 
 /** The graph last built; one on the screen is held by its page. */
 const built = keptForBlock<VaultGraphData>(5 * 60_000)
+followHiddenFoldersBlock(() => built.clear())
 
 /** Hard ceiling on scanned code files — beyond this the force sim degrades
  *  anyway; most-recently-modified wins so active code survives the cut. */
@@ -92,7 +94,7 @@ async function performLoad(force: boolean): Promise<VaultGraphData> {
 
   const walked = await listGraphFiles(fs, force)
   // Build outputs would drown the real files — for markdown too (dist/ docs).
-  const entries = walked.filter(e => !isGeneratedCodePathBlock(e.path))
+  const entries = walked.filter(e => !isGeneratedCodePathBlock(e.path) && !isInHiddenFolderBlock(e.path))
   const codeEntries = entries
     .filter(e => !e.path.endsWith('.md'))
     .sort((a, b) => b.mtime - a.mtime)

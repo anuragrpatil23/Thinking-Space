@@ -1,3 +1,7 @@
+import type { FoldersLeftOutBlock } from '@/services/lego_blocks/units/foldersLeftOutBlock'
+import { hiddenFoldersBlock, setHiddenFoldersBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
+import { onFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
+import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import type { SelectionStyleBlock } from '@/services/lego_blocks/units/selectionStyleBlock'
 import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { requestAppBlock } from '@/services/lego_blocks/units/appRequestsBlock'
@@ -171,6 +175,30 @@ export async function setFoldersNotIndexedOrch(folders: string[]): Promise<strin
   return (await updateVaultUiPreferencesOrch({ foldersNotIndexed: folders })).foldersNotIndexed
 }
 
+/** Changes both lists of folders left out at once, from what the vault has now. */
+export async function setFoldersLeftOutOrch(change: (now: FoldersLeftOutBlock) => FoldersLeftOutBlock): Promise<FoldersLeftOutBlock> {
+  const { foldersHidden, foldersNotIndexed } = await updateVaultUiPreferencesOrch(change)
+  setHiddenFoldersBlock(foldersHidden)
+  return { foldersHidden, foldersNotIndexed }
+}
+
+/** Hides a folder from the file list, search and the rest, or shows it again. */
+export async function hideFolderOrch(folder: string, isHidden = true): Promise<void> {
+  await setFoldersLeftOutOrch(({ foldersHidden, ...rest }) => {
+    const others = foldersHidden.filter(entry => entry !== folder)
+    return { ...rest, foldersHidden: isHidden ? [...others, folder] : others }
+  })
+}
+
+/** A folder left out that was renamed or moved here stays left out. */
+async function followMovedFolderOrch(from: string, to: string): Promise<void> {
+  const isIt = (folder: string) => folder === from || folder.startsWith(`${from}/`)
+  const { foldersNotIndexed } = await readVaultUiPreferencesOrch()
+  if (![...hiddenFoldersBlock(), ...foldersNotIndexed].some(isIt)) return
+  const moved = (folders: string[]) => folders.map(folder => (isIt(folder) ? remapPathAfterMoveBlock(folder, from, to) ?? folder : folder))
+  await setFoldersLeftOutOrch(now => ({ foldersHidden: moved(now.foldersHidden), foldersNotIndexed: moved(now.foldersNotIndexed) }))
+}
+
 /** Before a walk of the vault: which folders it leaves out. A file that cannot be read now changes nothing. */
 export async function loadFoldersNotIndexedOrch(fs: VaultFS = getVaultFS()): Promise<void> {
   const text = await readIfThereBlock(fs, UI_PREFERENCES_FILE_ORCH)
@@ -316,6 +344,7 @@ export async function rereadVaultUiPreferencesOrch(): Promise<void> {
   const preferences = normalizeVaultUiPreferencesBlock(found)
   applyRoamedAiActivityPrefsOrch(preferences.aiActivityPrefs)
   applyRoamedGithubSourceReposOrch(preferences.githubSourceRepos)
+  setHiddenFoldersBlock(preferences.foldersHidden)
   if (!isFirst && setFoldersLeftOutBlock(preferences.foldersNotIndexed)) requestAppBlock('sync')
   if (!isFirst && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(VAULT_UI_PREFERENCES_CHANGED_EVENT_ORCH))
 }
@@ -328,6 +357,7 @@ let listeningForReturnOrch = false
  * write-through pushes on local changes. Idempotent per app session.
  */
 export async function initAiActivityPrefsRoamingOrch(): Promise<void> {
+  if (!listeningForReturnOrch) onFileMovedBlock((from, to) => { void followMovedFolderOrch(from, to).catch(error => tellFailureBlock(`${from} is now ${to}, and may show again`, error)) })
   registerStorageWriteListenerBlock((key) => {
     if (applyingRoamingPullOrch) return
     if (key === STORAGE_KEYS.githubSourceRepos) { scheduleGithubSourceReposPushOrch(); return }

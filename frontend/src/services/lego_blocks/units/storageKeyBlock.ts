@@ -23,6 +23,7 @@ export const STORAGE_KEYS = {
   homePageChoice: 'ltm-home-page-choice',
   regionFormat: 'ltm-region-format',
   dayStyle: 'ltm-day-style',
+  foldersHidden: 'ltm-folders-hidden',
   appZoom: 'ltm-app-zoom',
   pinchMagnify: 'ltm-pinch-magnify',
   navRailLabelsShown: 'ltm-nav-rail-labels-shown',

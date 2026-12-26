@@ -1,3 +1,4 @@
+import { lazy, Suspense, useState } from 'react'
 import { ChevronsDownUp, Plus } from 'lucide-react'
 import ExplorerGreetingBlock from '@/components/lego_blocks/units/ExplorerGreetingBlock'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
@@ -16,6 +17,8 @@ import { cn } from '@/lib/utils'
 import { sessionProjectsBlock, sessionProjectsLabelBlock } from '@/services/lego_blocks/units/sessionProjectsBlock'
 import type { SessionTelemetry } from '@/services/orchestrators/sessionTelemetryOrch'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
+
+const FoldersLeftOutDialogBlock = lazy(() => import('@/components/lego_blocks/integrations/FoldersLeftOutDialogBlock'))
 
 interface ExplorerCalmHeaderBlockProps extends ExplorerHeaderPropsBlock,
   Pick<ReturnType<typeof useExplorerTelemetryBlock>, 'telemetrySession' | 'telemetryFilterOn' | 'telemetryListOpen' | 'toggleTelemetryFilter' | 'toggleTelemetryList' | 'selectTelemetrySession'> {
@@ -39,6 +42,7 @@ export default function ExplorerCalmHeaderBlock({
   calmSessionLine, calmSearchFolded, onToggleSearch, onIos, onCollapseAll,
 }: ExplorerCalmHeaderBlockProps) {
   const profile = useShownUserProfileBlock(useUserProfileBlock().profile)
+  const [choosingFolders, setChoosingFolders] = useState(false)
   /* Re-renders the greeting as the day moves on (visibility-aware, 60s). */
   useTimeOfDayBlock()
   /* ＋ creates where you are working — the selected folder, or the
@@ -81,6 +85,7 @@ export default function ExplorerCalmHeaderBlock({
       disabled: !canShowInfo,
       onClick: () => setShowInfoPanel((prev) => !prev),
     },
+    { key: 'folders', label: 'Choose folders to show…', onClick: () => setChoosingFolders(true) },
   ]
   return (
     <>
@@ -120,6 +125,7 @@ export default function ExplorerCalmHeaderBlock({
         <OverflowMenuButtonBlock icon={Plus} title="New…" entries={createEntries} />
         <OverflowMenuButtonBlock title="List options" entries={optionEntries} />
       </div>
+      {choosingFolders && <Suspense fallback={null}><FoldersLeftOutDialogBlock onClose={() => setChoosingFolders(false)} /></Suspense>}
       {sessionTelemetry && sessionTelemetry.all.files.size > 0 && (() => {
         const touched = sessionProjectsBlock(
           (telemetrySession ? [telemetrySession] : sessionTelemetry.sessions)

@@ -1,3 +1,4 @@
+import { hiddenFoldersBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
 import { getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import type { ExplorerMenuAtBlock, ExplorerPathKind, RunExplorerActionBlock, VaultExplorerBlockProps } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
@@ -22,12 +23,13 @@ export type ExplorerRowMenuActionsBlock = Pick<VaultExplorerBlockProps,
   | 'onOpenInFinder'
   | 'onOpenFolderAsNotebook'
   | 'onShowInGraph'
+  | 'onHideFolder'
 > & { runContextAction: RunExplorerActionBlock; beginInlineRename: (path: string, kind: ExplorerPathKind) => void }
 
 /** What the menu of a row in the file list offers. `ios`: on the iPhone and iPad, fewer, and only what works there. */
 export function explorerRowMenuEntriesBlock(at: ExplorerMenuAtBlock, {
   onOpenFileAsRuledNotebook, onCreateFolder, onCreateFile, onCreateCsvFile, onCreateDrawing, onCreateLink, onCopyAbsolutePath, onOpenInNewTab,
-  onOpenInNewWindow, onDuplicateFile, onRenamePath, onMoveTo, onDeleteFile, onDeleteFolder, onOpenInFinder, onOpenFolderAsNotebook, onShowInGraph,
+  onOpenInNewWindow, onDuplicateFile, onRenamePath, onMoveTo, onDeleteFile, onDeleteFolder, onOpenInFinder, onOpenFolderAsNotebook, onShowInGraph, onHideFolder,
   runContextAction, beginInlineRename,
 }: ExplorerRowMenuActionsBlock, ios = false): ContextMenuEntryBlock[] {
   const parentPath = at.kind === 'folder' ? at.path : getParentPath(at.path)
@@ -35,6 +37,7 @@ export function explorerRowMenuEntriesBlock(at: ExplorerMenuAtBlock, {
   const showFileActions = at.kind === 'file'
   const onDelete = showFileActions ? onDeleteFile : onDeleteFolder
   const canOpenFileAsRuledNotebook = filePath.toLowerCase().endsWith('.md') && !isExcalidrawPathBlock(filePath)
+  const isHidden = hiddenFoldersBlock().includes(filePath)
   const entries: ContextMenuEntryBlock[] = [
     { key: 'new-folder', label: 'New folder', disabled: !onCreateFolder, onClick: () => { void runContextAction(onCreateFolder ? () => onCreateFolder(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'folder' }) } },
     { key: 'new-file', label: 'New note', disabled: !onCreateFile, onClick: () => { void runContextAction(onCreateFile ? () => onCreateFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
@@ -55,6 +58,7 @@ export function explorerRowMenuEntriesBlock(at: ExplorerMenuAtBlock, {
     ]),
     { key: 'show-in-graph', label: 'Show in graph', disabled: !onShowInGraph, onClick: () => { if (onShowInGraph) onShowInGraph(filePath, at.kind) } },
     { key: 'finder', label: 'Open in Finder', disabled: !onOpenInFinder, onClick: () => { void runContextAction(onOpenInFinder ? () => onOpenInFinder(filePath) : undefined) } },
+    ...(!showFileActions && onHideFolder ? [{ key: 'hide', label: isHidden ? 'Stop hiding' : 'Hide folder', onClick: () => { void runContextAction(() => onHideFolder(filePath, !isHidden)) } }] : []),
     { key: 'sep2', kind: 'separator' },
     { key: 'delete', label: 'Delete', disabled: !onDelete, destructive: true, onClick: () => { void runContextAction(onDelete ? () => onDelete(filePath) : undefined, { refreshPath: getParentPath(filePath) }) } },
   ]
@@ -66,4 +70,4 @@ export function explorerRowMenuEntriesBlock(at: ExplorerMenuAtBlock, {
 }
 
 const IOS_FILE_ROWS = ['open-tab', 'open-ruled-notebook', 'show-in-graph', 'sep1', 'rename', 'move', 'duplicate', 'sep2', 'delete']
-const IOS_FOLDER_ROWS = ['new-file', 'new-folder', 'new-csv', 'sep1', 'open-notebook', 'show-in-graph', 'rename', 'move', 'sep2', 'delete']
+const IOS_FOLDER_ROWS = ['new-file', 'new-folder', 'new-csv', 'sep1', 'open-notebook', 'show-in-graph', 'rename', 'move', 'hide', 'sep2', 'delete']

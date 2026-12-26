@@ -10,6 +10,7 @@
 // Full text over note bodies comes from fullTextIndexOrch (the shared index
 // the Mac writes into the vault) and feeds the ranker's content field.
 
+import { followHiddenFoldersBlock, isInHiddenFolderBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
 import {
   getNodeSearchSummaries,
   getVaultAssetIndexRecords,
@@ -53,6 +54,11 @@ onVaultIndexChangedBlock(() => {
   for (const listener of _staleListeners) listener()
 })
 
+followHiddenFoldersBlock(() => {
+  _corpus = null
+  for (const listener of _staleListeners) listener()
+})
+
 const isHidden = (path: string) => path.startsWith('.') || path.includes('/.')
 
 function stemOf(name: string): string {
@@ -71,7 +77,7 @@ async function buildCorpus(): Promise<VaultSearchDoc[]> {
   const folders = new Map<string, number>()
 
   for (const file of [...markdown, ...assets]) {
-    if (isHidden(file.path)) continue
+    if (isHidden(file.path) || isInHiddenFolderBlock(file.path)) continue
     const cut = file.path.lastIndexOf('/')
     const folder = cut > 0 ? file.path.slice(0, cut) : ''
     const name = foldSearchTextBlock(stemOf(file.path.slice(cut + 1)))

@@ -118,6 +118,8 @@ export interface VaultExplorerBlockProps {
   /** Open the vault graph lensed to a note (+ its linked neighbors) or to every
    *  note under a folder. */
   onShowInGraph?: (path: string, kind: 'file' | 'folder') => void
+  /** Takes a folder out of sight, or brings it back. */
+  onHideFolder?: (path: string, isHidden: boolean) => ExplorerActionResult
   belowToolbarSlot?: ReactNode
   /** Draw the calm header (moon sliver, greeting, session line, ＋ and ⋯)
    *  in place of the title and icon toolbar. */

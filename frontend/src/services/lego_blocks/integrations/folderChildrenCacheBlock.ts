@@ -11,6 +11,7 @@
 //   3. in-flight promise — collapses concurrent requests for the same path,
 //                          which a tree does constantly when several nodes
 //                          expand at once
+import { withoutHiddenFoldersBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 const CACHE_TTL_MS = 5 * 60 * 1000
@@ -23,7 +24,7 @@ async function listChildFolders(path: string): Promise<string[]> {
   const fs = getVaultFS()
   try {
     const { folders } = await fs.list(path)
-    return folders.sort()
+    return folders.filter(name => !name.startsWith('.')).sort()
   } catch {
     return []
   }
@@ -67,10 +68,15 @@ function setSessionChildren(path: string, data: string[]): void {
   }
 }
 
-/** Child folder names under `path`. Never rejects — an unreadable folder reads
+/** Child folder names under `path`, without those the person hid. Never rejects — an unreadable folder reads
  *  as empty, because a picker that throws mid-navigation is worse than one that
  *  shows a leaf. */
-export function fetchFolderChildrenBlock(path: string): Promise<string[]> {
+export async function fetchFolderChildrenBlock(path: string): Promise<string[]> {
+  return withoutHiddenFoldersBlock(path, await fetchAllFolderChildrenBlock(path))
+}
+
+/** Those the person hid too: for where they are hidden and shown. */
+export function fetchAllFolderChildrenBlock(path: string): Promise<string[]> {
   const cached = getCachedChildren(path)
   if (cached) return Promise.resolve(cached)
 

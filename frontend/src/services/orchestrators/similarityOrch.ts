@@ -1,3 +1,4 @@
+import { isInHiddenFolderBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
 import { getAllNodes } from '@/services/lego_blocks/integrations/dbBlock'
 import { findSimilarNodesBlock, type SimilarityEngine, type SimilarityMatch, type SimilarityQuery } from '@/services/lego_blocks/integrations/similarityBlock'
 import type { NodeType } from '@/services/lego_blocks/units/yamlNoteBlock'
@@ -21,7 +22,7 @@ export interface SimilarityGroupedMatches {
 }
 
 export async function findSimilarNodesOrch(input: FindSimilarNodesInput): Promise<SimilarityMatch[]> {
-  const nodes = await getAllNodes()
+  const nodes = (await getAllNodes()).filter(node => !isInHiddenFolderBlock(node.filePath))
   return findSimilarNodesBlock(nodes, {
     text: input.text,
     sourceFilePath: input.sourceFilePath,

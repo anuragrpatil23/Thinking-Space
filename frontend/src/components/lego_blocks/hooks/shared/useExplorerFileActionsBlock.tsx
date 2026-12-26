@@ -1,3 +1,4 @@
+import { hideFolderOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAskFolderBlock } from '@/components/lego_blocks/hooks/shared/useAskFolderBlock'
 import { sayingSoWhenSlowBlock, tellAppOfFileChangeBlock, useDeletePathBlock } from '@/components/lego_blocks/hooks/shared/useDeletePathBlock'
@@ -26,7 +27,7 @@ import { createUrlShortcutOrch } from '@/services/orchestrators/urlShortcutOrch'
 type ExplorerFileActionsBlock = Pick<VaultExplorerBlockProps,
   | 'onCreateFolder' | 'onCreateFile' | 'onCreateCsvFile' | 'onCreateDrawing' | 'onCreateLink'
   | 'onCopyAbsolutePath' | 'onOpenInNewTab' | 'onOpenInNewWindow' | 'onOpenInFinder'
-  | 'onDuplicateFile' | 'onRenamePath' | 'onMovePath' | 'onMoveTo' | 'onDeleteFile' | 'onDeleteFolder'>
+  | 'onDuplicateFile' | 'onRenamePath' | 'onMovePath' | 'onMoveTo' | 'onDeleteFile' | 'onDeleteFolder' | 'onHideFolder'>
 
 function leafNameOf(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1)
@@ -77,6 +78,19 @@ export function useExplorerFileActionsBlock({ openFile }: {
       // No tellAppOfFileChangeBlock: the explorer reloads the parent itself, and the
       // app-wide refresh reads every loaded folder again, which froze the
       // window on an iCloud vault.
+      onHideFolder: async (path, isHidden) => {
+        const hide = async (hidden: boolean) => {
+          try {
+            await hideFolderOrch(path, hidden)
+          } catch (error) {
+            showTabErrorNoticeBlock(`${leafNameOf(path)} could not be ${hidden ? 'hidden' : 'shown'}`, error)
+            return false
+          }
+          return true
+        }
+        if (await hide(isHidden) && isHidden) showTabNoticeBlock({ text: `${leafNameOf(path)} is hidden. Its files stay where they are.`, action: { label: 'Undo', onClick: () => hide(false) } })
+        return true
+      },
       onCreateFolder: parentPath => createFolderOrch(parentPath, 'New Folder'),
       onCreateFile: async parentPath => made(await createFileOrch(parentPath, 'New File.md'), 'edit'),
       onCreateCsvFile: async parentPath => made(await createFileOrch(parentPath, 'New Table.csv'), 'edit'),

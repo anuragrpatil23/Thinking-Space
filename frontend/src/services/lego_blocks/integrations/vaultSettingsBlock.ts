@@ -61,11 +61,8 @@ function uiSettingsBlock(vaultRoot: string): FileSettingBlock[] {
     }, now => now.aiActivityPrefs.restDays, (value: number[], now) => activity({ restDays: value }, now)),
     inUi('activity.agentOpenings', 'ai_activity', 'Count as an agent’s', wordListKindBlock('first words that mark a session as an agent\'s'), now => now.aiActivityPrefs.spawnPatterns, (value: string[], now) => activity({ spawnPatterns: value }, now)),
     inUi('activity.leftOut', 'ai_activity', 'Files left out of activity', wordListKindBlock('folders in the vault'), now => now.fileActivityIgnoredPaths, (value: string[]) => ({ fileActivityIgnoredPaths: value })),
-    inUi('folder.notIndexed', 'folder', 'Folders left out of search', wordListKindBlock('folders in the vault, such as code/old-app', (folder) => {
-      const [tidy] = tidyFolderListBlock([folder])
-      if (!tidy) throw new Error('Name a folder inside the vault, such as code/old-app.')
-      return tidy
-    }), now => now.foldersNotIndexed, (value: string[]) => ({ foldersNotIndexed: value })),
+    inUi('folder.notIndexed', 'folder', 'Folders to show', FOLDER_LIST_KIND, now => now.foldersNotIndexed, (value: string[]) => ({ foldersNotIndexed: value })),
+    inUi('folder.hidden', 'folder', 'Folders to show', FOLDER_LIST_KIND, now => now.foldersHidden, (value: string[]) => ({ foldersHidden: value })),
     inUi('ai.titles', 'ai', 'Session titles and day summaries', ON_OFF_KIND_BLOCK, now => now.aiActivityPrefs.aiTitlesEnabled, (value: boolean, now) => activity({ aiTitlesEnabled: value }, now)),
     inUi('accounts.githubRepos', 'accounts', 'GitHub',
       tidiedListKindBlock('a JSON list of {"owner","repo","branch"}', 'Repo', normalizeGithubSourceReposPreferenceBlock),
@@ -163,5 +160,11 @@ function ownFileSettingsBlock(vaultRoot: string): FileSettingBlock[] {
     },
   ]
 }
+
+const FOLDER_LIST_KIND = wordListKindBlock('folders in the vault, such as code/old-app', (folder) => {
+  const [tidy] = tidyFolderListBlock([folder])
+  if (!tidy) throw new Error('Name a folder inside the vault, such as code/old-app.')
+  return tidy
+})
 
 export const vaultSettingsBlock = (vaultRoot: string): FileSettingBlock[] => [...uiSettingsBlock(vaultRoot), ...ownFileSettingsBlock(vaultRoot)]

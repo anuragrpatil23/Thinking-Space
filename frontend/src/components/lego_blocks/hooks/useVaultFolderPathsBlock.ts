@@ -1,3 +1,5 @@
+import { ancestorFoldersOfBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
+import { isInHiddenFolderBlock } from '@/services/lego_blocks/units/hiddenFoldersBlock'
 import { useEffect, useState } from 'react'
 import { getVaultFileIndexPaths } from '@/services/lego_blocks/integrations/dbBlock'
 
@@ -14,17 +16,6 @@ import { getVaultFileIndexPaths } from '@/services/lego_blocks/integrations/dbBl
 // folders that actually contain notes, whatever is in those notes — which is the set anyone would save into.
 // Folders that exist but hold nothing are missing by construction; that is the
 // deliberate tradeoff, and the tree is still there to reach them.
-
-/** Every ancestor folder of `filePath`, e.g. `a/b/c.md` -> ['a', 'a/b']. */
-function ancestorFoldersOfBlock(filePath: string): string[] {
-  const segments = filePath.split('/').filter(Boolean)
-  // Drop the filename itself — the last segment is the file, not a folder.
-  const folders: string[] = []
-  for (let index = 0; index < segments.length - 1; index += 1) {
-    folders.push(segments.slice(0, index + 1).join('/'))
-  }
-  return folders
-}
 
 export interface VaultFolderPathsBlock {
   /** Vault-relative folder paths, sorted. Never includes the vault root (''). */
@@ -51,6 +42,7 @@ export function useVaultFolderPathsBlock(enabled: boolean): VaultFolderPathsBloc
         const paths = await getVaultFileIndexPaths()
         const unique = new Set<string>()
         for (const path of paths) {
+          if (isInHiddenFolderBlock(path)) continue
           for (const folder of ancestorFoldersOfBlock(path)) unique.add(folder)
         }
         if (cancelled) return

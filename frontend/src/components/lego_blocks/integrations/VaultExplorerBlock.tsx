@@ -1,3 +1,4 @@
+import { HiddenFoldersLineBlock } from '@/components/lego_blocks/units/ui/HiddenFoldersLineBlock'
 import { forwardRef, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { useFileTreeKeysBlock } from '@/components/lego_blocks/hooks/shared/useFileTreeKeysBlock'
 import { useRevealOpenedFileBlock } from '@/components/lego_blocks/hooks/shared/useRevealOpenedFileBlock'
@@ -167,8 +168,7 @@ function VaultExplorerBlockInner({
     const rows = renderPath('', 0)
     if (rows.length === 0) {
       return (
-        <div className="px-3 py-4 text-reading leading-5 text-muted-foreground">{filterActive ? 'No matching files or folders.' : 'Nothing here yet.'}
-        </div>
+        <div className="px-3 py-4 text-reading leading-5 text-muted-foreground">{filterActive ? 'No matching files or folders.' : 'Nothing here yet.'}</div>
       )
     }
 
@@ -306,6 +306,7 @@ function VaultExplorerBlockInner({
               {Array.isArray(treeContent) ? <WindowedRowsBlock rows={treeContent} keepPaths={[selectedFilePath, selectedFolderPath, inlineRename?.path, pendingRename?.path, dropOverPath, wantedPath]} /> : treeContent}
             </div>
           )}
+        {!filterActive && rootNode.loaded && <HiddenFoldersLineBlock className="mt-1" />}
       </div>
       <ExplorerOpenMenuBlock at={contextMenu} actions={{ ...actions, runContextAction, beginInlineRename }} onIos={onIos} onClose={() => setContextMenu(null)} />
     </div>

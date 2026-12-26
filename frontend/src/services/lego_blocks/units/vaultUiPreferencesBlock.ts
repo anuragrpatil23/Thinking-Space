@@ -77,6 +77,8 @@ export interface VaultUiPreferencesBlock {
   fileActivityIgnoredPaths: string[]
   /** Folders of the vault the app does not read into its index (`vaultSyncExclusionsBlock`). */
   foldersNotIndexed: string[]
+  /** Folders the person does not want to see (`hiddenFoldersBlock`): read all the same. */
+  foldersHidden: string[]
   schedulerTasks: VaultSchedulerTaskPreferenceBlock[]
   moonSceneMessages: MoonSceneMessagePreferenceBlock[]
   /** When on (default), idle sprites occasionally play a random animation
@@ -155,6 +157,7 @@ export const DEFAULT_VAULT_UI_PREFERENCES_BLOCK: VaultUiPreferencesBlock = {
   selectionStyle: 'automatic',
   fileActivityIgnoredPaths: [],
   foldersNotIndexed: [],
+  foldersHidden: [],
   schedulerTasks: [],
   moonSceneMessages: [],
   moonSceneIdleAnimationsEnabled: true,
@@ -178,6 +181,7 @@ export function createDefaultVaultUiPreferencesBlock(): VaultUiPreferencesBlock 
   selectionStyle: 'automatic',
     fileActivityIgnoredPaths: [],
     foldersNotIndexed: [],
+    foldersHidden: [],
     schedulerTasks: [],
     moonSceneMessages: [],
     moonSceneIdleAnimationsEnabled: true,
@@ -335,6 +339,7 @@ export function normalizeVaultUiPreferencesBlock(value: unknown): VaultUiPrefere
     selectionStyle: normalizeSelectionStyleBlock(record.selectionStyle),
     fileActivityIgnoredPaths: normalizeFileActivityIgnoredPathsBlock(record.fileActivityIgnoredPaths),
     foldersNotIndexed: tidyFolderListBlock(record.foldersNotIndexed),
+    foldersHidden: tidyFolderListBlock(record.foldersHidden),
     schedulerTasks: normalizeSchedulerTasksPreferenceBlock(record.schedulerTasks),
     moonSceneMessages: normalizeMoonSceneMessagesPreferenceBlock(record.moonSceneMessages),
     moonSceneIdleAnimationsEnabled: typeof record.moonSceneIdleAnimationsEnabled === 'boolean'

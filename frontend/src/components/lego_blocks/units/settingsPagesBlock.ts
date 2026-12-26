@@ -223,7 +223,7 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'accounts', label: 'Bring AI sign-ins from your Mac', words: 'desktop login transfer code paste import iphone ipad' },
   { page: 'space_profiles', label: 'Add profile', words: 'thinking space profiles workspace windows spaces work chrome open in new window' },
   { page: 'folder', label: 'Folder', words: 'thinking space folder vault switch select change choose' },
-  { page: 'folder', label: 'Folders left out of search', words: 'exclude ignore skip index folder code backup venv node_modules slow large' },
+  { page: 'folder', label: 'Folders to show', words: 'left out hide hidden search explorer exclude ignore skip index folder code backup venv node_modules slow large' },
   { page: 'folder', label: 'Read the folder again', words: 'sync vault now refresh index' },
   { page: 'folder', label: 'Auto-commit and push', words: 'git github commit push backup snapshot automatic' },
   { page: 'advanced', label: 'Rebuild the search index', words: 'clear cache index reset rebuild indexeddb resync missing results' },

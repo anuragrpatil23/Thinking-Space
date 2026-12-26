@@ -19,13 +19,14 @@ export function phoneTreeMenuEntriesBlock(onByFolder: () => void, viewMode: Expl
 }
 
 /** Behind the three dots of a folder: what else can be made in it, and how the files are shown. */
-export function phoneFilesMenuEntriesBlock({ folder, actions, run, onFoldAll, setWholeTree }: {
+export function phoneFilesMenuEntriesBlock({ folder, actions, run, onFoldAll, setWholeTree, onChooseFolders }: {
   folder: string
   actions: Partial<VaultExplorerBlockProps>
   run: RunExplorerActionBlock
   /** Only while a folder is folded open. */
   onFoldAll?: () => void
   setWholeTree: (whole: boolean) => void
+  onChooseFolders: () => void
 }): ContextMenuEntryBlock[] {
   const { onCreateFolder, onCreateDrawing, onCreateCsvFile, onCreateLink } = actions
   const make = (key: string, label: string, create: VaultExplorerBlockProps['onCreateFile'], isNamedInItsRow = false): ContextMenuEntryBlock[] => (
@@ -39,6 +40,7 @@ export function phoneFilesMenuEntriesBlock({ folder, actions, run, onFoldAll, se
     { key: 'sep-view', kind: 'separator' },
     { key: 'by-folder', label: 'One folder at a time', checked: true, onClick: () => setWholeTree(false) },
     { key: 'whole-tree', label: 'Everything in one tree', checked: false, onClick: () => setWholeTree(true) },
+    { key: 'folders', label: 'Choose folders to show…', onClick: onChooseFolders },
     ...(onFoldAll ? [{ key: 'sep-fold', kind: 'separator' as const }, { key: 'fold', label: 'Close all folders', onClick: onFoldAll }] : []),
   ]
 }
