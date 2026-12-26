@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
-import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem, type StorageKey } from '@/services/lego_blocks/units/storageKeyBlock'
+import { STORAGE_KEYS, getJsonStorageItem, removeStorageItemBlock, setJsonStorageItem, type StorageKey } from '@/services/lego_blocks/units/storageKeyBlock'
 
 // Every slide-over's width is the reader's to choose: drag its left edge, or
 // double-click the edge to swap between the default and nearly full screen.
@@ -20,6 +20,12 @@ export function clampSheetWidthBlock(width: number, minWidth = SHEET_MIN_WIDTH_B
   return Math.round(Math.min(max, Math.max(minWidth, width)))
 }
 
+/** A sheet with a table or a page in it starts wider where the window has the room; a form does not get better by it. */
+const ROOMY_FROM = 700
+export function startWidthBlock(width: number, room = window.innerWidth): number {
+  return width < ROOMY_FROM ? width : Math.round(Math.max(width, Math.min(width * 1.35, room * 0.45)))
+}
+
 export interface ResizableSheetBlock {
   /** The sheet's width in px; use as `maxWidth` on a `w-full` panel so phones stay full width. */
   width: number
@@ -36,11 +42,12 @@ export interface ResizableSheetBlock {
 
 export function useResizableSheetBlock(
   sheetId: string,
-  defaultWidth: number,
+  usualWidth: number,
   options: { storageKey?: StorageKey; minWidth?: number; edge?: 'left' | 'right' } = {},
 ): ResizableSheetBlock {
   // A per-sheet key under the registered prefix (the registry can't list every sheet id).
   const storageKey = options.storageKey ?? (`${STORAGE_KEYS.sheetWidthPrefix}${sheetId}` as StorageKey)
+  const [defaultWidth] = useState(() => (options.edge === 'right' ? usualWidth : startWidthBlock(usualWidth)))
   const minWidth = options.minWidth ?? SHEET_MIN_WIDTH_BLOCK
   const isRightEdge = options.edge === 'right'
   const [width, setWidth] = useState(() => {
@@ -51,14 +58,19 @@ export function useResizableSheetBlock(
   useEffect(() => {
     const all = sameWidth.get(storageKey) ?? new Set()
     sameWidth.set(storageKey, all.add(setWidth))
-    return () => { all.delete(setWidth) }
+    return () => {
+      all.delete(setWidth)
+      if (all.size === 0) sameWidth.delete(storageKey)
+    }
   }, [storageKey])
 
   const commitWidth = useCallback((next: number) => {
     const clamped = clampSheetWidthBlock(next, minWidth)
     for (const set of sameWidth.get(storageKey) ?? []) set(clamped)
-    setJsonStorageItem(storageKey, clamped)
-  }, [minWidth, storageKey])
+    // The usual width is not kept: it may be another one in another window
+    if (clamped === defaultWidth) removeStorageItemBlock(storageKey)
+    else setJsonStorageItem(storageKey, clamped)
+  }, [defaultWidth, minWidth, storageKey])
 
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     event.preventDefault()

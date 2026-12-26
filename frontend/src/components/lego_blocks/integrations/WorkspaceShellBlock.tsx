@@ -4,7 +4,7 @@ import { SteppedIntoContext } from '@/components/lego_blocks/hooks/units/usePage
 import { MadeOfPapersProviderBlock } from '@/components/lego_blocks/integrations/MadeOfPapersProviderBlock'
 import { usePageGroundBlock } from '@/components/lego_blocks/hooks/units/usePageGroundBlock'
 import { PageOpenedContext, usePhoneStepScrollBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
-import { useSidebarWidthBlock } from '@/components/lego_blocks/hooks/useSidebarWidthBlock'
+import { SIDEBAR_WIDTH_CLASS_BLOCK, useSidebarWidthBlock } from '@/components/lego_blocks/hooks/useSidebarWidthBlock'
 import type { WorkspaceShellStateBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
@@ -66,7 +66,7 @@ export function WorkspaceShellBlock({
   const isPageInFront = useRouteActivityBlock() && !phoneListMode
   const pageGround = usePageGroundBlock('bg-ground')
   const ground = paneGround ?? pageGround
-  const width = isSidebarWide ? 'w-[var(--sidebar-width-wide,300px)]' : 'w-[var(--sidebar-width,220px)]'
+  const width = SIDEBAR_WIDTH_CLASS_BLOCK[isSidebarWide ? 'wide' : 'usual']
   const own = useSidebarWidthBlock(isSidebarWide)
   const isColumn = !phoneListMode && !collapsed
   return (

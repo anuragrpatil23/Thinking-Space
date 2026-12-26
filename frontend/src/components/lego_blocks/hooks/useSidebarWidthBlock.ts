@@ -7,10 +7,15 @@ const LEAST = 180
 const MOST = 460
 const LEAVES = 420
 
-/** What the stylesheet gives it here: wider under a finger (themes/touch.css). */
+/** By the window: 220 on a laptop, up to 300 on a large screen. */
+export const SIDEBAR_WIDTH_CLASS_BLOCK = { usual: 'w-[var(--sidebar-width,clamp(220px,12.5vw,300px))]', wide: 'w-[var(--sidebar-width-wide,clamp(300px,15vw,380px))]' }
+
+/** The same in figures, or what the stylesheet gives under a finger (themes/touch.css). */
 function usualWidth(isWide: boolean): number {
   const given = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(isWide ? '--sidebar-width-wide' : '--sidebar-width'))
-  return given || (isWide ? 300 : 220)
+  if (given) return given
+  const [least, share, most] = isWide ? [300, 0.15, 380] : [220, 0.125, 300]
+  return Math.round(Math.min(most, Math.max(least, window.innerWidth * share)))
 }
 
 /** How wide a tab's sidebar is: the person's to drag, one width for all tabs, and one for the wide ones, that each device remembers. */
