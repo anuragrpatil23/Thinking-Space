@@ -36,20 +36,26 @@ it('can be pressed again when nothing came of it, and is not there on the web', 
   expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(false)
 })
 
-it('asks the tool for a restart only when there is something to restart for', async () => {
+it('asks the tool for a restart only when there is something to restart for', () => {
   const place = mkdtempSync(join(tmpdir(), 'ready-'))
   try {
-    const ship = shipReadyBlock(place)
+    let changed = () => {}
+    const close = vi.fn()
+    // The folder's own notice is macOS's, and comes when it likes: here the test gives it.
+    const ship = shipReadyBlock(place, (_folder, onAny) => { changed = onAny; return { on: vi.fn(), close } })
     expect([ship.isReady(), ship.askRestart()]).toEqual([false, false])
     const heard: boolean[] = []
     const stop = ship.watch(isReady => heard.push(isReady))
     writeFileSync(join(place, 'ready.json'), '{}')
-    await vi.waitFor(() => expect(heard).toEqual([true]), 5000)
+    changed(); changed()
+    expect(heard).toEqual([true])
     expect(ship.askRestart()).toBe(true)
     expect(JSON.parse(readFileSync(join(place, 'asks/restart.json'), 'utf8')).at).toBeGreaterThan(0)
     writeFileSync(join(place, 'shipping.json'), '{}')
-    await vi.waitFor(() => expect(heard).toEqual([true, false]), 5000)
+    changed()
+    expect(heard).toEqual([true, false])
     stop()
+    expect(close).toHaveBeenCalledTimes(1)
     expect(shipReadyBlock(join(place, 'none')).watch(() => {})()).toBeUndefined()
   } finally { rmSync(place, { recursive: true, force: true }) }
 })

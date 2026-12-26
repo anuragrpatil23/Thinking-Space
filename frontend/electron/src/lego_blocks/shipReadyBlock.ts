@@ -24,7 +24,10 @@ export interface ShipReadyBlock {
   watch: (onChange: (isReady: boolean) => void) => () => void;
 }
 
-export function shipReadyBlock(place: string): ShipReadyBlock {
+/** Tells of any change in a folder. macOS begins a moment after it is asked, so what is so at the start is asked for (`isReady`). */
+type WatchFolderBlock = (folder: string, onAny: () => void) => Pick<fs.FSWatcher, 'on' | 'close'>;
+
+export function shipReadyBlock(place: string, watchFolder: WatchFolderBlock = fs.watch): ShipReadyBlock {
   const isThere = (name: string) => fs.existsSync(path.join(place, name));
   const isReady = () => isThere(READY) && !isThere(UNDER_WAY);
   return {
@@ -41,7 +44,7 @@ export function shipReadyBlock(place: string): ShipReadyBlock {
       let last = isReady();
       // The tool is set up on few Macs, and its folder is then there from before the app started.
       if (!fs.existsSync(place)) return () => undefined;
-      const watcher = fs.watch(place, () => {
+      const watcher = watchFolder(place, () => {
         const next = isReady();
         if (next === last) return;
         last = next;
