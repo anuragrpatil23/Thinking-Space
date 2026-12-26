@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// ⚠ SECURITY-CRITICAL: runs by itself in everybody's copy (docs/contracts/SECURITY.md).
 // Is there news on what this person shared with Thinking Space? Asked once a day as a Claude Code session starts
 // (.claude/settings.json), so that nobody has to think of it. It prints nothing when there is none, so it costs an AI
 // nothing then. What it prints an AI reads as if its person had said it, so no word of a stranger's is ever in it: not of

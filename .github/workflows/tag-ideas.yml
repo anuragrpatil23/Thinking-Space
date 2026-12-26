@@ -1,3 +1,5 @@
+# ⚠ SECURITY-CRITICAL: runs on GitHub, with rights of its own (docs/contracts/SECURITY.md).
+#
 # Tags what people share by the first word of its title: "Idea:", "Request:", "Bug:", "Kit:".
 #
 # GitHub drops the labels of somebody who is not on the project, and nearly everything here is

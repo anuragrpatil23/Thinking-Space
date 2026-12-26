@@ -87,4 +87,6 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `scripts/agent/sessionsTools.ts` | what `thinkspc sessions` may do there with the rights of the shell that called it, typing included; the app must never load it |
 | `electron/src/lego_blocks/enginesBlock.ts`, `enginesIpcBlock.ts`, `engineToolsBlock.ts`, `engineVaultFileBlock.ts` | what outside code runs in the main process, who may call it, and what it is handed: a file in the vault and its tab's passwords too |
 | `electron/src/lego_blocks/tabMailBlock.ts`, `tabMailLoginStoreBlock.ts` | a tab's mail login, and what may be done in the mailbox |
+| `/.claude/settings.json` (no header: it is JSON), `scripts/shared-news.mjs` | what runs by itself as a Claude Code session starts in anybody's copy, and what it puts before their AI: no word of a stranger's |
+| `/.github/workflows/` | what runs on GitHub, and with which rights |
 | `docs/contracts/SECURITY.md`, `docs/contracts/security/*.md` | the rules themselves (these carry no header) |

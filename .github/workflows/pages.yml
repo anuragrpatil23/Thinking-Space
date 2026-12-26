@@ -1,3 +1,5 @@
+# ⚠ SECURITY-CRITICAL: runs on GitHub, with rights of its own (docs/contracts/SECURITY.md).
+#
 # Static web build of Thinking Space on GitHub Pages.
 #
 # The site is only the app: a vault is a folder the visitor opens from their

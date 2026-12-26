@@ -42,6 +42,9 @@
 /frontend/scripts/bundle-engines.mjs                                 @anuragrpatil23
 /frontend/scripts/compile-electron.mjs                               @anuragrpatil23
 /scripts/checkpoint-ship.sh                                          @anuragrpatil23
+/.claude/settings.json                                               @anuragrpatil23
+/frontend/scripts/shared-news.mjs                                    @anuragrpatil23
+/.github/workflows/                                                  @anuragrpatil23
 /docs/contracts/SECURITY.md                                          @anuragrpatil23
 /docs/contracts/security/                                            @anuragrpatil23
 /.github/CODEOWNERS                                                  @anuragrpatil23
