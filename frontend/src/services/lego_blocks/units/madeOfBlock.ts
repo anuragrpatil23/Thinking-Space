@@ -17,10 +17,14 @@ export interface MadeOfPaperBlock {
   id: string
   /** "weighing slip, Jun 28" */
   label: string
-  /** A PDF, a picture or a note in one of the tab's folders, shown as it is. */
+  /** A PDF, a picture, a spreadsheet (.xlsx, .xls, .csv; in the desktop app) or a note in one of the tab's folders, shown as it is. */
   path?: string
   /** Of a PDF, from 1. */
   page?: number
+  /** Of a spreadsheet, by name; the first when left out. */
+  sheet?: string
+  /** Of a spreadsheet, the row it is about, from 1 as Excel counts: marked, and in sight. */
+  row?: number
   /** Or drawn by the tab. */
   draw?: () => ReactNode
 }

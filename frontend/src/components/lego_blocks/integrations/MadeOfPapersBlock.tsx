@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { MadeOfSheetBlock } from '@/components/lego_blocks/integrations/MadeOfSheetBlock'
 import { TabPdfViewBlock } from '@/components/lego_blocks/integrations/TabPdfViewBlock'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import { ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
@@ -29,6 +30,7 @@ function Paper({ paper, tab }: { paper: MadeOfPaperBlock; tab?: string }) {
   if (draw) return <>{draw()}</>
   if (path && tab && /\.pdf$/i.test(path)) return <div className="h-[60vh] min-h-72 overflow-hidden rounded-control border border-border/60"><TabPdfViewBlock key={path} tab={tab} path={path} page={page} className="h-full" /></div>
   if (path && tab && isImageDocumentPathBlock(path)) return <TabPictureBlock key={path} tab={tab} path={path} title={label} maxHeight={480} />
+  if (path && tab && /\.(xlsx?|csv)$/i.test(path)) return <MadeOfSheetBlock key={path} paper={{ ...paper, path }} tab={tab} />
   if (path && /\.(md|txt)$/i.test(path)) return <Note key={path} path={path} />
   return <ErrorStateBlock title="This cannot be shown here" description={path ?? label} />
 }
