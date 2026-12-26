@@ -13,7 +13,7 @@ export default function FoldersLeftOutSettingsBlock() {
     <>
       <SettingsGroupBlock>
         <SettingsOpenRowBlock
-          label="Folders to show"
+          label="Hidden folders"
           description={folders.length === 0 ? 'Choose which folders you see, and which ones search reads' : folders.length === 1 ? `${folders[0]} is hidden` : `${folders[0]} and ${folders.length - 1} more are hidden`}
           onOpen={() => setIsOpen(true)}
         />
