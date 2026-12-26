@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 // @ts-expect-error a script without types
-import { graphicsToLower, lowerLimits, overLimits, throughPlaces } from '../scripts/look-app/holdPlaces.mjs'
+import { graphicsToLower, lowerLimits, overLimits, settled, throughPlaces } from '../scripts/look-app/holdPlaces.mjs'
 // @ts-expect-error a script without types
 import { usedTabData } from '../scripts/look-app/usedTabData.mjs'
 
@@ -70,6 +70,22 @@ describe('a place that breaks off', () => {
     const { done, broke } = await through((place) => place === '/b', 2)
     expect(done.sort()).toEqual(['/a', '/c'])
     expect(broke).toEqual(['/b: could not be weighed, twice: Timeout 20000ms exceeded.'])
+  })
+})
+
+describe('a number that is still moving', () => {
+  const reads = (...numbers: number[]) => { let at = 0; return async () => numbers[Math.min(at++, numbers.length - 1)] }
+  const wait = async () => {}
+
+  it('is read once it stands still, on whichever side of the step the first reading fell', async () => {
+    expect(await settled(reads(20.01, 20.9, 20.9, 20.9), wait)).toBe(20.9)
+    expect(await settled(reads(20.9, 20.01, 20.9, 20.9, 20.9), wait)).toBe(20.9)
+    expect(await settled(reads(24.8, 24.04), wait)).toBe(24.04)
+  })
+
+  it('that never stands still is given all the same: what grows is not hidden', async () => {
+    let mb = 20
+    expect(await settled(async () => mb++, wait, 15)).toBe(34)
   })
 })
 

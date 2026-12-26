@@ -27,7 +27,12 @@ describe.runIf(process.platform === 'darwin').each([{ how: 'the vault watcher', 
     symlinkSync(join(place, 'code'), join(vault, 'linked'))
     startVaultWatcherBlock(vault, { isWatchedWhole, onEvent: (root, { kind, path }) => told.push(`${kind} ${path.slice(root.length + 1)}`) })
     let turn = 0
-    await vi.waitFor(() => { write(`vault/ready-${turn++}.md`); expect(told.some(line => line.includes('ready-'))).toBe(true) }, { timeout: 20_000, interval: 500 })
+    // Both are watched, each on its own: the vault, and the folder it links to
+    await vi.waitFor(() => {
+      write(`vault/ready-${turn}.md`)
+      write(`code/ready-${turn++}.md`)
+      for (const from of ['ready-', 'linked/ready-']) expect(told.some(line => line.startsWith(`add ${from}`))).toBe(true)
+    }, { timeout: 20_000, interval: 500 })
   }, 40_000)
   beforeEach(() => { told.length = 0 })
   afterAll(() => { stopAllVaultWatcherBlocks(); rmSync(place, { recursive: true, force: true }) })
@@ -43,8 +48,9 @@ describe.runIf(process.platform === 'darwin').each([{ how: 'the vault watcher', 
       write(`vault/garden/plants/last-${turn}.md`)
       await hears(`add garden/plants/last-${turn++}.md`)
       expect(told.filter(line => line.includes('Dir'))).toEqual([])
-    }, { timeout: 45_000, interval: 3000 })
-  }, 60_000)
+      // Mostly over in 4 to 34 s, by macOS's own pace
+    }, { timeout: 100_000, interval: 3000 })
+  }, 120_000)
 
   it('tells of a new folder, and of files put in it later', async () => {
     write('vault/pond/frog.md')

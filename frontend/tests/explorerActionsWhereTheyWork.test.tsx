@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useDeletePathBlock } from '@/components/lego_blocks/hooks/shared/useDeletePathBlock'
 import { useExplorerFileActionsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFileActionsBlock'
@@ -80,14 +80,18 @@ it('before a folder is deleted it says where it goes and what goes with it', asy
   render(<Explorer />)
   await row('top.md')
   held = ['a.md', 'b.md']
-  const { result } = renderHook(() => useExplorerFileActionsBlock({ openFile: () => {} }))
   let done: unknown
-  act(() => { done = result.current.actions.onDeleteFolder!('Old') })
-  await waitFor(() => { render(<>{result.current.dialogs}</>); expect(screen.getAllByText('Move the folder “Old” to Recently Deleted?').length).toBeGreaterThan(0) })
-  expect(screen.getAllByText('It holds 2 files. They go with it.').length).toBeGreaterThan(0)
+  function Deleting() {
+    const { actions, dialogs } = useExplorerFileActionsBlock({ openFile: () => {} })
+    return <><button onClick={() => { done = actions.onDeleteFolder!('Old') }}>Ask</button>{dialogs}</>
+  }
+  render(<Deleting />)
+  fireEvent.click(screen.getByText('Ask'))
+  expect(await screen.findByText('Move the folder “Old” to Recently Deleted?')).toBeTruthy()
+  expect(screen.getByText('It holds 2 files. They go with it.')).toBeTruthy()
   expect(trashed).not.toHaveBeenCalled()
-  fireEvent.click(screen.getAllByRole('button', { name: 'Move to Recently Deleted' })[0])
-  await done
+  fireEvent.click(screen.getByRole('button', { name: 'Move to Recently Deleted' }))
+  await act(async () => { await done })
   expect(trashed).toHaveBeenCalledWith('Old')
 })
 

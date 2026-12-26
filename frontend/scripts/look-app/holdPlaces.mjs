@@ -76,16 +76,31 @@ function moving() {
   }))]
 }
 
+/** The number `read` gives once it stands still: three readings in a row within a tenth of a MB. The app goes on for some
+ *  seconds after a page is loaded or left, and a reading taken in that time fell on either side of a step: Reading kept
+ *  3.9 to 5.9 MB from run to run with nothing changed (2026-12-26). One that never stands still is told by its last. */
+export async function settled(read, wait, most = 15) {
+  const seen = [await read()]
+  while (seen.length < most) {
+    await wait()
+    seen.push(await read())
+    const last = seen.slice(-3)
+    if (last.length === 3 && Math.max(...last) - Math.min(...last) < 0.1) break
+  }
+  return seen[seen.length - 1]
+}
+
 const isAllowed = (name, allowed) => allowed.some((each) => name.startsWith(each))
 
 async function measure({ page, cdp, graphics }, place, allowed) {
   const go = (to) => page.evaluate((hash) => { location.hash = hash }, to)
   const away = place === '/settings' ? '/board' : '/settings'
-  const held = async () => {
+  const heldNow = async () => {
     for (let i = 0; i < 2; i++) await cdp.send('HeapProfiler.collectGarbage')
     const { usedSize, embedderHeapUsedSize = 0, backingStorageSize = 0 } = await cdp.send('Runtime.getHeapUsage')
     return (usedSize + embedderHeapUsedSize + backingStorageSize) / 1e6
   }
+  const held = () => settled(heldNow, () => sleep(1000))
   /** No long work and no new words for half a second. */
   const quiet = (most) => page.evaluate(async (most) => {
     const end = performance.now() + most

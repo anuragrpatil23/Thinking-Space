@@ -14,6 +14,10 @@ import { createMethodsRPC } from 'vitest/node'
 
 const WORKER = join(process.cwd(), 'scripts/test-pool/worker.mjs')
 
+/** A file that says nothing for so long is stuck in a loop, which no time limit of a test can end: it held up the whole
+ *  run for as long as nobody looked. No test may take this long, and every test that ends is a word. */
+const SILENT_MS = 180_000
+
 /** Says something to a program that may be ending at this moment, on a busy Mac also a while after it was told to:
  *  without a callback Node throws that at the whole run. One that ends in the middle of its file is told by `exit`. */
 export function tell(child, words) {
@@ -70,7 +74,10 @@ export default (ctx, { execArgv, env }) => {
     }
     ctx.onCancel((reason) => say({ t: 'q', m: 'onCancel', a: [reason] }))
     return new Promise((done, fail) => {
-      worker.hear = (message) => { answer(message).catch(fail) }
+      let isStuck = false
+      const listens = () => setTimeout(() => { isStuck = true; child.kill('SIGKILL') }, SILENT_MS)
+      let silence = listens()
+      worker.hear = (message) => { clearTimeout(silence); silence = listens(); answer(message).catch(fail) }
       const onMessage = (message) => {
         if (!message?.__tinypool_worker_message__) return
         stop()
@@ -78,8 +85,8 @@ export default (ctx, { execArgv, env }) => {
         if (message.error) fail(message.error)
         else done(message.left)
       }
-      const onExit = (code, signal) => { stop(); fail(new Error(`The program that ran ${file} ended by itself (${signal ?? `exit code ${code}`}).`)) }
-      const stop = () => { child.off('message', onMessage); child.off('exit', onExit) }
+      const onExit = (code, signal) => { stop(); fail(new Error(isStuck ? `${file} said nothing for ${SILENT_MS / 60_000} minutes: a test in it is stuck in a loop.` : `The program that ran ${file} ended by itself (${signal ?? `exit code ${code}`}).`)) }
+      const stop = () => { clearTimeout(silence); child.off('message', onMessage); child.off('exit', onExit) }
       child.on('message', onMessage)
       child.on('exit', onExit)
       tell(child, { __tinypool_worker_message__: true, method, data: { pool: 'forks', worker: WORKER, config, files: [file], invalidates, environment, workerId: ++turn, projectName: project.getName(), providedContext: project.getProvidedContext() } })

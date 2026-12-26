@@ -42,6 +42,10 @@ globalThis.fetch = async (url, init = {}) => {
 }
 `
 
+// A run that waits for the test's word. It ends too when the test's folder is gone: one that missed the word went on for
+// ever, and 133 of them did (2026-12-26).
+const WAITS = 'while [ ! -e go ] && [ -d data ]'
+
 interface Sent { url: string; body: { text?: string; parse_mode?: string } & string; headers: Record<string, string>; answer: unknown }
 
 let home: string
@@ -168,7 +172,7 @@ describe('one run for each time', () => {
   })
 
   it('does not run a time that launchd took while catch-up was busy with another', async () => {
-    schedule('a-slow', 'touch slow-on; while [ ! -e go ]; do sleep 0.05; done')
+    schedule('a-slow', `touch slow-on; ${WAITS}; do sleep 0.05; done`)
     schedule('b', 'echo x >> ran')
     const catchup = start(['catchup-check'])
     await until(() => existsSync(path('slow-on')))
@@ -186,7 +190,7 @@ describe('one run for each time', () => {
 
   it('remembers every schedule when many end together', async () => {
     const keys = Array.from({ length: 10 }, (_, i) => `job-${i}`)
-    for (const key of keys) schedule(key, 'while [ ! -e go ]; do sleep 0.01; done')
+    for (const key of keys) schedule(key, `${WAITS}; do sleep 0.01; done`)
     const all = keys.map((key) => run(['run', key]))
     await until(() => keys.every((key) => existsSync(lockPath(key))))
     writeFileSync(path('go'), '')
@@ -205,7 +209,7 @@ describe('one run for each time', () => {
 
 describe('a run that is long, stuck or cut off', () => {
   it('is not started a second time while it still runs, however long that is', async () => {
-    schedule('job', 'echo x >> ran; while [ ! -e go ]; do sleep 0.05; done')
+    schedule('job', `echo x >> ran; ${WAITS}; do sleep 0.05; done`)
     const first = start(['run', 'job'])
     await until(() => existsSync(path('ran')))
     const longAgo = new Date(Date.now() - 60 * 60_000)
@@ -219,7 +223,7 @@ describe('a run that is long, stuck or cut off', () => {
   it('ends a run that does not listen when told to stop', async () => {
     shorten('DEFAULT_TIMEOUT_MS', 300)
     shorten('STOP_GRACE_MS', 200)
-    schedule('job', "trap '' TERM; while [ ! -e go ]; do sleep 0.2; done")
+    schedule('job', `trap '' TERM; ${WAITS}; do sleep 0.2; done`)
     await run(['run', 'job'])
     expect(existsSync(lockPath('job'))).toBe(false)
     expect(stateOf('job').lastSignal).toBe('SIGKILL')
@@ -228,7 +232,7 @@ describe('a run that is long, stuck or cut off', () => {
 
   it('ends when the run is over though something it started lives on', async () => {
     shorten('STOP_GRACE_MS', 200)
-    schedule('job', '(while [ ! -e go ]; do sleep 0.2; done) & exit 0')
+    schedule('job', `(${WAITS}; do sleep 0.2; done) & exit 0`)
     await run(['run', 'job'])
     writeFileSync(path('go'), '')
     expect(stateOf('job').lastExitCode).toBe(0)
