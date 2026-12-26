@@ -21,7 +21,7 @@ const { tellFileSavedBlock } = await import('@/services/lego_blocks/units/openFi
 const { notifyVaultIndexChangedBlock } = await import('@/services/lego_blocks/units/vaultIndexChangedBlock')
 
 const TODAY = 'thoughts/2026-12-17.md'
-const NOBODY_YET = 'Write today\u2019s first line'
+const NOBODY_YET = 'What\u2019s on your mind?'
 
 function setVault(files: Record<string, string>) {
   vault = createMemoryVaultFsBlock({ 'old/x.md': 'x', ...files })
@@ -56,7 +56,7 @@ it('the card says the first words of the note, without its properties and marks;
   expect(onWrite).toHaveBeenCalledTimes(1)
 })
 
-it.each([['no note', {}], ['a note with nothing in it', { [TODAY]: '---\ntitle: a\n---\n\n' }]])('%s: the card asks for the first line, and a touch begins it', async (_what, files) => {
+it.each([['no note', {}], ['a note with nothing in it', { [TODAY]: '---\ntitle: a\n---\n\n' }]])('%s: the card asks what is on your mind, and a touch begins it', async (_what, files) => {
   setVault(files as Record<string, string>)
   card()
   fireEvent.click(await screen.findByText(NOBODY_YET))
