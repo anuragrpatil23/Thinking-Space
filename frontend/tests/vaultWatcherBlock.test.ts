@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import fs, { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
@@ -8,8 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { dropFolderAttributeEventsBlock, startVaultWatcherBlock, stopAllVaultWatcherBlocks } from '../electron/src/lego_blocks/vaultWatcherBlock'
 import { watchWholeFolderBlock } from '../electron/src/lego_blocks/wholeFolderWatchBlock'
 
-// The real watcher on a real folder. Only macOS tells of a folder's own attributes,
-// which iCloud changes on every folder above a file it has uploaded.
+// The real watcher on a real folder.
 // `whole` is what Windows gets: one watch over the vault. It says the same things.
 describe.runIf(process.platform === 'darwin').each([{ how: 'the vault watcher', isWatchedWhole: false }, { how: 'the whole-vault watch', isWatchedWhole: true }])('$how', ({ isWatchedWhole }) => {
   let place = ''
@@ -17,8 +15,7 @@ describe.runIf(process.platform === 'darwin').each([{ how: 'the vault watcher', 
   const told: string[] = []
   const write = (file: string, text = `# ${file}\n`) => { mkdirSync(dirname(join(place, file)), { recursive: true }); writeFileSync(join(place, file), text) }
   const move = (from: string, to: string) => renameSync(join(place, from), join(place, to))
-  const touch = (...folders: string[]) => { for (const folder of folders) execFileSync('/usr/bin/xattr', ['-w', 'made.up', String(Math.random()), join(vault, folder)]) }
-  const hears = (...lines: string[]) => vi.waitFor(() => expect(told).toEqual(expect.arrayContaining(lines)), { timeout: 15_000 })
+  const hears = (...lines: unknown[]) => vi.waitFor(() => expect(told).toEqual(expect.arrayContaining(lines)), { timeout: 15_000 })
 
   beforeAll(async () => {
     place = realpathSync(mkdtempSync(join(tmpdir(), 'watch-')))
@@ -36,21 +33,6 @@ describe.runIf(process.platform === 'darwin').each([{ how: 'the vault watcher', 
   }, 40_000)
   beforeEach(() => { told.length = 0 })
   afterAll(() => { stopAllVaultWatcherBlocks(); rmSync(place, { recursive: true, force: true }) })
-
-  it('takes folders that were only touched for no news, and tells of the file', async () => {
-    let turn = 0
-    // For some seconds after a folder is made, macOS says "made" of whatever happens to it: touched until that is over.
-    await vi.waitFor(async () => {
-      told.length = 0
-      write('vault/garden/plants/fern.md', `# Fern ${turn}\n`)
-      touch('garden/plants', 'garden', '', 'linked/deep')
-      await hears('change garden/plants/fern.md')
-      write(`vault/garden/plants/last-${turn}.md`)
-      await hears(`add garden/plants/last-${turn++}.md`)
-      expect(told.filter(line => line.includes('Dir'))).toEqual([])
-      // Mostly over in 4 to 34 s, by macOS's own pace
-    }, { timeout: 100_000, interval: 3000 })
-  }, 120_000)
 
   it('tells of a new folder, and of files put in it later', async () => {
     write('vault/pond/frog.md')
@@ -84,20 +66,29 @@ describe.runIf(process.platform === 'darwin').each([{ how: 'the vault watcher', 
   it('tells of what happens in a linked folder', async () => {
     write('code/readme.md', '# Changed\n')
     write('code/fresh/new.md')
-    await hears('change linked/readme.md', 'addDir linked/fresh', 'add linked/fresh/new.md')
+    // macOS may still call a file that was made a moment ago new, when it was only changed
+    await hears(expect.stringMatching(/^(add|change) linked\/readme\.md$/), 'addDir linked/fresh', 'add linked/fresh/new.md')
   }, 40_000)
 })
 
-// macOS cannot be made to lose events in a test, so here its word for it is made up.
-it('reads a folder again when macOS says it lost events under it', () => {
+// macOS tells of a folder's own attributes, which iCloud changes on every folder above a file it has uploaded. It says so
+// when it likes: for half a minute after a folder was made it calls every touch of it "made". So its words are made up here.
+it('takes a folder that was only touched for no news; one that was made, a file, and events that were lost are', () => {
   const handleEvent = vi.fn()
-  const watcher = { _fsEventsHandler: { handleEvent }, _getWatchedDir: () => ({ has: () => true }) }
+  const watcher = { _fsEventsHandler: { handleEvent }, _getWatchedDir: () => ({ has: (name: string) => name === 'garden' }) }
   dropFolderAttributeEventsBlock(watcher as never)
-  const tell = (flags: number) => (watcher._fsEventsHandler.handleEvent as (...all: unknown[]) => void)('add', 'v/garden', 'v/garden', 'v', 'v', {}, 'garden', { event: 'unknown', type: 'directory', flags }, {})
-  tell(0x28000)
-  expect(handleEvent).not.toHaveBeenCalled()
-  tell(0x1)
-  expect(handleEvent).toHaveBeenCalledTimes(1)
+  const FOLDER = 0x20000
+  const tell = (name: string, info: { event: string; type: string; flags: number }) => {
+    handleEvent.mockClear();
+    (watcher._fsEventsHandler.handleEvent as (...all: unknown[]) => void)('add', `v/${name}`, `v/${name}`, 'v', 'v', {}, name, info, {})
+    return handleEvent.mock.calls.length
+  }
+  expect(tell('garden', { event: 'unknown', type: 'directory', flags: FOLDER | 0x8000 })).toBe(0) // its attributes
+  expect(tell('garden', { event: 'modified', type: 'directory', flags: FOLDER | 0x400 })).toBe(0)
+  expect(tell('pond', { event: 'unknown', type: 'directory', flags: FOLDER | 0x8000 })).toBe(1) // not known yet
+  expect(tell('garden', { event: 'created', type: 'directory', flags: FOLDER | 0x100 })).toBe(1)
+  expect(tell('garden', { event: 'modified', type: 'file', flags: 0x11000 })).toBe(1)
+  expect(tell('garden', { event: 'unknown', type: 'directory', flags: FOLDER | 0x1 })).toBe(1) // events were lost under it
 })
 
 // Windows itself is not here, so what only it does is made up: a path at a time, and events it dropped.
@@ -128,6 +119,19 @@ describe('the whole-vault watch as Windows feeds it', () => {
     for (let i = 0; i < 20; i++) happens('change', 'note.md')
     happens('rename', 'node_modules')
     await vi.waitFor(() => expect(told).toEqual(['change note.md']))
+    end()
+  })
+
+  it('takes a folder that was only touched for no news, and tells of the file in it', async () => {
+    const { told, happens, end } = begin()
+    mkdirSync(join(root, 'garden'))
+    writeFileSync(join(root, 'garden/fern.md'), 'a')
+    happens('rename', 'garden')
+    await vi.waitFor(() => expect(told).toEqual(['addDir garden', 'add garden/fern.md']))
+    told.length = 0
+    happens('change', 'garden')
+    happens('change', join('garden', 'fern.md')) // a file is looked at twice, so the folder's turn is over by then
+    await vi.waitFor(() => expect(told).toEqual(['change garden/fern.md']))
     end()
   })
 
