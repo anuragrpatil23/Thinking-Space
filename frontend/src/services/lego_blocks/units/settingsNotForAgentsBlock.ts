@@ -31,6 +31,7 @@ export const HELD_SETTINGS_BLOCK: HeldSettingBlock[] = [
   secret('documents', 'Passwords of protected documents', 'the tab that reads them', 'secure-storage/tab-document-passwords.v1.json'),
   { name: 'tabs.engines', label: 'Tabs that may run their own code on this Mac', place: 'the tab, which asks when it first needs it', isSecret: false, why: 'It lets a tab\'s code do anything on this computer, so the yes is the person\'s own.' },
   { name: 'folder.autoCommit', label: 'Auto-commit and push', place: 'Settings, Folder and sync', isSecret: false, why: 'It sends every change in the folder off this computer by itself, so the yes is the person\'s to give.' },
+  { name: 'mac.lidAwake', label: 'Keep working with the lid closed, on the charger', place: 'Settings, Advanced', isSecret: false, why: 'It puts a helper on this Mac that runs as administrator, so macOS asks the person for the password.' },
   { name: 'profiles.remove', label: 'Deleting a profile', place: 'Settings, Thinking Space profiles', isSecret: false, why: 'It also deletes the profile\'s keys, sign-ins and browser data.' },
 ]
 

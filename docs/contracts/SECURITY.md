@@ -89,5 +89,6 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `/.claude/settings.json` (no header: it is JSON), `scripts/shared-news.mjs` | what runs by itself as a Claude Code session starts in anybody's copy, and what it puts before their AI: no word of a stranger's |
 | `scripts/ship/` | what goes into the installed app by itself, after which reviews and whose yes; it brings its own copy up to date |
 | `electron/src/lego_blocks/shipReadyBlock.ts` | the page's Restart: one request without an argument, for a version that already lies ready |
+| `electron/src/lego_blocks/lidAwakeBlock.ts` | the one helper that runs as administrator: it keeps the Mac awake with its lid closed, and listens to nobody |
 | `/.github/workflows/` | what runs on GitHub, and with which rights |
 | `docs/contracts/SECURITY.md`, `docs/contracts/security/*.md` | the rules themselves (these carry no header) |

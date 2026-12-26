@@ -378,6 +378,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on(channel, listener);
     return () => { ipcRenderer.removeListener(channel, listener); };
   },
+  // "Keep working with the lid closed" (lidAwakeBlock.ts): yes or no, and macOS asks for the password
+  lidAwakeRead: () => ipcRenderer.invoke('lidAwake:read'),
+  lidAwakeSet: (on: boolean) => ipcRenderer.invoke('lidAwake:set', on),
   // A newer version of this copy lies ready (shipReadyBlock.ts): yes or no, and the person's Restart, with no argument
   updateReadyGet: (): Promise<boolean> => ipcRenderer.invoke('app:update-ready:get'),
   updateRestart: (): Promise<boolean> => ipcRenderer.invoke('app:update-ready:restart'),
