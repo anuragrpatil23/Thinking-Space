@@ -177,7 +177,7 @@ export default function HomeFlatOrch() {
                   <HomeBoardFeedBlock surface="tile" onOpen={() => openSection('board')} />
                   {/* Not a Home section page: the reader lives in Thinking
                       Space's panel, so this switches tab and opens it there. */}
-                  <RssHomeTileBlock theme={theme} onOpen={() => navigate(feedAddressBlock())} />
+                  <RssHomeTileBlock theme={theme} onOpen={() => navigate(feedAddressBlock(null, { toArticles: true }))} />
                 </div>
               </div>
             </div>

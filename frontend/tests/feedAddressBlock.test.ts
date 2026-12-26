@@ -12,6 +12,7 @@ describe('where the Feed is', () => {
   it('is inside the tab that says it shows it', () => {
     registerFeedAddressBlock('/tab/sample?view=feed')
     expect(feedAddressBlock()).toBe('/tab/sample?view=feed')
+    expect(feedAddressBlock(null, { toArticles: true })).toBe('/tab/sample?view=feed&articles=1')
     expect(feedAddressBlock('feed::a')).toBe('/tab/sample?view=feed&rss=feed%3A%3Aa')
   })
 })
