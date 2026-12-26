@@ -12,7 +12,7 @@ export default function HomeTodayCardBlock({ theme, onRead, onWrite }: {
   onWrite: () => void
 }) {
   const note = useTodaysNoteBlock()
-  const words = !note ? '' : note.state === 'unwritten' ? 'Write today\u2019s first line' : note.line || 'Open today\u2019s note'
+  const words = !note ? '' : note.state === 'unwritten' ? 'What\u2019s on your mind?' : note.line || 'Open today\u2019s note'
   // Asked at the touch: the page may have been left open past midnight, and yesterday's note is not today's.
   const open = () => {
     if (note && note.state !== 'unwritten' && note.path === todaysNotePathBlock()) onRead(note.path)
