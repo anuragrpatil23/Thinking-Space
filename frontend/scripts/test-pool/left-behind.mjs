@@ -53,6 +53,11 @@ export function whatStands() {
 
 const isOwnEnv = (key) => /^(VITEST_|SSR$|NODE_ENV$|TEST$|VITEST$|DEV$|PROD$|MODE$|BASE_URL$)/.test(key)
 
+/** A package that is still being loaded when the page goes, or that a module of the app then asks for, looks at Node's
+ *  own `navigator`, which says "MacIntel" on a Mac, and keeps that: CodeMirror then heard ⌘ in place of Ctrl in every
+ *  file after. So the program ends when anything was. */
+export const stillLoading = (modules) => [...modules].find(([, one]) => one.evaluated === false)?.[0] ?? null
+
 /** What is left, in words; null when nothing is. Globals a file only added are taken away here. */
 export async function leftBehind(before, modules, asked) {
   for (const key of modules.keys()) {

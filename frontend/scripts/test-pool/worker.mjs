@@ -4,7 +4,7 @@ import v8 from 'node:v8'
 const send = process.send.bind(process)
 process.__tinypool_state__ = { isChildProcess: true, isTinypoolWorker: true, workerData: null, workerId: process.pid }
 const { collectVitestWorkerTests, runBaseTests, runVitestWorker, unwrapSerializableConfig } = await import('vitest/workers')
-const { leftBehind, whatStands } = await import('./left-behind.mjs')
+const { leftBehind, stillLoading, whatStands } = await import('./left-behind.mjs')
 
 // The line to vitest, one for each file. What a file asked and has no answer to (`asked`) must be answered before
 // the next one starts; and a line is heard until its last answer came, for vitest would wait a minute for a lost one.
@@ -26,10 +26,16 @@ function newLine() {
 }
 
 let moduleCache = null
+// Looked at before anything waits: what was still being loaded when the page went.
+let late = null
 async function runTests(state, method) {
   const { exit } = process
   state.ctx.config = unwrapSerializableConfig(state.ctx.config)
-  try { await runBaseTests(method, state) } finally { process.exit = exit; moduleCache = state.moduleCache }
+  try { await runBaseTests(method, state) } finally {
+    process.exit = exit
+    moduleCache = state.moduleCache
+    late = stillLoading(moduleCache)
+  }
 }
 // What vitest's own worker (`vitest/dist/workers/forks.js`) is, read by it from this file.
 export default {
@@ -47,7 +53,7 @@ process.on('message', async (message) => {
   try {
     before ??= whatStands()
     await (message.method === 'run' ? runVitestWorker : collectVitestWorkerTests)(message.data)
-    left = await leftBehind(before, moduleCache, asked)
+    left = late ? `loaded without its page: ${late}` : await leftBehind(before, moduleCache, asked)
   } catch (caught) { error = caught }
   const { user, system } = process.cpuUsage(began)
   send({ __tinypool_worker_message__: true, left, error, cost: `${Math.round((user + system) / 1000)} ms of processor, ${Math.round(process.memoryUsage.rss() / 1e6)} MB` })

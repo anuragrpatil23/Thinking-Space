@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 // @ts-expect-error a plain script, no types
-import { leftBehind, whatStands } from '../scripts/test-pool/left-behind.mjs'
+import { leftBehind, stillLoading, whatStands } from '../scripts/test-pool/left-behind.mjs'
 // @ts-expect-error a plain script, no types
 import { tell } from '../scripts/test-pool/pool.mjs'
 
@@ -65,5 +65,9 @@ describe('what a test file leaves in its program', () => {
     expect(await after(() => {}, { modules: [join('/x/node_modules/@made/up/index.js')] })).toBe('package @made/up')
     expect(await after(() => {}, { modules: ['/x/node_modules/react/index.js'] })).toBeNull()
     expect(await after(() => {}, { asked: () => true })).toContain('module')
+  })
+  it('names what was still being loaded when the page went: it would keep Node\'s own words for the page', () => {
+    expect(stillLoading(new Map([['/a.ts', { evaluated: true }], ['/mocked.ts', {}]]))).toBeNull()
+    expect(stillLoading(new Map([['/a.ts', { evaluated: true }], ['/view.js', { evaluated: false }]]))).toBe('/view.js')
   })
 })
