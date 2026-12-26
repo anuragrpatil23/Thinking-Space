@@ -39,7 +39,7 @@ function Sum({ made }: { made: MadeOfBlock }) {
   const say = (amount: number) => madeOfWordsBlock(made, amount)
   const isOff = added !== null && added.left !== 0
   return (
-    <div className={cn('flex shrink-0 items-baseline justify-between gap-3 border-t border-border/60 px-4 py-2.5 text-label', isOff ? 'bg-warning/10 text-warning' : 'text-muted-foreground')}>
+    <div className={cn('flex shrink-0 items-baseline justify-between gap-3 border-t border-border/60 px-4 py-2.5 text-label', isOff ? 'bg-warning-solid/10 text-warning' : 'text-muted-foreground')}>
       <span>{isOff ? `${count}, ${say(added.sum)}` : count}</span>
       {added && (isOff
         ? <span className="text-right font-semibold">{added.left > 0 ? `${say(added.left)} not in these rows` : `The rows come to ${say(-added.left)} more`}</span>
