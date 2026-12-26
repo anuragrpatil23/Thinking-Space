@@ -1,0 +1,168 @@
+import { useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronLeft, ChevronRight, PanelRight } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { cn } from '@/lib/utils'
+import { madeOfSumBlock, madeOfTrailBlock, madeOfWordsBlock, type MadeOfBlock, type MadeOfFactBlock, type MadeOfPaperBlock, type MadeOfPressBlock, type MadeOfRowBlock, type MadeOfStepBlock } from '@/services/lego_blocks/units/madeOfBlock'
+import { formatTabCountBlock, formatTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+
+/** The thin dotted line under a figure that can say what it is made of. */
+export const MADE_OF_LINE_CLASS_BLOCK = 'underline decoration-muted-foreground/70 decoration-dotted decoration-1 underline-offset-4'
+
+/** So many rows of a split are drawn first, so that what is under them is in reach; then so many more with each press. All are counted in the sum. */
+const ROWS_AT_FIRST = 8
+const ROWS_MORE = 200
+
+const LINE = 'border-t border-border/60'
+const PRESS = cn('text-left transition-colors', FOCUS_RING_CLASS_BLOCK, 'focus-visible:ring-inset')
+
+function Row({ row, words, onPress }: { row: MadeOfRowBlock; words: string; onPress?: () => void }) {
+  const inner = (
+    <>
+      {row.day && <span className="w-14 shrink-0 text-muted-foreground">{formatTabDayBlock(row.day)}</span>}
+      <span className="min-w-0 flex-1 break-words">
+        {row.label}
+        {row.detail && <span className="block text-label text-muted-foreground">{row.detail}</span>}
+      </span>
+      <span className="shrink-0 tabular-nums">{words}</span>
+      {onPress && <ChevronRight aria-hidden className="mt-1 h-3 w-3 shrink-0 text-muted-foreground" />}
+    </>
+  )
+  const look = cn('flex w-full items-start gap-3 px-4 py-2 text-left text-body [@media(pointer:coarse)]:py-3', LINE)
+  return onPress ? <button type="button" onClick={onPress} className={cn(look, PRESS, 'hover:bg-muted/50')}>{inner}</button> : <div className={look}>{inner}</div>
+}
+
+/** The line under the rows: how many, and whether they come to the figure. */
+function Sum({ made }: { made: MadeOfBlock }) {
+  const added = madeOfSumBlock(made)
+  const count = formatTabCountBlock(made.rows.length, 'row')
+  const say = (amount: number) => madeOfWordsBlock(made, amount)
+  const isOff = added !== null && added.left !== 0
+  return (
+    <div className={cn('flex items-baseline justify-between gap-3 px-4 py-2.5 text-label', LINE, isOff ? 'bg-warning-solid/10 text-warning' : 'text-muted-foreground')}>
+      <span>{isOff ? `${count}, ${say(added.sum)}` : count}</span>
+      {added && (isOff
+        ? <span className="text-right font-semibold">{added.left > 0 ? `${say(added.left)} not in these rows` : `The rows come to ${say(-added.left)} more`}</span>
+        : <span className="flex items-center gap-1 text-success"><Check aria-hidden strokeWidth={2.5} className="h-3 w-3" />They come to {say(made.amount)}</span>)}
+    </div>
+  )
+}
+
+function Split({ made, onRow }: { made: MadeOfBlock; onRow: (row: MadeOfRowBlock) => (() => void) | undefined }) {
+  const [count, setCount] = useState(ROWS_AT_FIRST)
+  // One or two more are no longer than the line that would offer them.
+  const shown = made.rows.length <= count + 2 ? made.rows : made.rows.slice(0, count)
+  const left = made.rows.length - shown.length
+  return (
+    <>
+      {shown.map(row => <Row key={row.id} row={row} words={row.amount === null ? '—' : madeOfWordsBlock(made, row.amount)} onPress={onRow(row)} />)}
+      {left > 0 && <button type="button" onClick={() => setCount(count + ROWS_MORE)} className={cn('w-full px-4 py-2 text-body font-medium text-muted-foreground hover:text-foreground', LINE, PRESS)}>Show {Math.min(left, ROWS_MORE)} more</button>}
+      <Sum made={made} />
+    </>
+  )
+}
+
+function Facts({ facts, onFact }: { facts: MadeOfFactBlock[]; onFact: (fact: MadeOfFactBlock) => void }) {
+  return (
+    <dl className={cn('grid grid-cols-[minmax(0,120px)_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3 text-body', LINE)}>
+      {facts.map(fact => (
+        <div key={fact.label} className="contents">
+          <dt className="break-words text-muted-foreground">{fact.label}</dt>
+          <dd className="min-w-0 break-words">
+            {fact.madeOf ? <button type="button" title="What makes this up" onClick={() => onFact(fact)} className={cn('ltm-touch-reach rounded text-left [font:inherit]', MADE_OF_LINE_CLASS_BLOCK, 'hover:decoration-foreground', FOCUS_RING_CLASS_BLOCK)}>{fact.value}</button> : fact.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function Papers({ papers, draw, onOpen }: { papers: MadeOfPaperBlock[]; draw?: (papers: MadeOfPaperBlock[]) => ReactNode; onOpen?: () => void }) {
+  return (
+    <section className={cn('px-4 py-3', LINE)}>
+      <h3 className="mb-1.5 text-body font-semibold">Behind it</h3>
+      {draw ? draw(papers) : papers.map(paper => <button key={paper.id} type="button" onClick={onOpen} className={cn('flex w-full items-center gap-2 rounded-control py-1 text-body hover:underline', PRESS)}><APP_ICONS.note aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /><span className="min-w-0 truncate">{paper.label}</span></button>)}
+    </section>
+  )
+}
+
+/** The way down along the top of the panel; every step before this one is a way back. */
+function Trail({ trail, onStep }: { trail: ReturnType<typeof madeOfTrailBlock>; onStep: (path: MadeOfPressBlock[]) => void }) {
+  // One step is no way: its name stands right below.
+  if (trail.length === 1) return <p className="min-w-0 flex-1 text-label text-muted-foreground">What makes this up</p>
+  const said = (step: MadeOfStepBlock) => (step.rows ? `${step.title} ${step.words ?? madeOfWordsBlock(step, step.amount)}` : step.title)
+  return (
+    <ol className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-0.5 text-label text-muted-foreground">
+      {trail.map(({ step, path }, at) => (
+        <li key={at} className="flex min-w-0 max-w-full items-center gap-1">
+          {at > 0 && <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />}
+          {at === trail.length - 1
+            ? <span aria-current="step" className="truncate font-semibold text-foreground">{said(step)}</span>
+            : <button type="button" onClick={() => onStep(path)} className={cn('truncate rounded hover:text-foreground', FOCUS_RING_CLASS_BLOCK)}>{said(step)}</button>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/**
+ * What a figure is made of, or a thing with all there is to say of it: the figure and its rows, whether they come to
+ * it, the thing's other figures, and the papers behind it. The same in the card beside a figure and, with `drawPapers`,
+ * in the panel at the side. A row leads one step further in, another figure takes the place of this one.
+ */
+export function MadeOfStepsBlock({ root, startAt = [], drawPapers, onPanel, onClose }: {
+  root: () => MadeOfStepBlock
+  startAt?: MadeOfPressBlock[]
+  /** In the panel: its papers as they are. A card only names them. */
+  drawPapers?: (papers: MadeOfPaperBlock[]) => ReactNode
+  /** In a card: takes the way down so far to the panel. */
+  onPanel?: (path: MadeOfPressBlock[]) => void
+  onClose: () => void
+}) {
+  const [path, setPath] = useState(startAt)
+  const body = useRef<HTMLDivElement>(null)
+  const isPanel = Boolean(drawPapers)
+  const trail = madeOfTrailBlock(root, path)
+  const { step, path: here } = trail[trail.length - 1]
+  const before = trail[trail.length - 2]
+  const go = (next: MadeOfPressBlock[]) => { setPath(next); body.current?.scrollTo?.({ top: 0 }) }
+  /** Out of a card it closes; the panel stays, to go on from. */
+  const leave = (open: () => void) => () => { if (!isPanel) onClose(); open() }
+  const onRow = (row: MadeOfRowBlock) => (row.madeOf ? () => go([...here, { row: row.id }]) : row.onOpen && leave(row.onOpen))
+  const { facts = [], papers = [], onOpen } = step
+  const toPanel = onPanel && (() => onPanel(here))
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {isPanel && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-border/60 py-1.5 pl-4 pr-2">
+          <Trail trail={trail} onStep={go} />
+          <IconButtonBlock size="sm" icon={APP_ICONS.close} label="Close" onClick={onClose} />
+        </div>
+      )}
+      <div ref={body} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="px-4 pb-3 pt-3.5">
+          {!isPanel && before && (
+            <button type="button" onClick={() => go(before.path)} className={cn('-ml-1 mb-1.5 flex max-w-full items-center gap-0.5 rounded-control text-label text-muted-foreground hover:text-foreground', FOCUS_RING_CLASS_BLOCK)}>
+              <ChevronLeft aria-hidden className="h-3.5 w-3.5 shrink-0" /><span className="truncate">Back to {before.step.title}</span>
+            </button>
+          )}
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              {step.rows
+                ? <><p className="text-body text-muted-foreground">{step.title}</p><p className="text-heading font-bold leading-tight tracking-tight tabular-nums">{step.words ?? madeOfWordsBlock(step, step.amount)}</p></>
+                : <div className="text-title font-semibold">{step.heading ?? step.title}</div>}
+              {step.rows && step.note && <p className="mt-0.5 text-label text-muted-foreground">{step.note}</p>}
+            </div>
+            {onOpen && <Button variant="outline" size="sm" onClick={leave(onOpen)}>Open</Button>}
+            {toPanel && <IconButtonBlock size="sm" icon={PanelRight} label="Open in side panel" onClick={toPanel} />}
+          </div>
+        </div>
+        {step.rows && <Split key={JSON.stringify(here)} made={step} onRow={onRow} />}
+        {facts.length > 0 && <Facts facts={facts} onFact={fact => go([...here, { fact: fact.label }])} />}
+        {papers.length > 0 && (drawPapers || toPanel) && <Papers key={`papers ${JSON.stringify(here)}`} papers={papers} draw={drawPapers} onOpen={toPanel} />}
+      </div>
+    </div>
+  )
+}

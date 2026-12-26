@@ -3,8 +3,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
 import { TABLE_TIP_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
 import type { DataTableColumnBlock, DataTableGroupBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
-import { MADE_OF_LINE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/MadeOfCardBlock'
-import type { MadeOfBlock } from '@/services/lego_blocks/units/madeOfBlock'
+import { MADE_OF_LINE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/MadeOfStepsBlock'
 import { cn } from '@/lib/utils'
 
 const GROUP_DOT_CLASS: Record<NonNullable<DataTableGroupBlock['dot']>, string> = {
@@ -16,7 +15,7 @@ const GROUP_DOT_CLASS: Record<NonNullable<DataTableGroupBlock['dot']>, string> =
 }
 
 /** A group's own line in the shared table: its name, its count, its totals under their columns. */
-export function DataTableGroupRowBlock<T>({ group, open, count, columns, hasActions, isBand, padX, isCard = false, onToggle, madeOf, onMadeOf }: {
+export function DataTableGroupRowBlock<T>({ group, open, count, columns, hasActions, isBand, padX, isCard = false, onToggle, opens, onMadeOf }: {
   group: DataTableGroupBlock
   open: boolean
   count: number
@@ -27,9 +26,9 @@ export function DataTableGroupRowBlock<T>({ group, open, count, columns, hasActi
   padX: string
   /** Over a phone's cards, which have no columns: the totals stand in a line under the name. */
   isCard?: boolean
-  /** What a total of this group is made of, for a column that says it. */
-  madeOf?: (column: DataTableColumnBlock<T>) => (() => MadeOfBlock) | null
-  onMadeOf?: (of: MadeOfBlock, anchor: Element) => void
+  /** Whether a total of this group says what it is made of. */
+  opens?: (column: DataTableColumnBlock<T>) => boolean
+  onMadeOf?: (column: DataTableColumnBlock<T>, anchor: Element) => void
   /** Given when the group folds. */
   onToggle?: () => void
 }) {
@@ -37,9 +36,8 @@ export function DataTableGroupRowBlock<T>({ group, open, count, columns, hasActi
   const labelSpan = isCard ? 1 : totalAt > 0 ? totalAt : columns.length + (hasActions ? 1 : 0)
   /** A total as it is drawn, with the dotted line and the press of one that opens. */
   const total = (column: DataTableColumnBlock<T>) => {
-    const make = madeOf?.(column)
-    return make
-      ? { words: <span className={MADE_OF_LINE_CLASS_BLOCK}>{group.totals![column.key]}</span>, press: { 'data-made-of': '', onContextMenu: (event: MouseEvent) => { event.preventDefault(); onMadeOf?.(make(), event.currentTarget) } } }
+    return opens?.(column)
+      ? { words: <span className={MADE_OF_LINE_CLASS_BLOCK}>{group.totals![column.key]}</span>, press: { 'data-made-of': '', onContextMenu: (event: MouseEvent) => { event.preventDefault(); onMadeOf?.(column, event.currentTarget) } } }
       : { words: group.totals![column.key], press: undefined }
   }
   const Chevron = open ? ChevronDown : ChevronRight

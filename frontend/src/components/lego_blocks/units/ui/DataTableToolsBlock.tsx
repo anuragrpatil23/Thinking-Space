@@ -1,4 +1,3 @@
-import { drawnTableCellBlock } from '@/services/lego_blocks/units/tableCellDrawnBlock'
 import { Fragment, useCallback, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import type { TableCountsBlock } from '@/components/lego_blocks/hooks/units/useTableCountsBlock'
@@ -9,9 +8,7 @@ import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { DataTableNarrowBlock, TABLE_BAR_ROUND_BLOCK, type TableNarrowBlock } from '@/components/lego_blocks/units/ui/DataTableNarrowBlock'
 import { DataTableViewsBlock as ViewChoices, type TableKeptViewsBlock } from '@/components/lego_blocks/units/ui/DataTableViewsBlock'
-import { MadeOfFigureBlock } from '@/components/lego_blocks/units/ui/MadeOfCardBlock'
-import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
-import type { DataTableActionBlock, DataTableColumnBlock, DataTableViewsBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
+import type { DataTableActionBlock, DataTableViewsBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { CARD_TAB_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
@@ -122,38 +119,5 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
         {order.map(part => <Fragment key={part}>{parts[part]}</Fragment>)}
       </div>
     </div>
-  )
-}
-
-/** Space on a row: all its columns, the hidden ones too, without leaving the table. */
-export function DataTableLookBlock<T>({ row, columns, nameOf, anchor, onOpen, onClose }: {
-  row: T
-  columns: Array<DataTableColumnBlock<T>>
-  nameOf: (column: DataTableColumnBlock<T>) => string
-  anchor: Element
-  onOpen?: () => void
-  onClose: () => void
-}) {
-  const drawn = (column: DataTableColumnBlock<T>): ReactNode => {
-    const value = drawnTableCellBlock(column, row, { depth: 0, folds: false, open: true, position: 1, grouped: false })
-    if (value === null || value === undefined || value === '') return '—'
-    const madeOf = column.madeOf?.(row)
-    return madeOf ? <MadeOfFigureBlock madeOf={madeOf}>{value}</MadeOfFigureBlock> : value
-  }
-  return (
-    <PopoverBlock anchor={anchor} onClose={onClose} label="Quick look" width={Math.min(400, window.innerWidth - 24)} align="center" focusIn="never" maxHeight={() => Math.min(520, window.innerHeight * 0.7)} className="rounded-panel p-4">
-      <div className="mb-3 flex items-start gap-3">
-        <div className="min-w-0 flex-1 text-title font-semibold">{drawn(columns[0])}</div>
-        {onOpen && <Button variant="outline" size="sm" onClick={onOpen}>Open</Button>}
-      </div>
-      <dl className="grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-2 text-body">
-        {columns.slice(1).map(column => (
-          <div key={column.key} className="contents">
-            <dt className="text-muted-foreground">{nameOf(column)}</dt>
-            <dd className="min-w-0 break-words">{drawn(column)}</dd>
-          </div>
-        ))}
-      </dl>
-    </PopoverBlock>
   )
 }

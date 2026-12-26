@@ -6,7 +6,7 @@ import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/Co
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import type { DataTableColumnBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { isTableCellChangedBlock, pressTableRowBlock } from '@/components/lego_blocks/units/tableCellPressBlock'
-import { MADE_OF_LINE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/MadeOfCardBlock'
+import { MADE_OF_LINE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/MadeOfStepsBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 

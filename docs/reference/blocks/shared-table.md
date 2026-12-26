@@ -38,7 +38,7 @@ One rule for each cell (Anurag, 2026-12-25): a cell that can be changed is selec
 - **The row last opened is remembered while the app runs** (`useTableOpenedRowBlock.ts`), under the table's layout id, since most pages take the table away for the row's page. It is marked as `selectedKey` marks one, and goes with the next selection.
 - **A right-click takes the cell it is on only while the menu is open** (`isNew` in `useTableMenusBlock.ts`), unless Paste or Edit goes on with it.
 
-- **What a figure is made of hangs on the right-click** (Anurag, 2026-12-26), as a click is taken by opening the row. The dotted line stays; the hint in the cell's title goes once a card was opened (`tableMadeOfBlock.ts`). A group's sum has no other menu, so its card opens at once. A total the page wrote itself which is not the sum of the rows is shown as `words`, and nothing is said of what they come to.
+- **What a figure is made of hangs on the right-click** (Anurag, 2026-12-26), as a click is taken by opening the row. The dotted line stays; the hint in the cell's title goes once a card was opened (`tableMadeOfBlock.ts`). A group's sum has no other menu, so its card opens at once. A page's own total that is no sum is shown as `words`. The quick look is the same card without a figure (`DataTableCardOfBlock.tsx`). The panel at the side is the frame's (`useMadeOfPanelHostBlock`) and goes when its table goes.
 
 ## The bar over the card
 

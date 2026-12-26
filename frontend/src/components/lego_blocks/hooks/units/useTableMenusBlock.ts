@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { learnMadeOfBlock } from '@/components/lego_blocks/units/tableMadeOfBlock'
-import type { MadeOfBlock } from '@/services/lego_blocks/units/madeOfBlock'
+import { learnMadeOfBlock, type TableCardOfBlock } from '@/components/lego_blocks/units/tableMadeOfBlock'
 
 export type TableMenuKindBlock = 'heading' | 'columns' | 'filter' | 'group' | 'name'
 
@@ -8,7 +7,7 @@ export type TableMenuKindBlock = 'heading' | 'columns' | 'filter' | 'group' | 'n
 export function useTableMenusBlock() {
   const [open, setOpen] = useState<{ kind: TableMenuKindBlock; key: string; anchor: Element } | null>(null)
   const [cell, setCell] = useState<{ x: number; y: number; line: number; column: number; on: Element; /** Its cell was selected by the right-click alone. */ isNew?: boolean } | null>(null)
-  const [card, setCard] = useState<{ of: MadeOfBlock; anchor: Element } | null>(null)
+  const [card, setCard] = useState<{ of: TableCardOfBlock; anchor: Element } | null>(null)
   return {
     open,
     /** The column whose own menu, or page of the Filter menu, is open. */
@@ -26,7 +25,7 @@ export function useTableMenusBlock() {
     closeCell: useCallback(() => setCell(null), []),
     /** What a figure is made of, in a card beside it. */
     card,
-    showCard: useCallback((of: MadeOfBlock, anchor: Element) => { learnMadeOfBlock(); setCard({ of, anchor }) }, []),
+    showCard: useCallback((of: TableCardOfBlock, anchor: Element) => { learnMadeOfBlock(); setCard({ of, anchor }) }, []),
     closeCard: useCallback(() => setCard(null), []),
   }
 }

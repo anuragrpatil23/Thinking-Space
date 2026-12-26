@@ -1,6 +1,47 @@
+import type { ReactNode } from 'react'
 import { formatTabNumberBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 
-// What a figure is made of: its rows, and whether they come to it.
+// What a figure is made of: its rows, whether they come to it, what else there is to say of it, and the papers behind it.
+
+/** Something else of the same thing: another column of its row. */
+export interface MadeOfFactBlock {
+  label: string
+  value: ReactNode
+  /** What this one is made of: it then takes the place of the figure. */
+  madeOf?: () => MadeOfStepBlock
+}
+
+/** What it rests on: a receipt, a scan, a note. */
+export interface MadeOfPaperBlock {
+  id: string
+  /** "weighing slip, Jun 28" */
+  label: string
+  /** A PDF, a picture or a note in one of the tab's folders, shown as it is. */
+  path?: string
+  /** Of a PDF, from 1. */
+  page?: number
+  /** Or drawn by the tab. */
+  draw?: () => ReactNode
+}
+
+interface MadeOfBesideBlock {
+  /** What it is: "Bed by the wall · June". */
+  title: string
+  facts?: MadeOfFactBlock[]
+  papers?: MadeOfPaperBlock[]
+  /** Goes to the thing itself: a page of the tab, a form. */
+  onOpen?: () => void
+}
+
+/** A thing without a figure in question: what there is to say of it, and its papers. */
+export interface MadeOfLookBlock extends MadeOfBesideBlock {
+  /** Its name as it is drawn, where that is more than the title's words. */
+  heading?: ReactNode
+  amount?: undefined
+  rows?: undefined
+}
+
+export type MadeOfStepBlock = MadeOfBlock | MadeOfLookBlock
 
 export interface MadeOfRowBlock {
   id: string
@@ -11,15 +52,13 @@ export interface MadeOfRowBlock {
   detail?: string
   /** Its part of the figure. */
   amount: number | null
-  /** Goes to the thing itself: a page of the tab, a file, a form. The card closes. */
+  /** Goes to the thing itself: a page of the tab, a file, a form. Out of a card, which closes; the side panel stays. */
   onOpen?: () => void
-  /** Or: what this part is made of in turn. Made only when it is opened. */
-  madeOf?: () => MadeOfBlock
+  /** Or one step further in: what this part is made of in turn, or only its facts and papers. Made when it is opened. */
+  madeOf?: () => MadeOfStepBlock
 }
 
-export interface MadeOfBlock {
-  /** What the figure is: "Bed by the wall · June". */
-  title: string
+export interface MadeOfBlock extends MadeOfBesideBlock {
   /** The figure itself, as a number: the rows are added up and held against it. */
   amount: number
   /** The figure as it stands on the page, where that is not `amount` written by `format`: an average over the rows' own amounts. */
@@ -51,4 +90,27 @@ export function madeOfSumBlock(made: MadeOfBlock): MadeOfSumBlock | null {
   const left = made.amount - sum
   const isSame = Math.abs(left) <= 0.005 * (made.rows.length + 1) || madeOfWordsBlock(made, sum) === madeOfWordsBlock(made, made.amount)
   return { sum, left: isSame ? 0 : left }
+}
+
+/** One press further in: a row of the split, or another figure of the same thing. */
+export type MadeOfPressBlock = { row: string } | { fact: string }
+
+/**
+ * The way down from `root`, each step made anew, so that it says what is so now; as far as it still leads.
+ * Another figure of the same thing is no step down: it takes the place of the one before, and does not stand in the trail.
+ */
+export function madeOfTrailBlock(root: () => MadeOfStepBlock, path: readonly MadeOfPressBlock[]): Array<{ step: MadeOfStepBlock; path: MadeOfPressBlock[] }> {
+  const trail = [{ step: root(), path: [] as MadeOfPressBlock[] }]
+  for (const press of path) {
+    const { step, path: before } = trail[trail.length - 1]
+    if ('fact' in press) {
+      const next = step.facts?.find(fact => fact.label === press.fact)?.madeOf?.()
+      if (next) trail[trail.length - 1] = { step: next, path: [...before, press] }
+      continue
+    }
+    const next = step.rows?.find(row => row.id === press.row)?.madeOf?.()
+    if (!next) break
+    trail.push({ step: next, path: [...before, press] })
+  }
+  return trail
 }

@@ -14,7 +14,7 @@ const StandIn = ({ side, height, width }: { side: 'above' | 'below'; height: num
 
 /** The lines of the shared table that are on screen: a group's own line, a row, or a phone's card. Its children are the lines under them. */
 export function DataTableBodyBlock<T>({ table, children }: { table: DataTableNowBlock<T>; children?: ReactNode }) {
-  const { asked, refs, columns, view, grouping, readOf, menus, shown, widths, spec, opened } = table
+  const { asked, refs, columns, view, grouping, menus, shown, widths, spec, opened } = table
   const { rowActions, selectedKey, inText } = asked
   const { isCards, hasCells } = columns
   const { lines, windowed } = shown
@@ -24,7 +24,7 @@ export function DataTableBodyBlock<T>({ table, children }: { table: DataTableNow
     const drawn = lines.at(line)!
     if (drawn.kind === 'group') {
       const { id } = drawn.group
-      return <DataTableGroupRowBlock key={`group:${id}`} group={drawn.group} open={drawn.open} count={drawn.count} columns={columns.shown} hasActions={Boolean(rowActions)} isBand={grouping.isOwn && asked.groupStyle === 'band'} padX={spec.padX} isCard={isCards} madeOf={column => tableGroupMadeOfBlock({ group: drawn.group, column, asked, columns, grouping, readOf })} onMadeOf={menus.showCard} onToggle={grouping.folds ? () => { shown.foldGroup(id); if (grouping.isOwn) asked.onGroupFold?.(id, !drawn.open) } : undefined} />
+      return <DataTableGroupRowBlock key={`group:${id}`} group={drawn.group} open={drawn.open} count={drawn.count} columns={columns.shown} hasActions={Boolean(rowActions)} isBand={grouping.isOwn && asked.groupStyle === 'band'} padX={spec.padX} isCard={isCards} opens={column => tableGroupMadeOfBlock(table, drawn.group, column) !== null} onMadeOf={(column, anchor) => menus.showCard({ group: id, column: column.key }, anchor)} onToggle={grouping.folds ? () => { shown.foldGroup(id); if (grouping.isOwn) asked.onGroupFold?.(id, !drawn.open) } : undefined} />
     }
     const { row, key, depth, folds, open } = drawn.item
     const place = { row, rowId: key, depth, folds, open, line, position: drawn.position, isPicked: (selectedKey ?? opened) === key, isLeading: view.sight?.leading.has(key) ?? false }

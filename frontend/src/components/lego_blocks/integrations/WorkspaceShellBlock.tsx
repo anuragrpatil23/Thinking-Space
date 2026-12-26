@@ -1,6 +1,7 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { SteppedIntoContext } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
+import { useMadeOfPanelHostBlock } from '@/components/lego_blocks/integrations/useMadeOfPanelHostBlock'
 import { usePageGroundBlock } from '@/components/lego_blocks/hooks/units/usePageGroundBlock'
 import { PageOpenedContext, usePhoneStepScrollBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 import type { WorkspaceShellStateBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
@@ -22,6 +23,7 @@ export const SIDEBAR_COMES_IN_CLASS_BLOCK = 'transition-[transform,opacity] dura
 export const SIDEBAR_AWAY_CLASS_BLOCK = '-translate-x-3.5 opacity-0'
 
 export function WorkspaceShellBlock({
+  tab,
   shell,
   sidebar,
   sidebarFooter,
@@ -34,6 +36,8 @@ export function WorkspaceShellBlock({
   paneProps,
   children,
 }: {
+  /** The personal tab it is the frame of: the papers it shows are in that tab's folders. */
+  tab?: string
   shell: WorkspaceShellStateBlock
   /** The sidebar's content (a WorkspaceSidebarBlock, given `shell.phoneListMode`). */
   sidebar: ReactNode
@@ -54,6 +58,9 @@ export function WorkspaceShellBlock({
   children: ReactNode
 }) {
   const { phoneListMode, phoneDetailMode, collapsed, pages } = shell
+  const made = useMadeOfPanelHostBlock(tab)
+  /** What is being traced takes the room of what is selected, until it is closed. */
+  const beside = made.panel ?? inspector
   const scroll = usePhoneStepScrollBlock(phoneListMode, phoneDetailMode, pages?.pane)
   // The iPhone's list lies over a page that stays loaded. Not told so, F9's Feed under it kept the whole screen: a dark
   // dock, a white clock, and the list pushed up under it (2026-12-25).
@@ -103,16 +110,16 @@ export function WorkspaceShellBlock({
 
       {/* The paint is on a box that neither clips nor scrolls: it is round in the frame's corners (themes/page-corners.css).
           data-workspace-pane: a board that is the whole page (BoardPageBlock) lays itself over this pane, edge to edge. */}
-      <div data-ltm-corner-paper={inspector ? 'none' : 'page'} className={cn('min-w-0', ground, phoneListMode ? 'hidden' : 'flex flex-1')}>
+      <div data-ltm-corner-paper={beside ? 'none' : 'page'} className={cn('min-w-0', ground, phoneListMode ? 'hidden' : 'flex flex-1')}>
         <div ref={scroll.page} data-workspace-pane="" {...pages?.presses} {...paneProps} className={cn('relative min-w-0 flex-1 overflow-auto', paneClassName)}>
           <RouteActivityProviderBlock active={isPageInFront}>
             <PageOpenedContext.Provider value={pages?.opened ?? null}>
-              <SteppedIntoContext.Provider value={phoneDetailMode}>{children}</SteppedIntoContext.Provider>
+              <SteppedIntoContext.Provider value={phoneDetailMode}>{made.within(children)}</SteppedIntoContext.Provider>
             </PageOpenedContext.Provider>
           </RouteActivityProviderBlock>
         </div>
       </div>
-      {!phoneListMode && inspector}
+      {!phoneListMode && beside}
     </div>
   )
 }

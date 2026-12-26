@@ -3,14 +3,13 @@ import { TABLE_PICKED_BLOCK, useDataTableBlock, type DataTableNowBlock } from '@
 import { DataTableBarBlock, DataTableCountBlock } from '@/components/lego_blocks/units/ui/DataTableBarBlock'
 import { DataTableBoxBlock } from '@/components/lego_blocks/units/ui/DataTableBoxBlock'
 import { DataTableCellMenuBlock } from '@/components/lego_blocks/units/ui/DataTableCellMenuBlock'
+import { DataTableCardOfBlock } from '@/components/lego_blocks/units/ui/DataTableCardOfBlock'
 import type DataTableChart from '@/components/lego_blocks/units/ui/DataTableChartBlock'
 import { DataTableFiltersOnBlock } from '@/components/lego_blocks/units/ui/DataTableFiltersOnBlock'
 import { DataTableMenusBlock } from '@/components/lego_blocks/units/ui/DataTableMenusBlock'
 import { DataTableSumBlock } from '@/components/lego_blocks/units/ui/DataTableSumBlock'
-import { DataTableLookBlock } from '@/components/lego_blocks/units/ui/DataTableToolsBlock'
 import type { DataTableColumnBlock, DataTableEditBlock, DataTableExtraBlock, DataTableGroupBlock, DataTablePropsBlock, DataTableRowPlaceBlock, DataTableRowToneBlock, DataTableSideBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
-import { tableColumnNameBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { cn } from '@/lib/utils'
 
 const DataTableChartBlock = lazy(() => import('@/components/lego_blocks/units/ui/DataTableChartBlock')) as unknown as typeof DataTableChart
@@ -62,15 +61,6 @@ function LastLines<T>({ table: { columns, shown, isNarrowed, noneSaid } }: { tab
   )
 }
 
-/** The whole of one row in a small window beside it (Space). */
-function QuickLook<T>({ table: { columns, shown, selection } }: { table: DataTableNowBlock<T> }) {
-  const { look, closeLook } = selection
-  const line = look && shown.lines.at(look.line)
-  if (line?.kind !== 'row') return null
-  const { row, folds } = line.item
-  return <DataTableLookBlock row={row} columns={columns.all} nameOf={tableColumnNameBlock} anchor={look!.anchor} onOpen={selection.canOpen(row, folds) ? () => { closeLook(); selection.openLine(look!.line) } : undefined} onClose={closeLook} />
-}
-
 /**
  * The table for anything with more than three things to compare across rows.
  * A heading's words sort; its arrow filters and hides. The first cell opens its
@@ -120,7 +110,7 @@ export function DataTableBlock<T>(props: DataTablePropsBlock<T>) {
       >
         <DataTableMenusBlock table={table} />
         <DataTableCellMenuBlock table={table} />
-        <QuickLook table={table} />
+        <DataTableCardOfBlock table={table} />
         {narrowed.length > 0 && (
           <DataTableFiltersOnBlock
             filters={narrowed}

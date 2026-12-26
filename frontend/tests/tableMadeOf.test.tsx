@@ -2,7 +2,8 @@
 // What a figure is made of: the card with its rows, and whether they come to it.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DataTableBlock, SummaryPanelBlock, TableNameCellBlock, type DataTableColumnBlock, type MadeOfBlock } from '@/kit/UIKit'
+import { TabWorkspaceBlock, DataTableBlock, SummaryPanelBlock, TableNameCellBlock, type DataTableColumnBlock, type MadeOfBlock } from '@/kit/UIKit'
+import { MemoryRouter } from 'react-router-dom'
 import { madeOfSumBlock } from '@/services/lego_blocks/units/madeOfBlock'
 
 const layoutOf = vi.hoisted(() => ({ isPhone: false }))
@@ -39,6 +40,76 @@ describe('whether the rows come to the figure', () => {
     // Written in whole kilos, 11.6 is 12.
     expect(madeOfSumBlock(of(12, [5.8, 5.8], { format: kg => `${Math.round(kg)} kg` }))!.left).toBe(0)
     expect(madeOfSumBlock(of(4, [2, 6], { addsUp: false }))).toBeNull()
+  })
+})
+
+describe('the rest of the row', () => {
+  it('stands under the split, and another figure there takes the place of this one', () => {
+    draw({ columns: [...COLUMNS, { key: 'july', header: 'July', align: 'right', cell: () => '7 kg', madeOf: () => () => ({ title: 'July', amount: 7, rows: [{ id: 'a', label: 'Corn', amount: 7 }] }) }, { key: 'soil', header: 'Soil', cell: () => 'loam', hideOnPhone: true }] })
+    openCell('12 kg')
+    expect(card().textContent).toMatch(/They come to 12 kg.*SideNorth.*July7 kg.*Soilloam/)
+    fireEvent.click(within(card()).getByRole('button', { name: '7 kg' }))
+    expect(card().textContent).toMatch(/Corn.*SideNorth.*June12 kg/)
+    expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
+  })
+
+  it('leaves it in reach under a long split', () => {
+    draw({ columns: [...COLUMNS.slice(0, 2), { ...COLUMNS[2], madeOf: bed => () => ({ title: 'June', amount: bed.kg, rows: Array.from({ length: 30 }, (_, at) => ({ id: String(at), label: `day ${at}`, amount: at })) }) }] })
+    openCell('12 kg')
+    expect(within(card()).getAllByText(/^day /)).toHaveLength(8)
+    expect(card().textContent).toContain('30 rows')
+    fireEvent.click(within(card()).getByRole('button', { name: 'Show 22 more' }))
+    expect(within(card()).getAllByText(/^day /)).toHaveLength(30)
+  })
+})
+
+describe('the panel at the side', () => {
+  const papers = (bed: Bed) => [{ id: 'slip', label: `slip of ${bed.id}`, draw: () => <p>weighed by hand</p> }]
+  const Tab = ({ rows = BEDS, view = 'beds' }: { rows?: Bed[]; view?: string }) => (
+    <MemoryRouter><TabWorkspaceBlock tab="garden" title="Garden">
+      {view === 'beds' ? <DataTableBlock rows={rows} columns={COLUMNS} rowKey={bed => bed.id} rowPapers={papers} groups={[{ id: 'North', label: 'North', totals: { kg: '42 kg' } }]} groupOf={bed => bed.side} tools /> : <p>elsewhere</p>}
+    </TabWorkspaceBlock></MemoryRouter>
+  )
+  const panel = () => screen.getByRole('complementary', { name: 'What makes this up' })
+  const toPanel = () => fireEvent.click(screen.getByRole('button', { name: 'Open in side panel' }))
+  const onlyNorth = BEDS.slice(0, 2)
+
+  it('takes the way down so far, shows the papers, and each step before is a way back', () => {
+    render(<Tab rows={onlyNorth} />)
+    fireEvent.contextMenu(cellOf('42 kg'))
+    fireEvent.click(within(card()).getByRole('button', { name: /^Wall/ }))
+    expect(card().textContent).toContain('slip of Wall')
+    expect(card().textContent).not.toContain('weighed by hand')
+    toPanel()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(panel().textContent).toContain('Wall · June12 kg')
+    fireEvent.click(within(panel()).getByRole('button', { name: 'North · June 42 kg' }))
+    expect(panel().textContent).toContain('They come to 42 kg')
+  })
+
+  it('takes what is opened next, follows its rows, and goes with its table', () => {
+    const { rerender } = render(<Tab rows={onlyNorth} />)
+    openCell('12 kg')
+    toPanel()
+    fireEvent.contextMenu(cellOf('42 kg'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(panel().textContent).toContain('North · June42 kg')
+    openCell('30 kg')
+    expect(panel().textContent).toContain('12 kg not in these rows')
+    rerender(<Tab rows={[BEDS[0], { ...BEDS[1], picked: [['Squash', 18], ['Corn', 12]] }]} />)
+    expect(panel().textContent).toContain('They come to 30 kg')
+    rerender(<Tab rows={onlyNorth} view="else" />)
+    expect(screen.queryByRole('complementary', { name: 'What makes this up' })).toBeNull()
+  })
+
+  it('closes, and the next figure is a card again', () => {
+    render(<Tab rows={onlyNorth} />)
+    openCell('12 kg')
+    toPanel()
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('complementary', { name: 'What makes this up' })).toBeNull()
+    openCell('12 kg')
+    expect(card().textContent).toContain('They come to 12 kg')
   })
 })
 
@@ -112,7 +183,8 @@ describe('a figure in a table', () => {
     expect(screen.getByText('4 kg').className).not.toContain('decoration-dotted')
     fireEvent.contextMenu(screen.getByText('Wall'))
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Quick look' })).getByRole('button', { name: '12 kg' }))
-    expect(card().textContent).toContain('They come to 12 kg')
+    // In the same card, not one over the other.
+    expect(screen.getByRole('dialog').textContent).toContain('They come to 12 kg')
   })
 })
 

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import GallerySqlBlock from './GallerySqlBlock'
 import {
   ChartBlock, DataTableBlock, formatTabDayBlock, DonutChartBlock, NumberGridBlock, SparklineBlock, StatCellBlock, StatStripBlock,
-  SummaryPanelBlock, TabSectionBlock, TableNameCellBlock, WorkspacePanelBlock, copyTabTextOrch, formatTabMoneyBlock, Button, type MadeOfBlock,
+  SummaryPanelBlock, TabSectionBlock, TableNameCellBlock, WorkspacePanelBlock, copyTabTextOrch, formatTabMoneyBlock, Button, WorkspaceFactRowBlock, type MadeOfBlock, type MadeOfLookBlock,
 } from '@/kit/UIKit'
 
 // The gallery's numbers: charts that mix and mark, a table whose years fold and
@@ -32,10 +32,16 @@ const PICKED: Record<string, Array<[string, number]>> = {
   pepper: [['2026-09-06', 5], ['2026-08-20', 4]],
   pots: [['2026-07-19', 6], ['2026-06-21', 3]],
 }
+/** One day: nothing further to add up, only what is known of it and the paper it is from. */
+const dayOf = (bed: Bed, day: string, amount: number): MadeOfLookBlock => ({
+  title: `${bed.name}, ${formatTabDayBlock(day)}`,
+  facts: [{ label: 'Picked', value: pounds(amount) }, { label: 'Weather', value: 'dry, warm' }],
+  papers: [{ id: 'slip', label: `Weighing slip, ${formatTabDayBlock(day)}`, draw: () => <WorkspacePanelBlock className="p-4"><p className="mb-2 text-body font-semibold">Weighing slip</p><WorkspaceFactRowBlock label={bed.name} value={pounds(amount)} /><WorkspaceFactRowBlock divided label="Total" value={pounds(amount)} /></WorkspacePanelBlock> }],
+})
 const pickedIn = (bed: Bed): (() => MadeOfBlock) | null => {
   if (bed.plants) return () => ({ title: `${bed.name} · Picked`, amount: bed.harvest, format: pounds, rows: bed.plants!.map(plant => ({ id: plant.id, label: plant.name, amount: plant.harvest, madeOf: pickedIn(plant) ?? undefined })) })
   const days = PICKED[bed.id]
-  return days ? () => ({ title: `${bed.name} · Picked`, amount: bed.harvest, format: pounds, rows: days.map(([day, amount]) => ({ id: day, day, label: bed.name, amount })) }) : null
+  return days ? () => ({ title: `${bed.name} · Picked`, amount: bed.harvest, format: pounds, rows: days.map(([day, amount]) => ({ id: day, day, label: bed.name, amount, madeOf: () => dayOf(bed, day, amount) })) }) : null
 }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -122,7 +128,7 @@ export default function CompareViewBlock() {
         </Part>
       </div>
 
-      <Part title="A table with rows under rows" note="DataTableBlock with childrenOf: a bed and its plants, named by TableNameCellBlock. The years are groups with totals, which fold. madeOf on the column of what was picked: a right-click on a figure with a dotted line, also a year's, says what makes it up.">
+      <Part title="A table with rows under rows" note="DataTableBlock with childrenOf: a bed and its plants, named by TableNameCellBlock. The years are groups with totals, which fold. madeOf on the column of what was picked: a right-click on a figure with a dotted line, also a year's, says what makes it up, and its button takes that to the side, down to the slip of one day.">
         <DataTableBlock
           rows={BEDS}
           rowKey={bed => bed.id}

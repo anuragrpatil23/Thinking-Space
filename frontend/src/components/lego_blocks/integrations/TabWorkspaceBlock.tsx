@@ -94,6 +94,7 @@ export function TabWorkspaceBlock({
   return (
     <>
       <WorkspaceShellBlock
+        tab={tab}
         shell={shell}
         sidebar={hasSidebar && (
           <WorkspaceSidebarBlock
