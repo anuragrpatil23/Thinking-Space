@@ -1,6 +1,8 @@
 import { useRef, useState, type RefObject } from 'react'
 import AppSyncStatusDialogBlock from '@/components/lego_blocks/integrations/AppSyncStatusDialogBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import { useUpdateReadyBlock } from '@/components/lego_blocks/hooks/shared/useUpdateReadyBlock'
+import { restartForUpdateBlock } from '@/services/lego_blocks/integrations/updateReadyBlock'
 import { useAppZoomBlock } from '@/components/lego_blocks/hooks/shared/useAppZoomBlock'
 import { appSyncStatusLineBlock, type AppSyncStatusBlock } from '@/components/lego_blocks/units/appSyncStatusBlock'
 import { autoCommitLineBlock } from '@/components/lego_blocks/units/autoCommitLineBlock'
@@ -66,9 +68,15 @@ export default function AppSyncPanelBlock({
   const mod = IS_MAC ? '⌘' : 'Ctrl+'
   const desktop = isElectron()
   const zoom = useAppZoomBlock()
+  const update = useUpdateReadyBlock()
   const newWindow = desktop ? window.electronAPI?.newWindow : undefined
   const busy = Boolean(status.syncActionRunning || status.gitActionRunning) || status.needsVaultSetup
   const entries: ContextMenuEntryBlock[] = [
+    // First, and only while there is one: it is what the dot on the button is about.
+    ...(update === 'none' ? [] : [
+      { key: 'update', label: update === 'restarting' ? 'Restarting…' : 'Update ready · Restart', disabled: update === 'restarting', onClick: () => { void restartForUpdateBlock() } },
+      { key: 'line-0', kind: 'separator' as const },
+    ]),
     { key: 'tab', label: 'New tab', detail: desktop ? `${mod}T` : undefined, onClick: onNewTab },
     ...(newWindow ? [{ key: 'window', label: 'New window', detail: `${mod}N`, onClick: () => { void newWindow() } }] : []),
     { key: 'search', label: 'Search', detail: `${mod}K`, onClick: onSearch },

@@ -8,6 +8,7 @@ import SyncRefreshButtonBlock from '@/components/lego_blocks/units/SyncRefreshBu
 import NavigationHistoryButtonsBlock from '@/components/lego_blocks/units/ui/NavigationHistoryButtonsBlock'
 import SidebarChromeButtonBlock from '@/components/lego_blocks/units/SidebarChromeButtonBlock'
 import { type SidebarChromeButtonConfig } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { useUpdateReadyBlock } from '@/components/lego_blocks/hooks/shared/useUpdateReadyBlock'
 import { type AiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
 import { type EngineToneBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 import { useBackMenuBlock } from '@/components/lego_blocks/hooks/shared/useBackMenuBlock'
@@ -43,6 +44,7 @@ const TopBarToolsBlock = memo(function TopBarToolsBlock({
   syncToggleButtonRef,
   syncToolsRef,
 }: TopBarToolsPropsBlock) {
+  const hasUpdate = useUpdateReadyBlock() !== 'none'
   return (
     <div ref={syncToolsRef} className="inline-flex items-center gap-2">
       <Button type="button" square onClick={openCommandPalette} aria-label="Open quick search" title={`Search (${isMacPlatform ? '\u2318K' : 'Ctrl+K'})`}>
@@ -63,10 +65,12 @@ const TopBarToolsBlock = memo(function TopBarToolsBlock({
         square
         ref={syncToggleButtonRef}
         onClick={() => setSyncPanelOpen(prev => !prev)}
-        aria-label="Menu"
-        title="Menu"
+        aria-label={hasUpdate ? 'Menu, update ready' : 'Menu'}
+        title={hasUpdate ? 'Menu · Update ready' : 'Menu'}
       >
         <APP_ICONS.more />
+        {/* Under the others' corners: red is for trouble, and this is good news. */}
+        {hasUpdate && <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-info-vivid" />}
         {debugUnreadCount > 0 && (
           <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-destructive-vivid" />
         )}

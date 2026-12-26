@@ -4,7 +4,7 @@
 
 ## By itself (recommended)
 
-Once set up, nobody has to say "ship it". A finished change ships when every review has passed it and nothing new came for ten minutes. The app is never closed under the person's hands: the new version is built beside it, and goes in when they are away, or when they press **Update** at the foot of the side rail. If the new version does not hold, the one before comes back by itself.
+Once set up, nobody has to say "ship it". A finished change ships when every review has passed it and nothing new came for ten minutes. The app is never closed under the person's hands: the new version is built beside it, and goes in when they are away, or when they press **Update** at the foot of the side rail or in the … menu. If the new version does not hold, the one before comes back by itself.
 
 **Turn it on once**, after the first ship by hand (below), with the person's yes. It installs nothing: from then on your `pass` starts a helper, which runs until the change is in and has held, and ends.
 

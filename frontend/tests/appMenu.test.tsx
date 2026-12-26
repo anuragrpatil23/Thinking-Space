@@ -33,6 +33,17 @@ describe("the top bar's menu", () => {
     return acts
   }
 
+  it('has an update first, while one is ready, and restarts for it', async () => {
+    const updateRestart = vi.fn(async () => true)
+    ;(window as { electronAPI?: unknown }).electronAPI = { updateReadyGet: async () => true, updateRestart }
+    try {
+      draw()
+      fireEvent.click(await screen.findByText('Update ready · Restart'))
+      expect(updateRestart).toHaveBeenCalledTimes(1)
+      expect(screen.getAllByRole('menuitem')[0].dataset.label).toBe('Restarting…')
+    } finally { cleanup(); delete (window as { electronAPI?: unknown }).electronAPI }
+  })
+
   it('is a list of things to do, each of which does it and closes the menu', () => {
     const acts = draw()
     const rows = screen.getAllByRole('menuitem')

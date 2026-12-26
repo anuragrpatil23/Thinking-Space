@@ -19,7 +19,7 @@
 | `review.mjs` | the review by a new Claude, which may only read |
 | `start.mjs`, `ship.mjs`, `record.mjs` | starting it, the commands, the record |
 
-`checkpoint-ship.sh --build-only DIR` makes the signed app and `DIR/install.sh`, the same swap a ship by hand does. The app shows Update when `ready.json` is there and the helper lives (`electron/src/lego_blocks/shipReadyBlock.ts`), and a press writes `asks/restart.json`: the app starts and installs nothing.
+`checkpoint-ship.sh --build-only DIR` makes the signed app and `DIR/install.sh`, the same swap a ship by hand does. The app shows Update when `ready.json` is there and the helper lives: at the foot of the rail, and first in the … menu, with a dot on its button (`electron/src/lego_blocks/shipReadyBlock.ts`), and a press writes `asks/restart.json`: the app starts and installs nothing.
 
 ## The rules
 
