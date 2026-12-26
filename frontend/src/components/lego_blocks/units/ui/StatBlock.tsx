@@ -3,7 +3,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
 import SummaryAcrossBlock, { type SummaryAcrossFigureBlock, type SummaryLookBlock, type SummaryRowBlock } from '@/components/lego_blocks/units/ui/SummaryAcrossBlock'
 import { panelClassBlock, WorkspaceFactRowBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { MadeOfFigureBlock } from '@/components/lego_blocks/units/ui/MadeOfCardBlock'
-import type { MadeOfBlock } from '@/services/lego_blocks/units/madeOfBlock'
+import type { MadeOfBlock, MadeOfPlaceBlock } from '@/services/lego_blocks/units/madeOfBlock'
 import { cn } from '@/lib/utils'
 
 export interface StatTrendBlock {
@@ -109,6 +109,7 @@ export function SummaryPanelBlock({
   label,
   value: figure,
   madeOf,
+  madeOfIn,
   note,
   rows = [],
   across = false,
@@ -124,6 +125,8 @@ export function SummaryPanelBlock({
   value?: ReactNode
   /** What the headline figure is made of, as on a row. */
   madeOf?: () => MadeOfBlock
+  /** Where that opens first, the rows' too: `card` (left out), or at once in the `panel` over the page. */
+  madeOfIn?: MadeOfPlaceBlock
   /** One quiet line under the figure: "Latest: Dune, Dec 8". */
   note?: ReactNode
   rows?: SummaryRowBlock[]
@@ -144,7 +147,7 @@ export function SummaryPanelBlock({
   children?: ReactNode
   className?: string
 }) {
-  const opened = (words: ReactNode, make?: () => MadeOfBlock) => (make && words !== undefined ? <MadeOfFigureBlock madeOf={make}>{words}</MadeOfFigureBlock> : words)
+  const opened = (words: ReactNode, make?: () => MadeOfBlock) => (make && words !== undefined ? <MadeOfFigureBlock madeOf={make} opensIn={madeOfIn}>{words}</MadeOfFigureBlock> : words)
   const filled = rows.filter(row => row.value !== null && row.value !== undefined && row.value !== '' && row.value !== false).map(row => ({ ...row, value: opened(row.value, row.madeOf) }))
   const value = opened(figure, madeOf)
   if (across) return <SummaryAcrossBlock {...{ label, value, note, look, history, amount, whole, className }} rows={filled}>{children}</SummaryAcrossBlock>

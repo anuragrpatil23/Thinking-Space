@@ -43,6 +43,9 @@ export interface MadeOfLookBlock extends MadeOfBesideBlock {
 
 export type MadeOfStepBlock = MadeOfBlock | MadeOfLookBlock
 
+/** Where it opens first: `card`, a quick look beside the figure with a button to the panel, or at once in the `panel` over the page. */
+export type MadeOfPlaceBlock = 'card' | 'panel'
+
 export interface MadeOfRowBlock {
   id: string
   label: string

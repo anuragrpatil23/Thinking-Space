@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
  * table itself keeps may go in here, or each scroll and menu draws every row
  * again (docs/reference/blocks/shared-table.md).
  */
-export function useTableRowSpecBlock<T>({ asked, columns, grouped, pinCount, reads, foldRow, onLook, showMenu }: {
+export function useTableRowSpecBlock<T>({ asked, columns, grouped, pinCount, reads, foldRow, onLook, showMenu, onMadeOf }: {
   asked: DataTableAskedBlock<T>
   columns: TableColumnsBlock<T>
   grouped: boolean
@@ -22,6 +22,7 @@ export function useTableRowSpecBlock<T>({ asked, columns, grouped, pinCount, rea
   foldRow: (key: string) => void
   onLook: (line: number, anchor: Element) => void
   showMenu: TableMenusBlock['showCell']
+  onMadeOf: TableMenusBlock['showCard']
 }) {
   const { rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, foldsBy, opensFrom, compact, inText } = asked
   const { shown, isPhone } = columns
@@ -39,11 +40,11 @@ export function useTableRowSpecBlock<T>({ asked, columns, grouped, pinCount, rea
     showMenu({ x: event.clientX, y: event.clientY, line, column: -1, on: event.target as Element })
   } : undefined), [hasMenu, columns.hasCells, showMenu])
   const row = useMemo((): DataTableRowSpecBlock<T> => ({
-    columns: shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, onFold: foldRow, foldsBy, nameAt, canChange, pad, pins: pinCount, grouped, isCompact: compact, inText,
-  }), [shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, foldRow, foldsBy, nameAt, canChange, pad, pinCount, grouped, compact, inText])
+    columns: shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, onMadeOf, onFold: foldRow, foldsBy, nameAt, canChange, pad, pins: pinCount, grouped, isCompact: compact, inText,
+  }), [shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, onMadeOf, foldRow, foldsBy, nameAt, canChange, pad, pinCount, grouped, compact, inText])
   const card = useMemo((): DataTableCardSpecBlock<T> => ({
     places: tableCardPlacesBlock(shown, { opensFrom, kindOf: key => reads.find(read => read.key === key)?.kind ?? 'text', nameOf: tableColumnNameBlock }),
-    grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onMenu, onLook, onFold: foldRow, foldsBy,
-  }), [shown, opensFrom, reads, grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onMenu, onLook, foldRow, foldsBy])
+    grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onMenu, onLook, onMadeOf, onFold: foldRow, foldsBy,
+  }), [shown, opensFrom, reads, grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onMenu, onLook, onMadeOf, foldRow, foldsBy])
   return { row, card, padX, isSqueezed }
 }

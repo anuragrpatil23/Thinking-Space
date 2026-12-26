@@ -69,7 +69,7 @@ export function tableGroupMadeOfBlock<T>(table: DataTableNowBlock<T>, group: Dat
   }
 }
 
-const HINT = 'Right-click to see what makes this up'
+const HINT = 'Click the number to see what makes it up'
 
 /** Once somebody opened such a card, the hint has done its work. */
 export const learnMadeOfBlock = () => setStorageItem(STORAGE_KEYS.tableMadeOfUsed, '1')

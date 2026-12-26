@@ -6,7 +6,7 @@ import { MADE_OF_LINE_CLASS_BLOCK, MadeOfStepsBlock } from '@/components/lego_bl
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { cn } from '@/lib/utils'
-import type { MadeOfPressBlock, MadeOfStepBlock } from '@/services/lego_blocks/units/madeOfBlock'
+import type { MadeOfPlaceBlock, MadeOfPressBlock, MadeOfStepBlock } from '@/services/lego_blocks/units/madeOfBlock'
 import type { OverlayAnchorBlock } from '@/services/lego_blocks/units/placeOverlayBlock'
 
 /** Outside a workspace's frame: only what the tab draws itself. */
@@ -16,19 +16,20 @@ const drawOwnPapers: DrawMadeOfPapersBlock = papers => papers.map(paper => <Frag
  * What a figure is made of, or the whole of one row, in a card beside it; on a phone from the bottom. Its button opens
  * the same as a panel over the page, from the right, with room for the papers behind it.
  */
-export function MadeOfCardBlock({ root, of, anchor, isLook = false, onClose }: {
+export function MadeOfCardBlock({ root, of, anchor, opensIn = 'card', isLook = false, onClose }: {
   root: () => MadeOfStepBlock
   /** Which thing it is: another one starts from its top. */
   of: string
   anchor: RefObject<Element | null> | OverlayAnchorBlock
+  opensIn?: MadeOfPlaceBlock
   /** Beside rows that the arrow keys go on moving through: it leaves them the focus. */
   isLook?: boolean
   onClose: () => void
 }) {
   const { isPhone } = useTabLayoutBlock()
   const drawPapers = useMadeOfPapersBlock() ?? drawOwnPapers
-  /** The way down that was gone in the card, from which the panel goes on. */
-  const [panelAt, setPanelAt] = useState<MadeOfPressBlock[] | null>(null)
+  /** Open as a panel, from the way down that was gone in the card. */
+  const [panelAt, setPanelAt] = useState<MadeOfPressBlock[] | null>(opensIn === 'panel' ? [] : null)
   if (panelAt) {
     return (
       <SheetFrameBlock sheetKey="made-of" defaultWidth={620} onClose={onClose} ariaLabel="What makes this up" className="max-sm:!w-full max-sm:border-l-0">
@@ -45,13 +46,13 @@ export function MadeOfCardBlock({ root, of, anchor, isLook = false, onClose }: {
 }
 
 /** A figure outside a table's cells (a page's strip of figures) that opens what it is made of with a click. */
-export function MadeOfFigureBlock({ madeOf, children }: { madeOf: () => MadeOfStepBlock; children: ReactNode }) {
+export function MadeOfFigureBlock({ madeOf, opensIn, children }: { madeOf: () => MadeOfStepBlock; opensIn?: MadeOfPlaceBlock; children: ReactNode }) {
   const button = useRef<HTMLButtonElement>(null)
   const [isOpen, setOpen] = useState(false)
   return (
     <>
       <button ref={button} type="button" aria-haspopup="dialog" aria-expanded={isOpen} title="What makes this up" onClick={(event) => { event.stopPropagation(); setOpen(!isOpen) }} className={cn('ltm-touch-reach rounded text-left [font:inherit] [letter-spacing:inherit]', MADE_OF_LINE_CLASS_BLOCK, 'hover:decoration-foreground', FOCUS_RING_CLASS_BLOCK)}>{children}</button>
-      {isOpen && <MadeOfCardBlock of="figure" root={madeOf} anchor={button} onClose={() => setOpen(false)} />}
+      {isOpen && <MadeOfCardBlock of="figure" root={madeOf} anchor={button} opensIn={opensIn} onClose={() => setOpen(false)} />}
     </>
   )
 }

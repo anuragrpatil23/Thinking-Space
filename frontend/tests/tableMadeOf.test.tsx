@@ -88,6 +88,23 @@ describe('the panel over the page', () => {
     expect(panel().textContent).toContain('They come to 42 kg')
   })
 
+  it('opens at once where the tab says so, and a quick look stays a card', () => {
+    draw({ madeOfIn: 'panel' })
+    fireEvent.click(screen.getByText('12 kg'))
+    expect(panel().textContent).toContain('They come to 12 kg')
+    expect(screen.queryByRole('button', { name: 'Open as a panel' })).toBeNull()
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Close' }))
+    cleanup()
+    render(<SummaryPanelBlock madeOfIn="panel" label="Picked" rows={[{ label: 'Wall', value: '12 kg', madeOf: madeOf(BEDS[0])! }]} />)
+    fireEvent.click(screen.getByRole('button', { name: '12 kg' }))
+    expect(panel().textContent).toContain('They come to 12 kg')
+    cleanup()
+    layoutOf.isPhone = true
+    draw({ madeOfIn: 'panel' })
+    fireEvent.contextMenu(screen.getByText('Wall'))
+    expect(screen.getByRole('dialog', { name: 'Quick look' })).toBeTruthy()
+  })
+
   it('says what is so now while its rows change, and closes', () => {
     const { rerender } = render(<Tab rows={onlyNorth} />)
     openCell('30 kg')
@@ -118,17 +135,37 @@ describe('a figure in a table', () => {
     expect(card().textContent).toContain('1 row, 18 kg12 kg not in these rows')
   })
 
-  it('leaves the click as it was: it opens the row', () => {
+  it('opens by a click on the number itself; beside it the click is the row\'s', () => {
     const onRowClick = vi.fn()
     draw({ onRowClick })
     fireEvent.click(cellOf('12 kg'))
     expect(onRowClick).toHaveBeenCalledWith(BEDS[0])
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByText('30 kg'))
+    expect(onRowClick).toHaveBeenCalledTimes(1)
+    expect(card().textContent).toContain('12 kg not in these rows')
+  })
+
+  it('opens a sum so too, and its group stays as it was', () => {
+    draw({ groups: [{ id: 'North', label: 'North', totals: { kg: '42 kg' } }], groupOf: bed => bed.side, foldGroups: true, groupStartsOpen: () => true, rows: BEDS.slice(0, 2) })
+    fireEvent.click(screen.getByText('42 kg'))
+    expect(card().textContent).toContain('They come to 42 kg')
+    expect(cellOf('12 kg')).toBeTruthy()
+  })
+
+  it('opens by a tap on a phone, and the card beside the number does what it did', () => {
+    layoutOf.isPhone = true
+    const onRowClick = vi.fn()
+    draw({ onRowClick })
+    fireEvent.click(screen.getByText('12 kg'))
+    expect(onRowClick).not.toHaveBeenCalled()
+    expect(card().textContent).toContain('They come to 12 kg')
   })
 
   it('says how in a hint, until it was done once', () => {
     draw()
     const hint = () => { const cell = cellOf('12 kg'); fireEvent.pointerOver(cell); return cell.title }
-    expect(hint()).toBe('Right-click to see what makes this up')
+    expect(hint()).toBe('Click the number to see what makes it up')
     openCell('12 kg')
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(hint()).toBe('')

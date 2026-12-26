@@ -3,8 +3,9 @@ import { heldRowNameBlock, HoldActionsBlock } from '@/components/lego_blocks/uni
 import { memo, type MouseEvent, type ReactNode } from 'react'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { TABLE_ROW_TONE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
-import { MADE_OF_LINE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/MadeOfStepsBlock'
+import { MadeOfNumberBlock } from '@/components/lego_blocks/units/ui/MadeOfStepsBlock'
 import type { DataTableColumnBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
+import type { TableCardOfBlock } from '@/components/lego_blocks/units/tableMadeOfBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import type { TableColumnKindBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { cn } from '@/lib/utils'
@@ -61,6 +62,8 @@ export interface DataTableCardSpecBlock<T> {
   onMenu?: (line: number, event: MouseEvent) => void
   /** Shows every column of a line, the hidden ones too. */
   onLook: (line: number, card: Element) => void
+  /** Shows what a figure is made of. */
+  onMadeOf: (of: TableCardOfBlock, anchor: Element) => void
   onFold: (key: string) => void
   foldsBy?: (row: T) => 'row' | 'arrow'
 }
@@ -92,8 +95,8 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
     const own = column.onCellClick?.(row)
     return <span key={column.key} className={className} onClick={own ? (event) => { event.stopPropagation(); own() } : undefined}>{words}</span>
   }
-  /** With the dotted line, where it can say what it is made of: a hold shows it. */
-  const lined = (column: DataTableColumnBlock<T>, words: ReactNode) => (words !== null && column.madeOf?.(row) ? <span className={MADE_OF_LINE_CLASS_BLOCK}>{words}</span> : words)
+  /** With the dotted line, where it can say what it is made of. */
+  const lined = (column: DataTableColumnBlock<T>, words: ReactNode) => (words !== null && column.madeOf?.(row) ? <MadeOfNumberBlock onOpen={anchor => spec.onMadeOf({ row: rowId, column: column.key }, anchor)}>{words}</MadeOfNumberBlock> : words)
   const corner = places.corner && drawn(places.corner)
   const cornerLabel = isBare(corner) ? places.cornerLabel : null
   const facts = places.facts.flatMap(({ column, label }) => {

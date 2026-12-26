@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
 import { TABLE_TIP_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
 import type { DataTableColumnBlock, DataTableGroupBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
-import { MADE_OF_LINE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/MadeOfStepsBlock'
+import { MadeOfNumberBlock } from '@/components/lego_blocks/units/ui/MadeOfStepsBlock'
 import { cn } from '@/lib/utils'
 
 const GROUP_DOT_CLASS: Record<NonNullable<DataTableGroupBlock['dot']>, string> = {
@@ -37,7 +37,7 @@ export function DataTableGroupRowBlock<T>({ group, open, count, columns, hasActi
   /** A total as it is drawn, with the dotted line and the press of one that opens. */
   const total = (column: DataTableColumnBlock<T>) => {
     return opens?.(column)
-      ? { words: <span className={MADE_OF_LINE_CLASS_BLOCK}>{group.totals![column.key]}</span>, press: { 'data-made-of': '', onContextMenu: (event: MouseEvent) => { event.preventDefault(); onMadeOf?.(column, event.currentTarget) } } }
+      ? { words: <MadeOfNumberBlock onOpen={anchor => onMadeOf?.(column, anchor)}>{group.totals![column.key]}</MadeOfNumberBlock>, press: { 'data-made-of': '', onContextMenu: (event: MouseEvent) => { event.preventDefault(); onMadeOf?.(column, event.currentTarget) } } }
       : { words: group.totals![column.key], press: undefined }
   }
   const Chevron = open ? ChevronDown : ChevronRight

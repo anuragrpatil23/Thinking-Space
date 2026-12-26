@@ -11,6 +11,14 @@ import { formatTabCountBlock, formatTabDayBlock } from '@/services/lego_blocks/u
 /** The thin dotted line under a figure that can say what it is made of. */
 export const MADE_OF_LINE_CLASS_BLOCK = 'underline decoration-muted-foreground/70 decoration-dotted decoration-1 underline-offset-4'
 
+/**
+ * Such a figure in a table: a click on the number itself opens what makes it up, and one beside it is the cell's. No
+ * button to a screen reader, which has one for each row; the quick look has them. A drag may begin on it as anywhere.
+ */
+export function MadeOfNumberBlock({ onOpen, children }: { onOpen: (anchor: Element) => void; children: ReactNode }) {
+  return <span onClick={(event) => { event.stopPropagation(); onOpen(event.currentTarget.closest('td') ?? event.currentTarget) }} className={cn('ltm-touch-reach', MADE_OF_LINE_CLASS_BLOCK, 'hover:decoration-foreground')}>{children}</span>
+}
+
 /** So many rows of a split are drawn first, so that what is under them is in reach; then so many more with each press. All are counted in the sum. */
 const ROWS_AT_FIRST = 8
 const ROWS_MORE = 200

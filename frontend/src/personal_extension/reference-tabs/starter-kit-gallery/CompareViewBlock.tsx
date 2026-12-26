@@ -128,7 +128,7 @@ export default function CompareViewBlock() {
         </Part>
       </div>
 
-      <Part title="A table with rows under rows" note="DataTableBlock with childrenOf: a bed and its plants, named by TableNameCellBlock. The years are groups with totals, which fold. madeOf on the column of what was picked: a right-click on a figure with a dotted line, also a year's, says what makes it up, and its button opens it as a panel, down to the slip of one day.">
+      <Part title="A table with rows under rows" note="DataTableBlock with childrenOf: a bed and its plants, named by TableNameCellBlock. The years are groups with totals, which fold. madeOf on the column of what was picked: a click on a number with a dotted line, also a year's, says what makes it up, and its button opens it as a panel, down to the slip of one day.">
         <DataTableBlock
           rows={BEDS}
           rowKey={bed => bed.id}
@@ -149,9 +149,9 @@ export default function CompareViewBlock() {
         />
       </Part>
 
-      <Part title="The same figures, two other ways" note="SummaryPanelBlock across, with a look. lines: under each figure what it was, month by month, and with madeOf a click on it lists them. parts: one bar, where the figures together are the whole. A look that is not true of the figures is drawn plain.">
+      <Part title="The same figures, two other ways" note="SummaryPanelBlock across, with a look. lines: under each figure what it was, month by month, and with madeOf a click on it lists them, here at once in the panel (madeOfIn). parts: one bar, where the figures together are the whole. A look that is not true of the figures is drawn plain.">
         <SummaryPanelBlock
-          across look="lines" label="Left this year" value={formatTabMoneyBlock(1284.5)} history={[20, 60, 90, 70, 110, 160, 150, 120, 170, 90, 120, 124.5]}
+          across madeOfIn="panel" look="lines" label="Left this year" value={formatTabMoneyBlock(1284.5)} history={[20, 60, 90, 70, 110, 160, 150, 120, 170, 90, 120, 124.5]}
           rows={[
             { label: 'Came in', value: formatTabMoneyBlock(48200), sub: '12 months', history: [3800, 3800, 3900, 4000, 4000, 4000, 4100, 4100, 4100, 4100, 4100, 4200] },
             ...YEAR.map(({ label, amount, sub, history }) => ({ label, value: formatTabMoneyBlock(amount), sub, history, madeOf: () => ({ title: `${label} this year`, amount, format: formatTabMoneyBlock, rows: MONTHS.map((month, at) => ({ id: month, label: month, amount: history[at] })) }) })),

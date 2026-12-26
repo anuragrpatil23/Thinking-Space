@@ -3,7 +3,7 @@ import type { ComponentType, MutableRefObject, ReactNode, RefObject } from 'reac
 import type { LucideIcon } from 'lucide-react'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import type { TableSortBlock, TableSortDirectionBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
-import type { MadeOfBlock, MadeOfPaperBlock } from '@/services/lego_blocks/units/madeOfBlock'
+import type { MadeOfBlock, MadeOfPaperBlock, MadeOfPlaceBlock } from '@/services/lego_blocks/units/madeOfBlock'
 import type { TableColumnEditBlock } from '@/services/lego_blocks/units/tableEditBlock'
 import type { TableFiltersBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import type { TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
@@ -176,6 +176,8 @@ export interface DataTablePropsBlock<T> {
    * and its own entries around these. `on` is the element pressed, for a cell that holds several things.
    */
   rowMenu?: (row: T, on: Element) => ContextMenuEntryBlock[]
+  /** Where what a figure is made of opens first: `card` (left out), or at once in the `panel` over the page. A quick look (Space) is always a card. */
+  madeOfIn?: MadeOfPlaceBlock
   /** The papers behind a row (a receipt, a scan, a note): its card names them, and the card's panel shows them. */
   rowPapers?: (row: T) => MadeOfPaperBlock[]
   /** Extra classes for one row: a glow on the row just returned to. */

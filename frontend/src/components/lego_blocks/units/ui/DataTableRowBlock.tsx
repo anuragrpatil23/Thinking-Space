@@ -5,8 +5,9 @@ import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBloc
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import type { DataTableColumnBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
+import type { TableCardOfBlock } from '@/components/lego_blocks/units/tableMadeOfBlock'
 import { isTableCellChangedBlock, pressTableRowBlock } from '@/components/lego_blocks/units/tableCellPressBlock'
-import { MADE_OF_LINE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/MadeOfStepsBlock'
+import { MadeOfNumberBlock } from '@/components/lego_blocks/units/ui/MadeOfStepsBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
@@ -44,6 +45,8 @@ export interface DataTableRowSpecBlock<T> {
   hasMenu: boolean
   /** Opens a row's menu where no cell does (`DataTableBoxBlock`). */
   onMenu?: (line: number, event: MouseEvent) => void
+  /** Shows what a figure is made of. */
+  onMadeOf: (of: TableCardOfBlock, anchor: Element) => void
   /** Folds a row, by its key. */
   onFold: (key: string) => void
   foldsBy?: (row: T) => 'row' | 'arrow'
@@ -137,7 +140,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
         )}
       >
         {index === Math.max(0, nameAt) && !spec.inText && (spec.hasMenu || !isWhole) && <HoldActionsBlock of={isPlain ? String(words) : heldRowNameBlock(row, column.key)} className="-my-1 mr-1 align-middle" />}
-        {index === buttonAt && !place.onFold ? <span role="button" data-row-name="" className={isPlain ? undefined : 'contents'}>{words}</span> : isMade ? <span className={MADE_OF_LINE_CLASS_BLOCK}>{words}</span> : words}
+        {index === buttonAt && !place.onFold ? <span role="button" data-row-name="" className={isPlain ? undefined : 'contents'}>{words}</span> : isMade ? <MadeOfNumberBlock onOpen={anchor => spec.onMadeOf({ row: rowId, column: column.key }, anchor)}>{words}</MadeOfNumberBlock> : words}
       </td>
     )
     const tip = column.tip?.(row)

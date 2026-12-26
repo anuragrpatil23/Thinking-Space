@@ -100,7 +100,7 @@ export function useDataTableBlock<T>(props: DataTablePropsBlock<T>) {
     order: view,
   })
   const menus = useTableMenusBlock()
-  const spec = useTableRowSpecBlock({ asked, columns, grouped, pinCount, reads: view.reads, foldRow: shown.foldRow, onLook: selection.toggleLook, showMenu: menus.showCell })
+  const spec = useTableRowSpecBlock({ asked, columns, grouped, pinCount, reads: view.reads, foldRow: shown.foldRow, onLook: selection.toggleLook, showMenu: menus.showCell, onMadeOf: menus.showCard })
   const markEdges = useTableEdgesBlock(refs, Boolean(maxHeight))
 
   const [isFinding, setIsFinding] = useState(false)

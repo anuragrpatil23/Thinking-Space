@@ -207,7 +207,7 @@ export { default as MonthStripBlock, type MonthStripItemBlock } from '@/componen
 
 // ── Numbers and charts ──
 export { MadeOfFigureBlock } from '@/components/lego_blocks/units/ui/MadeOfCardBlock'
-export type { MadeOfBlock, MadeOfFactBlock, MadeOfLookBlock, MadeOfPaperBlock, MadeOfRowBlock } from '@/services/lego_blocks/units/madeOfBlock'
+export type { MadeOfBlock, MadeOfFactBlock, MadeOfLookBlock, MadeOfPaperBlock, MadeOfPlaceBlock, MadeOfRowBlock } from '@/services/lego_blocks/units/madeOfBlock'
 export { SummaryPanelBlock, StatBlock, StatRowBlock, StatStripBlock, type StatTrendBlock } from '@/components/lego_blocks/units/ui/StatBlock'
 export { StatCellBlock } from '@/components/lego_blocks/units/ui/StatCellBlock'
 export type { SummaryLookBlock, SummaryRowBlock } from '@/components/lego_blocks/units/ui/SummaryAcrossBlock'

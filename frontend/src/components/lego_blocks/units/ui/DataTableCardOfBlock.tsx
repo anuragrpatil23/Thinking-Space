@@ -27,7 +27,7 @@ function FigureCard<T>({ table }: { table: DataTableNowBlock<T> }) {
   const root = find() ?? (last.current?.of === of ? last.current.root : null)
   if (!root) return null
   last.current = { of, root }
-  return <MadeOfCardBlock root={root} of={JSON.stringify(of)} anchor={{ current: anchor }} onClose={menus.closeCard} />
+  return <MadeOfCardBlock root={root} of={JSON.stringify(of)} anchor={{ current: anchor }} opensIn={table.asked.madeOfIn} onClose={menus.closeCard} />
 }
 
 /** The whole of one row beside it (Space); the arrow keys take it along. */
