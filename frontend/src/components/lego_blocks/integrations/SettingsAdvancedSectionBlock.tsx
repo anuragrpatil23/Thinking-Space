@@ -5,7 +5,6 @@ import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsOpenRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import DeveloperSetupBlock from '@/components/lego_blocks/integrations/DeveloperSetupBlock'
-import ThisMacSettingsBlock from '@/components/lego_blocks/integrations/ThisMacSettingsBlock'
 import SettingsSchedulerSectionBlock from '@/components/lego_blocks/integrations/SettingsSchedulerSectionBlock'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import { useCacheSettingsBlock } from '@/components/lego_blocks/hooks/shared/useCacheSettingsBlock'
@@ -43,8 +42,6 @@ export default function SettingsAdvancedSectionBlock({ schedulerSettings, onSche
         {isElectron() && <SettingsRowBlock inline label="Fix drawing glitches" description="For blank or torn areas. Restarts the app." control={action('graphics', 'Fix…', 'Fixing…', repairs.fixGraphics)} />}
         <SettingsRowBlock inline label="Add missing note IDs" description="Notes with an ID show up in activity and related notes." control={action('ids', 'Add…', 'Adding…', repairs.addIds)} />
       </SettingsGroupBlock>
-
-      <ThisMacSettingsBlock />
 
       <SettingsSchedulerSectionBlock schedulerSettings={schedulerSettings} onSchedulerSettingsChange={onSchedulerSettingsChange} />
 

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { HOME, USERDATA, logEvent, readJsonOr } from './schedulerStateBlock.mjs';
 
 export const SECRETS_PATH = join(HOME, '.thinking-space', 'secrets.json');
+const THIS_MAC_PATH = join(HOME, '.thinking-space', 'this-mac.json');
 const SEND_ATTEMPTS = 4;
 // After 5, 10 and 15 seconds: a Mac that just woke is often not online yet.
 const SEND_RETRY_MS = 5000;
@@ -43,6 +44,8 @@ async function post(url, init, { retry }) {
 }
 
 export async function sendTelegram(text, { parseMode = 'Markdown', retry = true } = {}) {
+  // Switched off in Settings, This Mac
+  if (readJsonOr(THIS_MAC_PATH, null)?.telegram === false) return { sent: false, reason: 'switched_off' };
   let tg;
   try { tg = readSecrets(); }
   catch (err) { logEvent({ kind: 'telegram_skip', reason: err.message }); return { sent: false, reason: err.message }; }
@@ -61,6 +64,14 @@ export async function sendTelegram(text, { parseMode = 'Markdown', retry = true 
   }
   if (!result.sent) logEvent({ kind: 'telegram_fail', reason: result.reason, body: result.body });
   return result;
+}
+
+/** Whether the bot answers, with nothing sent to anyone. Null: none is set up, or it is switched off. */
+export async function reachTelegram({ retry = true } = {}) {
+  if (readJsonOr(THIS_MAC_PATH, null)?.telegram === false) return null;
+  let tg;
+  try { tg = readSecrets(); } catch { return null; }
+  return post(`https://api.telegram.org/bot${tg.bot_token}/getMe`, {}, { retry });
 }
 
 /** A push through ntfy, when a topic is set and this outcome is asked for. */

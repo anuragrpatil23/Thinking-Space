@@ -120,6 +120,18 @@ console.log(`[bundle-cli] drawing kit transformer part: ${(TRANSFORMER_PART.leng
 if (/from ["']three["']|REVISION/.test(MODEL_PART)) throw new Error('The model part of the drawing kit must hold no three.js.');
 console.log(`[bundle-cli] drawing kit model part: ${(MODEL_PART.length / 1024).toFixed(1)} KB`);
 
+// Node 20+ ESM doesn't auto-resolve __dirname; banner provides shims.
+const NODE_BANNER = {
+  js: [
+    "import { createRequire as __thinkspcCreateRequire } from 'node:module';",
+    "import { fileURLToPath as __thinkspcFileURLToPath } from 'node:url';",
+    "import { dirname as __thinkspcDirname } from 'node:path';",
+    "const require = __thinkspcCreateRequire(import.meta.url);",
+    "const __filename = __thinkspcFileURLToPath(import.meta.url);",
+    "const __dirname = __thinkspcDirname(__filename);",
+  ].join('\n'),
+};
+
 const result = await build({
   entryPoints: [ENTRY],
   outfile: OUT,
@@ -127,17 +139,7 @@ const result = await build({
   platform: 'node',
   format: 'esm',
   target: 'node20',
-  // Node 20+ ESM doesn't auto-resolve __dirname; banner provides shims.
-  banner: {
-    js: [
-      "import { createRequire as __thinkspcCreateRequire } from 'node:module';",
-      "import { fileURLToPath as __thinkspcFileURLToPath } from 'node:url';",
-      "import { dirname as __thinkspcDirname } from 'node:path';",
-      "const require = __thinkspcCreateRequire(import.meta.url);",
-      "const __filename = __thinkspcFileURLToPath(import.meta.url);",
-      "const __dirname = __thinkspcDirname(__filename);",
-    ].join('\n'),
-  },
+  banner: NODE_BANNER,
   // Keep names + don't minify for sane stack traces; size is not a concern
   // (one file, a few MB at worst).
   minify: false,
@@ -162,6 +164,15 @@ const result = await build({
   logLevel: 'info',
   metafile: true,
 });
+
+// "Bring stopped sessions back" (Settings, This Mac): launchd starts it every minute, so it is a small file of its own.
+const watch = await build({
+  entryPoints: [resolve(FRONTEND, 'scripts/agent/sessionsWatchMain.ts')],
+  outfile: join(dirname(OUT), 'sessions-watch.mjs'),
+  bundle: true, platform: 'node', format: 'esm', target: 'node20', banner: NODE_BANNER, keepNames: true, legalComments: 'none',
+  external: ['node:*', 'electron'], define: { 'import.meta.env': '{}' }, metafile: true,
+});
+console.log(`[bundle-cli] sessions watch: ${(Object.values(watch.metafile.outputs)[0].bytes / 1024).toFixed(1)} KB`);
 
 const totalBytes = Object.values(result.metafile.outputs).reduce((n, o) => n + o.bytes, 0);
 console.log(`[bundle-cli] wrote ${OUT} (${(totalBytes / 1024).toFixed(1)} KB)`);

@@ -33,7 +33,8 @@ function hasTelegramCredsBlock(secrets: unknown): boolean {
 /**
  * heartbeat-check's only output is a Telegram alert when a heartbeat goes
  * stale — without credentials it can notice a problem and tell no one.
+ * `isWanted`: its switch in Settings, This Mac.
  */
-export function needsHeartbeatAgentBlock(secrets: unknown): boolean {
-  return hasTelegramCredsBlock(secrets);
+export function needsHeartbeatAgentBlock(secrets: unknown, isWanted = true): boolean {
+  return isWanted && hasTelegramCredsBlock(secrets);
 }

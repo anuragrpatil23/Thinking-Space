@@ -39,5 +39,6 @@ describe('needsHeartbeatAgentBlock', () => {
 
   it('is true with both a bot token and a chat id', () => {
     expect(needsHeartbeatAgentBlock({ telegram: { bot_token: 't', chat_id: 1 } })).toBe(true)
+    expect(needsHeartbeatAgentBlock({ telegram: { bot_token: 't', chat_id: 1 } }, false)).toBe(false) // switched off in Settings
   })
 })

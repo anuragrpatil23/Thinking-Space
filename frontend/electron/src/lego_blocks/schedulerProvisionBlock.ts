@@ -39,6 +39,7 @@ import {
   readScheduleBlock,
   type ScheduleSpecBlock,
 } from './scheduleStorageBlock';
+import { readThisMacPrefsBlock } from './thisMacBlock';
 
 const HEARTBEAT_LABEL = 'com.thinkingspace.scheduler.heartbeat-check';
 const HEARTBEAT_INTERVAL_SECONDS = 6 * 60 * 60; // every 6 hours
@@ -262,7 +263,7 @@ async function provisionOnceBlock(): Promise<ProvisionResultBlock> {
   const secrets = readSecretsBlock();
   const heartbeat = await provisionBuiltinAgent(
     HEARTBEAT_LABEL, 'heartbeat-check', HEARTBEAT_INTERVAL_SECONDS, ctx,
-    needsHeartbeatAgentBlock(secrets),
+    needsHeartbeatAgentBlock(secrets, readThisMacPrefsBlock(app.getPath('home')).health),
   );
   const allSpecs = listSchedulesBlock();
   const catchup = await provisionBuiltinAgent(

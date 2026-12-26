@@ -10,13 +10,13 @@
 //   runner.mjs notify <text>        — send a Telegram message
 //   runner.mjs status               — print state + recent log entries
 
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createWriteStream, openSync, futimesSync, closeSync,
          readFileSync, statSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { deleteClaudeSessionFilesBlock } from './claudeSessionCleanupBlock.mjs';
 import { computeMostRecentScheduledTime, nextWindowStop, openWindowEnd } from './scheduleTimesBlock.mjs';
-import { SECRETS_PATH, sendNtfy, sendTelegram } from './schedulerNotifyBlock.mjs';
+import { SECRETS_PATH, reachTelegram, sendNtfy, sendTelegram } from './schedulerNotifyBlock.mjs';
 import {
   HOME, LOG_PATH, USERDATA, clearLeftBehindLock, ensureDir, isRunGoingOn, lockedKeys, logEvent, nowIso, readJsonOr,
   readState, readStateToChange, releaseLock, tryAcquireLock, updateScheduleState, updateState,
@@ -589,6 +589,25 @@ function ageMs(path) {
   catch { return Infinity; }
 }
 
+/** What Settings, This Mac has switched on (thisMacBlock.ts) and launchd does not have. */
+async function notRunning() {
+  const agents = join(HOME, 'Library', 'LaunchAgents');
+  const model = readJsonOr(join(HOME, '.thinking-space', 'this-mac.json'), null)?.model?.label;
+  const labels = ['com.thinkingspace.memory-guard', 'com.thinkingspace.sessions-watch', 'com.thinkingspace.ios-auto-renew', model]
+    .filter((label) => label && existsSync(join(agents, `${label}.plist`)));
+  // The guard stops the model for a while to make room.
+  const isMakingRoom = existsSync(join(HOME, '.thinking-space', 'this-mac', 'stopped-model'));
+  if (process.platform !== 'darwin' || labels.length === 0) return [];
+  const ask = (...words) => new Promise((resolve) => {
+    execFile('/bin/launchctl', words, { timeout: 20_000 }, (error, stdout) => resolve(error ? null : stdout));
+  });
+  const [listed, disabled] = await Promise.all([ask('list'), ask('print-disabled', `gui/${process.getuid()}`)]);
+  if (listed === null || disabled === null) return [];
+  const loaded = new Set(listed.split('\n').map((line) => line.trim().split(/\s+/)[2]));
+  return labels.filter((label) => !loaded.has(label) && !(label === model && isMakingRoom)
+    && !disabled.includes(`"${label}" => disabled`) && !disabled.includes(`"${label}" => true`));
+}
+
 async function heartbeatCheck() {
   // The watcher's own execution proves the runner subsystem is wired and
   // firing on schedule — touch its heartbeat first so it shows fresh.
@@ -623,7 +642,22 @@ async function heartbeatCheck() {
       delete lastAlert[c.name];
     }
   }
-  updateState((next) => { next.lastHeartbeatAlert = lastAlert; });
+  const gone = await notRunning();
+  for (const label of Object.keys(lastAlert)) if (label.startsWith('com.') && !gone.includes(label)) delete lastAlert[label];
+  for (const label of gone) {
+    if (lastAlert[label] && Date.now() - Date.parse(lastAlert[label]) < 24 * 60 * 60 * 1000) continue;
+    const { sent } = await sendTelegram(`⚠️ *${label}* is switched on, but it does not run.\nThinking Space: Settings, This Mac.`);
+    if (sent) lastAlert[label] = nowIso();
+    alerted = true;
+  }
+  const reached = await reachTelegram();
+  updateState((next) => {
+    next.lastHeartbeatAlert = lastAlert;
+    next.lastHeartbeatCheck = nowIso();
+    if (!reached) delete next.telegram;
+    else if (reached.sent) next.telegram = { okAt: nowIso(), failedSince: null, reason: null };
+    else next.telegram = { okAt: next.telegram?.okAt ?? null, failedSince: next.telegram?.failedSince ?? nowIso(), reason: reached.reason };
+  });
   logEvent({ kind: 'heartbeat_check', electronAge, runnerAge, alerted });
   return { electronAge, runnerAge, alerted };
 }

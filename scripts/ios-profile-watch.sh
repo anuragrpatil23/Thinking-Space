@@ -102,6 +102,10 @@ telegram_send() {
     notify_log "SKIP no secrets file at $SECRETS"
     return 0
   fi
+  if [ "$($JQ -r .telegram "$HOME/.thinking-space/this-mac.json" 2>/dev/null)" = false ]; then
+    notify_log "SKIP Telegram is switched off in Settings, This Mac"
+    return 0
+  fi
   local token chat
   token="$($JQ -r .telegram.bot_token "$SECRETS" 2>/dev/null || true)"
   chat="$($JQ -r .telegram.chat_id "$SECRETS" 2>/dev/null || true)"

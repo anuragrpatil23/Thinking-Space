@@ -84,11 +84,15 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `electron/src/lego_blocks/settingsQueueIpcBlock.ts` | how a setting changed by an agent reaches the page; a page can only take one, never make one |
 | `electron/src/lego_blocks/claudeSessionTabsBlock.ts`, `claudeSessionStartBlock.ts`, `claudeSessionEndBlock.ts`, `leftTerminalTabsBlock.ts`, `claudeSessionItermBlock.ts` | what the app may do in the person's terminal: which tab is shown, opened or closed, what a new session is told, which one is ended |
 | `scripts/agent/sessionsTools.ts` | what `thinkspc sessions` may do there with the rights of the shell that called it, typing included; the app must never load it |
+| `scripts/agent/sessionsWatch.ts` | what "Bring stopped sessions back" does with nobody there: opens sessions after a restart, tells one to go on; it types, answers and approves nothing |
 | `electron/src/lego_blocks/enginesBlock.ts`, `enginesIpcBlock.ts`, `engineToolsBlock.ts`, `engineVaultFileBlock.ts` | what outside code runs in the main process, who may call it, and what it is handed: a file in the vault and its tab's passwords too |
 | `electron/src/lego_blocks/tabMailBlock.ts`, `tabMailLoginStoreBlock.ts` | a tab's mail login, and what may be done in the mailbox |
 | `/.claude/settings.json` (no header: it is JSON), `scripts/shared-news.mjs` | what runs by itself as a Claude Code session starts in anybody's copy, and what it puts before their AI: no word of a stranger's |
 | `scripts/ship/` | what goes into the installed app by itself, after which reviews and whose yes; it brings its own copy up to date |
 | `electron/src/lego_blocks/shipReadyBlock.ts` | the page's Restart: one request without an argument, for a version that already lies ready |
 | `electron/src/lego_blocks/lidAwakeBlock.ts` | the one helper that runs as administrator: it keeps the Mac awake with its lid closed, and listens to nobody |
+| `electron/src/lego_blocks/thisMacBlock.ts` | the programs that run by themselves on this Mac, switched by one of six names; what can be started is written there |
+| `electron/src/lego_blocks/thisMacIpcBlock.ts` | the page's door to it, and the Mac's own window that picks the local model's folder |
+| `electron/resources/this-mac/memory_guard.py` | what may be stopped when the memory is full |
 | `/.github/workflows/` | what runs on GitHub, and with which rights |
 | `docs/contracts/SECURITY.md`, `docs/contracts/security/*.md` | the rules themselves (these carry no header) |

@@ -13,6 +13,7 @@ frontend/electron/dist/
 frontend/electron/dist-*/
 frontend/electron/app/
 frontend/electron/resources/cli/thinkspc-runner.mjs
+frontend/electron/resources/cli/sessions-watch.mjs
 
 # Local tooling outputs
 .vite/

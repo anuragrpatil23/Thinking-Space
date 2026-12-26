@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  AppWindow, BookOpen, HardDrive, Eye, Info, KeyRound, PanelLeft, Shapes, Sparkles, UserRound, Wrench,
+  AppWindow, BookOpen, HardDrive, Eye, Info, KeyRound, Laptop, PanelLeft, Shapes, Sparkles, UserRound, Wrench,
 } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
@@ -24,6 +24,7 @@ export type SettingsPageId =
   | 'accounts'
   | 'space_profiles'
   | 'folder'
+  | 'this_mac'
   | 'advanced'
   | 'about'
   | 'example_tabs'
@@ -76,6 +77,7 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
     pages: [
       { id: 'space_profiles', label: 'Thinking Space profiles', icon: AppWindow, tone: 'fuchsia', description: 'Each profile has its own folder, window, search and sign-ins.', device: true },
       { id: 'folder', label: 'Folder and sync', icon: HardDrive, tone: 'indigo' },
+      { id: 'this_mac', label: 'This Mac', icon: Laptop, tone: 'teal', device: true, description: 'What goes on by itself on this Mac, also while the app is closed.' },
       { id: 'advanced', label: 'Advanced', icon: Wrench, tone: 'slate' },
       { id: 'about', label: 'About', icon: Info, tone: 'slate' },
     ],
@@ -229,7 +231,13 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'advanced', label: 'Rebuild the search index', words: 'clear cache index reset rebuild indexeddb resync missing results' },
   { page: 'advanced', label: 'Fix drawing glitches', words: 'clear gpu cache render graphics shader blank' },
   { page: 'advanced', label: 'Add missing note IDs', words: 'index uuid faster indexing' },
-  { page: 'advanced', label: 'Keep working with the lid closed, on the charger', words: 'laptop awake sleep power battery close mac caffeinate' },
+  { page: 'this_mac', label: 'Keep working with the lid closed', words: 'laptop awake sleep power battery close mac caffeinate' },
+  { page: 'this_mac', label: 'Make room before the memory is full', words: 'memory guard ram crash swap large job' },
+  { page: 'this_mac', label: 'Local model', words: 'llm mlx ollama link folder start stop' },
+  { page: 'this_mac', label: 'Bring stopped sessions back', words: 'claude code restart crash resume limit watcher iterm' },
+  { page: 'this_mac', label: 'Renew the apps before they run out', words: 'iphone ipad certificate profile signing expire seven days xcode' },
+  { page: 'this_mac', label: 'Telegram, when something fails', words: 'message bot notify alert' },
+  { page: 'this_mac', label: 'Check every six hours that all this runs', words: 'health heartbeat status background schedule launchd' },
   { page: 'advanced', label: 'Read the folder again at set times', words: 'vault sync scheduler schedule times' },
   { page: 'advanced', label: 'Repair note properties', words: 'auto-heal yaml fields repair wiki links flags' },
   { page: 'advanced', label: 'Debug console', words: 'logs errors developer' },

@@ -59,7 +59,7 @@ describe('every row of Settings', () => {
   const KEYS: Record<string, string> = {
     'Claude Code': 'secrets.claudeSignIn', 'Local model': 'secrets.localModel', 'Add an AI': 'secrets.claude',
     'Use these AI sign-ins on your phone': 'secrets.claudeSignIn', 'Bring AI sign-ins from your Mac': 'secrets.claudeSignIn',
-    'Auto-commit and push': 'folder.autoCommit', 'Keep working with the lid closed, on the charger': 'mac.lidAwake',
+    'Auto-commit and push': 'folder.autoCommit', 'Keep working with the lid closed': 'mac.lidAwake', 'Make room before the memory is full': 'mac.jobs', 'Bring stopped sessions back': 'mac.jobs', 'Renew the apps before they run out': 'mac.jobs', 'Telegram, when something fails': 'mac.jobs', 'Check every six hours that all this runs': 'mac.jobs',
   }
   it('is a setting an agent can change, one only the person can, or a button', () => {
     const files = createSettingsFilesBlock({ home, userData, vaultRoot }).all()

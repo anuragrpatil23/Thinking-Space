@@ -11,6 +11,7 @@ import { limitWebCachesBlock } from './webCacheLimitBlock';
 import { armAllPmsetWakesBlock } from './pmsetWakeBlock';
 import { provisionSchedulerBlock, provisionSettledBlock } from './schedulerProvisionBlock';
 import { listSchedulesBlock } from './scheduleStorageBlock';
+import { refreshThisMacBlock } from './thisMacIpcBlock';
 
 export async function installAtStartBlock(): Promise<void> {
   // Provision the standalone scheduler: copy runner.mjs to a stable
@@ -31,6 +32,8 @@ export async function installAtStartBlock(): Promise<void> {
   } catch (err) {
     console.error('[schedules] provisioning failed:', err);
   }
+  // Settings, This Mac: the scripts that are switched on there run as this version has them.
+  await refreshThisMacBlock().catch((err) => console.warn('[this-mac] refresh failed:', err));
   // Provision the thinkspc CLI: copy bundled runner to ~/.thinking-space/
   // bin, write the shell shim to ~/.local/bin/thinkspc, sync config.json
   // with the current vault root. Idempotent.

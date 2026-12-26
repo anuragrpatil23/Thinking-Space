@@ -57,6 +57,7 @@ import SettingsExplorerSectionBlock from '@/components/lego_blocks/integrations/
 import SettingsAiActivitySectionBlock from '@/components/lego_blocks/integrations/SettingsAiActivitySectionBlock'
 import SettingsProfileSectionBlock from '@/components/lego_blocks/integrations/SettingsProfileSectionBlock'
 import { useAppReportsBlock } from '@/services/lego_blocks/units/appReportsBlock'
+import ThisMacSettingsBlock from '@/components/lego_blocks/integrations/ThisMacSettingsBlock'
 import SettingsAdvancedSectionBlock from '@/components/lego_blocks/integrations/SettingsAdvancedSectionBlock'
 import SettingsVaultSectionBlock from '@/components/lego_blocks/integrations/SettingsVaultSectionBlock'
 
@@ -101,8 +102,17 @@ function toSidebarGroup(group: SettingsPageGroupBlock): SidebarGroup {
 // The static web build leaves out pages for features it cannot run (see
 // staticWebBuildBlock); a heading with nothing left goes too.
 const VISIBLE_TAB_GROUPS = TAB_GROUPS
-  .map(group => ({ ...group, items: group.items.filter(item => !isSettingsTabHiddenBlock(item.id) && (item.id !== 'space_profiles' || isElectron())) }))
+  .map(group => ({ ...group, items: group.items.filter(item => !isSettingsTabHiddenBlock(item.id) && ((item.id !== 'space_profiles' && item.id !== 'this_mac') || isElectron())) }))
   .filter(group => group.items.length > 0)
+
+/** The pages that need nothing from here. */
+const PLAIN_PAGES: Partial<Record<SettingsPageRefBlock, ComponentType>> = {
+  example_tabs: SettingsExampleTabsSectionBlock,
+  space_profiles: WorkspaceProfilesSettingsBlock,
+  navigation: NavRailSettingsBlock,
+  this_mac: ThisMacSettingsBlock,
+  about: SettingsAboutSectionBlock,
+}
 
 /** Each personal tab's page is found by its name and what it is for. */
 const TAB_SEARCH_ENTRIES: SettingsSearchEntryBlock[] = [
@@ -171,6 +181,7 @@ export default function SettingsOrch({
   const selectionColor = useSelectionColorBlock(explorerSelectedColor)
   const { colorModeId, setColorModeId, themeId, setThemeId } = useUIThemeBlock()
   const [activeTab, setActiveTab] = useState<SettingsPageRefBlock>(() => visibleSettingsTab(initialTab))
+  const PlainPage = PLAIN_PAGES[activeTab]
   // The page's frame (the folded sidebar, the top bar's button, the iPad's
   // edge swipe, and the iPhone's list-then-section push) is the shared one.
   // The section list is the page on an iPhone; tapping a section pushes into it.
@@ -328,11 +339,8 @@ export default function SettingsOrch({
           <ProjectsSettingsBlock />
         </>
       )}
-      {activeTab === 'example_tabs' && <SettingsExampleTabsSectionBlock />}
-      {activeTab === 'space_profiles' && <WorkspaceProfilesSettingsBlock />}
       {activeTab === 'folder' && <SettingsVaultSectionBlock onRequestVaultSwitch={onRequestVaultSwitch} />}
-      {activeTab === 'navigation' && <NavRailSettingsBlock />}
-      {activeTab === 'about' && <SettingsAboutSectionBlock />}
+      {PlainPage && <PlainPage />}
       {activeTab === 'advanced' && <SettingsAdvancedSectionBlock schedulerSettings={schedulerSettings} onSchedulerSettingsChange={onSchedulerSettingsChange} />}
       </div>
       </PageBarBlock>

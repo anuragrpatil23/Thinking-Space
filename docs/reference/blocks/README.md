@@ -16,6 +16,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [app-shell-and-navigation.md](app-shell-and-navigation.md) | touching the nav rail, the explorer header, slide-over sheets, or the "a model is working" mark |
 | [back-and-forward.md](back-and-forward.md) | touching back and forward, the menu on Back, how links open, or where a page keeps its place |
 | [switching-places.md](switching-places.md) | how places are kept mounted, hidden and shown again; a page slow to come back to; a timer or loop in a page that can be hidden |
+| [this-mac.md](this-mac.md) | touching what runs by itself on the Mac: the memory guard, bringing sessions back, the page This Mac |
 | [weak-computers.md](weak-computers.md) | touching what runs at the start, decoration that moves, work done at every key press, or anything slow on a small machine |
 | [personal-tabs-in-the-shell.md](personal-tabs-in-the-shell.md) | how a tab's `tab.tsx` becomes a rail icon, a page (kept loaded or not), and an answer to its old address |
 | [schedules.md](schedules.md) | touching scheduled runs, their notices, catching up after a sleep, or waking the Mac |

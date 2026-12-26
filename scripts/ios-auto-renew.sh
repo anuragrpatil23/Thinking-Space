@@ -115,7 +115,23 @@ fi
 
 [ -f "$CONFIG" ] || { echo "  ✗ no config at $CONFIG" >&2; exit 1; }
 
-say() { echo "  $*"; }
+# What a device's app waits for or what happened to it, for the app's Settings (This Mac): the last words with when
+# they began, and a log that gets a line only when they change.
+NOTES="$HOME/.thinking-space/logs/this-mac/ios-renew.log"
+NAME="" U=""
+say() {
+  echo "  $*"
+  [ "$MODE" = run ] && [ -n "$NAME" ] && [[ "$*" = "$NAME: "* ]] || return 0
+  local words="${*#"$NAME: "}"; words="${words%% (log: *}"
+  # Why it failed says more than that it rests after it.
+  [[ "$words" != *"the last build failed"* ]] && [ "$words" != "$(state_get "$BUNDLE" "says:$U")" ] || return 0
+  case "$words" in
+    ✗*) [ "$(state_get "$BUNDLE" "bad:$U")" -gt 0 ] 2>/dev/null || state_set "$BUNDLE" "bad:$U" "$NOW" ;;
+    ✓*) state_set "$BUNDLE" "bad:$U" 0 ;;
+  esac
+  state_set "$BUNDLE" "says:$U" "$words"; state_set "$BUNDLE" "since:$U" "$NOW"
+  mkdir -p "$(dirname "$NOTES")" && echo "$(date '+%Y-%m-%d %H:%M:%S') $NAME: $words" >> "$NOTES"
+}
 notify() { [ "$MODE" = run ] && "$WATCH" --notify "$1" >/dev/null 2>&1 || true; }
 
 fmt_day() { date -r "$1" "+%a %b %e"; }
@@ -149,6 +165,9 @@ if [ "$MODE" = run ]; then
 fi
 
 NOW="$(date +%s)"
+# "Try now" in Settings: a build that failed is not rested for this once.
+ASKED="$HOME/.thinking-space/this-mac/renew-now"
+if [ "$MODE" = run ] && [ -e "$ASKED" ]; then rm -f "$ASKED"; RETRY_SECONDS=0; fi
 COUNT="$($JQ '.apps | length' "$CONFIG")"
 DEVICES="$(list_devices)"
 REPORT=()
@@ -247,6 +266,11 @@ for ((i = 0; i < COUNT; i++)); do
 
   while IFS= read -r U <&3; do
     NAME="$APP_NAME on $(device_name "$U")"
+    # For Settings, This Mac. A device that is not listed keeps the name it had.
+    if [ "$MODE" = run ]; then
+      [ "$(state_get "$BUNDLE" app)" = "$APP_NAME" ] || state_set "$BUNDLE" app "$APP_NAME"
+      [ -z "$(device_field "$U" 3)" ] || [ "$(state_get "$BUNDLE" "name:$U")" = "$(device_name "$U")" ] || state_set "$BUNDLE" "name:$U" "$(device_name "$U")"
+    fi
     READY="$READY_DIR/$BUNDLE/$U/$(basename "$APP")"
     SHIPPED="$SHIPPED_DIR/$BUNDLE/$(basename "$APP")"
     READY_EXP="$(good_until "$READY/embedded.mobileprovision" "$U")"
@@ -260,7 +284,9 @@ for ((i = 0; i < COUNT; i++)); do
     if [ "$READY_EXP" -gt "$NOW" ] && { [ $NEWER = 1 ] || [ "$READY_EXP" -gt $((HAS + 60)) ]; }; then
       deliver
     elif [ "$HAS" -gt "$DUE" ]; then
-      [ -n "${TS_IOS_QUIET:-}" ] || say "$NAME: ok — good until $(fmt_day "$HAS")"
+      if [ -z "${TS_IOS_QUIET:-}" ]; then say "$NAME: ok — good until $(fmt_day "$HAS")"
+      # Nothing it waited for is left: a ship brought the app, or the person did.
+      elif [ -n "$(state_get "$BUNDLE" "says:$U")" ] && [[ "$(state_get "$BUNDLE" "says:$U")" != "✓"* ]]; then state_set "$BUNDLE" "says:$U" ""; state_set "$BUNDLE" "bad:$U" 0; fi
     fi
   done 3< <($JQ -r ".apps[$i].devices[]" "$CONFIG")
 done

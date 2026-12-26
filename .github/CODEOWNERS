@@ -43,7 +43,11 @@
 /scripts/checkpoint-ship.sh                                          @anuragrpatil23
 /frontend/scripts/ship/                                              @anuragrpatil23
 /frontend/electron/src/lego_blocks/shipReadyBlock.ts                 @anuragrpatil23
-/frontend/electron/src/lego_blocks/lidAwakeBlock.ts                 @anuragrpatil23
+/frontend/electron/src/lego_blocks/lidAwakeBlock.ts                  @anuragrpatil23
+/frontend/electron/src/lego_blocks/thisMacBlock.ts                   @anuragrpatil23
+/frontend/electron/src/lego_blocks/thisMacIpcBlock.ts                @anuragrpatil23
+/frontend/electron/resources/this-mac/                               @anuragrpatil23
+/frontend/scripts/agent/sessionsWatch.ts                             @anuragrpatil23
 /.claude/settings.json                                               @anuragrpatil23
 /frontend/scripts/shared-news.mjs                                    @anuragrpatil23
 /.github/workflows/                                                  @anuragrpatil23

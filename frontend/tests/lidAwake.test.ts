@@ -1,19 +1,15 @@
-// @vitest-environment jsdom
 // The helper that keeps a Mac awake with its lid closed: its own script, run on a made-up Mac, the commands that put it in
-// and take it out, run on a made-up disk, and the switch. Nothing here touches this Mac's sleep, launchd or password.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+// and take it out, run on a made-up disk. Its switch: thisMacPage.test.tsx. Nothing here touches this Mac's sleep, launchd or password.
 import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { appFolderBlock, lidAwakeBlock, lidCommandsBlock, lidScriptBlock } from '../electron/src/lego_blocks/lidAwakeBlock'
-import ThisMacSettingsBlock from '@/components/lego_blocks/integrations/ThisMacSettingsBlock'
-import type { LidAwakeStateBlock } from '@/services/lego_blocks/units/lidAwakeTypesBlock'
 
 const NAME = 'com.thinkingspace.lid-awake'
 const made: string[] = []
-afterEach(() => { cleanup(); delete (window as { electronAPI?: unknown }).electronAPI; for (const place of made.splice(0)) rmSync(place, { recursive: true, force: true }) })
+afterEach(() => { for (const place of made.splice(0)) rmSync(place, { recursive: true, force: true }) })
 
 const swap = (text: string, from: string, to: string) => text.split(from).join(to)
 
@@ -147,38 +143,5 @@ describe('what the app asks of macOS', () => {
   it('asks once at a time', async () => {
     const lid = desk()
     expect((await Promise.all([lid.set(true), lid.set(true)])).sort()).toEqual(['done', 'failed'])
-  })
-})
-
-describe('the switch in Settings', () => {
-  const show = async (state: LidAwakeStateBlock, lidAwakeSet = vi.fn(async () => 'done' as const)) => {
-    (window as { electronAPI?: unknown }).electronAPI = { isElectron: true, lidAwakeRead: async () => ({ ...state }), lidAwakeSet }
-    render(<ThisMacSettingsBlock />)
-    await act(async () => {})
-    return lidAwakeSet
-  }
-
-  it('says that it is for Macs only, and cannot be pressed elsewhere', async () => {
-    await show({ can: false, why: 'not-a-mac' })
-    expect(screen.getByText('Works on Macs only.')).toBeTruthy()
-    expect((screen.getByRole('switch') as HTMLButtonElement).disabled).toBe(true)
-  })
-
-  it('switches on, and says how it stands now', async () => {
-    const state = { can: true as const, isOn: false, isOlder: false, isPluggedIn: true }
-    const set = await show(state, vi.fn(async () => { state.isOn = true; return 'done' as const }))
-    expect(screen.getByText(/^For Macs only\./)).toBeTruthy()
-    await act(async () => { fireEvent.click(screen.getByRole('switch')) })
-    expect(set).toHaveBeenCalledWith(true)
-    expect(screen.getByText('On: plugged in, so this Mac stays awake.')).toBeTruthy()
-    state.isPluggedIn = false
-    await act(async () => { window.dispatchEvent(new Event('focus')) })
-    expect(screen.getByText('On, but on battery now, so this Mac sleeps as usual.')).toBeTruthy()
-  })
-
-  it('is not there without the desktop app', async () => {
-    render(<ThisMacSettingsBlock />)
-    await act(async () => {})
-    expect(screen.queryByRole('switch')).toBeNull()
   })
 })

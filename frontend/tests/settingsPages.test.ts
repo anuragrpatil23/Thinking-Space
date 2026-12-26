@@ -47,7 +47,9 @@ describe('Settings pages', () => {
     const root = join(__dirname, '../src/components')
     const pages = ['orchestrators', 'lego_blocks/integrations'].flatMap(folder => readdirSync(join(root, folder))
       .filter(name => /Settings|Connection/.test(name) && name.endsWith('.tsx'))
-      .map(name => readFileSync(join(root, folder, name), 'utf-8'))).join('\n')
+      .map(name => readFileSync(join(root, folder, name), 'utf-8')))
+      // The rows of This Mac get their words here
+      .concat(readFileSync(join(root, '../services/lego_blocks/units/thisMacWordsBlock.ts'), 'utf-8')).join('\n')
     const missing = SETTINGS_SEARCH_ENTRIES_BLOCK.filter(entry => !pages.includes(entry.label)).map(entry => `${entry.page}: ${entry.label}`)
     expect(missing).toEqual([])
   })

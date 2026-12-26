@@ -381,6 +381,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // "Keep working with the lid closed" (lidAwakeBlock.ts): yes or no, and macOS asks for the password
   lidAwakeRead: () => ipcRenderer.invoke('lidAwake:read'),
   lidAwakeSet: (on: boolean) => ipcRenderer.invoke('lidAwake:set', on),
+  // Settings, This Mac (thisMacBlock.ts): six switches by name; the folder of the local model is picked in the Mac's own window
+  thisMacRead: () => ipcRenderer.invoke('thisMac:read'),
+  thisMacSet: (what: string, on: boolean) => ipcRenderer.invoke('thisMac:set', what, on),
+  thisMacLinkModel: () => ipcRenderer.invoke('thisMac:link-model'),
+  thisMacUnlinkModel: () => ipcRenderer.invoke('thisMac:unlink-model'),
+  thisMacRenewNow: () => ipcRenderer.invoke('thisMac:renew-now'),
   // A newer version of this copy lies ready (shipReadyBlock.ts): yes or no, and the person's Restart, with no argument
   updateReadyGet: (): Promise<boolean> => ipcRenderer.invoke('app:update-ready:get'),
   updateRestart: (): Promise<boolean> => ipcRenderer.invoke('app:update-ready:restart'),

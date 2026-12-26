@@ -105,6 +105,7 @@ esac`)
     expect(out).toContain(`${PAD}: ✓ installed`)
     expect(builds()).toEqual([PHONE, PAD])
     expect(run().match(/ok — good until/g)).toHaveLength(2)
+    expect(JSON.parse(readFileSync(at('.thinking-space/ios-auto-renew-state.json'), 'utf8'))).toMatchObject({ [BUNDLE]: { app: 'Thinking Space' } })
     expect(builds()).toHaveLength(2)
   })
 
@@ -165,6 +166,31 @@ esac`)
     const before = told()
     run()
     expect(told()).toBe(before)
+  })
+
+  it('writes down for Settings what each device waits for and since when, a line only when that changes, and tries again when asked', () => {
+    exe(at('build.sh'), `echo "$TS_IOS_DEVICE" >> "${at('built')}"; echo "error: No Accounts"; exit 65`)
+    const kept = () => (JSON.parse(readFileSync(at('.thinking-space/ios-auto-renew-state.json'), 'utf8')) as Record<string, Record<string, string>>)[BUNDLE]
+    const notes = () => readFileSync(at('.thinking-space/logs/this-mac/ios-renew.log'), 'utf8').trim().split('\n')
+    run()
+    expect(kept()[`says:${PHONE}`]).toBe('✗ Xcode is signed out (Xcode ▸ Settings ▸ Accounts)')
+    const since = kept()[`bad:${PHONE}`]
+    expect(Number(since)).toBeGreaterThan(1e9)
+    run()
+    expect(kept()).toMatchObject({ [`says:${PHONE}`]: '✗ Xcode is signed out (Xcode ▸ Settings ▸ Accounts)', [`bad:${PHONE}`]: since })
+    const before = notes().length
+    run()
+    expect(notes()).toHaveLength(before)
+    expect(notes()[0]).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d .+: building$/)
+    expect(builds()).toHaveLength(2)
+    mkdirSync(at('.thinking-space/this-mac'), { recursive: true })
+    writeFileSync(at('.thinking-space/this-mac/renew-now'), '')
+    buildPerDevice()
+    run()
+    expect(builds()).toHaveLength(4)
+    expect(existsSync(at('.thinking-space/this-mac/renew-now'))).toBe(false)
+    expect(kept()[`says:${PHONE}`]).toContain('✓ installed')
+    expect(kept()).toMatchObject({ app: 'Thinking Space', [`bad:${PHONE}`]: '0' })
   })
 
   it('uses a profile an open Xcode window minted even when the build itself fails', () => {

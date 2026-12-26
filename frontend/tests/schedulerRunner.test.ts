@@ -432,3 +432,51 @@ describe('what it tells you', () => {
     expect(sent().slice(2).map((m) => m.body.text)).toEqual(['✅ *job*\nIt works again.'])
   })
 })
+
+describe('the health check', () => {
+  const check = () => run(['heartbeat-check'])
+  const told = () => sent().filter(({ url }) => url.endsWith('/sendMessage')).map(({ body }) => body.text)
+  const kept = () => readJson(path('.thinking-space/scheduler/state.json'))
+
+  it('asks whether the bot answers, sends nobody anything, and keeps since when it does not', async () => {
+    shorten('SEND_RETRY_MS', 1)
+    await check()
+    expect(sent().map(({ url }) => url.split('/').pop())).toEqual(['getMe'])
+    expect(kept().telegram).toMatchObject({ failedSince: null })
+    const { okAt } = kept().telegram
+    writeFileSync(path('net.json'), JSON.stringify([401]))
+    await check()
+    expect(kept().telegram).toMatchObject({ okAt, reason: 'http_401' })
+    const { failedSince } = kept().telegram
+    writeFileSync(path('net.json'), JSON.stringify([401]))
+    await check()
+    expect(kept().telegram.failedSince).toBe(failedSince)
+    await check()
+    expect(kept().telegram.failedSince).toBeNull()
+  })
+
+  it('sends nothing at all when Telegram is switched off', async () => {
+    writeFileSync(path('.thinking-space/this-mac.json'), JSON.stringify({ telegram: false }))
+    schedule('job', 'exit 1')
+    await run(['run', 'job'])
+    await check()
+    expect(sent()).toEqual([])
+    expect(kept().telegram).toBeUndefined()
+  })
+
+  // A label no Mac has, looked for in the real launchd, which is only read.
+  it.skipIf(process.platform !== 'darwin')('says once a day what is switched on and does not run, but not a model that made room', async () => {
+    const label = 'org.example.made-up-model'
+    mkdirSync(path('Library/LaunchAgents'), { recursive: true })
+    mkdirSync(path('.thinking-space/this-mac'))
+    writeFileSync(path('Library/LaunchAgents', `${label}.plist`), '')
+    writeFileSync(path('.thinking-space/this-mac.json'), JSON.stringify({ model: { folder: '/x', label } }))
+    writeFileSync(path('.thinking-space/this-mac/stopped-model'), '')
+    await check()
+    expect(told()).toEqual([])
+    rmSync(path('.thinking-space/this-mac/stopped-model'))
+    await check()
+    await check()
+    expect(told()).toEqual([expect.stringContaining(`${label}* is switched on, but it does not run`)])
+  })
+})

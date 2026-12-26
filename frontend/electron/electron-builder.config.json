@@ -26,6 +26,11 @@
       "filter": ["**/*"]
     },
     {
+      "from": "resources/this-mac",
+      "to": "this-mac",
+      "filter": ["*.py"]
+    },
+    {
       "from": "resources/cli",
       "to": "cli",
       "filter": ["**/*"]

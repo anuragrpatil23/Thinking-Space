@@ -6,6 +6,8 @@ import {
   readReadingTraceBlock,
   readReadingLiveStateBlock,
 } from '@/services/lego_blocks/units/readingTraceBlock'
+import ThisMacLogBlock from './ThisMacLogBlock'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import type { DebugLogEntryBlock, DebugLogLevel } from '@/services/lego_blocks/units/debugLogBlock'
 import { useVisibleIntervalBlock } from '../hooks/shared/useVisibleIntervalBlock'
@@ -36,7 +38,7 @@ interface DebugPanelBlockProps {
   onClear: () => void
 }
 
-type TabFilter = 'all' | 'error' | 'warn' | 'info' | 'debug' | 'performance' | 'reading'
+type TabFilter = 'all' | 'error' | 'warn' | 'info' | 'debug' | 'performance' | 'reading' | 'mac'
 
 const LEVEL_CONFIG: Record<DebugLogLevel, {
   icon: typeof APP_ICONS.error
@@ -238,7 +240,11 @@ function ReadingTraceTabBlock({
   )
 }
 
+/** What runs by itself is the desktop app's to know. */
+const HAS_MAC_TAB = isElectron()
+
 const TABS: { id: TabFilter; label: string }[] = [
+  ...(HAS_MAC_TAB ? [{ id: 'mac' as const, label: 'This Mac' }] : []),
   { id: 'all', label: 'All' },
   { id: 'error', label: 'Errors' },
   { id: 'warn', label: 'Warnings' },
@@ -612,14 +618,14 @@ function LogList({ entries, emptyTitle }: { entries: DebugLogEntryBlock[]; empty
 
 /** Memoised: it stays mounted while closed, and would be drawn at every switch of place (switching-places.md). */
 export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear }: DebugPanelBlockProps) {
-  const [activeTab, setActiveTab] = useState<TabFilter>('all')
+  const [activeTab, setActiveTab] = useState<TabFilter>(HAS_MAC_TAB ? 'mac' : 'all')
   const [copiedAll, setCopiedAll] = useState(false)
   // Both tabs render their own surface rather than the log list, and neither
   // has anything for the copy/clear buttons in the header to act on. (AI runs
   // moved out to their own sheet — AiRunsPanelBlock, opened from the ⋯ menu.)
   const isPerfTab = activeTab === 'performance'
   const isReadingTab = activeTab === 'reading'
-  const isOwnSurface = isPerfTab || isReadingTab
+  const isOwnSurface = isPerfTab || isReadingTab || activeTab === 'mac'
 
   // Reading-attention trace. Read on every render of this tab rather than
   // subscribed: the panel is already open-on-demand, and a subscription would
@@ -632,7 +638,7 @@ export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear
     : entries.filter(e => e.level === activeTab)
 
   const countFor = (tab: TabFilter) => {
-    if (tab === 'performance' || tab === 'reading') return 0
+    if (tab === 'performance' || tab === 'reading' || tab === 'mac') return 0
     return tab === 'all' ? entries.length : entries.filter(e => e.level === tab).length
   }
 
@@ -713,8 +719,8 @@ export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear
         {/* Only while it is open: closed, 500 entries were some 14,000 elements behind every page, and the Performance tab went on measuring. */}
         {isOpen && (isOwnSurface ? (
           <div className="ltm-nav-scroll min-h-0 flex-1 overflow-y-auto">
-            {isPerfTab
-              ? <PerformanceTab />
+            {activeTab === 'mac' ? <ThisMacLogBlock />
+              : isPerfTab ? <PerformanceTab />
               : <ReadingTraceTabBlock trace={readingTrace} live={readingLive} />}
           </div>
         ) : (
