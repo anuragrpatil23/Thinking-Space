@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Contrast, Minimize2, PanelLeft, X } from 'lucide-react'
+import { Contrast, Minimize2, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
@@ -24,11 +24,11 @@ export function FullPageWindowHandleBlock() {
   return isElectron() ? <div aria-hidden="true" className="absolute inset-x-0 top-0 z-10 h-9 [-webkit-app-region:drag]" /> : null
 }
 
-/** A file opened as a full page on the iPhone and iPad: what its header would say and offer, for the one bar there is. */
+/** A file opened as a full page on the iPhone: what its header would say and offer, for the one bar there is. */
 export interface ReaderFullPageBlock {
   name: string
   menu: ContextMenuEntryBlock[]
-  /** The iPhone, where the list is another screen. Without it, the way out shows the list beside the file. */
+  /** Back to the list, which is another screen. Without it, the way out only leaves the full page. */
   onClose?: () => void
 }
 
@@ -78,8 +78,8 @@ export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onN
         )}
         style={{ paddingTop: safeTop }}
       >
-        <Button type="button" square className="shrink-0" onClick={onClose ?? onLeave} title={onClose ? 'Close' : 'Show the list'} aria-label={onClose ? 'Close' : 'Show the list'}>
-          {onClose ? <X strokeWidth={1.75} /> : <PanelLeft strokeWidth={1.75} />}
+        <Button type="button" square className="shrink-0" onClick={onClose ?? onLeave} title={onClose ? 'Close' : 'Leave full screen'} aria-label={onClose ? 'Close' : 'Leave full screen'}>
+          {onClose ? <X strokeWidth={1.75} /> : <Minimize2 strokeWidth={1.75} />}
         </Button>
         <span className="min-w-0 flex-1 truncate text-body font-medium max-lg:hidden">{name}</span>
         <div data-one-line className={cn(ROW_CLASS, 'max-lg:flex-1')}>{children}</div>
@@ -104,6 +104,11 @@ export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onN
 
 export function ReaderToolbarDividerBlock() {
   return <div data-reader-part="line" className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
+}
+
+/** Before the Pencil's tools: where the bar beside an iPad's list is too narrow for one row, they begin the second (themes/touch.css). */
+export function ReaderToolbarBreakBlock() {
+  return <div aria-hidden="true" data-reader-part="break" className="hidden" />
 }
 
 /** Paper tone, by name alone. A sheet in the tone read as an empty box on

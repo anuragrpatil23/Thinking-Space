@@ -64,11 +64,13 @@ and `epubSinglePageTurnBlock` for one), asked for by `useEpubTurnGesturesBlock` 
   from the renderer's centred layout; the section iframe's own rect does not
   move as foliate scrolls. Chapter boundaries, RTL books, continuous scroll
   and coarse-pointer devices keep foliate's slide.
-- **On the iPhone and iPad a book or PDF opens as a full page** (2026-12-24): `fullPage`, given by
+- **On the iPhone a book or PDF opens as a full page** (2026-12-24): `fullPage`, given by
   `ReaderDocumentRuntimeBlock` to the reader opened to read (not in a sheet). Nothing but the page until a
   finger taps it; then one bar with the file's name, its menu and the reader's controls, over the page so
-  that nothing moves. What counts as such a tap: `useReaderTapControlsBlock` (never the Pencil's). The way
-  out is "Show the list" on the iPad, the book then stands beside it, and Close on the iPhone.
+  that nothing moves. What counts as such a tap: `useReaderTapControlsBlock` (never the Pencil's).
+  **The iPad is as the Mac** (2026-12-26, tried full and taken back): the book beside the list, the controls
+  always in view above the page, never over it. A 13-inch screen has the room, and the bar says at a glance
+  where one is and which tool the Pencil has.
 - Quick page turns (2026-12-23): a turn asked for while the last leaf is still
   being set up is never dropped. `flipEpubPageBlock` runs the owed turn at once
   without its leaf, and turns go one at a time because foliate ignores one asked

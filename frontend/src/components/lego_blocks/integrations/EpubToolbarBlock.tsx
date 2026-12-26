@@ -4,6 +4,7 @@ import PdfMarkSettingsBlock from '@/components/lego_blocks/units/PdfMarkSettings
 import PdfToolbarMenuBlock from '@/components/lego_blocks/units/PdfToolbarMenuBlock'
 import {
   ReaderPaperMenuBlock,
+  ReaderToolbarBreakBlock,
   ReaderToolbarDividerBlock,
   ReadingPacerBlock,
 } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
@@ -129,6 +130,7 @@ export function EpubToolbarBlock({ path, onTurn, location, toc, onGoTo, prefs, o
       {/* What the Apple Pencil does on the page: draw, highlight or erase.
           A finger still scrolls and selects. Not for a book assembled in
           memory, which keeps no marks. */}
+      <ReaderToolbarBreakBlock />
       {marks && <PdfMarkSettingsBlock style={marks.style} onChange={marks.onStyle} />}
       {marks && (
         <Button

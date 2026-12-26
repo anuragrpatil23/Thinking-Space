@@ -4,8 +4,8 @@ import { useReaderTapControlsBlock } from '@/components/lego_blocks/hooks/shared
 import type { ReaderFullPageBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
 
 /**
- * A book or PDF as large as the window (`useReaderFocusModeBlock`), and with `fullPage`, on the iPhone and
- * iPad, opened that way with one bar that a finger's tap on `pageRef` brings and sends away.
+ * A book or PDF as large as the window (`useReaderFocusModeBlock`), and with `fullPage`, on the iPhone,
+ * opened that way with one bar that a finger's tap on `pageRef` brings and sends away.
  * `marks`: while something is selected or a mark's bar is open, a tap only puts that away.
  * `hear` is for the taps of a book's own frames, which never reach `pageRef`.
  */

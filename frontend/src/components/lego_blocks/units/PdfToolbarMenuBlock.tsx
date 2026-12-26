@@ -15,7 +15,10 @@ import { cn } from '@/lib/utils'
 
    Trigger is `Button variant="outline"` — the same call every other
    toolbar control makes — so height, radius, focus ring and press animation
-   come from one place and stay aligned when that place changes. */
+   come from one place and stay aligned when that place changes. Only its white
+   sheet and edge go: beside a page of text the words are read, not the buttons. */
+const QUIET_CLASS = 'bg-foreground/[0.06] shadow-none hover:bg-foreground/[0.09] active:bg-foreground/[0.12] active:shadow-none'
+
 export default function PdfToolbarMenuBlock({
   label,
   entries,
@@ -40,7 +43,7 @@ export default function PdfToolbarMenuBlock({
         variant="outline"
         size="sm"
         on={active || undefined}
-        className={cn(open && !active && 'bg-control-press', className)}
+        className={cn(QUIET_CLASS, open && !active && 'bg-foreground/[0.12]', className)}
         title={title}
         aria-haspopup="menu"
         aria-expanded={open}

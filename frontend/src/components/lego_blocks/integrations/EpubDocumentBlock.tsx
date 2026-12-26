@@ -110,7 +110,7 @@ interface EpubDocumentBlockProps {
   /** Height of header chrome laid over the top of this area, in px. */
   topInset?: number
   className?: string
-  /** On the iPhone and iPad it opens as a full page, with one bar a finger's tap brings. */
+  /** On the iPhone it opens as a full page, with one bar a finger's tap brings. */
   fullPage?: ReaderFullPageBlock
 }
 

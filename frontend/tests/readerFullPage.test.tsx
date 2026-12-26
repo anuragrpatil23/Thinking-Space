@@ -3,9 +3,10 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { useReaderTapControlsBlock } from '@/components/lego_blocks/hooks/shared/useReaderTapControlsBlock'
+import { useReaderPageMenuBlock } from '@/components/lego_blocks/hooks/shared/useReaderPageMenuBlock'
 import { isNativeChromeImmersedBlock } from '@/services/lego_blocks/units/nativeChromeImmersionBlock'
 
-// A book or PDF opened on the iPhone or iPad: the whole page, and a finger's tap for its controls.
+// A book or PDF opened on the iPhone: the whole page, and a finger's tap for its controls.
 beforeEach(() => { vi.useFakeTimers({ toFake: ['requestAnimationFrame'] }) })
 afterEach(() => { vi.useRealTimers(); document.body.innerHTML = '' })
 
@@ -58,4 +59,11 @@ it('opens full, and gives the app its bars back while it is behind another page'
   act(() => result.current.leaveFocusMode())
   expect(isNativeChromeImmersedBlock()).toBe(false)
   unmount()
+})
+
+it('only the iPhone gives the page the whole screen; on the iPad the controls stay in view, as on the Mac', () => {
+  const fullPageOn = (onIos: boolean, isPhone: boolean, inSheet = false) => renderHook(() => useReaderPageMenuBlock({
+    path: 'Books/a.epub', filename: 'a.epub', entries: [], onIos, isPhone, canClose: true, onClose: () => {}, inSheet, countsAsReading: true,
+  })).result.current.fullPage !== undefined
+  expect([fullPageOn(true, true), fullPageOn(true, true, true), fullPageOn(true, false), fullPageOn(false, false)]).toEqual([true, false, false, false])
 })

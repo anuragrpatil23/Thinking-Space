@@ -166,7 +166,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
           )}
         >
           {stageEmpty ? (
-            <EmptyFilesStageBlock onIos={layout.surface === 'capacitor-ios'} onOpenFile={openInPlace} onShowList={paneShown ? undefined : showList} />
+            <EmptyFilesStageBlock onShowList={paneShown ? undefined : showList} />
           ) : (
             <div className="h-full min-h-0">
               {ruledNotebook ? (

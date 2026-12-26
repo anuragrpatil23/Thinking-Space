@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFingerTapBlock } from '@/components/lego_blocks/hooks/shared/useFingerTapBlock'
 
 /**
- * A full page on the iPhone and iPad: a finger's tap on it shows the controls, the next hides them.
+ * A full page on the iPhone: a finger's tap on it shows the controls, the next hides them.
  * What counts as such a tap: `useFingerTapBlock`.
  *
  * `hear` takes every pointerdown and click of the page, also those of a book's own frames, whose

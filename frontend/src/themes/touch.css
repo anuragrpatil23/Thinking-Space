@@ -98,6 +98,17 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
   html[data-ltm-ios] [data-reader-part='mark'] { display: block; }
 }
 
+/* Beside the list of files the same bar has half the screen: the Pencil's tools stand in a second row, where they can be
+   seen, and are not scrolled out of sight. */
+html[data-ltm-ios]:not([data-ltm-ios-phone='true']) [data-reader-dock] { container-type: inline-size; }
+@container (max-width: 50rem) {
+  html[data-ltm-ios]:not([data-ltm-ios-phone='true']) [data-reader-dock] {
+    [data-one-line] { flex-wrap: wrap; justify-content: center; overflow: visible; }
+    [data-reader-part='line'] { display: none; }
+    [data-reader-part='break'] { display: block; flex-basis: 100%; }
+  }
+}
+
 /* An upright iPad has no room for a list and a page that is read: the list has it all until something is opened, and
    what is opened lies over the list, which keeps its place. By its shape, not a width: a 13-inch one is 1032 wide. `data-reading` on the grid says something is open. */
 @media (orientation: portrait) {

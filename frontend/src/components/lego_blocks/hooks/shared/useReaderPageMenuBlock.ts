@@ -6,7 +6,7 @@ import { isLinkedDocumentPathBlock } from '@/services/lego_blocks/units/linkedDo
 import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 import { OPEN_IN_FILES_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 
-/** A book's or PDF's name and menu, and on the iPhone and iPad the bar that holds them when it is opened to be read. */
+/** A book's or PDF's name and menu, and on the iPhone the bar that holds them when it is opened to be read. */
 export function useReaderPageMenuBlock({ path, filename, entries, onIos, isPhone, canClose, onClose, inSheet, countsAsReading }: {
   path: string
   filename: string
@@ -28,9 +28,10 @@ export function useReaderPageMenuBlock({ path, filename, entries, onIos, isPhone
         { key: 'phone-close', label: 'Close', onClick: onClose },
       ]
     : entries
-  /* A book or PDF opened to be read has the whole screen there, and what the header holds is in the reader's own bar. */
-  const fullPage: ReaderFullPageBlock | undefined = onIos && countsAsReading && !inSheet
-    ? { name: shownName, menu: menuEntries, onClose: isPhone ? onClose : undefined }
+  /* A book or PDF opened to be read has the iPhone's whole screen, and what the header holds is in the reader's own bar.
+     The iPad has the room, so there it is as on the Mac: beside the list, with the controls always in view. */
+  const fullPage: ReaderFullPageBlock | undefined = isPhone && countsAsReading && !inSheet
+    ? { name: shownName, menu: menuEntries, onClose }
     : undefined
   return { explorerRef, shownName, menuEntries, fullPage }
 }

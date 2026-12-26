@@ -10,6 +10,7 @@ import {
   ReaderFocusButtonBlock,
   ReaderPaperMenuBlock,
   ReaderToolbarBlock,
+  ReaderToolbarBreakBlock,
   ReaderToolbarDividerBlock,
   ReadingPacerBlock,
 } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
@@ -148,6 +149,7 @@ export function PdfToolbarBlock({
         <APP_ICONS.search strokeWidth={1.75} />
       </Button>
       <ReaderPaperMenuBlock value={paper} onChange={onPaper} />
+      <ReaderToolbarBreakBlock />
       <PdfMarkSettingsBlock style={marking.style} onChange={marking.setStyle} />
       <Button type="button" square disabled={!marking.canUndo} onClick={marking.undoLastMark} title="Undo the last mark (⌘Z)">
         <Undo2 strokeWidth={1.75} />
