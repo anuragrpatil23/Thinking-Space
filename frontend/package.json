@@ -40,6 +40,7 @@
     "layers": "node scripts/layers.mjs",
     "style:migrate": "node scripts/style-migrate.mjs",
     "check": "node scripts/check.mjs",
+    "ship": "node scripts/ship/ship.mjs",
     "check:serial": "npm run typecheck && npm run typecheck:electron && npm run lint && npm run tabs:check && npm test",
     "preview": "vite preview",
     "prices:check": "node ../scripts/refresh-ai-prices.mjs --check",

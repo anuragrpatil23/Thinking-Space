@@ -8,6 +8,8 @@ set -euo pipefail
 #
 #   ./scripts/checkpoint-ship.sh          # build + install + relaunch
 #   ./scripts/checkpoint-ship.sh --dry    # preflight checks only
+#   ./scripts/checkpoint-ship.sh --build-only DIR   # for the ship tool (frontend/scripts/ship): the signed app
+#                                         # and DIR/install.sh, which puts it in; the running app is left alone
 #
 # Design constraints (see CLAUDE.md "Major Checkpoint Ritual"):
 #   - Token-efficient: full output goes to a log file; stdout is a short
@@ -27,6 +29,14 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 LOG="$LOG_DIR/checkpoint-ship-$STAMP.log"
 
 mkdir -p "$LOG_DIR" "$TMP_DIR"
+
+MODE=ship
+case "${1:-}" in
+  "") ;;
+  --dry) MODE=dry ;;
+  --build-only) MODE=build; READY_DIR="${2:-}" ;;
+  *) echo "  ✗ unknown flag: $1 (--dry or --build-only DIR)" >&2; exit 1 ;;
+esac
 
 say()  { echo "  $*"; }
 fail() { echo "  ✗ $*" >&2; echo "  log: $LOG" >&2; exit 1; }
@@ -64,6 +74,11 @@ eval "$IDENTITY"
 APP_SRC="$FRONTEND_DIR/electron/dist/mac-arm64/$APP_NAME.app"
 APP_DST="/Applications/$APP_NAME.app"
 
+if [ $MODE = build ]; then
+  case "$READY_DIR" in /*) ;; *) fail "--build-only needs the whole path of a folder" ;; esac
+  [ ! -e "$READY_DIR" ] || fail "already there: $READY_DIR"
+fi
+
 [ "$(uname -m)" = "arm64" ] || fail "this script targets Apple Silicon (dist/mac-arm64)"
 
 if [ -n "$(git status --porcelain)" ]; then
@@ -72,7 +87,8 @@ fi
 
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 HEAD_SHA="$(git rev-parse --short HEAD)"
-if ! git diff --quiet "@{upstream}" HEAD 2>/dev/null; then
+# The ship tool builds commits that were reviewed and checked, in a copy of its own that follows no branch.
+if [ $MODE != build ] && ! git diff --quiet "@{upstream}" HEAD 2>/dev/null; then
   fail "HEAD ($BRANCH@$HEAD_SHA) is not pushed to its upstream — push first"
 fi
 
@@ -229,7 +245,7 @@ say "checkpoint $BRANCH@$HEAD_SHA  sign=[$SIGN_ID]  $([ $INSIDE_APP = 1 ] && ech
 [ "$APP_NAME" = "Thinking Space" ] || say "this copy's name: $APP_NAME"
 [ ${#OLD_COPIES[@]} = 0 ] || say "renamed: replaces ${OLD_COPIES[*]}"
 
-if [ "${1:-}" = "--dry" ]; then
+if [ $MODE = dry ]; then
   say "✓ preflight ok (dry run — no build)"
   exit 0
 fi
@@ -238,7 +254,7 @@ fi
 # Quit the running app before building when we're NOT inside it: building and
 # running concurrently causes memory contention (12s Vite builds ballooning to
 # minutes — see docs/workflows/build-macos-local.md).
-if [ $INSIDE_APP = 0 ] && [ -n "$(app_pids)" ]; then
+if [ $MODE = ship ] && [ $INSIDE_APP = 0 ] && [ -n "$(app_pids)" ]; then
   say "quitting running app..."
   stop_app
 fi
@@ -290,7 +306,13 @@ node "$FRONTEND_DIR/scripts/check-app-identity.cjs" "$APP_SRC" >>"$LOG" 2>&1 \
 # Mark as a local build BEFORE signing (so the signature covers it) — the app
 # skips auto-update when this marker exists, otherwise the next official
 # release would silently overwrite this custom build.
-printf '%s %s\n' "$HEAD_SHA" "$STAMP" > "$APP_SRC/Contents/Resources/local-build"
+# It also says from which commit of each private repository, so the app itself tells what is in it.
+INSIDE_COMMITS=""
+for repo in "$FRONTEND_DIR"/src/personal_extension/*/; do
+  [ -e "$repo.git" ] || continue
+  INSIDE_COMMITS="$INSIDE_COMMITS${INSIDE_COMMITS:+,}$(basename "$repo"):$(git -C "$repo" rev-parse --short HEAD)"
+done
+printf '%s %s %s\n' "$HEAD_SHA" "$STAMP" "${INSIDE_COMMITS:-none}" > "$APP_SRC/Contents/Resources/local-build"
 
 say "signing"
 if [ "$SIGN_ID" = "$LOCAL_CERT" ]; then
@@ -304,6 +326,15 @@ codesign --deep --force --sign "$SIGN_ID" "$APP_SRC" >>"$LOG" 2>&1 || fail "code
 #   rm -rf "/Applications/<name>.app" && ditto ~/.thinking-space/backup/"<name>.app" "/Applications/<name>.app"
 BACKUP_DIR="$HOME/.thinking-space/backup"
 SWAP="$TMP_DIR/checkpoint-swap-$STAMP.sh"
+LEFT_OVER="$FRONTEND_DIR/electron/dist"   # removed once the new app is in
+if [ $MODE = build ]; then
+  mkdir -p "$READY_DIR"
+  mv "$APP_SRC" "$READY_DIR/$APP_NAME.app"
+  rm -rf "$LEFT_OVER"
+  APP_SRC="$READY_DIR/$APP_NAME.app"
+  LEFT_OVER="$APP_SRC"
+  SWAP="$READY_DIR/install.sh"
+fi
 # What to keep a copy of: the app being replaced, under this name or its old one.
 PREVIOUS="$APP_DST"
 [ -d "$PREVIOUS" ] || [ ${#OLD_COPIES[@]} = 0 ] || PREVIOUS="${OLD_COPIES[0]}"
@@ -348,6 +379,8 @@ install_at() {
 # runs identically (docs/workflows/build-macos-local.md §4).
 TARGET="$APP_DST"
 if ! install_at "$APP_DST"; then
+  # By itself the ship tool never makes a second copy: it says what is blocked, and the app stays as it was.
+  if [ $MODE = build ]; then echo "install to $APP_DST blocked (System Settings → Privacy & Security → App Management)"; exit 3; fi
   echo "install to $APP_DST blocked (App Management TCC) — falling back to ~/Applications"
   TARGET="\$HOME/Applications/$APP_NAME.app"
   mkdir -p "\$HOME/Applications"
@@ -363,10 +396,11 @@ fi
 echo "\$TARGET" > "$TMP_DIR/checkpoint-target-$STAMP"
 
 xattr -dr com.apple.quarantine "\$TARGET" 2>/dev/null || true
-open "\$TARGET"
+# Behind everything else when nobody asked for it just now.
+open \${SHIP_BEHIND:+-g} "\$TARGET"
 # Clean build artifacts once the install is done — the ~GB-scale unpacked
 # bundle has served its purpose and the backup lives in ~/.thinking-space.
-rm -rf "$FRONTEND_DIR/electron/dist"
+rm -rf "$LEFT_OVER"
 rm -f "$SWAP"
 EOF
 chmod +x "$SWAP"
@@ -374,7 +408,9 @@ chmod +x "$SWAP"
 node "$FRONTEND_DIR/scripts/app-identity.cjs" --record >>"$LOG" 2>&1 || say "⚠ could not write down this copy's bundle id (see the log)"
 
 NEW_VERSION="$(defaults read "$APP_SRC/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null || echo '?')"
-if [ $INSIDE_APP = 1 ]; then
+if [ $MODE = build ]; then
+  say "✓ built v$NEW_VERSION ($BRANCH@$HEAD_SHA) → $APP_SRC (not installed)"
+elif [ $INSIDE_APP = 1 ]; then
   nohup "$SWAP" >/dev/null 2>&1 &
   disown
   say "✓ built v$NEW_VERSION ($BRANCH@$HEAD_SHA) — app will quit, swap, and relaunch itself now"
