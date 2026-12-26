@@ -14,6 +14,7 @@ import {
 } from '@/components/lego_blocks/units/settingsThemePreviewPaletteBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { canPinchMagnifyBlock, isPinchMagnifyOnBlock, setPinchMagnifyBlock } from '@/services/lego_blocks/units/pinchMagnifyBlock'
+import { dayInFiguresBlock, readExportDaysBlock, setExportDaysBlock, type ExportDaysBlock } from '@/services/lego_blocks/units/exportDaysBlock'
 import { REGION_FORMAT_CHOICES_BLOCK, readRegionFormatBlock, setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { type UIColorModeId, type UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
 import { SELECTION_STYLES_BLOCK, readSelectionStyleBlock, showSelectionStyleBlock, type SelectionStyleBlock } from '@/services/lego_blocks/units/selectionStyleBlock'
@@ -69,6 +70,30 @@ function PictureChoiceBlock({ label, title, isOn, onPick, children }: { label: s
       </span>
       <span className={cn(isOn ? 'text-foreground' : 'text-muted-foreground')}>{label}</span>
     </button>
+  )
+}
+
+/** Its example is written anew with the region chosen in the row above it. */
+function ExportDaysRowBlock() {
+  const [exportDays, setExportDaysState] = useState(readExportDaysBlock)
+  return (
+    <SettingsRowBlock
+      label="Dates in exported files"
+      inline
+      description="2026-12-31 is read the same way everywhere. The other follows Dates and numbers."
+      control={(
+        <NativeSelectBlock
+          id="ltm-settings-export-days-select"
+          value={exportDays}
+          onChange={(event) => { const choice = event.target.value as ExportDaysBlock; setExportDaysBlock(choice); setExportDaysState(choice) }}
+          className="min-w-[140px]"
+          aria-label="Dates in exported files"
+        >
+          <option value="plain">2026-12-31</option>
+          <option value="mine">As I write them ({dayInFiguresBlock('2026-12-31')})</option>
+        </NativeSelectBlock>
+      )}
+    />
   )
 }
 
@@ -227,6 +252,7 @@ export default function SettingsAppearanceSectionBlock({
             </NativeSelectBlock>
           )}
         />
+        <ExportDaysRowBlock />
         {canPinchMagnifyBlock() && <PinchMagnifyRowBlock />}
       </SettingsGroupBlock>
     </>

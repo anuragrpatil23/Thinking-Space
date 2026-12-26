@@ -41,7 +41,7 @@ The choices stand at the left; on the iPhone and in a table under 640 px wide th
 
 ## What a figure is made of
 
-A figure with a `madeOf` has a thin dotted line, and opens a small card of the rows behind it (a sheet on the phone), added up and held against the figure: "They come to 412 kg", or how much is not in them. Under them stand the other columns of its row, the hidden ones too: the same card as the quick look at a row (Space). Its button opens the same as a panel over the page, with the way down along its top and the papers behind it.
+A figure with a `madeOf` has a thin dotted line, and opens a small card of the rows behind it (a sheet on the phone), added up and held against the figure: "They come to 412 kg", or how much is not in them. Under them stand the other columns of its row, the hidden ones too: the same card as the quick look at a row (Space). Its button opens the same as a panel over the page, with the way down along its top, the rows as a table to sort, filter and export (of a group's sum with the table's own columns), and the papers behind it.
 
 - **In a table**, on the column: `madeOf={bed => bed.picked.length ? () => ({ title, amount, format, rows }) : null}`. A click on the number itself opens it, or a right-click on its cell; a click beside the number still opens the row or selects the cell. On a phone, a tap on the number. The sum of a group opens its rows with nothing written for it.
 - **On a page's figures**: `madeOf` on a `SummaryRowBlock` or on the `SummaryPanelBlock` itself, by a click. `MadeOfFigureBlock` is the same for a figure anywhere else.

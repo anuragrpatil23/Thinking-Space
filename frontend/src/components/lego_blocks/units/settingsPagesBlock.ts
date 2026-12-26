@@ -166,6 +166,7 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'appearance', label: 'Selection colour', words: 'color selected item accent highlight caret' },
   { page: 'appearance', label: 'Selection style', words: 'selected row tile white flat grey quiet colour color highlight' },
   { page: 'appearance', label: 'Dates and numbers', words: 'region locale format india date number' },
+  { page: 'appearance', label: 'Dates in exported files', words: 'export csv day format dd/mm/yyyy spreadsheet table' },
   { page: 'appearance', label: 'Pinch to magnify', words: 'zoom two fingers trackpad enlarge bigger magnifier gesture' },
   { page: 'writing', label: 'Font', words: 'document font family sans serif mono typewriter typeface' },
   { page: 'writing', label: 'Text size', words: 'font size bigger smaller px zoom' },

@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 // "Export what is shown": the file holds what the table shows, and nothing it does not.
+import { dayInFiguresBlock, setExportDaysBlock } from '@/services/lego_blocks/units/exportDaysBlock'
+import { setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataTableBlock, type DataTableColumnBlock } from '@/kit/UIKit'
@@ -61,6 +63,22 @@ describe('Export what is shown', () => {
     draw({ rows: names.map((id, at) => ({ id, bed: 'North', day: '2026-01-01', kg: -at })) })
     expect(save().lines.slice(1).map(line => line.replace(/,North.*/, ''))).toEqual(['"\'=HYPERLINK(""x"")"', "'+1+cmd", "'@sum", "'-2+3", '-5 kg', '+3.2%', '-', 'plain = words'])
     expect(save().lines[2]).toMatch(/,-1$/)
+  })
+
+  it('writes days as the person writes them where they chose so, a group of one day too', () => {
+    setRegionFormatBlock('en-GB')
+    const days = { rows: PLANTS.slice(0, 1), groups: [{ id: '2026-05-02', label: 'May 2' }], groupOf: () => '2026-05-02', groupName: 'On' }
+    draw(days)
+    expect(save().lines[1]).toBe('2026-05-02,"Leek, blue",North,2026-05-02,1200.5')
+    cleanup()
+    setExportDaysBlock('mine')
+    draw(days)
+    expect(save().lines[1]).toBe('02/05/2026,"Leek, blue",North,02/05/2026,1200.5')
+    expect(dayInFiguresBlock('2026-02-31')).toBe('2026-02-31')
+    setRegionFormatBlock('en-US')
+    expect(dayInFiguresBlock('2026-05-02')).toBe('05/02/2026')
+    setExportDaysBlock('plain')
+    setRegionFormatBlock('auto')
   })
 
   it('is on the phone too, and not on a small plain table or where it is not wanted', () => {

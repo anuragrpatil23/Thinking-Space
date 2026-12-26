@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight, PanelRightOpen } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -6,7 +6,11 @@ import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/select
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { cn } from '@/lib/utils'
 import { madeOfSumBlock, madeOfTrailBlock, madeOfWordsBlock, type MadeOfBlock, type MadeOfFactBlock, type MadeOfPaperBlock, type MadeOfPressBlock, type MadeOfRowBlock, type MadeOfStepBlock } from '@/services/lego_blocks/units/madeOfBlock'
+import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { formatTabCountBlock, formatTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+
+// Not before it is opened: a page with a few figures has no table to load.
+const MadeOfRowsTableBlock = lazy(() => import('@/components/lego_blocks/units/ui/MadeOfRowsTableBlock'))
 
 /** The thin dotted line under a figure that can say what it is made of. */
 export const MADE_OF_LINE_CLASS_BLOCK = 'underline decoration-muted-foreground/70 decoration-dotted decoration-1 underline-offset-4'
@@ -43,13 +47,13 @@ function Row({ row, words, onPress }: { row: MadeOfRowBlock; words: string; onPr
 }
 
 /** The line under the rows: how many, and whether they come to the figure. */
-function Sum({ made }: { made: MadeOfBlock }) {
+function Sum({ made, isUnderTable = false }: { made: MadeOfBlock; isUnderTable?: boolean }) {
   const added = madeOfSumBlock(made)
   const count = formatTabCountBlock(made.rows.length, 'row')
   const say = (amount: number) => madeOfWordsBlock(made, amount)
   const isOff = added !== null && added.left !== 0
   return (
-    <div className={cn('flex items-baseline justify-between gap-3 px-4 py-2.5 text-label', LINE, isOff ? 'bg-warning-solid/10 text-warning' : 'text-muted-foreground')}>
+    <div className={cn('flex items-baseline justify-between gap-3 px-4 py-2.5 text-label', !isUnderTable && LINE, isOff ? 'bg-warning-solid/10 text-warning' : 'text-muted-foreground')}>
       <span>{isOff ? `${count}, ${say(added.sum)}` : count}</span>
       {added && (isOff
         ? <span className="text-right font-semibold">{added.left > 0 ? `${say(added.left)} not in these rows` : `The rows come to ${say(-added.left)} more`}</span>
@@ -118,7 +122,7 @@ function Trail({ trail, onStep }: { trail: ReturnType<typeof madeOfTrailBlock>; 
 /**
  * What a figure is made of, or a thing with all there is to say of it: the figure and its rows, whether they come to
  * it, the thing's other figures, and the papers behind it. The same in the card beside a figure and, with `drawPapers`,
- * in the panel over the page. A row leads one step further in, another figure takes the place of this one.
+ * in the panel over the page, where its rows are a table. A row leads one step further in, another figure takes the place of this one.
  */
 export function MadeOfStepsBlock({ root, startAt = [], drawPapers, onPanel, onClose }: {
   root: () => MadeOfStepBlock
@@ -166,7 +170,9 @@ export function MadeOfStepsBlock({ root, startAt = [], drawPapers, onPanel, onCl
             {toPanel && <IconButtonBlock size="sm" icon={PanelRightOpen} label="Open as a panel" onClick={toPanel} />}
           </div>
         </div>
-        {step.rows && <Split key={JSON.stringify(here)} made={step} onRow={onRow} />}
+        {step.rows && (isPanel && step.rows.length > 0
+          ? <><div className="px-4"><Suspense fallback={<LoadingStateBlock />}><MadeOfRowsTableBlock key={JSON.stringify(here)} made={step} onRow={onRow} /></Suspense></div><Sum made={step} isUnderTable /></>
+          : <Split key={JSON.stringify(here)} made={step} onRow={onRow} />)}
         {facts.length > 0 && <Facts facts={facts} onFact={fact => go([...here, { fact: fact.label }])} />}
         {papers.length > 0 && (drawPapers || toPanel) && <Papers key={`papers ${JSON.stringify(here)}`} papers={papers} draw={drawPapers} onOpen={toPanel} />}
       </div>

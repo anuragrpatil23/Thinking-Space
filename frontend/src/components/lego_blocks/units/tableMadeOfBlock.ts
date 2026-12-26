@@ -1,7 +1,7 @@
 import type { PointerEvent, ReactNode } from 'react'
 import type { DataTableNowBlock } from '@/components/lego_blocks/hooks/units/useDataTableBlock'
 import type { DataTableColumnBlock, DataTableGroupBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
-import type { MadeOfBlock, MadeOfStepBlock } from '@/services/lego_blocks/units/madeOfBlock'
+import type { MadeOfBlock, MadeOfLikeBlock, MadeOfStepBlock } from '@/services/lego_blocks/units/madeOfBlock'
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 import { drawnTableCellBlock } from '@/services/lego_blocks/units/tableCellDrawnBlock'
 import { tableColumnNameBlock, wordsOfNodeBlock } from '@/services/lego_blocks/units/tableValuesBlock'
@@ -61,6 +61,8 @@ export function tableGroupMadeOfBlock<T>(table: DataTableNowBlock<T>, group: Dat
       format,
       addsUp: isSum,
       rows: members.map(row => ({ id: asked.rowKey(row), label: tableCellWordsBlock(name, row) || '—', amount: amountOf(row), madeOf: () => tableRowStepBlock(table, row, column.key) })),
+      // Their own figures lead on from the row's page, not from a card over the panel.
+      like: { rows: members, columns: columns.shown.map(one => ({ ...one, madeOf: undefined })), rowKey: asked.rowKey } as unknown as MadeOfLikeBlock,
       facts: columns.all.flatMap((one) => {
         const value = group.totals?.[one.key]
         return one === column || value === undefined || value === null ? [] : [{ label: tableColumnNameBlock(one), value, madeOf: tableGroupMadeOfBlock(table, group, one) ?? undefined }]

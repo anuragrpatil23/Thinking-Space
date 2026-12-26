@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { DataTableColumnBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { formatTabNumberBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 
 // What a figure is made of: its rows, whether they come to it, what else there is to say of it, and the papers behind it.
@@ -61,6 +62,12 @@ export interface MadeOfRowBlock {
   madeOf?: () => MadeOfStepBlock
 }
 
+export interface MadeOfLikeBlock {
+  rows: unknown[]
+  columns: Array<DataTableColumnBlock<unknown>>
+  rowKey: (row: unknown) => string
+}
+
 export interface MadeOfBlock extends MadeOfBesideBlock {
   /** The figure itself, as a number: the rows are added up and held against it. */
   amount: number
@@ -69,6 +76,8 @@ export interface MadeOfBlock extends MadeOfBesideBlock {
   /** How its amounts are written: "412 kg". */
   format?: (amount: number) => string
   rows: MadeOfRowBlock[]
+  /** The shared table says it of a group's sum: its rows as they stand there, for the panel. Each has the id of its row above. */
+  like?: MadeOfLikeBlock
   /** `false` for an average, a count, a highest: its rows are shown, and nothing is said of what they come to. */
   addsUp?: boolean
   /** One quiet line under the figure: "at the prices of that day". */

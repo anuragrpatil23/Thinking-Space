@@ -32,7 +32,7 @@ export function MadeOfCardBlock({ root, of, anchor, opensIn = 'card', isLook = f
   const [panelAt, setPanelAt] = useState<MadeOfPressBlock[] | null>(opensIn === 'panel' ? [] : null)
   if (panelAt) {
     return (
-      <SheetFrameBlock sheetKey="made-of" defaultWidth={620} onClose={onClose} ariaLabel="What makes this up" className="max-sm:!w-full max-sm:border-l-0">
+      <SheetFrameBlock sheetKey="made-of" defaultWidth={720} onClose={onClose} ariaLabel="What makes this up" className="max-sm:!w-full max-sm:border-l-0">
         <MadeOfStepsBlock key={of} root={root} startAt={panelAt} drawPapers={drawPapers} onClose={onClose} />
       </SheetFrameBlock>
     )

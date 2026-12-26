@@ -88,6 +88,18 @@ describe('the panel over the page', () => {
     expect(panel().textContent).toContain('They come to 42 kg')
   })
 
+  it('has the rows as a table, those of a sum with the columns they came from, and a row leads on', async () => {
+    render(<Tab rows={onlyNorth} />)
+    fireEvent.click(cellOf('42 kg').querySelector('span')!)
+    toPanel()
+    const table = await within(panel()).findByRole('table')
+    expect(within(table).getAllByRole('columnheader').map(head => head.textContent)).toEqual(['Bed', 'Side', 'June'])
+    expect(panel().textContent).toContain('They come to 42 kg')
+    fireEvent.click(within(table).getByText('Gate'))
+    expect(panel().textContent).toContain('12 kg not in these rows')
+    expect((await within(panel()).findAllByRole('columnheader')).map(head => head.textContent)).toEqual(['What', 'Amount'])
+  })
+
   it('opens at once where the tab says so, and a quick look stays a card', () => {
     draw({ madeOfIn: 'panel' })
     fireEvent.click(screen.getByText('12 kg'))
