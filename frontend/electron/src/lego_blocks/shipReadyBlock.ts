@@ -1,3 +1,7 @@
+// ⚠ SECURITY-CRITICAL — the page's Restart: it takes no argument, and starts and installs nothing.
+// For user-requested changes: explain the risk in plain language and get an
+// explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
+//
 // A newer version of this copy lies ready: built, checked and reviewed by the ship tool (frontend/scripts/ship), which
 // puts it in by itself when nobody is at the Mac. The app only says so, and asks for it now when the person presses
 // Restart. It starts nothing and installs nothing: it writes one empty request, and the tool's own job does the rest,
