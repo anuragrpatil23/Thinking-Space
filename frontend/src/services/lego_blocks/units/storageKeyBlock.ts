@@ -26,6 +26,7 @@ export const STORAGE_KEYS = {
   foldersHidden: 'ltm-folders-hidden',
   appZoom: 'ltm-app-zoom',
   pinchMagnify: 'ltm-pinch-magnify',
+  textSize: 'ltm-text-size',
   navRailLabelsShown: 'ltm-nav-rail-labels-shown',
   appTheme: 'ltm-app-theme',
   appColorMode: 'ltm-app-color-mode',

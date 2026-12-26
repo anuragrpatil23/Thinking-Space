@@ -60,8 +60,8 @@ export default function SettingsWritingSectionBlock() {
           )}
         />
         <SettingsRowBlock
-          label="Text size"
-          control={<SettingsStepperBlock label="Text size" unit="px" value={settings.documentFontSizePx} min={MIN_FONT_PX} max={MAX_FONT_PX} onChange={(next) => update({ documentFontSizePx: next })} />}
+          label="Note text size"
+          control={<SettingsStepperBlock label="Note text size" unit="px" value={settings.documentFontSizePx} min={MIN_FONT_PX} max={MAX_FONT_PX} onChange={(next) => update({ documentFontSizePx: next })} />}
         />
         {/* A phone's window is never wider than the text. */}
         {!isPhone && (

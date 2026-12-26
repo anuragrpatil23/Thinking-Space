@@ -13,6 +13,7 @@ import { cachedEditorThemeBlock } from '@/components/lego_blocks/units/editorThe
 import { EDITOR_GLIDE_CARET_THEME_SPEC_BLOCK, EDITOR_SELECTION_THEME_SPEC_BLOCK } from '@/components/lego_blocks/units/editorCaretThemeBlock'
 import { EDITOR_SYNTAX_COLOURS_BLOCK } from '@/components/lego_blocks/units/editorSyntaxColoursBlock'
 import type { SqlQueryFieldBlockProps } from './SqlQueryFieldBlock'
+import { grownSizeBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 
 const markLine = StateEffect.define<number | null>()
 const problemLine = StateField.define<DecorationSet>({
@@ -56,7 +57,7 @@ export default function SqlQueryFieldSurfaceBlock({ value, onChange, onRun, tabl
       EditorView.contentAttributes.of({ 'aria-label': ariaLabel, spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' }),
       EditorView.updateListener.of((update) => { if (update.docChanged) handlers.current.onChange(update.state.doc.toString()) }),
       cachedEditorThemeBlock({
-        '&': { fontSize: 'var(--font-size-body, 14px)' },
+        '&': { fontSize: grownSizeBlock(14) },
         '&.cm-focused': { outline: 'none' },
         '.cm-scroller': { fontFamily: 'var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)', lineHeight: '1.55' },
         '.cm-content': { minHeight: `${minLines * 1.55}em`, padding: '10px 0' },

@@ -16,6 +16,7 @@ import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { canPinchMagnifyBlock, isPinchMagnifyOnBlock, setPinchMagnifyBlock } from '@/services/lego_blocks/units/pinchMagnifyBlock'
 import { dayInFiguresBlock, readDayStyleBlock, setDayStyleBlock, type DayStyleBlock } from '@/services/lego_blocks/units/dayStyleBlock'
 import { REGION_FORMAT_CHOICES_BLOCK, readRegionFormatBlock, setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
+import { TEXT_SIZES_BLOCK, readTextSizeBlock, setTextSizeBlock, type TextSizeChoiceBlock } from '@/services/lego_blocks/units/textSizeChoiceBlock'
 import { type UIColorModeId, type UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
 import { SELECTION_STYLES_BLOCK, readSelectionStyleBlock, showSelectionStyleBlock, type SelectionStyleBlock } from '@/services/lego_blocks/units/selectionStyleBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
@@ -74,6 +75,28 @@ function PictureChoiceBlock({ label, title, isOn, onPick, children }: { label: s
 }
 
 /** Its example is written anew with the region chosen in the row above it. */
+function TextSizeRowBlock() {
+  const [size, setSize] = useState(readTextSizeBlock)
+  const pick = (next: TextSizeChoiceBlock) => { setTextSizeBlock(next); setSize(next) }
+  // The iPhone and the iPad have a size of their own in their Settings, to go by or not
+  const hasOwn = document.documentElement.hasAttribute('data-ltm-ios')
+  return (
+    <SettingsRowBlock
+      label="Text size"
+      inline={hasOwn}
+      description={hasOwn ? 'All through the app.' : 'All through the app: notes the most, buttons a little.'}
+      control={hasOwn ? (
+        <NativeSelectBlock value={size} onChange={(event) => pick(event.target.value as TextSizeChoiceBlock)} className="min-w-[140px]" aria-label="Text size">
+          <option value="device">Same as this device</option>
+          {TEXT_SIZES_BLOCK.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        </NativeSelectBlock>
+      ) : (
+        <WorkspaceSegmentedBlock ariaLabel="Text size" size="md" value={size === 'device' ? 'default' : size} onChange={(next) => pick(next === 'default' ? 'device' : next)} options={TEXT_SIZES_BLOCK.map(({ id, label }) => ({ value: id, label }))} />
+      )}
+    />
+  )
+}
+
 function DayStyleRowBlock() {
   const [dayStyle, setDayStyleState] = useState(readDayStyleBlock)
   return (
@@ -109,7 +132,7 @@ function PinchMagnifyRowBlock() {
   )
 }
 
-/** Settings ▸ Appearance: the theme, light or dark, the selection's colour and style, how dates are written, and the pinch. */
+/** Settings ▸ Appearance: the theme, light or dark, the size of the text, the selection's colour and style, how dates are written, and the pinch. */
 export default function SettingsAppearanceSectionBlock({
   colorModeId,
   explorerSelectedColor,
@@ -158,6 +181,7 @@ export default function SettingsAppearanceSectionBlock({
             />
           )}
         />
+        <TextSizeRowBlock />
         <div role="radiogroup" aria-label="Theme" data-settings-label="Theme" className="grid grid-cols-2 gap-3 p-3.5 sm:grid-cols-4">
           {UI_THEME_OPTIONS_BLOCK.map(option => {
             return (

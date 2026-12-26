@@ -1,7 +1,7 @@
-/* The text size chosen in the iPhone's and iPad's own Settings (useSystemTextSizeBlock). What is read
+/* The text size chosen in Settings, Appearance (textSizeChoiceBlock), or in the iPhone's and iPad's own Settings (useSystemTextSizeBlock). What is read
    grows with it all the way, the pages' words about half as much, labels and controls a little and to
    a limit. Rows get taller instead of cutting words. Never a zoom: spacing, icons and pictures stay.
-   At the usual size, and on the Mac, `data-ltm-text` is absent and nothing here holds. */
+   At the usual size `data-ltm-text` is absent and nothing here holds. */
 
 [data-ltm-system-text] {
   font: -apple-system-body;

@@ -35,10 +35,11 @@ export const PAGE_SETTINGS_BLOCK: Readonly<Record<string, PageSettingBlock>> = {
   'appearance.theme': { page: 'appearance', label: 'Theme', kind: { type: 'choice', values: ['classic', 'kraft', 'ink', 'moon'] } },
   'appearance.region': { page: 'appearance', label: 'Dates and numbers', kind: { type: 'choice', values: ['auto', 'en-IN', 'en-GB', 'en-US', 'en-AU', 'en-CA', 'de-DE', 'fr-FR'] }, needs: 'a restart for the system date pickers' },
   'appearance.dayStyle': { page: 'appearance', label: 'Dates in tables and files', kind: { type: 'choice', values: ['plain', 'figures'] } },
+  'appearance.textSize': { page: 'appearance', label: 'Text size', kind: { type: 'choice', values: ['device', 'small', 'default', 'large', 'larger', 'largest'] } },
   'appearance.pinchMagnify': { page: 'appearance', label: 'Pinch to magnify', kind: onOff },
 
   'writing.font': { page: 'writing', label: 'Font', kind: { type: 'choice', values: ['sans', 'serif', 'mono'] }, needs: reopen },
-  'writing.textSize': { page: 'writing', label: 'Text size', kind: { type: 'number', min: 12, max: 24, step: 1 }, needs: reopen },
+  'writing.textSize': { page: 'writing', label: 'Note text size', kind: { type: 'number', min: 12, max: 24, step: 1 }, needs: reopen },
   'writing.noteInMiddle': { page: 'writing', label: 'Note width', kind: onOff },
   'writing.noteWidth': { page: 'writing', label: 'Widest text', kind: { type: 'number', min: 480, max: 1200, step: 20 } },
   'writing.livePreview': { page: 'writing', label: 'Show formatting as you type', kind: onOff, needs: reopen },

@@ -28,6 +28,7 @@ import { HOME_PAGE_CHANGED_EVENT_BLOCK, readHomePageChoiceBlock, setHomePageChoi
 import { NAV_RAIL_LABELS_CHANGED_EVENT_BLOCK, areNavRailLabelsShownBlock, setNavRailLabelsShownBlock } from '@/services/lego_blocks/units/navRailLabelsSettingBlock'
 import { NAV_RAIL_PREFS_EVENT, getNavRailPrefsBlock, setNavRailPrefsBlock, type NavRailHomePosition } from '@/services/lego_blocks/units/navRailPrefsBlock'
 import { isPinchMagnifyOnBlock, setPinchMagnifyBlock } from '@/services/lego_blocks/units/pinchMagnifyBlock'
+import { readTextSizeBlock, setTextSizeBlock, type TextSizeChoiceBlock } from '@/services/lego_blocks/units/textSizeChoiceBlock'
 import { readDayStyleBlock, setDayStyleBlock, type DayStyleBlock } from '@/services/lego_blocks/units/dayStyleBlock'
 import { readRegionFormatBlock, setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import {
@@ -112,6 +113,7 @@ export const PAGE_SETTING_ACCESS_ORCH: Record<string, PageSettingAccess> = {
   'appearance.theme': access<UIThemeId>(getStoredUIThemeOrch, setStoredUIThemeOrch),
   'appearance.region': access(readRegionFormatBlock, setRegionFormatBlock),
   'appearance.dayStyle': access<DayStyleBlock>(readDayStyleBlock, setDayStyleBlock),
+  'appearance.textSize': access<TextSizeChoiceBlock>(readTextSizeBlock, setTextSizeBlock),
   'appearance.pinchMagnify': access(isPinchMagnifyOnBlock, setPinchMagnifyBlock),
   'writing.font': writing('documentFontFamily'),
   'writing.textSize': writing('documentFontSizePx'),
