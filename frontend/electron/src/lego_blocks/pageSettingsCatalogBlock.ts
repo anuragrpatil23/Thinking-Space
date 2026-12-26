@@ -34,7 +34,7 @@ export const PAGE_SETTINGS_BLOCK: Readonly<Record<string, PageSettingBlock>> = {
   'appearance.mode': { page: 'appearance', label: 'Light or dark', kind: { type: 'choice', values: ['light', 'dark', 'auto'] } },
   'appearance.theme': { page: 'appearance', label: 'Theme', kind: { type: 'choice', values: ['classic', 'kraft', 'ink', 'moon'] } },
   'appearance.region': { page: 'appearance', label: 'Dates and numbers', kind: { type: 'choice', values: ['auto', 'en-IN', 'en-GB', 'en-US', 'en-AU', 'en-CA', 'de-DE', 'fr-FR'] }, needs: 'a restart for the system date pickers' },
-  'appearance.exportDays': { page: 'appearance', label: 'Dates in exported files', kind: { type: 'choice', values: ['plain', 'mine'] } },
+  'appearance.dayStyle': { page: 'appearance', label: 'Dates in tables and files', kind: { type: 'choice', values: ['plain', 'figures'] } },
   'appearance.pinchMagnify': { page: 'appearance', label: 'Pinch to magnify', kind: onOff },
 
   'writing.font': { page: 'writing', label: 'Font', kind: { type: 'choice', values: ['sans', 'serif', 'mono'] }, needs: reopen },

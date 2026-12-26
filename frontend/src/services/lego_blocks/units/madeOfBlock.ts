@@ -30,6 +30,8 @@ interface MadeOfBesideBlock {
   title: string
   facts?: MadeOfFactBlock[]
   papers?: MadeOfPaperBlock[]
+  /** The tab's own content in the panel or the card, such as a form to correct an entry; `onBack` returns to the step before. */
+  draw?: (onBack: () => void) => ReactNode
   /** Goes to the thing itself: a page of the tab, a form. */
   onOpen?: () => void
 }
@@ -56,7 +58,9 @@ export interface MadeOfRowBlock {
   detail?: string
   /** Its part of the figure. */
   amount: number | null
-  /** Goes to the thing itself: a page of the tab, a file, a form. The card closes. */
+  /** The head it stands under, with a subtotal: "Interest". The heads come in the order of their first rows. */
+  group?: string
+  /** Goes to the thing itself: a page of the tab, a file, a form. A card closes; the panel stays under what opens over the page, and goes with the page. */
   onOpen?: () => void
   /** Or one step further in: what this part is made of in turn, or only its facts and papers. Made when it is opened. */
   madeOf?: () => MadeOfStepBlock
@@ -82,6 +86,19 @@ export interface MadeOfBlock extends MadeOfBesideBlock {
   addsUp?: boolean
   /** One quiet line under the figure: "at the prices of that day". */
   note?: string
+}
+
+/** The rows under their heads, each with what they come to; one part without a name where no row has a head. */
+export function madeOfGroupsBlock(rows: readonly MadeOfRowBlock[]): Array<{ name: string; sum: number; rows: MadeOfRowBlock[] }> {
+  const groups = new Map<string, { name: string; sum: number; rows: MadeOfRowBlock[] }>()
+  for (const row of rows) {
+    const name = row.group ?? ''
+    const group = groups.get(name) ?? { name, sum: 0, rows: [] }
+    group.rows.push(row)
+    group.sum += row.amount ?? 0
+    groups.set(name, group)
+  }
+  return [...groups.values()]
 }
 
 export const madeOfWordsBlock = ({ format }: Pick<MadeOfBlock, 'format'>, amount: number): string => (format ?? (value => formatTabNumberBlock(value)))(amount)

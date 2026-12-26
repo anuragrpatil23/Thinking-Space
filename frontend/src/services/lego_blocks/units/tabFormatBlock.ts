@@ -1,3 +1,4 @@
+import { dayInFiguresBlock, readDayStyleBlock } from '@/services/lego_blocks/units/dayStyleBlock'
 import { appLocaleBlock } from './regionFormatBlock'
 
 /** Milliseconds as "45m", "2h", "2h 15m". The one way the app writes how long something took. */
@@ -23,10 +24,11 @@ export function toTabDayBlock(date: Date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-/** "Dec 10", or "Dec 10, 2025" when the year is not this one. Empty for no day. */
+/** "Dec 10", or "Dec 10, 2025" when the year is not this one; 10/12/2026 for who has days in figures (`dayStyleBlock.ts`). Empty for no day. */
 export function formatTabDayBlock(day: string | null | undefined, now: Date = new Date()): string {
   const date = parseTabDayBlock(day)
   if (!date) return ''
+  if (readDayStyleBlock() === 'figures') return dayInFiguresBlock(toTabDayBlock(date))
   return date.toLocaleDateString(appLocaleBlock(), {
     month: 'short',
     day: 'numeric',

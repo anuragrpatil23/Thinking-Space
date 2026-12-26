@@ -47,6 +47,13 @@ Choose by what the person wants to do:
 | see how what they picked on a board connects | `InspectorPanelBlock` ([boards](uikit-boards.md#a-canvas-and-what-is-selected-on-it)) |
 | answer one short question first | `DialogBlock` ([asking and floating](uikit-asking.md)) |
 
+**How a slide-over behaves**, each of them and yours too:
+
+- It stays while something opens over the page (a file, a form, a question), and is there again, at the same step, when that closes. Never close it from a row that opens something.
+- It waits hidden while the person is on another page of the app, and is there when they come back. It closes with Esc, a click beside it, its own button, or when your page shows another place.
+- Its width is the person's to drag. Give a first width that fits what it holds: 460 for a form, 860 for a table.
+- What must stay in sight (a total, Save) goes at its bottom edge, not under what scrolls.
+
 What each takes:
 
 | Piece | Use it when | Not for |

@@ -22,7 +22,7 @@ export const STORAGE_KEYS = {
   explorerWayShown: 'ltm-explorer-way-shown',
   homePageChoice: 'ltm-home-page-choice',
   regionFormat: 'ltm-region-format',
-  exportDays: 'ltm-export-days',
+  dayStyle: 'ltm-day-style',
   appZoom: 'ltm-app-zoom',
   pinchMagnify: 'ltm-pinch-magnify',
   navRailLabelsShown: 'ltm-nav-rail-labels-shown',

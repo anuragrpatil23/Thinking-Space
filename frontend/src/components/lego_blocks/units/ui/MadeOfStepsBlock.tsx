@@ -1,11 +1,12 @@
-import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight, PanelRightOpen } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { PathBlock } from '@/components/lego_blocks/units/ui/PathBlock'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { cn } from '@/lib/utils'
-import { madeOfSumBlock, madeOfTrailBlock, madeOfWordsBlock, type MadeOfBlock, type MadeOfFactBlock, type MadeOfPaperBlock, type MadeOfPressBlock, type MadeOfRowBlock, type MadeOfStepBlock } from '@/services/lego_blocks/units/madeOfBlock'
+import { madeOfGroupsBlock, madeOfSumBlock, madeOfTrailBlock, madeOfWordsBlock, type MadeOfBlock, type MadeOfFactBlock, type MadeOfPaperBlock, type MadeOfPressBlock, type MadeOfRowBlock, type MadeOfStepBlock } from '@/services/lego_blocks/units/madeOfBlock'
 import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { formatTabCountBlock, formatTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 
@@ -33,7 +34,7 @@ const PRESS = cn('text-left transition-colors', FOCUS_RING_CLASS_BLOCK, 'focus-v
 function Row({ row, words, onPress }: { row: MadeOfRowBlock; words: string; onPress?: () => void }) {
   const inner = (
     <>
-      {row.day && <span className="w-14 shrink-0 text-muted-foreground">{formatTabDayBlock(row.day)}</span>}
+      {row.day && <span className="min-w-14 shrink-0 text-muted-foreground">{formatTabDayBlock(row.day)}</span>}
       <span className="min-w-0 flex-1 break-words">
         {row.label}
         {row.detail && <span className="block text-label text-muted-foreground">{row.detail}</span>}
@@ -47,13 +48,13 @@ function Row({ row, words, onPress }: { row: MadeOfRowBlock; words: string; onPr
 }
 
 /** The line under the rows: how many, and whether they come to the figure. */
-function Sum({ made, isUnderTable = false }: { made: MadeOfBlock; isUnderTable?: boolean }) {
+function Sum({ made }: { made: MadeOfBlock }) {
   const added = madeOfSumBlock(made)
   const count = formatTabCountBlock(made.rows.length, 'row')
   const say = (amount: number) => madeOfWordsBlock(made, amount)
   const isOff = added !== null && added.left !== 0
   return (
-    <div className={cn('flex items-baseline justify-between gap-3 px-4 py-2.5 text-label', !isUnderTable && LINE, isOff ? 'bg-warning-solid/10 text-warning' : 'text-muted-foreground')}>
+    <div className={cn('flex items-baseline justify-between gap-3 px-4 py-2.5 text-label', LINE, isOff ? 'bg-warning-solid/10 text-warning' : 'text-muted-foreground')}>
       <span>{isOff ? `${count}, ${say(added.sum)}` : count}</span>
       {added && (isOff
         ? <span className="text-right font-semibold">{added.left > 0 ? `${say(added.left)} not in these rows` : `The rows come to ${say(-added.left)} more`}</span>
@@ -65,11 +66,21 @@ function Sum({ made, isUnderTable = false }: { made: MadeOfBlock; isUnderTable?:
 function Split({ made, onRow }: { made: MadeOfBlock; onRow: (row: MadeOfRowBlock) => (() => void) | undefined }) {
   const [count, setCount] = useState(ROWS_AT_FIRST)
   // One or two more are no longer than the line that would offer them.
-  const shown = made.rows.length <= count + 2 ? made.rows : made.rows.slice(0, count)
+  const all = madeOfGroupsBlock(made.rows)
+  const hasHeads = made.rows.some(row => row.group)
+  const inOrder = all.flatMap(group => group.rows)
+  const shown = inOrder.length <= count + 2 ? inOrder : inOrder.slice(0, count)
+  const shownIds = new Set(shown)
+  const groups = all.filter(group => group.rows.some(row => shownIds.has(row)))
   const left = made.rows.length - shown.length
   return (
     <>
-      {shown.map(row => <Row key={row.id} row={row} words={row.amount === null ? '—' : madeOfWordsBlock(made, row.amount)} onPress={onRow(row)} />)}
+      {groups.map(group => (
+        <Fragment key={group.name}>
+          {hasHeads && <div className={cn('flex items-baseline justify-between gap-3 px-4 pb-1.5 pt-3 text-label font-semibold', LINE)}><span className="min-w-0 break-words">{group.name || 'Other'}</span>{made.addsUp !== false && <span className="tabular-nums">{madeOfWordsBlock(made, group.sum)}</span>}</div>}
+          {group.rows.filter(row => shownIds.has(row)).map(row => <Row key={row.id} row={row} words={row.amount === null ? '—' : madeOfWordsBlock(made, row.amount)} onPress={onRow(row)} />)}
+        </Fragment>
+      ))}
       {left > 0 && <button type="button" onClick={() => setCount(count + ROWS_MORE)} className={cn('w-full px-4 py-2 text-body font-medium text-muted-foreground hover:text-foreground', LINE, PRESS)}>Show {Math.min(left, ROWS_MORE)} more</button>}
       <Sum made={made} />
     </>
@@ -100,25 +111,6 @@ function Papers({ papers, draw, onOpen }: { papers: MadeOfPaperBlock[]; draw?: (
   )
 }
 
-/** The way down along the top of the panel; every step before this one is a way back. */
-function Trail({ trail, onStep }: { trail: ReturnType<typeof madeOfTrailBlock>; onStep: (path: MadeOfPressBlock[]) => void }) {
-  // One step is no way: its name stands right below.
-  if (trail.length === 1) return <p className="min-w-0 flex-1 text-label text-muted-foreground">What makes this up</p>
-  const said = (step: MadeOfStepBlock) => (step.rows ? `${step.title} ${step.words ?? madeOfWordsBlock(step, step.amount)}` : step.title)
-  return (
-    <ol className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-0.5 text-label text-muted-foreground">
-      {trail.map(({ step, path }, at) => (
-        <li key={at} className="flex min-w-0 max-w-full items-center gap-1">
-          {at > 0 && <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />}
-          {at === trail.length - 1
-            ? <span aria-current="step" className="truncate font-semibold text-foreground">{said(step)}</span>
-            : <button type="button" onClick={() => onStep(path)} className={cn('truncate rounded hover:text-foreground', FOCUS_RING_CLASS_BLOCK)}>{said(step)}</button>}
-        </li>
-      ))}
-    </ol>
-  )
-}
-
 /**
  * What a figure is made of, or a thing with all there is to say of it: the figure and its rows, whether they come to
  * it, the thing's other figures, and the papers behind it. The same in the card beside a figure and, with `drawPapers`,
@@ -140,7 +132,7 @@ export function MadeOfStepsBlock({ root, startAt = [], drawPapers, onPanel, onCl
   const { step, path: here } = trail[trail.length - 1]
   const before = trail[trail.length - 2]
   const go = (next: MadeOfPressBlock[]) => { setPath(next); body.current?.scrollTo?.({ top: 0 }) }
-  const leave = (open: () => void) => () => { onClose(); open() }
+  const leave = (open: () => void) => () => { if (!isPanel) onClose(); open() }
   const onRow = (row: MadeOfRowBlock) => (row.madeOf ? () => go([...here, { row: row.id }]) : row.onOpen && leave(row.onOpen))
   const { facts = [], papers = [], onOpen } = step
   const toPanel = onPanel && (() => onPanel(here))
@@ -148,7 +140,12 @@ export function MadeOfStepsBlock({ root, startAt = [], drawPapers, onPanel, onCl
     <div className="flex min-h-0 flex-1 flex-col">
       {isPanel && (
         <div className="flex shrink-0 items-center gap-2 border-b border-border/60 py-1.5 pl-4 pr-2">
-          <Trail trail={trail} onStep={go} />
+          <div className="min-w-0 flex-1">
+            {/* One step is no way: its name stands right below. */}
+            {trail.length === 1 ? <p className="text-label text-muted-foreground">What makes this up</p> : (
+              <PathBlock steps={trail.map(({ step: one, path: to }, at) => ({ key: at, label: one.title, detail: one.rows && (one.words ?? madeOfWordsBlock(one, one.amount)), onOpen: one === step ? undefined : () => go(to) }))} />
+            )}
+          </div>
           <IconButtonBlock size="sm" icon={APP_ICONS.close} label="Close" onClick={onClose} />
         </div>
       )}
@@ -171,11 +168,14 @@ export function MadeOfStepsBlock({ root, startAt = [], drawPapers, onPanel, onCl
           </div>
         </div>
         {step.rows && (isPanel && step.rows.length > 0
-          ? <><div className="px-4"><Suspense fallback={<LoadingStateBlock />}><MadeOfRowsTableBlock key={JSON.stringify(here)} made={step} onRow={onRow} /></Suspense></div><Sum made={step} isUnderTable /></>
+          ? <div className="px-4 pb-3"><Suspense fallback={<LoadingStateBlock />}><MadeOfRowsTableBlock key={JSON.stringify(here)} made={step} onRow={onRow} /></Suspense></div>
           : <Split key={JSON.stringify(here)} made={step} onRow={onRow} />)}
+        {step.draw && <div className={cn('px-4 py-3', LINE)}>{step.draw(before ? () => go(before.path) : onClose)}</div>}
         {facts.length > 0 && <Facts facts={facts} onFact={fact => go([...here, { fact: fact.label }])} />}
         {papers.length > 0 && (drawPapers || toPanel) && <Papers key={`papers ${JSON.stringify(here)}`} papers={papers} draw={drawPapers} onOpen={toPanel} />}
       </div>
+      {/* In sight however long the table is: above all when something is not in it. */}
+      {isPanel && step.rows && step.rows.length > 0 && <div className="shrink-0 pb-[var(--ltm-safe-bottom,0px)]"><Sum made={step} /></div>}
     </div>
   )
 }

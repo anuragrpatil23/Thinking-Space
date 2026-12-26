@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // "Export what is shown": the file holds what the table shows, and nothing it does not.
-import { dayInFiguresBlock, setExportDaysBlock } from '@/services/lego_blocks/units/exportDaysBlock'
+import { dayInFiguresBlock, setDayStyleBlock } from '@/services/lego_blocks/units/dayStyleBlock'
 import { setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -71,13 +71,15 @@ describe('Export what is shown', () => {
     draw(days)
     expect(save().lines[1]).toBe('2026-05-02,"Leek, blue",North,2026-05-02,1200.5')
     cleanup()
-    setExportDaysBlock('mine')
+    setDayStyleBlock('figures')
     draw(days)
     expect(save().lines[1]).toBe('02/05/2026,"Leek, blue",North,02/05/2026,1200.5')
+    // On the screen too, where the table writes the day itself.
+    expect(screen.getAllByText('02/05/2026').length).toBeGreaterThan(0)
     expect(dayInFiguresBlock('2026-02-31')).toBe('2026-02-31')
     setRegionFormatBlock('en-US')
     expect(dayInFiguresBlock('2026-05-02')).toBe('05/02/2026')
-    setExportDaysBlock('plain')
+    setDayStyleBlock('plain')
     setRegionFormatBlock('auto')
   })
 

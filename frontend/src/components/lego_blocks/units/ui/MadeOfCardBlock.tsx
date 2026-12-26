@@ -1,4 +1,5 @@
-import { Fragment, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Fragment, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { UNSAFE_LocationContext as LocationContext } from 'react-router-dom'
 import { useMadeOfPapersBlock, type DrawMadeOfPapersBlock } from '@/components/lego_blocks/hooks/units/useMadeOfPapersBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { SheetFrameBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
@@ -8,6 +9,12 @@ import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/select
 import { cn } from '@/lib/utils'
 import type { MadeOfPlaceBlock, MadeOfPressBlock, MadeOfStepBlock } from '@/services/lego_blocks/units/madeOfBlock'
 import type { OverlayAnchorBlock } from '@/services/lego_blocks/units/placeOverlayBlock'
+
+/** Where the page is; null outside a router. A page kept behind another keeps its own. */
+function useAddress(): string | null {
+  const here = useContext(LocationContext) as { location?: { pathname: string; search: string } } | null
+  return here?.location ? `${here.location.pathname}${here.location.search}` : null
+}
 
 /** Outside a workspace's frame: only what the tab draws itself. */
 const drawOwnPapers: DrawMadeOfPapersBlock = papers => papers.map(paper => <Fragment key={paper.id}>{paper.draw?.()}</Fragment>)
@@ -30,9 +37,15 @@ export function MadeOfCardBlock({ root, of, anchor, opensIn = 'card', isLook = f
   const drawPapers = useMadeOfPapersBlock() ?? drawOwnPapers
   /** Open as a panel, from the way down that was gone in the card. */
   const [panelAt, setPanelAt] = useState<MadeOfPressBlock[] | null>(opensIn === 'panel' ? [] : null)
+  // A page that stays while its address changes has gone to another place: what was asked of the last one goes.
+  const address = useAddress()
+  const openedAt = useRef(address)
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => { if (address !== openedAt.current) close.current() }, [address])
   if (panelAt) {
     return (
-      <SheetFrameBlock sheetKey="made-of" defaultWidth={720} onClose={onClose} ariaLabel="What makes this up" className="max-sm:!w-full max-sm:border-l-0">
+      <SheetFrameBlock sheetKey="made-of" defaultWidth={860} onClose={onClose} ariaLabel="What makes this up" className="max-sm:!w-full max-sm:border-l-0">
         <MadeOfStepsBlock key={of} root={root} startAt={panelAt} drawPapers={drawPapers} onClose={onClose} />
       </SheetFrameBlock>
     )

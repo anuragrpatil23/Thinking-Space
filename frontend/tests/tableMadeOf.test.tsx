@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 // What a figure is made of: the card with its rows, and whether they come to it.
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TabWorkspaceBlock, DataTableBlock, SummaryPanelBlock, TableNameCellBlock, type DataTableColumnBlock, type MadeOfBlock } from '@/kit/UIKit'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { madeOfSumBlock } from '@/services/lego_blocks/units/madeOfBlock'
 
 const layoutOf = vi.hoisted(() => ({ isPhone: false }))
@@ -40,6 +40,21 @@ describe('whether the rows come to the figure', () => {
     // Written in whole kilos, 11.6 is 12.
     expect(madeOfSumBlock(of(12, [5.8, 5.8], { format: kg => `${Math.round(kg)} kg` }))!.left).toBe(0)
     expect(madeOfSumBlock(of(4, [2, 6], { addsUp: false }))).toBeNull()
+  })
+})
+
+describe('rows under heads', () => {
+  const headed = (): MadeOfBlock => ({ title: 'Income', amount: 30, format: kilos, rows: [
+    { id: 'a', label: 'July', group: 'Interest', amount: 5 }, { id: 'b', label: 'Bank', group: 'Dividends', amount: 18 },
+    { id: 'c', label: 'June', group: 'Interest', amount: 7 },
+  ] })
+  it('have a subtotal each, in the card and in the table of the panel, and the figure is held against all of them', async () => {
+    render(<SummaryPanelBlock label="Income" value="30 kg" madeOf={headed} />)
+    fireEvent.click(screen.getByRole('button', { name: '30 kg' }))
+    expect(card().textContent).toMatch(/Interest12 kg.*July5 kg.*June7 kg.*Dividends18 kg.*Bank18 kg.*They come to 30 kg/)
+    fireEvent.click(screen.getByRole('button', { name: 'Open as a panel' }))
+    const table = await screen.findByRole('table')
+    expect(table.textContent).toMatch(/Interest.*12 kg.*July.*June.*Dividends.*18 kg.*Bank/)
   })
 })
 
@@ -84,7 +99,7 @@ describe('the panel over the page', () => {
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
     expect(panel().textContent).toContain('Wall · June12 kg')
     expect(await screen.findByText('weighed by hand')).toBeTruthy()
-    fireEvent.click(within(panel()).getByRole('button', { name: 'North · June 42 kg' }))
+    fireEvent.click(within(panel()).getByRole('button', { name: 'North · June' }))
     expect(panel().textContent).toContain('They come to 42 kg')
   })
 
@@ -98,6 +113,27 @@ describe('the panel over the page', () => {
     fireEvent.click(within(table).getByText('Gate'))
     expect(panel().textContent).toContain('12 kg not in these rows')
     expect((await within(panel()).findAllByRole('columnheader')).map(head => head.textContent)).toEqual(['What', 'Amount'])
+  })
+
+  it('stays under what a row opens over the page, and goes when the page goes to another place', async () => {
+    const onOpen = vi.fn()
+    let go: (to: string) => void = () => {}
+    const Go = () => { go = useNavigate(); return null }
+    render(<MemoryRouter initialEntries={['/a?place=1']}><Go /><SummaryPanelBlock madeOfIn="panel" label="Picked" value="5 kg" madeOf={() => ({ title: 'Picked', amount: 5, rows: [{ id: 'a', label: 'Peas', amount: 5, onOpen }] })} /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: '5 kg' }))
+    fireEvent.click(within(await within(panel()).findByRole('table')).getByText('Peas'))
+    expect(onOpen).toHaveBeenCalled()
+    expect(panel()).toBeTruthy()
+    act(() => go('/a?place=2'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it("shows the tab's own form, with a way back to the step before", async () => {
+    render(<SummaryPanelBlock madeOfIn="panel" label="Picked" value="5 kg" madeOf={() => ({ title: 'Picked', amount: 5, rows: [{ id: 'a', label: 'Peas', amount: 5, madeOf: () => ({ title: 'Correct Peas', draw: onBack => <button type="button" onClick={onBack}>Save it</button> }) }] })} />)
+    fireEvent.click(screen.getByRole('button', { name: '5 kg' }))
+    fireEvent.click(within(await within(panel()).findByRole('table')).getByText('Peas'))
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Save it' }))
+    expect(panel().textContent).toContain('They come to 5')
   })
 
   it('opens at once where the tab says so, and a quick look stays a card', () => {

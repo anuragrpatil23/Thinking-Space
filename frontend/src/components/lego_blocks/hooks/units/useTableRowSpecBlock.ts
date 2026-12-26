@@ -1,9 +1,10 @@
-import { useMemo, type MouseEvent } from 'react'
+import { useMemo, useSyncExternalStore, type MouseEvent } from 'react'
 import type { TableColumnsBlock } from '@/components/lego_blocks/hooks/units/useTableColumnsBlock'
 import type { TableMenusBlock } from '@/components/lego_blocks/hooks/units/useTableMenusBlock'
 import type { DataTableAskedBlock } from '@/components/lego_blocks/units/ui/dataTableAskedBlock'
 import { tableCardPlacesBlock, type DataTableCardSpecBlock } from '@/components/lego_blocks/units/ui/DataTableCardsBlock'
 import type { DataTableRowSpecBlock } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
+import { followDayStyleBlock, readDayStyleBlock } from '@/services/lego_blocks/units/dayStyleBlock'
 import { tableColumnNameBlock, type TableColumnReadBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { cn } from '@/lib/utils'
 
@@ -26,6 +27,7 @@ export function useTableRowSpecBlock<T>({ asked, columns, grouped, pinCount, rea
 }) {
   const { rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, foldsBy, opensFrom, compact, inText } = asked
   const { shown, isPhone } = columns
+  const dayStyle = useSyncExternalStore(followDayStyleBlock, readDayStyleBlock)
   // A phone's table is squeezed, not wide: its first column, the name, takes what the others leave.
   const isSqueezed = isPhone && asked.headings && !asked.tableWidth && !asked.naturalWidth
   const padX = compact ? 'px-1.5 first:pl-2 last:pr-2' : isSqueezed ? 'px-2 first:pl-3.5 last:pr-3.5' : 'px-3.5'
@@ -41,10 +43,10 @@ export function useTableRowSpecBlock<T>({ asked, columns, grouped, pinCount, rea
   } : undefined), [hasMenu, columns.hasCells, showMenu])
   const row = useMemo((): DataTableRowSpecBlock<T> => ({
     columns: shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, onMadeOf, onFold: foldRow, foldsBy, nameAt, canChange, pad, pins: pinCount, grouped, isCompact: compact, inText,
-  }), [shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, onMadeOf, foldRow, foldsBy, nameAt, canChange, pad, pinCount, grouped, compact, inText])
+  }), [dayStyle, shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, hasMenu, onMenu, onMadeOf, foldRow, foldsBy, nameAt, canChange, pad, pinCount, grouped, compact, inText])
   const card = useMemo((): DataTableCardSpecBlock<T> => ({
     places: tableCardPlacesBlock(shown, { opensFrom, kindOf: key => reads.find(read => read.key === key)?.kind ?? 'text', nameOf: tableColumnNameBlock }),
     grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onMenu, onLook, onMadeOf, onFold: foldRow, foldsBy,
-  }), [shown, opensFrom, reads, grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onMenu, onLook, onMadeOf, foldRow, foldsBy])
+  }), [dayStyle, shown, opensFrom, reads, grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onMenu, onLook, onMadeOf, foldRow, foldsBy])
   return { row, card, padX, isSqueezed }
 }
