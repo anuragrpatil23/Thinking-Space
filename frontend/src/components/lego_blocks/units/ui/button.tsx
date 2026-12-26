@@ -20,7 +20,7 @@ const buttonVariants = cva(BUTTON_FEEL_CLASS_BLOCK, {
       default: `bg-main text-primary-foreground shadow-press-filled hover:bg-main-over active:bg-main-press active:shadow-press-down aria-[busy=true]:bg-main-press aria-[busy=true]:shadow-press-down ${DISABLED}`,
       outline: `bg-control text-foreground shadow-press-edge hover:bg-control-over active:bg-control-press active:shadow-press-edge-down aria-[busy=true]:bg-control-press aria-[busy=true]:shadow-press-edge-down ${DISABLED}`,
       accent: `bg-selected-accent-solid text-selected-accent-digit shadow-press-filled hover:bg-selected-accent-over active:bg-selected-accent-press active:shadow-press-down aria-[busy=true]:bg-selected-accent-press aria-[busy=true]:shadow-press-down ${DISABLED}`,
-      link: "ltm-touch-reach rounded text-link underline-offset-2 hover:underline active:scale-100 active:opacity-70 disabled:text-muted-foreground/70 disabled:no-underline",
+      link: "ltm-leads ltm-touch-reach rounded text-link underline-offset-2 hover:underline active:scale-100 active:opacity-70 disabled:text-muted-foreground/70 disabled:no-underline",
       icon: "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground active:bg-foreground/[0.12] disabled:bg-transparent disabled:text-muted-foreground/60",
     },
     // The heights of the fields (ControlsBlock), so a button and a field in one row are level. For a finger, md, lg and

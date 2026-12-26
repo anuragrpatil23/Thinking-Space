@@ -35,6 +35,13 @@ describe('the pointing hand', () => {
     expect(found, 'Leave the cursor alone: controls show the arrow (themes/focus.css); a link has the hand by itself').toEqual([])
   })
 
+  it('is on what leads somewhere: a link that is no <a>, and the pieces of the kit that lead', () => {
+    const css = readFileSync(join(ROOT, 'src/themes/focus.css'), 'utf8')
+    expect(css.indexOf('[role="link"], .ltm-leads:not(:disabled) {\n    cursor: pointer')).toBeGreaterThan(css.indexOf('cursor: default'))
+    const kit = 'src/components/lego_blocks/units/ui'
+    for (const piece of ['button.tsx', 'TextLinkBlock.tsx', 'MadeOfStepsBlock.tsx']) expect(readFileSync(join(ROOT, kit, piece), 'utf8'), piece).toContain('ltm-leads')
+  })
+
   it('names no allowed file that no longer has it', () => {
     expect(Object.keys(ALLOWED).filter(rel => !existsSync(join(ROOT, rel)) || !HAND.test(readFileSync(join(ROOT, rel), 'utf8')))).toEqual([])
   })

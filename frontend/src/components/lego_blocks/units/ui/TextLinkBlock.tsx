@@ -21,7 +21,7 @@ export function TextLinkBlock({ onClick, marked = false, className, children, ..
       type="button"
       {...rest}
       onClick={onClick}
-      className={cn('ltm-touch-reach max-w-full rounded text-left', marked ? 'underline underline-offset-2' : 'hover:text-info', className)}
+      className={cn('ltm-leads ltm-touch-reach max-w-full rounded text-left', marked ? 'underline underline-offset-2' : 'hover:text-info', className)}
     >
       {children}
     </button>

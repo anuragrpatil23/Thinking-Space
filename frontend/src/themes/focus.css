@@ -45,4 +45,9 @@ button img, button svg, [role="button"] img, [role="tab"] img, a:not(.prose a) i
   [role="checkbox"], [role="radio"], summary, label, select {
     cursor: default;
   }
+  /* Words and figures that take the person somewhere: a link that is no <a>, and the kit's pieces that lead
+     (TextLinkBlock, Button's "link", a figure with what makes it up). Not a row that opens: a table would be all hand. */
+  [role="link"], .ltm-leads:not(:disabled) {
+    cursor: pointer;
+  }
 }

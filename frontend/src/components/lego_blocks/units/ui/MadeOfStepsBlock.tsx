@@ -14,7 +14,7 @@ import { formatTabCountBlock, formatTabDayBlock } from '@/services/lego_blocks/u
 const MadeOfRowsTableBlock = lazy(() => import('@/components/lego_blocks/units/ui/MadeOfRowsTableBlock'))
 
 /** The thin dotted line under a figure that can say what it is made of. */
-export const MADE_OF_LINE_CLASS_BLOCK = 'underline decoration-muted-foreground/70 decoration-dotted decoration-1 underline-offset-4'
+export const MADE_OF_LINE_CLASS_BLOCK = 'ltm-leads underline decoration-muted-foreground/70 decoration-dotted decoration-1 underline-offset-4'
 
 /**
  * Such a figure in a table: a click on the number itself opens what makes it up, and one beside it is the cell's. No
