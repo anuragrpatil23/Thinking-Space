@@ -52,7 +52,7 @@ export interface MadeOfRowBlock {
   detail?: string
   /** Its part of the figure. */
   amount: number | null
-  /** Goes to the thing itself: a page of the tab, a file, a form. Out of a card, which closes; the side panel stays. */
+  /** Goes to the thing itself: a page of the tab, a file, a form. The card closes. */
   onOpen?: () => void
   /** Or one step further in: what this part is made of in turn, or only its facts and papers. Made when it is opened. */
   madeOf?: () => MadeOfStepBlock

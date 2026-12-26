@@ -63,53 +63,40 @@ describe('the rest of the row', () => {
   })
 })
 
-describe('the panel at the side', () => {
+describe('the panel over the page', () => {
   const papers = (bed: Bed) => [{ id: 'slip', label: `slip of ${bed.id}`, draw: () => <p>weighed by hand</p> }]
-  const Tab = ({ rows = BEDS, view = 'beds' }: { rows?: Bed[]; view?: string }) => (
+  const Tab = ({ rows }: { rows: Bed[] }) => (
     <MemoryRouter><TabWorkspaceBlock tab="garden" title="Garden">
-      {view === 'beds' ? <DataTableBlock rows={rows} columns={COLUMNS} rowKey={bed => bed.id} rowPapers={papers} groups={[{ id: 'North', label: 'North', totals: { kg: '42 kg' } }]} groupOf={bed => bed.side} tools /> : <p>elsewhere</p>}
+      <DataTableBlock rows={rows} columns={COLUMNS} rowKey={bed => bed.id} rowPapers={papers} groups={[{ id: 'North', label: 'North', totals: { kg: '42 kg' } }]} groupOf={bed => bed.side} tools />
     </TabWorkspaceBlock></MemoryRouter>
   )
-  const panel = () => screen.getByRole('complementary', { name: 'What makes this up' })
-  const toPanel = () => fireEvent.click(screen.getByRole('button', { name: 'Open in side panel' }))
+  const panel = () => screen.getByRole('dialog', { name: 'What makes this up' })
+  const toPanel = () => fireEvent.click(screen.getByRole('button', { name: 'Open as a panel' }))
   const onlyNorth = BEDS.slice(0, 2)
 
-  it('takes the way down so far, shows the papers, and each step before is a way back', () => {
+  it('takes the way down so far, shows the papers, and each step before is a way back', async () => {
     render(<Tab rows={onlyNorth} />)
     fireEvent.contextMenu(cellOf('42 kg'))
     fireEvent.click(within(card()).getByRole('button', { name: /^Wall/ }))
     expect(card().textContent).toContain('slip of Wall')
     expect(card().textContent).not.toContain('weighed by hand')
     toPanel()
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
     expect(panel().textContent).toContain('Wall · June12 kg')
+    expect(await screen.findByText('weighed by hand')).toBeTruthy()
     fireEvent.click(within(panel()).getByRole('button', { name: 'North · June 42 kg' }))
     expect(panel().textContent).toContain('They come to 42 kg')
   })
 
-  it('takes what is opened next, follows its rows, and goes with its table', () => {
+  it('says what is so now while its rows change, and closes', () => {
     const { rerender } = render(<Tab rows={onlyNorth} />)
-    openCell('12 kg')
-    toPanel()
-    fireEvent.contextMenu(cellOf('42 kg'))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(panel().textContent).toContain('North · June42 kg')
     openCell('30 kg')
+    toPanel()
     expect(panel().textContent).toContain('12 kg not in these rows')
     rerender(<Tab rows={[BEDS[0], { ...BEDS[1], picked: [['Squash', 18], ['Corn', 12]] }]} />)
     expect(panel().textContent).toContain('They come to 30 kg')
-    rerender(<Tab rows={onlyNorth} view="else" />)
-    expect(screen.queryByRole('complementary', { name: 'What makes this up' })).toBeNull()
-  })
-
-  it('closes, and the next figure is a card again', () => {
-    render(<Tab rows={onlyNorth} />)
-    openCell('12 kg')
-    toPanel()
     fireEvent.click(within(panel()).getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('complementary', { name: 'What makes this up' })).toBeNull()
-    openCell('12 kg')
-    expect(card().textContent).toContain('They come to 12 kg')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
 

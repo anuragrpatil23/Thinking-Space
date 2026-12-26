@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Check, ChevronLeft, ChevronRight, PanelRight } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, PanelRightOpen } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
@@ -110,7 +110,7 @@ function Trail({ trail, onStep }: { trail: ReturnType<typeof madeOfTrailBlock>; 
 /**
  * What a figure is made of, or a thing with all there is to say of it: the figure and its rows, whether they come to
  * it, the thing's other figures, and the papers behind it. The same in the card beside a figure and, with `drawPapers`,
- * in the panel at the side. A row leads one step further in, another figure takes the place of this one.
+ * in the panel over the page. A row leads one step further in, another figure takes the place of this one.
  */
 export function MadeOfStepsBlock({ root, startAt = [], drawPapers, onPanel, onClose }: {
   root: () => MadeOfStepBlock
@@ -128,8 +128,7 @@ export function MadeOfStepsBlock({ root, startAt = [], drawPapers, onPanel, onCl
   const { step, path: here } = trail[trail.length - 1]
   const before = trail[trail.length - 2]
   const go = (next: MadeOfPressBlock[]) => { setPath(next); body.current?.scrollTo?.({ top: 0 }) }
-  /** Out of a card it closes; the panel stays, to go on from. */
-  const leave = (open: () => void) => () => { if (!isPanel) onClose(); open() }
+  const leave = (open: () => void) => () => { onClose(); open() }
   const onRow = (row: MadeOfRowBlock) => (row.madeOf ? () => go([...here, { row: row.id }]) : row.onOpen && leave(row.onOpen))
   const { facts = [], papers = [], onOpen } = step
   const toPanel = onPanel && (() => onPanel(here))
@@ -156,7 +155,7 @@ export function MadeOfStepsBlock({ root, startAt = [], drawPapers, onPanel, onCl
               {step.rows && step.note && <p className="mt-0.5 text-label text-muted-foreground">{step.note}</p>}
             </div>
             {onOpen && <Button variant="outline" size="sm" onClick={leave(onOpen)}>Open</Button>}
-            {toPanel && <IconButtonBlock size="sm" icon={PanelRight} label="Open in side panel" onClick={toPanel} />}
+            {toPanel && <IconButtonBlock size="sm" icon={PanelRightOpen} label="Open as a panel" onClick={toPanel} />}
           </div>
         </div>
         {step.rows && <Split key={JSON.stringify(here)} made={step} onRow={onRow} />}

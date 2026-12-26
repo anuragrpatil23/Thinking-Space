@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { SteppedIntoContext } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
-import { useMadeOfPanelHostBlock } from '@/components/lego_blocks/integrations/useMadeOfPanelHostBlock'
+import { MadeOfPapersProviderBlock } from '@/components/lego_blocks/integrations/MadeOfPapersProviderBlock'
 import { usePageGroundBlock } from '@/components/lego_blocks/hooks/units/usePageGroundBlock'
 import { PageOpenedContext, usePhoneStepScrollBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 import type { WorkspaceShellStateBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
@@ -58,9 +58,6 @@ export function WorkspaceShellBlock({
   children: ReactNode
 }) {
   const { phoneListMode, phoneDetailMode, collapsed, pages } = shell
-  const made = useMadeOfPanelHostBlock(tab)
-  /** What is being traced takes the room of what is selected, until it is closed. */
-  const beside = made.panel ?? inspector
   const scroll = usePhoneStepScrollBlock(phoneListMode, phoneDetailMode, pages?.pane)
   // The iPhone's list lies over a page that stays loaded. Not told so, F9's Feed under it kept the whole screen: a dark
   // dock, a white clock, and the list pushed up under it (2026-12-25).
@@ -110,16 +107,16 @@ export function WorkspaceShellBlock({
 
       {/* The paint is on a box that neither clips nor scrolls: it is round in the frame's corners (themes/page-corners.css).
           data-workspace-pane: a board that is the whole page (BoardPageBlock) lays itself over this pane, edge to edge. */}
-      <div data-ltm-corner-paper={beside ? 'none' : 'page'} className={cn('min-w-0', ground, phoneListMode ? 'hidden' : 'flex flex-1')}>
+      <div data-ltm-corner-paper={inspector ? 'none' : 'page'} className={cn('min-w-0', ground, phoneListMode ? 'hidden' : 'flex flex-1')}>
         <div ref={scroll.page} data-workspace-pane="" {...pages?.presses} {...paneProps} className={cn('relative min-w-0 flex-1 overflow-auto', paneClassName)}>
           <RouteActivityProviderBlock active={isPageInFront}>
             <PageOpenedContext.Provider value={pages?.opened ?? null}>
-              <SteppedIntoContext.Provider value={phoneDetailMode}>{made.within(children)}</SteppedIntoContext.Provider>
+              <SteppedIntoContext.Provider value={phoneDetailMode}><MadeOfPapersProviderBlock tab={tab}>{children}</MadeOfPapersProviderBlock></SteppedIntoContext.Provider>
             </PageOpenedContext.Provider>
           </RouteActivityProviderBlock>
         </div>
       </div>
-      {!phoneListMode && beside}
+      {!phoneListMode && inspector}
     </div>
   )
 }

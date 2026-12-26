@@ -128,7 +128,7 @@ export default function CompareViewBlock() {
         </Part>
       </div>
 
-      <Part title="A table with rows under rows" note="DataTableBlock with childrenOf: a bed and its plants, named by TableNameCellBlock. The years are groups with totals, which fold. madeOf on the column of what was picked: a right-click on a figure with a dotted line, also a year's, says what makes it up, and its button takes that to the side, down to the slip of one day.">
+      <Part title="A table with rows under rows" note="DataTableBlock with childrenOf: a bed and its plants, named by TableNameCellBlock. The years are groups with totals, which fold. madeOf on the column of what was picked: a right-click on a figure with a dotted line, also a year's, says what makes it up, and its button opens it as a panel, down to the slip of one day.">
         <DataTableBlock
           rows={BEDS}
           rowKey={bed => bed.id}

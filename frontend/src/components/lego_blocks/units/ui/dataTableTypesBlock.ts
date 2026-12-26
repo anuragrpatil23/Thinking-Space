@@ -176,7 +176,7 @@ export interface DataTablePropsBlock<T> {
    * and its own entries around these. `on` is the element pressed, for a cell that holds several things.
    */
   rowMenu?: (row: T, on: Element) => ContextMenuEntryBlock[]
-  /** The papers behind a row (a receipt, a scan, a note): its card names them, and the side panel shows them. */
+  /** The papers behind a row (a receipt, a scan, a note): its card names them, and the card's panel shows them. */
   rowPapers?: (row: T) => MadeOfPaperBlock[]
   /** Extra classes for one row: a glow on the row just returned to. */
   rowClassName?: (row: T) => string | false | null | undefined

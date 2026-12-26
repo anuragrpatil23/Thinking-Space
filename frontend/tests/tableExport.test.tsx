@@ -56,6 +56,13 @@ describe('Export what is shown', () => {
     expect(save().lines).toEqual(['Plant,Bed,Sown,Harvest', '"Leek, blue",North,2026-05-02,1200.5', 'Kale,North,2025-04-11,', 'Pea,South,2026-04-20,2'])
   })
 
+  it('hands on no text that a sheet would run as a formula', () => {
+    const names = ['=HYPERLINK("x")', '+1+cmd', '@sum', '-2+3', '-5 kg', '+3.2%', '-', 'plain = words']
+    draw({ rows: names.map((id, at) => ({ id, bed: 'North', day: '2026-01-01', kg: -at })) })
+    expect(save().lines.slice(1).map(line => line.replace(/,North.*/, ''))).toEqual(['"\'=HYPERLINK(""x"")"', "'+1+cmd", "'@sum", "'-2+3", '-5 kg', '+3.2%', '-', 'plain = words'])
+    expect(save().lines[2]).toMatch(/,-1$/)
+  })
+
   it('is on the phone too, and not on a small plain table or where it is not wanted', () => {
     layoutOf.isPhone = true
     draw()
