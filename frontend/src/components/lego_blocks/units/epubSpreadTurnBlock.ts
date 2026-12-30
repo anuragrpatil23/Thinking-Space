@@ -19,8 +19,6 @@ export function buildEpubSpreadTurnBlock({ copies, stage, direction, paper, nigh
   const leafWidth = sheetWidth
   const leafLeft = direction > 0 ? spine : 0
   const playBlock = (leaf: HTMLElement, frontShade: HTMLElement, backShade: HTMLElement) => ({
-    movesSpine: false,
-    fadesSpineIn: true,
     play: (): Animation => {
       const timing = { duration: FLIP_DURATION_MS_BLOCK, easing: FLIP_EASING_BLOCK }
       const motion = leaf.animate([{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${direction > 0 ? -180 : 180}deg)` }], timing)

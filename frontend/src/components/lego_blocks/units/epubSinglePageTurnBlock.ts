@@ -8,7 +8,7 @@ const SINGLE_FLIP_DURATION_MS_BLOCK = 460
    spine on its inner edge, so there are two moves, as with a book held
    half open:
    - over the leaf (on from a right-hand page, back from a left-hand one):
-     the page showing folds away into its spine, the next under it;
+     the page showing folds away into its spine, and the next slides in behind it;
    - to the facing page (on from a left-hand page, back from a right-hand
      one): no leaf turns; the view slides across the spine.
 
@@ -18,7 +18,8 @@ const SINGLE_FLIP_DURATION_MS_BLOCK = 460
    paired with a leaf carried across the view in perspective and thrown
    out with it; the replacements (the facing page unfolding out of the
    spine; a hinge fixed on the left) each put a leaf where a book has none,
-   and the reader asked for the slide back. */
+   and the reader asked for the slide back. Until 2026-12-30 the next page lay
+   still under the fold; the reader missed it sliding in. */
 export function buildEpubSinglePageTurnBlock({ copies, stage, direction, page, night }: {
   copies: EpubPageCopiesBlock
   stage: HTMLElement
@@ -28,11 +29,6 @@ export function buildEpubSinglePageTurnBlock({ copies, stage, direction, page, n
   night: boolean
 }): {
   play: () => Animation
-  /** The turn draws the spine itself; the book's own is hidden meanwhile. */
-  movesSpine: boolean
-  /** After a fold the book's spine fades in on its new edge; after a slide it is
-      already where the moving spine stopped. */
-  fadesSpineIn: boolean
 } {
   const { size, stageRect, sheetHeight, docAtBlock, windowForBlock, makeGhostBlock, created } = copies
   const width = stageRect.width
@@ -68,12 +64,26 @@ export function buildEpubSinglePageTurnBlock({ copies, stage, direction, page, n
     const start = showing(direction > 0 ? 'left' : 'right')
     strip.style.transform = start
     const end = showing(direction > 0 ? 'right' : 'left')
-    return { play: () => strip.animate([{ transform: start }, { transform: end }], singleTiming), movesSpine: true, fadesSpineIn: false }
+    return { play: () => strip.animate([{ transform: start }, { transform: end }], singleTiming) }
   }
 
   /* Over the leaf (on from a right-hand page, back from a left-hand one):
-     the page showing folds away into its spine; the live view, already
-     turned, is under it. */
+     the page showing folds away into its spine, and the next one slides in
+     right behind its free edge. Both go by the same share of the page's
+     width, so there is never a gap between them. */
+  const away = direction > 0 ? width : -width
+  const next = boxBlock(stage, { left: '0', width: `${width}px`, zIndex: '3', visibility: 'hidden' })
+  created.push(next)
+  /* A hair of its paper reaches under the leaf, or the page beneath both shows as a line between them. */
+  next.style.boxShadow = `0 0 0 1px ${makeGhostBlock(pageSpec(direction * size), next).style.background}`
+  /* It brings the spine it is bound at, on the other edge. */
+  boxBlock(next, {
+    left: `${(spineLeft ? width : 0) - EPUB_SPINE_BAND_PX_BLOCK / 2}px`,
+    width: `${EPUB_SPINE_BAND_PX_BLOCK}px`,
+    background: epubSpineGradientBlock(night),
+  })
+  next.style.transform = `translateX(${away}px)`
+
   const leaf = boxBlock(stage, {
     left: '0',
     width: `${width}px`,
@@ -90,8 +100,7 @@ export function buildEpubSinglePageTurnBlock({ copies, stage, direction, page, n
     opacity: '0',
     background: `linear-gradient(to ${spineLeft ? 'right' : 'left'}, rgba(0,0,0,${night ? 0.25 : 0.08}), rgba(0,0,0,${night ? 0.6 : 0.3}))`,
   })
-  /* The spine stays where the page showing has it for the whole turn; the
-     book's own layer, already on the other edge, fades in after. */
+  /* The spine stays where the page showing has it until that page is gone. */
   const turnSpine = boxBlock(stage, {
     left: `${(spineLeft ? 0 : width) - EPUB_SPINE_BAND_PX_BLOCK / 2}px`,
     width: `${EPUB_SPINE_BAND_PX_BLOCK}px`,
@@ -101,13 +110,12 @@ export function buildEpubSinglePageTurnBlock({ copies, stage, direction, page, n
   })
   created.push(turnSpine)
 
-  const edgeOn = `rotateY(${spineLeft ? -90 : 90}deg)`
-  const flat = 'rotateY(0deg)'
-  leaf.style.transform = flat
   const play = (): Animation => {
     shade.animate([{ opacity: 0 }, { opacity: 1 }], singleTiming)
     turnSpine.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], singleTiming)
-    return leaf.animate([{ transform: flat }, { transform: edgeOn }], singleTiming)
+    next.animate([{ transform: `translateX(${away}px)` }, { transform: 'translateX(0)' }], singleTiming)
+    /* Seen flat, a leaf that turns only gets narrower. */
+    return leaf.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], singleTiming)
   }
-  return { play, movesSpine: true, fadesSpineIn: true }
+  return { play }
 }

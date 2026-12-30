@@ -94,22 +94,17 @@ export async function flipEpubPageBlock(params: {
     return
   }
 
-  const hiddenLayers: HTMLElement[] = [...stage.querySelectorAll<HTMLElement>(`[${EPUB_TURN_HIDDEN_ATTR_BLOCK}]`)]
+  /* The spine too: a single page's turn carries it itself, and a spread's is not marked. */
+  const hiddenLayers = [...stage.querySelectorAll<HTMLElement>(`[${EPUB_TURN_HIDDEN_ATTR_BLOCK}], [${EPUB_SPINE_ATTR_BLOCK}]`)]
 
   const copies = createEpubPageCopiesBlock({ doc, frame, renderer, stage, spread, paper })
-  const { play, movesSpine, fadesSpineIn } = spread
+  const { play } = spread
     ? buildEpubSpreadTurnBlock({ copies, stage, direction, paper, night })
     : buildEpubSinglePageTurnBlock({ copies, stage, direction, page: renderer.page, night })
-  /* A single page's turn carries the spine itself. */
-  if (movesSpine) hiddenLayers.push(...stage.querySelectorAll<HTMLElement>(`[${EPUB_SPINE_ATTR_BLOCK}]`))
 
   const cleanupBlock = () => {
     for (const element of copies.created) element.remove()
-    for (const element of hiddenLayers) {
-      element.style.visibility = ''
-      /* The book's spine comes back on the edge the new page binds at. */
-      if (fadesSpineIn && element.hasAttribute(EPUB_SPINE_ATTR_BLOCK)) element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' })
-    }
+    for (const element of hiddenLayers) element.style.visibility = ''
     copies.release()
     stage.style.perspective = ''
   }

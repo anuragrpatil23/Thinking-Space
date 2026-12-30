@@ -26,7 +26,8 @@ and `epubSinglePageTurnBlock` for one), asked for by `useEpubTurnGesturesBlock` 
   A single page is still one side of a spread (`epubSinglePageSideBlock`: odd
   = left-hand, spine on its right edge; page stack on the outer edge only).
   Two moves follow from that: over the leaf (on from a right-hand page, back
-  from a left-hand one) the showing page folds flat into its spine; to the
+  from a left-hand one) the showing page folds flat into its spine and the
+  next slides in right behind its free edge (2026-12-30); to the
   facing page the view slides across the spine, no leaf. No perspective on a
   single page — a book-wide leaf in perspective balloons and is clipped.
   This pairing was reached after four other shapes the same day (see the
