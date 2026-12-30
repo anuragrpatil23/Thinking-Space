@@ -1,4 +1,5 @@
-import { Capacitor, registerPlugin } from '@capacitor/core'
+import { Capacitor } from '@capacitor/core'
+import { idleTimerPluginBlock } from './devicePowerBlock'
 
 /**
  * Keeps the display awake while the user is reading — the GoodNotes model.
@@ -21,13 +22,14 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
  *   right failure mode — never surface an error for a comfort feature.
  */
 
-interface IdleTimerPluginBlock {
-  setEnabled(options: { enabled: boolean }): Promise<{ enabled: boolean }>
-}
-
-const IdleTimer = registerPlugin<IdleTimerPluginBlock>('IdleTimer')
+/** With no touch for this long nobody is reading any more: the screen may go off, so a book fallen asleep over does not
+ *  empty the battery. The next touch holds it again. */
+export const SCREEN_AWAKE_WITHOUT_TOUCH_MS = 15 * 60_000
 
 let leaseCount = 0
+let restTimer: ReturnType<typeof setTimeout> | null = null
+let resting = false
+let lastTouch = 0
 let webWakeLock: WakeLockSentinel | null = null
 let visibilityHandlerAttached = false
 
@@ -38,7 +40,7 @@ function isIosSurfaceBlock(): boolean {
 async function applyWakeStateBlock(active: boolean): Promise<void> {
   if (isIosSurfaceBlock()) {
     try {
-      await IdleTimer.setEnabled({ enabled: active })
+      await idleTimerPluginBlock.setEnabled({ enabled: active })
     } catch {
       // Older build without the native plugin — reading still works, the
       // screen just dims as usual. Not worth surfacing.
@@ -84,21 +86,60 @@ function ensureVisibilityReacquireBlock(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return
     if (leaseCount <= 0) return
-    void applyWakeStateBlock(true)
+    holdBlock()
   })
+}
+
+// A book's pages are frames, whose touches the reader passes on as ts-reading-presence; a Pencil held over a drawing only moves.
+const TOUCHES = ['pointerdown', 'pointermove', 'wheel', 'scroll', 'keydown', 'ts-reading-presence'] as const
+
+function holdBlock(): void {
+  resting = false
+  lastTouch = Date.now()
+  if (restTimer !== null) clearTimeout(restTimer)
+  restTimer = setTimeout(restBlock, SCREEN_AWAKE_WITHOUT_TOUCH_MS)
+  void applyWakeStateBlock(true)
+}
+
+/** The one clock of a held screen: it runs out once, and is set again only for what was left since the last touch. */
+function restBlock(): void {
+  const left = lastTouch + SCREEN_AWAKE_WITHOUT_TOUCH_MS - Date.now()
+  if (left > 0) {
+    restTimer = setTimeout(restBlock, left)
+    return
+  }
+  restTimer = null
+  resting = true
+  void applyWakeStateBlock(false)
+}
+
+function touchedBlock(): void {
+  if (resting) holdBlock()
+  else lastTouch = Date.now()
+}
+
+function letGoBlock(): void {
+  if (restTimer !== null) clearTimeout(restTimer)
+  restTimer = null
+  resting = false
+  for (const type of TOUCHES) document.removeEventListener(type, touchedBlock, true)
+  void applyWakeStateBlock(false)
 }
 
 /** Acquire a keep-awake lease; returns an idempotent release function. */
 export function acquireScreenWakeLockBlock(): () => void {
   ensureVisibilityReacquireBlock()
   leaseCount += 1
-  if (leaseCount === 1) void applyWakeStateBlock(true)
+  if (leaseCount === 1) {
+    for (const type of TOUCHES) document.addEventListener(type, touchedBlock, { capture: true, passive: true })
+    holdBlock()
+  }
 
   let released = false
   return () => {
     if (released) return
     released = true
     leaseCount = Math.max(0, leaseCount - 1)
-    if (leaseCount === 0) void applyWakeStateBlock(false)
+    if (leaseCount === 0) letGoBlock()
   }
 }

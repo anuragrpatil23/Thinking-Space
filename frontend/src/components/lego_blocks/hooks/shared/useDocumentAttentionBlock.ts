@@ -34,7 +34,9 @@ export function useDocumentAttentionBlock({ path, kind, content, loading, errore
   // drawing is the exception: it is mostly looked at while it is edited, and a
   // Pencil held above the glass is not a touch.
   const attending = surfaceVisible && active && (!isEditing || kind.isExcalidrawDoc) && !loading && !errored
-  useScreenWakeLockBlock(attending)
+  const countedPath = countsAsReading && !kind.isLinkedDocument ? path : null
+  // Where the time is counted, useReadingAttentionBlock holds the screen
+  useScreenWakeLockBlock(attending && countedPath === null)
 
   // Reading is filed under the document's uuid when it has one, so a rename does
   // not split its history. A change to the properties that is not saved yet must
@@ -52,7 +54,7 @@ export function useDocumentAttentionBlock({ path, kind, content, loading, errore
   const [canvasSamplers, setCanvasSamplers] = useState<CanvasSamplersBlock | null>(null)
   const handleCanvasViewportSampler = useCallback((samplers: CanvasSamplersBlock | null) => setCanvasSamplers(samplers), [])
 
-  useReadingAttentionBlock(countsAsReading && !kind.isLinkedDocument ? path : null, attending, {
+  useReadingAttentionBlock(countedPath, attending, {
     surfaceRef,
     scrollRef,
     uuid: documentUuid,

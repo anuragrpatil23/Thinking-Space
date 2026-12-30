@@ -7,6 +7,7 @@ import {
 } from '@/services/lego_blocks/units/readingForegroundBlock'
 import { setReadingLiveStateBlock } from '@/services/lego_blocks/units/readingTraceBlock'
 import type { ThinkingspaceReadingSource } from '@/services/lego_blocks/units/thinkingspaceReadingParserBlock'
+import { useScreenWakeLockBlock } from '@/components/lego_blocks/hooks/useScreenWakeLockBlock'
 import { createReadingSittingBlock, type ReadingSittingOptionsBlock } from '@/components/lego_blocks/units/readingSittingBlock'
 
 /**
@@ -115,6 +116,8 @@ export function useReadingAttentionBlock(
   attending: boolean,
   options: ReadingAttentionOptions = {},
 ): void {
+  // Every reader keeps the screen on, by being measured at all; an app page that is worked on is touched anyway.
+  useScreenWakeLockBlock(Boolean(path) && attending && options.source !== 'working-app')
   const hasForeground = useReadingForegroundBlock(Boolean(path) && attending, options.fallback === true)
 
   // In a ref, so a sitting that ends reads the values current then rather than a

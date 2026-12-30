@@ -116,7 +116,7 @@ export default function SettingsWritingSectionBlock() {
         <SettingsRowBlock
           as="label"
           label="Keep the screen on"
-          description="Only while a document is open for reading."
+          description="While a note, a book or an article is open for reading, until 15 minutes without a touch."
           control={(
             <Switch
               checked={keepAwake}

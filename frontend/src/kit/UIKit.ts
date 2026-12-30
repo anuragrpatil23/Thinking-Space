@@ -19,6 +19,7 @@ export { usePersonalTabNameBlock } from '@/components/lego_blocks/hooks/usePerso
 export { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 export { usePageGroundBlock } from '@/components/lego_blocks/hooks/units/usePageGroundBlock'
 export { useAppWorkAttentionBlock } from '@/components/lego_blocks/hooks/shared/useAppWorkAttentionBlock'
+export { useScreenWakeLockBlock } from '@/components/lego_blocks/hooks/useScreenWakeLockBlock'
 export { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 export { useStateNowBlock } from '@/components/lego_blocks/hooks/shared/useStateNowBlock'
 export { useRouteActivityBlock, useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'

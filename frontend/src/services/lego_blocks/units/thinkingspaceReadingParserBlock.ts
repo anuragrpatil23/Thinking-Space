@@ -9,6 +9,7 @@
 // `source` ('reading-md' | 'reading-draw' | 'reading-pdf' | 'reading-epub' | 'working-app') drives the
 // sub-source pill.
 
+import type { PowerSpentBlock } from '@/services/lego_blocks/units/devicePowerBlock'
 import type {
   ActivitySource,
   ParsedSession,
@@ -104,6 +105,8 @@ export interface ThinkingspaceReadingRecord {
   /** Where within the document the attention went. Absent when the surface
    *  could not say. */
   where?: ThinkingspaceReadingWhere
+  /** What the battery did meanwhile, on an iPhone or iPad. */
+  battery?: PowerSpentBlock
   /** Optional "pages read" count for declared spans. Defaults to 1 when
    *  missing. Surfaced as the row's msg count in the panel. */
   pages?: number

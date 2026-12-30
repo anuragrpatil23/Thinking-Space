@@ -22,6 +22,7 @@ import {
   type ThinkingspaceReadingRecord,
   type ThinkingspaceReadingSource,
 } from '@/services/lego_blocks/units/thinkingspaceReadingParserBlock'
+import { addPowerSpentBlock, watchDevicePowerBlock, type PowerSpentBlock } from '@/services/lego_blocks/units/devicePowerBlock'
 import { createReadingWhereBlock, type ReadingWhereSamplersBlock } from '@/components/lego_blocks/units/readingWhereBlock'
 
 export interface ReadingSittingOptionsBlock extends ReadingWhereSamplersBlock {
@@ -63,13 +64,20 @@ export function createReadingSittingBlock(path: string, source: ThinkingspaceRea
   const position = createReadingWhereBlock(source, getOptions)
   let state: ReadingAttentionStateBlock | null = null
   let lastCheckpoint = 0
+  let battery: PowerSpentBlock | null = null
+  watchDevicePowerBlock()
 
   // Armed and waiting, holding no time, until the first sign of presence.
   let signals = 0
 
+  const trace = (outcome: 'sitting-started' | 'sitting-ended', more: { activeMs?: number; detail?: string } = {}) => traceReadingBlock({
+    outcome, path, ...more, inputs: { ...getOptions().inputs, attending: true, hasForeground: true },
+  })
+
   const startSitting = () => {
     state = createPendingReadingAttentionBlock()
     position.reset()
+    battery = null
     lastCheckpoint = 0
     signals = 0
   }
@@ -89,11 +97,7 @@ export function createReadingSittingBlock(path: string, source: ThinkingspaceRea
   }
 
   startSitting()
-  traceReadingBlock({
-    outcome: 'sitting-started',
-    path,
-    inputs: { ...getOptions().inputs, attending: true, hasForeground: true },
-  })
+  trace('sitting-started')
   // Publish immediately: an empty panel was ambiguous between "never started"
   // and "started, nothing yet", and now those are genuinely different states.
   publishLive()
@@ -129,6 +133,7 @@ export function createReadingSittingBlock(path: string, source: ThinkingspaceRea
       activeMs: creditedMs,
       recordedAt: Date.now(),
       ...(where ? { where } : {}),
+      ...(battery ? { battery } : {}),
     }
   }
 
@@ -141,18 +146,13 @@ export function createReadingSittingBlock(path: string, source: ThinkingspaceRea
     const previous = state
     if (previous && isReadingSittingBreakBlock(previous, at)) {
       const record = buildRecord()
-      traceReadingBlock({
-        outcome: 'sitting-ended',
-        path,
-        activeMs: previous.creditedMs,
-        detail: 'idle break',
-        inputs: { ...getOptions().inputs, attending: true, hasForeground: true },
-      })
+      trace('sitting-ended', { activeMs: previous.creditedMs, detail: 'idle break' })
       if (record) emitRecordBlock(record)
       startSitting()
     }
 
     signals += 1
+    battery = addPowerSpentBlock(battery)
     if (state) state = creditReadingAttentionBlock(state, at)
     publishLive()
     // Write-ahead: the span so far goes somewhere synchronous, so a memory
@@ -196,12 +196,7 @@ export function createReadingSittingBlock(path: string, source: ThinkingspaceRea
   /** The document closed, or is no longer the one being read. */
   const end = () => {
     const record = buildRecord()
-    traceReadingBlock({
-      outcome: 'sitting-ended',
-      path,
-      activeMs: state?.creditedMs ?? 0,
-      inputs: { ...getOptions().inputs, attending: true, hasForeground: true },
-    })
+    trace('sitting-ended', { activeMs: state?.creditedMs ?? 0 })
     state = null
     setReadingLiveStateBlock(null)
     if (record) emitRecordBlock(record)

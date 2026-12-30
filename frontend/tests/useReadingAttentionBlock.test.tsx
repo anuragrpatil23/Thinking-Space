@@ -31,6 +31,11 @@ vi.stubGlobal('localStorage', {
   removeItem: (k: string) => { journalStore.delete(k) },
 })
 
+const leases: string[] = []
+vi.mock('@/services/lego_blocks/units/screenWakeLockBlock', () => ({
+  acquireScreenWakeLockBlock: () => { leases.push('held'); return () => { leases.push('let go') } },
+}))
+
 const { useReadingAttentionBlock } = await import(
   '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
 )
@@ -125,6 +130,21 @@ describe('useReadingAttentionBlock', () => {
     expect(appended[0].activeMs).toBe(90_000)
     expect(appended[0].startMs).toBe(t0 + 30_000)
     expect(appended[0].endMs).toBe(t0 + 120_000)
+  })
+
+  it('keeps the screen on in every reader while it is read, and for no other page', () => {
+    for (const path of ['books/one.epub', 'papers/two.pdf', 'notes/three.md']) {
+      leases.length = 0
+      const view = render(<Reader path={path} attending />)
+      expect(leases).toEqual(['held'])
+      view.rerender(<Reader path={path} attending={false} />)
+      expect(leases).toEqual(['held', 'let go'])
+      view.unmount()
+    }
+    leases.length = 0
+    const Work = () => { useReadingAttentionBlock('work/page', true, { source: 'working-app' }); return null }
+    render(<Work />)
+    expect(leases).toEqual([])
   })
 
   it('writes nothing for a glance under the floor', () => {

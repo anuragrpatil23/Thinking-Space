@@ -48,8 +48,8 @@ const { default: PdfDocumentBlock } = await import('@/components/lego_blocks/int
 const { default: RuledNotebookDocumentBlock } = await import('@/components/lego_blocks/integrations/RuledNotebookDocumentBlock')
 
 const MINUTE = 60_000
-const readers: { name: string; path: string; page: ReactNode; keepsAwake?: true }[] = [
-  { name: 'a note', path: 'notes/a.md', page: <MarkdownDocumentBlock path="notes/a.md" initialMode="view" countsAsReading />, keepsAwake: true },
+const readers: { name: string; path: string; page: ReactNode }[] = [
+  { name: 'a note', path: 'notes/a.md', page: <MarkdownDocumentBlock path="notes/a.md" initialMode="view" countsAsReading /> },
   { name: 'a PDF', path: 'books/a.pdf', page: <PdfDocumentBlock path="books/a.pdf" countsAsReading /> },
   { name: 'the ruled notebook', path: 'notes/ruled.md', page: <RuledNotebookDocumentBlock path="notes/ruled.md" onClose={() => {}} /> },
 ]
@@ -77,11 +77,11 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers() })
 
-it.each(readers)('$name counts and keeps the display on only while it can be seen', async ({ name, path, page, keepsAwake }) => {
+it.each(readers)('$name counts and keeps the display on only while it can be seen', async ({ name, path, page }) => {
   const view = render(tab(page, true))
   await opened(name)
   threeMinutes()
-  expect(seen.awake).toBe(keepsAwake ? 1 : 0)
+  expect(seen.awake).toBe(1)
 
   view.rerender(tab(page, false))
   expect(seen.awake).toBe(0)
