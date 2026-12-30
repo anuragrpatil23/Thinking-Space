@@ -123,8 +123,8 @@ export default function EpubDocumentBlock({
   const bookRef = useRef<HTMLDivElement | null>(null)
   const viewRef = useRef<View | null>(null)
   const place = useEpubReadingPositionBlock(path, !loadFile)
-  const { location, pageSide, arrive, getHere, getFraction } = useEpubLocationBlock(path, place)
-  const { backPercent, rememberPlace, forgetPlaces, goBack } = useEpubBackPlacesBlock({ viewRef, place, getFraction })
+  const { location, pageSide, arrive, goToPage, getHere, getFraction, getPageLabel } = useEpubLocationBlock(path, place)
+  const { backPage, rememberPlace, forgetPlaces, goBack } = useEpubBackPlacesBlock({ viewRef, place, getPageLabel })
   const { prefs, drawnPrefs, ease, applyPrefs, paperTheme, setPaperTheme, look, isDark, themeScopeRef } = useEpubLookBlock()
   const surfaceVisible = useRouteActivityBlock()
 
@@ -237,7 +237,7 @@ export default function EpubDocumentBlock({
           onTurn={turnPage}
           location={location}
           toc={toc}
-          onGoTo={goToChapter}
+          onGoTo={goToChapter} onPage={(page) => { rememberPlace(); if (viewRef.current) void goToPage(viewRef.current, page) }}
           prefs={prefs}
           onPrefs={applyPrefs}
           onFind={loading || error !== null ? undefined : find.open}
@@ -257,8 +257,8 @@ export default function EpubDocumentBlock({
       </div>
 
       {find.asked > 0 && !loading && <DocumentFindBlock control={find} source={findSource} top={below(60, 8)} />}
-      {backPercent !== null && (
-        <ReaderBackChipBlock label={`Back to ${backPercent}%`} onBack={goBack} onDismiss={forgetPlaces} />
+      {backPage !== null && (
+        <ReaderBackChipBlock label={backPage ? `Back to page ${backPage}` : 'Back'} onBack={goBack} onDismiss={forgetPlaces} />
       )}
       <ReaderMarkBarsBlock marks={marks} boundsRef={themeScopeRef} />
     </div>

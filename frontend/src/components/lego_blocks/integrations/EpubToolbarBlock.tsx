@@ -1,6 +1,7 @@
 import { useMemo, type ComponentProps } from 'react'
 import { ALargeSmall, ChevronLeft, ChevronRight, Undo2 } from 'lucide-react'
 import PdfMarkSettingsBlock from '@/components/lego_blocks/units/PdfMarkSettingsBlock'
+import PdfPageJumpBlock from '@/components/lego_blocks/units/PdfPageJumpBlock'
 import PdfToolbarMenuBlock from '@/components/lego_blocks/units/PdfToolbarMenuBlock'
 import {
   ReaderPaperMenuBlock,
@@ -13,6 +14,7 @@ import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/Co
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { splitChapterTitleBlock } from '@/services/lego_blocks/units/chapterTitleBlock'
 import type { TocEntryBlock } from '@/services/lego_blocks/units/epubContentsBlock'
+import type { EpubPageBlock } from '@/services/lego_blocks/units/epubPagesBlock'
 import {
   EPUB_LINE_HEIGHTS_BLOCK,
   formatEpubChapterLabelBlock,
@@ -22,12 +24,13 @@ import {
 import type { PdfMarkStyleBlock } from '@/services/lego_blocks/units/pdfMarkStyleBlock'
 
 /** An EPUB's controls, docked or in the pill. */
-export function EpubToolbarBlock({ path, onTurn, location, toc, onGoTo, prefs, onPrefs, onFind, paper, marks, pacerSurface }: {
+export function EpubToolbarBlock({ path, onTurn, location, toc, onGoTo, onPage, prefs, onPrefs, onFind, paper, marks, pacerSurface }: {
   path: string
   onTurn: (direction: 1 | -1) => void
-  location: { fraction: number; chapter: string; href: string | null }
+  location: { fraction: number; chapter: string; href: string | null; page: EpubPageBlock }
   toc: readonly TocEntryBlock[]
   onGoTo: (href: string) => void
+  onPage: (page: number) => void
   prefs: EpubReaderPrefsBlock
   onPrefs: (next: EpubReaderPrefsBlock) => void
   /** Left out while there is no book to search. */
@@ -83,16 +86,20 @@ export function EpubToolbarBlock({ path, onTurn, location, toc, onGoTo, prefs, o
       >
         <ChevronLeft strokeWidth={1.75} />
       </Button>
+      {location.page.total > 0 && (
+        <PdfPageJumpBlock pageNumber={location.page.number} label={location.page.label} numPages={location.page.total} onJump={onPage} />
+      )}
       {/* Where you are: the chapter, which is how people talk about a book,
           and how far through it. Opens the table of contents. */}
       <PdfToolbarMenuBlock
         title="Contents"
         label={(
           <span className="flex min-w-0 items-center gap-2">
-            {/* Never cut short: "Chapter 3", or a section's own short name;
+            {/* Not cut short: "Chapter 3", or a section's own short name;
                 the full title is on hover and in the contents. Only on an upright
-                iPad, where the Pencil's tools need the room and are never off the edge. */}
-            <span className="truncate whitespace-nowrap sm:max-lg:[html[data-ltm-ios]_&]:max-w-[6.5rem] large-text:max-w-[6.5rem] largest-text:max-w-[4rem]" title={location.chapter || undefined}>
+                iPad, where the Pencil's tools need the room and are never off the edge, and on a
+                phone, where the percent beside it would be. */}
+            <span className="truncate whitespace-nowrap max-sm:max-w-[5rem] sm:max-lg:[html[data-ltm-ios]_&]:max-w-[6.5rem] large-text:max-w-[6.5rem] largest-text:max-w-[4rem]" title={location.chapter || undefined}>
               {location.chapter ? formatEpubChapterLabelBlock(location.chapter) : 'Contents'}
             </span>
             <span className="shrink-0 tabular-nums text-muted-foreground">{percent}%</span>

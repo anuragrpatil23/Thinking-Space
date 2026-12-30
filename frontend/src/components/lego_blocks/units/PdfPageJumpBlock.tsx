@@ -12,10 +12,13 @@ export default function PdfPageJumpBlock({
   pageNumber,
   numPages,
   onJump,
+  label = String(pageNumber),
 }: {
   pageNumber: number
   numPages: number
   onJump: (page: number) => void
+  /** What the page is called, when that is not its number: "xii". */
+  label?: string
 }) {
   const [draft, setDraft] = useState<string | null>(null)
   /* Escape blurs the field, and blur commits — the flag stops the blur from
@@ -25,7 +28,7 @@ export default function PdfPageJumpBlock({
   /* The live page wins whenever the field is not being edited. */
   useEffect(() => {
     setDraft(null)
-  }, [pageNumber])
+  }, [label])
 
   const commitBlock = () => {
     if (cancelledRef.current) {
@@ -40,8 +43,8 @@ export default function PdfPageJumpBlock({
     if (next !== pageNumber) onJump(next)
   }
 
-  const shown = draft ?? String(pageNumber)
-  const width = `${Math.max(String(numPages || pageNumber).length, 1) + 0.5}ch`
+  const shown = draft ?? label
+  const width = `${Math.max(String(numPages || pageNumber).length, label.length, 1) + 0.5}ch`
 
   return (
     <span className="flex shrink-0 items-center gap-1 whitespace-nowrap px-1 text-label leading-4 tabular-nums text-muted-foreground">
