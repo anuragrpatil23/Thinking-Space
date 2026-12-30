@@ -17,7 +17,7 @@ export default function PdfPageJumpBlock({
   pageNumber: number
   numPages: number
   onJump: (page: number) => void
-  /** What the page is called, when that is not its number: "xii". */
+  /** What the page is called, when that is not its number: "12–13". */
   label?: string
 }) {
   const [draft, setDraft] = useState<string | null>(null)

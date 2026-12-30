@@ -9,8 +9,6 @@ export interface FoliateTocItem {
 export interface FoliateBook {
   metadata?: { title?: unknown; author?: unknown; language?: unknown }
   toc?: FoliateTocItem[]
-  /** The printed edition's pages, where the book lists them. */
-  pageList?: FoliateTocItem[]
   sections: unknown[]
   /** Present for EPUB: fires 'data' (detail: { data, type, name }) before
    *  each resource becomes a blob URL, and 'load' (detail: { type, isScript,
@@ -22,7 +20,7 @@ export interface FoliateRelocateDetail {
   fraction?: number
   cfi?: string
   tocItem?: { label?: string; href?: string } | null
-  pageItem?: { label?: string; href?: string } | null
+  section?: { current: number; total: number }
   location?: { current: number; next: number; total: number }
 }
 

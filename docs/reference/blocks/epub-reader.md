@@ -14,11 +14,12 @@ and `epubSinglePageTurnBlock` for one), asked for by `useEpubTurnGesturesBlock` 
 `useEpubBackPlacesBlock` the ways back, `useEpubAttentionBlock` measures the reading. Highlights and ink:
 [reading-marks-ink-and-position.md](reading-marks-ink-and-position.md).
 
-- Page numbers (2026-12-30): an EPUB has no pages, so `epubPagesBlock` numbers it, by the printed
-  edition's page list where the book carries one, else by equal lengths of its text (foliate's
-  locations). Never by screens: those change with the text size, and counting them means laying out the
-  whole book. So a turn may keep a number or skip one. A page typed stays the number shown until the
-  reader moves on, though its screen can begin on the page before (`goToPage` in `useEpubLocationBlock`).
+- Page numbers (2026-12-30): an EPUB has no pages, so `epubPagesBlock` counts what the reader
+  shows as one: a turn is always one page (two where the book lies open), as in a PDF. The first version
+  numbered equal lengths of text, the same on every device, and one turn moved three. foliate lays out one
+  section at a time, so sections not opened yet are estimated: the total settles as the book is read, and
+  the number changes with the text size and the window. Between neighbouring sections the count always
+  runs on. `useEpubPagesBlock` asks the engine, and keeps the counts per book on the device.
 - EPUB page turns on touch (2026-11-27): on an iPad a swipe turns one page
   with the 3D leaf (`epubPageFlipBlock`), spread or single page.
   `useEpubTurnGesturesBlock` takes the touch events in the capture phase and stops

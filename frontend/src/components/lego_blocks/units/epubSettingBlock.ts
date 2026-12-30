@@ -35,5 +35,7 @@ export function applyEpubSettingBlock(
   { prefs, look, spread, ease }: EpubSettingBlock,
 ): void {
   applyPageMarginsBlock(renderer, spread, prefs.flow === 'paginated')
+  /* What decides how much fits on a page, for the page numbers (useEpubPagesBlock). */
+  renderer.dataset.setting = JSON.stringify([prefs, spread, ease])
   renderer.setStyles?.(buildEpubReaderCssBlock(prefs, look, spread, ease))
 }
